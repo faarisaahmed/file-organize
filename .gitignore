@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Node (dev-only tooling)
+node_modules/
+
+# macOS
+.DS_Store
+
+# Local app data, models, caches, generated test media
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+models/
+.cache/
+tests/_generated/
+*.log
+
+# Secrets
+.env
+.claude/settings.local.json
