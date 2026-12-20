@@ -62,6 +62,24 @@ test('install-first boot: verified precache, controlled + cross-origin isolated 
   expect(csp).toContain("default-src 'none'");
 });
 
+test('the COI reload guard is cleared once isolated, and a wipe in the same tab gets the one reload again', async ({ page }) => {
+  await boot(page);
+  // isolated: the guard has done its job and is gone
+  expect(await page.evaluate(() => sessionStorage.getItem('sift.coiReload'))).toBe(null);
+  // a guard left over from earlier in this tab, then the page half of wipeAll (SW registration, Sift caches, ...)
+  await page.evaluate(async () => {
+    sessionStorage.setItem('sift.coiReload', '1');
+    const { wipePageSide } = await import(new URL('./engine/web/storage.js', location.href).href);
+    await wipePageSide({ scope: new URL('./', location.href).href });
+  });
+  expect(await page.evaluate(() => sessionStorage.getItem('sift.coiReload'))).toBe(null);
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  // the next load is a first install again: it reloads once into the isolated app instead of running threads=false
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller) && globalThis.crossOriginIsolated === true, null, { timeout: 30000 });
+  expect(await page.evaluate(() => sessionStorage.getItem('sift.coiReload'))).toBe(null);
+});
+
 test('offline after install; lazy files cached on first use; the model rule', async ({ page, context }) => {
   const m = manifest();
   await boot(page);

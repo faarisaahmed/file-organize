@@ -213,25 +213,70 @@ export class WebEngine {
 
   async planOrganize(req) {
     const plan = await this._call('planOrganize', [req]);
-    // remember the plan's roots and their handles so applyPlan can ask for readwrite inside the click (SPEC-GAP:
-    // Plan carries no rootId)
-    try {
-      const ids = (plan && plan.items ? plan.items.map((i) => i.id) : []).filter((x) => x != null);
-      const roots = ids.length ? await this._call('_rootIdsOf', [ids]) : [];
-      const entries = [];
-      for (const rootId of roots) entries.push({ rootId, handle: await idbGet('handles', rootId).catch(() => null) });
-      if (plan && plan.planId) this._planRoots.set(plan.planId, entries);
-    } catch { /* best effort */ }
+    await this._rememberPlan(plan);
     return plan;
   }
 
-  async applyPlan(planId, planHash) {
-    for (const { handle } of this._planRoots.get(planId) || []) {
+  /**
+   * Remember a plan's root and its handle so applyPlan can ask for readwrite inside the click. The plan's own
+   * `rootId` (P10 SPEC-GAP 2) comes first: a restore from _Sift Trash after eviction has items without file ids.
+   */
+  async _rememberPlan(plan) {
+    if (!plan || !plan.planId) return;
+    try {
+      let roots;
+      if (plan.rootId != null) roots = [plan.rootId];
+      else {
+        const ids = (plan.items ? plan.items.map((i) => i.id) : []).filter((x) => x != null);
+        roots = ids.length ? await this._call('_rootIdsOf', [ids]) : [];
+      }
+      const entries = [];
+      for (const rootId of roots) entries.push({ rootId, handle: await idbGet('handles', Number(rootId)).catch(() => null) });
+      this._planRoots.set(plan.planId, entries);
+    } catch { /* best effort */ }
+  }
+
+  /** Ask for readwrite on these roots (inside the user's click); a refusal is E_PERMISSION readwrite_denied. */
+  async _askReadwrite(entries) {
+    for (const { rootId, handle } of entries) {
       if (!handle) continue;
       const p = await requestPermission(handle, 'readwrite');
-      if (p !== 'granted') throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied' });
+      if (p !== 'granted') throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId });
     }
+  }
+
+  async _rootEntries(rootIds) {
+    const out = [];
+    for (const rootId of rootIds) {
+      if (rootId == null || !Number.isInteger(Number(rootId))) continue;
+      out.push({ rootId: Number(rootId), handle: await idbGet('handles', Number(rootId)).catch(() => null) });
+    }
+    return out;
+  }
+
+  async applyPlan(planId, planHash) {
+    await this._askReadwrite(this._planRoots.get(planId) || []);
     return this._call('applyPlan', [planId, planHash]);
+  }
+
+  /** emptySiftTrash(rootId) deletes inside the folder: readwrite is asked for here, inside the click. */
+  async emptySiftTrash(rootId) {
+    await this._askReadwrite(await this._rootEntries([rootId]));
+    return this._call('emptySiftTrash', [rootId]);
+  }
+
+  /**
+   * recoverBatch(batchId, action): 'leave' writes the batch's journal file and moves stranded temp names back, and an
+   * interrupted batch is resolved on disk first, so readwrite on the batch's root is asked for inside the click. A
+   * returned plan (undo / finish) is remembered for applyPlan like planOrganize's.
+   */
+  async recoverBatch(batchId, action) {
+    let rootId = null;
+    if (typeof batchId === 'string' && batchId) { try { rootId = await this._call('_batchRoot', [batchId]); } catch { rootId = null; } }
+    if (rootId != null) await this._askReadwrite(await this._rootEntries([rootId]));
+    const out = await this._call('recoverBatch', [batchId, action]);
+    if (out && out.planId) await this._rememberPlan(out);
+    return out;
   }
 
   async open(id) {

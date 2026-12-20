@@ -281,7 +281,7 @@ test('overlapping handles: inside_root and same_root refused, a parent absorbs i
   ]);
 });
 
-test('scan stops at web.maxFiles with a notice; root names stay unique', async ({ page }) => {
+test('scan stops at web.maxFiles with a notice; a root added with no slot left adds no file; removing the big root clears the notices', async ({ page }) => {
   await openHarness(page, srv);
   await startEngine(page, { constants: { web: { maxFiles: 10, warnFiles: 5 } } });
   const r = await page.evaluate(async () => {
@@ -290,14 +290,26 @@ test('scan stops at web.maxFiles with a notice; root names stay unique', async (
     const dir = await window.__p07.tree('Big', t);
     const other = await window.__p07.tree('Big2', { 'x.txt': 'x' });
     const e = window.__p07.engine;
-    await e.addRoot({ source: 'handle', handle: dir });
+    const big = await e.addRoot({ source: 'handle', handle: dir });
     await window.__p07.flush();
     const n = (await window.__p07.q('SELECT count(*) AS n FROM files'))[0].n;
     const notices = (await e.status()).notices.map((x) => x.code);
-    return { n, notices };
+    // no slot left: the second root's walk is truncated before its first file
+    const second = await e.addRoot({ source: 'handle', handle: other });
+    await window.__p07.flush();
+    const n2 = (await window.__p07.q('SELECT count(*) AS n FROM files'))[0].n;
+    const secondFiles = (await window.__p07.q('SELECT count(*) AS n FROM files WHERE root_id = ?', [second.id]))[0].n;
+    await e.removeRoot(big.id);
+    await window.__p07.flush();
+    const after = (await e.status()).notices.map((x) => x.code);
+    return { n, notices, n2, secondFiles, after };
   });
   expect(r.n).toBe(10);
   expect(r.notices).toContain('too_many_files');
+  expect(r.n2).toBe(10);
+  expect(r.secondFiles).toBe(0);
+  expect(r.after).not.toContain('too_many_files');
+  expect(r.after).not.toContain('large_folder');
 });
 
 test('snapshot roots: rows persist across a reload, tasks wait as needs_redrop, a re-drop requeues them', async ({ page }) => {

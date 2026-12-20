@@ -97,8 +97,9 @@ export async function walkHandle(root, o) {
   let truncated = false;
   const stop = () => truncated || (o.signal && o.signal.aborted);
   async function add(rec, getFile) {
+    // no slot left (web.maxFiles, minus the files other roots hold): the walk is truncated, this file is not added
+    if (files.length >= o.maxFiles) { truncated = true; return; }
     files.push(rec);
-    if (files.length >= o.maxFiles) truncated = true;
     if (o.onProgress && files.length % 250 === 0) o.onProgress(files.length);
     if (!getFile) return;
     const p = getFile().then((f) => { rec.size = f.size; rec.mtime = sec(f.lastModified); }, (e) => { rec.error = e && e.name; })
@@ -152,9 +153,9 @@ export function walkFiles(files, paths, o) {
     if (skip) continue;
     const c = o.classify(rel, false, o.settings, o.sensitive);
     if (c === 'skip') continue;
+    if (out.length >= o.maxFiles) { truncated = true; break; }   // no slot left: not added
     seen.add(rel);
     out.push({ rel, size: f.size, mtime: sec(f.lastModified), sens: c === 'names_only' ? 1 : 0, file: f });
-    if (out.length >= o.maxFiles) { truncated = true; break; }
   }
   return { files: out, failedDirs: [], truncated, unreadable: [] };
 }
@@ -193,7 +194,7 @@ export function diffScan(known, found, failedDirs = [], unreadable = []) {
 /**
  * @param {{db:object, writer:object, repo:object, deps:object, shared:object, settings:()=>object, emit:Function,
  *   now?:()=>number, notice?:(n:object)=>void, onScanDone?:(rootId:number)=>void, onFilesChanged?:(ids:number[])=>void,
- *   onRootsChanged?:()=>void, scheduler?:object}} o
+ *   onRootsChanged?:()=>void, onRootRemoved?:(rootId:number)=>void, scheduler?:object}} o
  */
 export function createFs(o) {
   const { db, writer, repo, deps, shared } = o;
@@ -221,6 +222,9 @@ export function createFs(o) {
   const observers = new Map();
   let running = null;
   let closed = false;
+  // quick-hash backfill cursor: rows it cannot hash now (locked, size changed, ...) are passed over, so they never
+  // hold back the rows after them; it starts over when it reaches the end or the set of live roots changes
+  const qh = { cursor: 0, rootsKey: null };
 
   const sensitiveDefaults = () => o.settings()['privacy.sensitiveDefaults'] !== false;
 
@@ -247,6 +251,7 @@ export function createFs(o) {
   }
 
   function rootsChanged() {
+    qh.rootsKey = null;                 // the quick-hash backfill starts over on the new set of roots
     if (o.onRootsChanged) o.onRootsChanged();
     try { o.emit('roots', listRoots()); } catch { /* closed */ }
   }
@@ -440,6 +445,7 @@ export function createFs(o) {
     unwatch(row.id);
     try { await idb.delete('handles', row.id); } catch { /* gone */ }
     rootsChanged();
+    if (o.onRootRemoved) { try { o.onRootRemoved(row.id); } catch { /* best effort */ } }
   }
 
   /** reconnectRoot(rootId, src?) (§6.2): new handle (NotFoundError recovery), re-dropped files, or a re-check. */
@@ -736,19 +742,28 @@ export function createFs(o) {
    */
   async function backfillQuickHashes(limit = 100) {
     if (closed) return 0;
+    // roots readable in this session: handle roots in state ok, snapshot roots whose File objects are live
+    const live = db.all("SELECT id, kind FROM roots WHERE state = 'ok' ORDER BY id")
+      .filter((r) => r.kind === 'handle' || (r.kind === 'snapshot' && isSnapshotLive(r.id))).map((r) => r.id);
+    const key = live.join(',');
+    if (key !== qh.rootsKey) { qh.rootsKey = key; qh.cursor = 0; }
+    if (!live.length) return 0;
     const rows = db.all("SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.mtime, r.kind AS root_kind FROM files f " +
-      "JOIN roots r ON r.id = f.root_id WHERE f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
-      "AND r.state = 'ok' ORDER BY f.id LIMIT ?", [limit]);
+      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
+      `AND f.root_id IN (${live.map(() => '?').join(', ')}) ORDER BY f.id LIMIT ?`, [qh.cursor, ...live, limit]);
+    // fewer rows than asked: this pass reached the end; the next call starts over from the first id
+    const wrapped = rows.length < limit;
     const out = [];
     for (const r of rows) {
       if (closed) break;
-      if (r.root_kind === 'snapshot' && !isSnapshotLive(r.root_id)) continue;
+      qh.cursor = r.id;
       try {
         const f = await getFile(r);
         if (f.size !== r.size) continue;
         out.push({ id: r.id, qh: await quickHash(f), size: r.size, mtime: r.mtime });
-      } catch { /* unreadable now: the next scan decides */ }
+      } catch { /* unreadable now: passed over until the cursor comes round again; the next scan decides */ }
     }
+    if (wrapped) qh.cursor = 0;
     if (!out.length) return 0;
     await writer.submit((d) => {
       for (const x of out) d.run('UPDATE files SET quick_hash = ? WHERE id = ? AND size = ? AND mtime = ? AND quick_hash IS NULL', [x.qh, x.id, x.size, x.mtime]);

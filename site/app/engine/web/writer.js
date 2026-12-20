@@ -407,10 +407,13 @@ export function createRepo(env) {
           setSegments(db, fileId, col, rows, { flags: false });
         }
       }
-      if (res.labels) {
+      if (Array.isArray(res.labels)) {
+        // the result replaces its sources' labels: the labels stage always owns 'mobileclip', so labels: [] (a small
+        // image, nothing above the threshold) clears what an earlier run wrote; dismissed rows stay (setLabels)
         const bySource = new Map();
+        if (stageName === 'labels') bySource.set('mobileclip', []);
         for (const l of res.labels) {
-          const src = LABEL_SOURCES.has(l.source) ? l.source : 'mobileclip';
+          const src = l && LABEL_SOURCES.has(l.source) ? l.source : 'mobileclip';
           if (!bySource.has(src)) bySource.set(src, []);
           bySource.get(src).push(l);
         }
@@ -474,6 +477,7 @@ export function createRepo(env) {
         db.run('INSERT OR IGNORE INTO file_tags(file_id, tag_id, added_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM files WHERE id = ?)', [fid, tid, t, fid]);
       }
     }
+    dropEmptyTags(db);                  // §11.1: unknown ids never leave a tag with no files behind
     refreshDocTags(db, ids);
     userData();
   }

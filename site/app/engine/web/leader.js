@@ -95,6 +95,90 @@ export function createNotices(emit) {
   };
 }
 
+/**
+ * A read-only view of the leader's current settings for clients created once at boot (the MlClient): every property
+ * read goes to `get()`, so later reassignments of the settings cache (setSettings, user-data import) reach them.
+ * @param {()=>object} get
+ */
+export function liveSettings(get) {
+  const cur = () => get() || {};
+  return new Proxy({}, {
+    get: (_, k) => cur()[k],
+    has: (_, k) => k in cur(),
+    ownKeys: () => Reflect.ownKeys(cur()),
+    getOwnPropertyDescriptor: (_, k) => (k in cur() ? { value: cur()[k], enumerable: true, configurable: true, writable: false } : undefined),
+    set: () => false,
+    defineProperty: () => false,
+    deleteProperty: () => false,
+  });
+}
+
+// Model ids a stage may block on, and the installed models that satisfy them: stages/speech.js declares
+// 'whisper-tiny.en', while the MlClient transcribes with whisper-base when that is what the user installed (P09
+// SPEC-GAP 5), so either whisper model makes speech runnable.
+export const MODEL_SUBSTITUTES = Object.freeze({ 'whisper-tiny.en': Object.freeze(['whisper-tiny.en', 'whisper-base']) });
+
+/** isModelReady(id) over ml.isReady with MODEL_SUBSTITUTES (a throwing or missing client counts as not ready). */
+export function modelReadiness(ml) {
+  const ready = (id) => { try { return Boolean(ml && ml.isReady(id)); } catch { return false; } };
+  return (id) => (MODEL_SUBSTITUTES[id] || [id]).some(ready);
+}
+
+/** The blocked ids (`needs_model:<id>`) that model `id` becoming ready releases: itself plus every id it stands in for. */
+export function modelsReleasedBy(id) {
+  const out = [id];
+  for (const [need, subs] of Object.entries(MODEL_SUBSTITUTES)) if (need !== id && subs.includes(id)) out.push(need);
+  return out;
+}
+
+/**
+ * What a settings change must do at once (§6.10.2), so nothing waits for a reload:
+ *   privacy.sensitiveDefaults  -> rescan every root (names-only rules re-evaluated; rows that become private lose
+ *                                 their extracted text, rows that stop being private are read again)
+ *   queue.paused/pausedUntil   -> scheduler.pause({until}) / resume()
+ *   reading.videoTextAuto on   -> video tasks that ended skipped 'disabled' are queued again
+ *   backup.autoExport off      -> the backup_permission notice goes away
+ * @param {{fs?:object, scheduler?:object, writer?:object, repo?:object, stages?:object[], notices?:object}} env
+ * @returns {Promise<void>}
+ */
+export async function applySettingsChange(env, out, before = {}) {
+  const jobs = [];
+  const changed = (k) => JSON.stringify(out[k]) !== JSON.stringify(before[k]);
+  if (changed('privacy.sensitiveDefaults') && env.fs) jobs.push(Promise.resolve().then(() => env.fs.rescan(null)));
+  if ((changed('queue.paused') || changed('queue.pausedUntil')) && env.scheduler) {
+    if (out['queue.paused'] === true) jobs.push(env.scheduler.pause({ until: out['queue.pausedUntil'] ?? null }));
+    else if (changed('queue.paused')) jobs.push(env.scheduler.resume());
+  }
+  if (before['reading.videoTextAuto'] === false && out['reading.videoTextAuto'] === true && env.writer && env.repo) {
+    const vs = (env.stages || []).find((x) => x.name === 'video');
+    const prio = vs ? Number(vs.priority) : 5;
+    jobs.push(env.writer.submit((d) => {
+      const ids = d.all("SELECT t.file_id FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'video' AND t.state = 4 " +
+        "AND t.error = 'disabled' AND f.status = 'ok' ORDER BY t.file_id").map((r) => r.file_id);
+      for (const id of ids) env.repo.enqueue(d, id, { video: prio }, null, { reset: true });
+      return ids.length;
+    }, { urgent: true }).then((n) => { if (n && env.scheduler) { env.scheduler.changed(); env.scheduler.wake(0); } }));
+  }
+  if (changed('backup.autoExport') && out['backup.autoExport'] !== true && env.notices) env.notices.clear('backup_permission');
+  await Promise.all(jobs);
+}
+
+/**
+ * A root was removed: notices it caused go away. too_many_files / large_folder stay only while the remaining files
+ * still reach web.maxFiles / web.warnFiles; any other notice whose data.rootId is that root is cleared.
+ */
+export function clearRootNotices(env, rootId) {
+  const K = env.constants || {};
+  let total = 0;
+  try { total = env.db.value("SELECT count(*) FROM files WHERE status IN ('ok', 'offline')") || 0; } catch { total = 0; }
+  if (total < Number((K.web && K.web.maxFiles) ?? 100000)) env.notices.clear('too_many_files');
+  if (total < Number((K.web && K.web.warnFiles) ?? 20000)) env.notices.clear('large_folder');
+  for (const n of env.notices.list()) {
+    if (n.id === 'too_many_files' || n.id === 'large_folder') continue;
+    if (n.data && Number(n.data.rootId) === Number(rootId)) env.notices.clear(n.id);
+  }
+}
+
 async function loadShared() {
   const get = async (n) => {
     const res = await fetch(new URL(`shared/${n}.json`, APP_BASE).href, { cache: 'no-cache' });
@@ -213,9 +297,11 @@ export function startLeader({ port }) {
       : createExtractClient({ spawnWorker, count: (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1, limits: K.limits });
     const modelUrl = (id) => new URL(`models/${encodeURIComponent(id)}/`, APP_BASE).href;
     let settingsCache = readSettings(db);
-    const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: settingsCache })
-      : createMlClient({ spawnWorker, host, modelUrl, settings: settingsCache });
-    const isModelReady = (id) => { try { return Boolean(ml.isReady(id)); } catch { return false; } };
+    // the MlClient lives as long as the leader: it gets a live view, not the settings object of this moment
+    const mlSettings = liveSettings(() => settingsCache);
+    const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings })
+      : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings });
+    const isModelReady = modelReadiness(ml);
 
     const repo = createRepo({
       deps, shared, now, stages, isModelReady,
@@ -262,6 +348,7 @@ export function startLeader({ port }) {
     fs = createFs({ db, writer, repo, deps, shared, now, emit, scheduler,
       settings: () => settingsCache,
       notice: (n) => notices.raise(n),
+      onRootRemoved: (rootId) => clearRootNotices({ db, constants: K, notices }, rootId),
       onFilesChanged: (ids) => { render.invalidate(ids); },
       onScanDone: async () => { await userdata.retryPending(); },
       onFirstRoot: async () => {
@@ -274,10 +361,16 @@ export function startLeader({ port }) {
     render = createRender({ thumbs: dbs.thumbs, db, fs, extract, ml, waitSec: K.render.waitSec, now });
     userdata = createUserData({ db, journal: dbs.journal, writer, repo, constants: K, now, emit,
       notice: (n) => notices.raise(n),
+      clearNotice: (id) => notices.clear(id),
       // settings applied from an imported or restored document (still-default keys only)
-      onSettings: (s) => { settingsCache = s; emit('settings', s); } });
+      onSettings: (s) => {
+        const before = settingsCache;
+        settingsCache = s;
+        emit('settings', s);
+        applySettingsChange({ fs, scheduler, writer, repo, stages, notices }, s, before).catch(() => {});
+      } });
 
-    ml.on && ml.on('modelReady', (id) => { scheduler.modelReady(id).catch(() => {}); });
+    ml.on && ml.on('modelReady', (id) => { for (const m of modelsReleasedBy(id)) scheduler.modelReady(m).catch(() => {}); });
     ml.on && ml.on('models', (s) => emit('models', s));
 
     // start-up notices from the database layer
@@ -297,7 +390,13 @@ export function startLeader({ port }) {
       wipe: () => wipe(),
       exportIndexFile: () => exportIndexFile(),
       availability: (row) => availability(row),
-      onSettings: (s) => { settingsCache = s; if (s['backup.autoExport']) userdata.scheduleBackup(); },
+      onSettings: (s, before) => {
+        settingsCache = s;
+        if (s['backup.autoExport']) userdata.scheduleBackup();
+        applySettingsChange({ fs, scheduler, writer, repo, stages, notices }, s, before || {}).catch(() => {});
+      },
+      // setSettings({'backup.autoExport': true}): write the backup file now (clears backup_permission on success)
+      backupNow: () => userdata.writeBackup(),
     };
     services = { stages, K };
 
@@ -520,6 +619,12 @@ export function startLeader({ port }) {
       const ids = (list || []).map(Number).filter(Number.isInteger);
       if (!ids.length) return [];
       return ctx.db.all(`SELECT DISTINCT root_id FROM files WHERE id IN (${ids.map(() => '?').join(', ')})`, ids).map((r) => r.root_id);
+    },
+    _batchRoot: async ([batchId]) => {
+      // read-only: the root of an organize batch, so the page can ask for readwrite on it inside the click
+      await gate();
+      const r = ctx.journal.get('SELECT root_id FROM batches WHERE id = ?', [String(batchId)]);
+      return r && r.root_id != null ? r.root_id : null;
     },
     _flush: async () => { await gate(); await ctx.writer.flush(); if (ctx.userdata.snapshotPending) await ctx.userdata.flushSnapshot(); await ctx.fs.idle(); await ctx.writer.flush(); },
     _maintain: async () => { await gate(); const n = await ctx.fs.backfillQuickHashes(1000); await maintenance(); return { quickHashes: n }; },

@@ -10,10 +10,14 @@
 //   wipeWorkerSide({close, pool})                      close DBs -> sahpool.removeVfs() -> OPFS /sift -> IDB 'sift'
 //                                                      -> caches 'sift-*'   (leader)
 //   wipePageSide({scopeSuffix})                        SW registration of /file-organize/app/ + localStorage
-//                                                      'sift.*' (page; these APIs are window-only)
+//                                                      'sift.*' + sessionStorage 'sift.coiReload' (page; these
+//                                                      APIs are window-only)
 // Never localStorage.clear(), never another cache, database or registration: the origin is shared (§10.9).
 import { ERR, SETTINGS_KEYS, SiftError } from '../contract.js';
 import { IDB_NAME, idbGet } from './fs.js';
+
+/** sessionStorage key of boot.js's cross-origin-isolation reload guard (removed by the page half of the wipe). */
+export const COI_RELOAD_KEY = 'sift.coiReload';
 
 export const SETTINGS_DEFAULTS = Object.freeze({
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': false,
@@ -109,7 +113,8 @@ export function cleanEntry(e) {
 
 /**
  * @param {{db:object, journal:object, writer:object, repo:object, constants:object, now?:()=>number,
- *   emit?:Function, notice?:Function, setTimeout?:Function}} o
+ *   emit?:Function, notice?:Function, clearNotice?:(id:string)=>void, idbGet?:Function, setTimeout?:Function}} o
+ *   clearNotice: called with 'backup_permission' after every backup file written; idbGet: injectable for tests
  */
 export function createUserData(o) {
   const { db, journal, writer, repo } = o;
@@ -358,7 +363,7 @@ export function createUserData(o) {
   /** Rewrite the backup file. Returns 'written' | 'no_file' | 'needs_permission' | 'failed'. */
   async function writeBackup() {
     let h = null;
-    try { h = await idbGet('backup', 'file'); } catch { h = null; }
+    try { h = await (o.idbGet || idbGet)('backup', 'file'); } catch { h = null; }
     if (!h) return 'no_file';
     try {
       const p = typeof h.queryPermission === 'function' ? await h.queryPermission({ mode: 'readwrite' }) : 'granted';
@@ -372,6 +377,7 @@ export function createUserData(o) {
       await w.write(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }));
       await w.close();
       lastBackup = now();
+      if (o.clearNotice) { try { o.clearNotice('backup_permission'); } catch { /* listener */ } }
       return 'written';
     } catch { return 'failed'; }
   }
@@ -438,6 +444,12 @@ export async function wipePageSide({ scope = null, scopeSuffix = '/file-organize
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sift.')) keys.push(k); }
     for (const k of keys) localStorage.removeItem(k);
     done.push('localStorage');
+  } catch { /* storage disabled */ }
+  try {
+    // boot.js's one-reload guard for cross-origin isolation: the next first install in this tab may reload again.
+    // Only this key: the tab's sessionStorage is shared with whatever else runs on the origin (§10.9).
+    sessionStorage.removeItem(COI_RELOAD_KEY);
+    done.push('sessionStorage');
   } catch { /* storage disabled */ }
   try {
     for (const k of await caches.keys()) if (k.startsWith('sift-')) await caches.delete(k);

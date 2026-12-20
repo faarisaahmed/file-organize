@@ -61,8 +61,13 @@ export function createSearch(o) {
     const op = { ...(opts || {}) };
     if (op.mode && !['typing', 'submit'].includes(op.mode)) throw new SiftError(ERR.BAD_REQUEST, 'mode is typing or submit');
     if (op.sort && !['relevance', 'newest'].includes(op.sort)) throw new SiftError(ERR.BAD_REQUEST, 'sort is relevance or newest');
-    for (const k of ['offset', 'limit']) if (op[k] != null && !(Number.isInteger(op[k]) && op[k] >= 0)) throw new SiftError(ERR.BAD_REQUEST, `${k} must be a non-negative integer`);
-    if (op.limit != null && op.limit > 200) op.limit = 200;
+    // like the Mac (search/service.py _num_opt): any finite number, truncated; core/search_flow clamps it
+    // (limit 1-200, offset >= 0, offset + limit <= the rank cap). Booleans, strings and NaN are refused.
+    for (const k of ['offset', 'limit']) {
+      if (op[k] == null) continue;
+      if (typeof op[k] !== 'number' || !Number.isFinite(op[k]) || Math.abs(op[k]) > 1e12) throw new SiftError(ERR.BAD_REQUEST, `${k} must be a number`, { option: k });
+      op[k] = Math.trunc(op[k]);
+    }
     return superseding('search', op.channel, (a) => flow.runSearch(a, query, op, now(), shared));
   }
 
@@ -89,8 +94,10 @@ export function createSearch(o) {
     if (!Number.isInteger(fid)) throw new SiftError(ERR.BAD_REQUEST, 'id must be an integer');
     const col = (opts && opts.col) || 'content';
     if (!TEXT_COLS.has(col)) throw new SiftError(ERR.BAD_REQUEST, 'col is content, ocr or transcript');
-    const offset = Math.max(0, Math.trunc(Number((opts && opts.offset) || 0)));
-    const limit = Math.max(0, Math.min(2000000, Math.trunc(Number((opts && opts.limit) ?? 200000))));
+    // §6.2: limit defaults to and is capped at 200,000 code points (Mac search/service.py get_text)
+    const num = (v, dflt) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? n : dflt; };
+    const offset = Math.max(0, num(opts && opts.offset, 0));
+    const limit = Math.max(0, Math.min(200000, num((opts && opts.limit) ?? 200000, 200000)));
     const q = opts && opts.q != null ? checkQ(opts.q) : null;
     return flow.runGetText(adapter(db), fid, col, offset, limit, q, now(), shared);
   }

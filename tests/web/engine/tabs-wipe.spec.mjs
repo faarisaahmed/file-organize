@@ -62,6 +62,10 @@ test('wipeAll removes only Sift-named storage; foreign caches, databases, localS
     localStorage.setItem('sift.ui', '{}');
     localStorage.setItem('sift.lastExportAt', '1');
     localStorage.setItem('siftless', 'keep');
+    // boot.js's one-reload guard for cross-origin isolation (removed, so the next first install may reload again)
+    // and a foreign sessionStorage key (kept: never sessionStorage.clear())
+    sessionStorage.setItem('sift.coiReload', '1');
+    sessionStorage.setItem('other.session', 'keep');
     await navigator.serviceWorker.register('./noop-sw.js', { scope: './' });
     await navigator.serviceWorker.register('../sw.js', { scope: '../' });
   });
@@ -79,6 +83,7 @@ test('wipeAll removes only Sift-named storage; foreign caches, databases, localS
       caches: (await caches.keys()).sort(),
       dbs: (await indexedDB.databases()).map((d) => d.name).sort(),
       ls: Object.keys(localStorage).sort(),
+      ss: Object.keys(sessionStorage).sort(),
       regs: (await navigator.serviceWorker.getRegistrations()).map((r) => new URL(r.scope).pathname).sort(),
       opfs: opfs.sort(),
     };
@@ -86,6 +91,7 @@ test('wipeAll removes only Sift-named storage; foreign caches, databases, localS
   expect(after.caches).toEqual(['other-cache']);
   expect(after.dbs).toEqual(['otherdb']);
   expect(after.ls).toEqual(['foo', 'siftless']);
+  expect(after.ss).toEqual(['other.session']);
   expect(after.regs).toEqual(['/file-organize/app/__p07__/']);
   expect(after.opfs).not.toContain('sift');
   expect(after.opfs).toContain('p07');                                // not Sift's: the user's (fixture) folder survives

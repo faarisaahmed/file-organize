@@ -100,6 +100,15 @@ export function createScheduler(o) {
     return true;
   }
 
+  /** Snapshot roots whose File objects are gone in this session (their tasks wait for a re-drop). */
+  function deadSnapshotRoots() {
+    if (!o.isRootLive) return [];
+    let rows = [];
+    try { rows = db.all("SELECT id FROM roots WHERE kind = 'snapshot' ORDER BY id"); } catch { rows = []; }
+    return rows.map((r) => r.id).filter((id) => !o.isRootLive(id));
+  }
+  const inList = (ids) => ids.map(() => '?').join(', ');      // SQLite accepts an empty IN ()
+
   // ------------------------------------------------------------------ loop
   function wake(delay = 0) {
     if (stopped) return;
@@ -133,9 +142,14 @@ export function createScheduler(o) {
     lane.claiming = true;
     const names = lane.stages;
     writer.submit((d) => {
-      const rows = d.all(`SELECT t.file_id, t.stage, t.args, t.attempts, t.priority FROM tasks t WHERE t.state = 0 ` +
+      // only files that are there (status ok) in roots readable this session: not a snapshot root without its File
+      // objects, not a folder waiting for permission (those rows stay queued until the root comes back)
+      const dead = deadSnapshotRoots();
+      const rows = d.all(`SELECT t.file_id, t.stage, t.args, t.attempts, t.priority FROM tasks t JOIN files f ON f.id = t.file_id ` +
+        `JOIN roots r ON r.id = f.root_id WHERE t.state = 0 AND f.status = 'ok' AND r.state <> 'needs_permission' ` +
+        `AND f.root_id NOT IN (${inList(dead)}) ` +
         `AND t.stage IN (${names.map(() => '?').join(', ')}) AND t.not_before <= ? ORDER BY t.priority, t.sort_key LIMIT ?`,
-      [...names, now(), n]);
+      [...dead, ...names, now(), n]);
       const t = now();
       for (const r of rows) d.run('UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ?', [t, r.file_id, r.stage]);
       return rows;
@@ -228,12 +242,18 @@ export function createScheduler(o) {
     st.pausedUntil = paused ? pausedUntil : null;
     st.throttled = false;
     const blankLane = () => ({ queued: 0, running: 0, done: 0, failed: 0, blocked: 0, ratePerMin: null, etaSec: null });
-    const rows = db.all('SELECT stage, state, count(*) AS n FROM tasks GROUP BY stage, state');
+    // queued / running / blocked count only files that are there (status ok), as on the Mac; queued rows of a
+    // snapshot root without its File objects count as blocked (needs_redrop): nothing can run them until a re-drop
+    const dead = deadSnapshotRoots();
+    const rows = db.all(`SELECT t.stage, t.state, (f.root_id IN (${inList(dead)})) AS redrop, count(*) AS n FROM tasks t ` +
+      `JOIN files f ON f.id = t.file_id WHERE t.state IN (2, 3, 4) OR f.status = 'ok' GROUP BY t.stage, t.state, redrop`, dead);
     for (const s of stages) st.stages[s.name] = blankLane();
     for (const l of lanes.keys()) st.lanes[l] = blankLane();
     const keyOf = { 0: 'queued', 1: 'running', 2: 'done', 3: 'failed', 4: 'done', 5: 'blocked' };
+    let redropQueued = 0;
     for (const r of rows) {
-      const k = keyOf[r.state];
+      const k = r.state === 0 && r.redrop ? 'blocked' : keyOf[r.state];
+      if (k === 'blocked' && r.state === 0) redropQueued += r.n;
       if (!k) continue;
       const s = (st.stages[r.stage] ||= blankLane());
       s[k] += r.n;
@@ -263,9 +283,11 @@ export function createScheduler(o) {
     const dl = db.value("SELECT count(DISTINCT file_id) FROM tasks WHERE state = 4 AND error = 'E_DATALESS'") || 0;
     if (dl) st.failedByReason.E_DATALESS = (st.failedByReason.E_DATALESS || 0) + dl;
     st.failed = failed;
-    for (const r of db.all("SELECT coalesce(error, 'unknown') AS reason, count(*) AS n FROM tasks WHERE state = 5 GROUP BY reason")) {
+    for (const r of db.all("SELECT coalesce(t.error, 'unknown') AS reason, count(*) AS n FROM tasks t JOIN files f ON f.id = t.file_id " +
+      "WHERE t.state = 5 AND f.status = 'ok' GROUP BY reason")) {
       st.blockedByReason[r.reason] = r.n;
     }
+    if (redropQueued) st.blockedByReason.needs_redrop = (st.blockedByReason.needs_redrop || 0) + redropQueued;
     st.current = current ? { ...current } : null;
     st.scanning = o.scanning ? o.scanning() : [];
     return st;

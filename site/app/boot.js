@@ -20,6 +20,12 @@ function markReload() {
     return globalThis.sessionStorage.getItem(COI_FLAG) === '1';
   } catch { return false; }
 }
+// Once the page is cross-origin isolated the guard has done its job: forget it, so a later first install in this tab
+// (after wipeAll, which also removes it) gets its one reload again. A page that never becomes isolated keeps it, so
+// there is still at most one automatic reload per tab.
+function clearReloadGuard() {
+  try { globalThis.sessionStorage.removeItem(COI_FLAG); } catch { /* storage blocked */ }
+}
 const never = () => new Promise(() => {});
 const state = { waiting: null, version: null };
 const listeners = new Set();
@@ -59,6 +65,7 @@ export function applyUpdate() {
 export async function setupServiceWorker(opts = {}) {
   const { coi = true, onPhase = () => {}, onUpdateReady, firstInstallTimeoutMs = 10000 } = opts;
   const isolated = () => globalThis.crossOriginIsolated === true;
+  if (isolated()) clearReloadGuard();
   if (!globalThis.navigator || !('serviceWorker' in navigator)) {
     return { supported: false, isolated: isolated(), controlled: false, reason: 'no serviceWorker API' };
   }

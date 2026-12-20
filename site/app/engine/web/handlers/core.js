@@ -117,6 +117,9 @@ export const handlers = {
       ctx.emit('settings', out);
       if (ctx.onSettings) ctx.onSettings(out, before);
     }
+    // backup.autoExport: true (changed or not) is also the backup_permission notice's "Allow" action: the page has
+    // just asked for readwrite inside the click, so write the backup file now (success clears the notice)
+    if (p['backup.autoExport'] === true && ctx.backupNow) { try { await ctx.backupNow(); } catch { /* reported by the notice */ } }
     return out;
   },
 
