@@ -52,6 +52,33 @@ test('image: OCR boxes outline the match; "Why it matched" jumps and pulses the 
   expect(app.errors).toEqual([]);
 });
 
+test('"Why it matched" heading: the [ ] step hint is two styled key caps, only when there is more than one match', async ({ page }) => {
+  const app = await openApp(page, srv, { fake: { kind: 'mac' } });
+  await search(page, 'wifi password');
+  await pick(page);
+  const head = page.locator('.view-preview h3.pv-h').filter({ hasText: 'Why it matched' });
+  await expect(head).toBeVisible();
+  expect(await page.locator('.view-preview .pv-why-item').count()).toBeGreaterThan(1);
+  const caps = head.locator('.pv-keys kbd');
+  await expect(caps).toHaveText(['[', ']']);
+  // no bare bracket text in the heading itself: its own text nodes are only the title
+  const own = await head.evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''));
+  expect(own).toBe('Why it matched');
+  // styled as key caps (border, padding), hidden from screen readers, with a tooltip
+  const cap = await caps.first().evaluate((el) => { const cs = getComputedStyle(el); return { bw: cs.borderTopWidth, minW: cs.minWidth }; });
+  expect(cap.bw).not.toBe('0px');
+  expect(cap.minW).toBe('18px');
+  await expect(head.locator('.pv-keys')).toHaveAttribute('aria-hidden', 'true');
+  await expect(head.locator('.pv-keys')).toHaveAttribute('title', /step through/);
+  // a single match: nothing to step through, no hint
+  await search(page, 'dentist');
+  await pick(page);
+  await expect(page.locator('.view-preview .pv-why-item')).toHaveCount(1);
+  await expect(page.locator('.view-preview h3.pv-h').filter({ hasText: 'Why it matched' })).toHaveText('Why it matched');
+  await expect(page.locator('.view-preview .pv-keys')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
 test('pdf: rendered page with page navigation; a match on another page jumps there', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   await search(page, 'invoice');

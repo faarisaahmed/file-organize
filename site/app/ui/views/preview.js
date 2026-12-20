@@ -199,7 +199,13 @@ export function mount(ctx) {
       matchEls.push(b);
       list.appendChild(h('li', null, b));
     });
-    return h('section', { class: 'pv-sec' }, h('h3', { class: 'pv-h' }, 'Why it matched', h('span', { class: 'pv-keys muted' }, '[  ]')), list);
+    // keyboard hint for stepping through the matches with [ and ] (only when there is more than one to step to);
+    // drawn as two key caps so it reads as a hint, not as a stray "[ ]" (hidden from screen readers: the Shortcuts
+    // sheet lists the keys)
+    const hint = matches.length > 1
+      ? h('span', { class: 'pv-keys', title: 'Press [ or ] to step through the matches', 'aria-hidden': 'true' }, h('kbd', null, '['), h('kbd', null, ']'))
+      : null;
+    return h('section', { class: 'pv-sec' }, h('h3', { class: 'pv-h' }, 'Why it matched', hint), list);
   }
 
   function tagsRow(f) {
