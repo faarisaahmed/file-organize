@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // MobileCLIP-S0 label table generator (docs/SPEC.md §6.10.5, §7.1 labels). Owner: P09. Dev/build time only.
 //
-//   node tools/gen_clip_labels.mjs [--out site/app/models/mobileclip-s0/labels.json] [--check <sha256>]
+//   node tools/gen_clip_labels.mjs [--out site/app/models/mobileclip-s0/labels.json] [--check <sha256>] [--with-model]
+//
+// --with-model also places the other pinned files of the browser model (models-web.json "mobileclip-s0": the fp16
+// vision encoder, config.json, preprocessor_config.json) next to labels.json, fetched once into the model cache and
+// hash-checked, so a local build (tools/build-site.mjs copies site/app/models/) serves the whole optional model and
+// Settings -> Helpers lists it (it is publish:false: never built for GitHub Pages, §16.3 Q1).
 //
 // The browser never runs the MobileCLIP *text* tower: it ships only the vision encoder plus this table of text
 // embeddings, one row per prompt of site/app/shared/labels.json "mobileclip" (prompt -> canonical label id).
@@ -150,12 +155,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const at = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const out = path.resolve(ROOT, at('--out') || 'site/app/models/mobileclip-s0/labels.json');
   const check = at('--check');
-  generate().then((doc) => {
+  const withModel = args.includes('--with-model');
+  generate().then(async (doc) => {
     const buf = Buffer.from(JSON.stringify(doc) + '\n');
     const h = sha256(buf);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, buf);
     console.log(`gen_clip_labels: ${doc.labels.length} rows x ${doc.dim} -> ${path.relative(ROOT, out)} ${buf.length} bytes sha256 ${h}`);
     if (check && check !== h) { console.error(`gen_clip_labels: sha256 ${h} != expected ${check}`); process.exit(1); }
+    if (withModel) {
+      const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8')).models.find((m) => m.id === 'mobileclip-s0');
+      for (const f of cat.files) {
+        if (f.name === 'labels.json') continue;
+        const buf = await fetchPinned({ name: f.name, bytes: f.bytes, sha256: f.sha256 });
+        const dst = path.join(path.dirname(out), f.name);
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        fs.writeFileSync(dst, buf);
+        console.log(`gen_clip_labels: ${f.name} ${buf.length} bytes -> ${path.relative(ROOT, dst)}`);
+      }
+    }
   }).catch((e) => { console.error(String((e && e.stack) || e)); process.exit(1); });
 }
