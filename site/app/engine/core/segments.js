@@ -8,6 +8,8 @@ export { cpLength, cpSlice, utf16ToCp, cpToUtf16 } from './cp.js';
 
 export const OPEN = '\x02';
 export const CLOSE = '\x03';
+// word separators in the symbols column (same set as segments.py _WS)
+const WS = new Set([' ', '\t', '\n', '\r', '\f', '\v']);
 
 // UTF-16 step helpers: a surrogate pair is one code point; a lone surrogate is one code point (like Array.from).
 const isHi = (c) => c >= 0xd800 && c <= 0xdbff;
@@ -78,10 +80,21 @@ export function locate(markedFullText, col, segs, kind) {
       .map((s, k) => [s, k])
       .sort((a, b) => (num(a[0].line) - num(b[0].line)) || (num(a[0].char_start) - num(b[0].char_start)) || (a[1] - b[1]))
       .map((x) => x[0]);
+    // code points of the unmarked column (hit offsets are code points)
+    const cps = Array.from((markedFullText || '').replace(/[\x02\x03]/g, ''));
     for (const [off, tok] of hits) {
       const h = { charStart: off, symbol: tok };
-      for (const s of symRows) {
-        if (casefold(String(s.symbol)) === casefold(tok)) {
+      // The column holds each name followed by its split words ("parse_invoice parse invoice"), and FTS tokenizes
+      // "parse_invoice" as two words: a plain-word query marks only "parse". The whitespace-delimited word around
+      // the marker is the symbol name the hit belongs to (Python twin: segments.locate).
+      let a = off;
+      while (a > 0 && !WS.has(cps[a - 1])) a--;
+      let b = off + Array.from(tok).length;
+      while (b < cps.length && !WS.has(cps[b])) b++;
+      const word = cps.slice(a, b).join('');
+      for (const want of [...new Set([casefold(tok), casefold(word)])]) {
+        const s = symRows.find((x) => casefold(String(x.symbol)) === want);
+        if (s) {
           h.symbol = s.symbol;
           if (s.line !== null && s.line !== undefined) h.line = Math.trunc(Number(s.line));
           break;

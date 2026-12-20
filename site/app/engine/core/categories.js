@@ -63,7 +63,9 @@ export function computeCats(file, labels, doc, shared) {
     const w = file.width, h = file.height;
     if (SCREENSHOT_NAME.test(name)) cats |= 1;
     else if (ext === 'png' && !truthy(file.camera) && truthy(w) && truthy(h) && SCREEN_SIZES.has(`${toInt(w)}x${toInt(h)}`)) cats |= 1;
-    else if (conf(labels, 'screenshot') >= minC) cats |= 1;
+    // a picture with an EXIF camera was taken by a camera: an image model's 'screenshot' label (MobileCLIP says it
+    // for a photo of a router sticker: white background, black text) never makes it a screenshot
+    else if (!truthy(file.camera) && conf(labels, 'screenshot') >= minC) cats |= 1;
     if (!(cats & 1) && (truthy(file.camera) || truthy(file.taken_at))) cats |= 2;
   }
   if (kind === 'pdf' && !truthy(doc.has_text_layer) && ocrLen > 0) cats |= 4;

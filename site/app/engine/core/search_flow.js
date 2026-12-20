@@ -623,9 +623,15 @@ export function runMatches(db, id, q, limit = 5, now = 0.0, shared = null, home 
     const rawIdx = [];   // UTF-16 index of every opener (Python: code point index; the window is cut in code points)
     for (let u = marked.indexOf(OPEN); u >= 0; u = marked.indexOf(OPEN, u + 1)) rawIdx.push(u);
     const offs = markerOffsets(marked);
+    let prev = null;                 // [place, charStart] of the last match emitted for this column
     for (let k = 0; k < locs.length; k++) {
       const loc = locs[k];
+      // one match per place: the words of a multi-word query in the same OCR line, transcript segment, code line or
+      // page (and within half a snippet of each other) are one hit, already marked in its snippet (Python twin)
+      const place = JSON.stringify(['t', 'page', 'line', 'box', 'symbol'].map((key) => (loc[key] === undefined ? null : loc[key])));
+      if (prev !== null && prev[0] === place && int(loc.charStart) - prev[1] < Math.floor(maxCp / 2)) continue;
       if (out.length >= limit) return out;
+      prev = [place, int(loc.charStart)];
       const text = TEXT_COLS.includes(col) ? windowAt(marked, rawIdx[k], maxCp) : marked;
       const row = { kind: r.kind, cats: r.cats, folder: r.folder, tags };
       const m = { kind: reasonKind(col, row, loc), snippetHtml: trimSnippet(escapeMarked(text), maxCp), col };
