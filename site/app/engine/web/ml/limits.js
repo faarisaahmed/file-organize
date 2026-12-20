@@ -1,6 +1,6 @@
 // Constants the browser ML code needs at module load (docs/SPEC.md §6.10.1). Owner: P09.
 // Stage modules are plain ES modules imported by stages/index.js before any shared JSON is loaded (and in Node
-// tests), so the values are mirrored here; tests/web/ml/limits.spec.mjs fails if they drift from
+// tests), so the values are mirrored here; tests/web/ml/units.test.mjs fails if they drift from
 // site/app/shared/constants.json.
 export const K = Object.freeze({
   limits: Object.freeze({
