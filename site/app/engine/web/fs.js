@@ -199,7 +199,20 @@ export function createFs(o) {
   const K = shared.constants;
   const handles = new Map();          // rootId -> FileSystemDirectoryHandle
   const snapshots = new Map();        // rootId -> Map<rel, File>
-  const attention = new Map();        // rootId -> {vanished, reason}
+  // rootId -> {vanished, reason}; persisted in the internal setting 'roots.attention' so Root.attention survives a
+  // reload until the user answers (§3.9, §7.6)
+  const attention = new Map();
+  try {
+    const saved = repo.getSetting(db, 'roots.attention', null);
+    if (saved && typeof saved === 'object') {
+      for (const [k, v] of Object.entries(saved)) {
+        const id = Number(k);
+        const row = db.get('SELECT state FROM roots WHERE id = ?', [id]);
+        if (row && row.state === 'needs_attention' && v && typeof v === 'object') attention.set(id, { vanished: Number(v.vanished) || 0, reason: String(v.reason || 'many_vanished') });
+      }
+    }
+  } catch { /* fresh index */ }
+  const persistAttention = (d) => repo.setSetting(d, 'roots.attention', Object.fromEntries(attention));
   const scanning = new Map();         // rootId -> {found}
   const queue = new Map();            // rootId -> {acceptMissing} pending rescans
   const observers = new Map();
@@ -412,14 +425,15 @@ export function createFs(o) {
     queue.delete(row.id);
     const ids = db.all('SELECT id FROM files WHERE root_id = ?', [row.id]).map((r) => r.id);
     if (o.scheduler) o.scheduler.cancelFiles(ids);
+    attention.delete(row.id);
     await writer.submit((d) => {
       repo.deleteFiles(d, ids);
       d.run('DELETE FROM roots WHERE id = ?', [row.id]);
+      persistAttention(d);
     }, { urgent: true, weight: Math.max(1, ids.length / 10) });
     if (o.onFilesChanged) o.onFilesChanged(ids, 'removed');
     handles.delete(row.id);
     snapshots.delete(row.id);
-    attention.delete(row.id);
     unwatch(row.id);
     try { await idb.delete('handles', row.id); } catch { /* gone */ }
     rootsChanged();
@@ -656,6 +670,7 @@ export function createFs(o) {
     await writer.submit((d) => {
       const n = d.value("SELECT count(*) FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]) || 0;
       d.run('UPDATE roots SET state = ?, last_scan_at = ?, file_count = ? WHERE id = ?', [state, t, n, row.id]);
+      persistAttention(d);
       repo.addActivity(d, 'scan_done', null, { rootId: row.id, added: added.length, changed: diff.changed.length, missing: missing.length, moved: moves.length });
     }, { urgent: true });
     if (changedIds.length && o.onFilesChanged) o.onFilesChanged(changedIds, 'content');

@@ -93,3 +93,17 @@ test('wipeAll removes only Sift-named storage; foreign caches, databases, localS
   await startEngine(page);
   expect((await page.evaluate(() => window.__p07.engine.status())).roots).toEqual([]);
 });
+
+test('boot.js removeServiceWorkers unregisters only the app-scope registration (§5.5, §10.9)', async ({ page }) => {
+  await openHarness(page, srv);
+  const r = await page.evaluate(async () => {
+    await navigator.serviceWorker.register('./noop-sw.js', { scope: './' });
+    await navigator.serviceWorker.register('../sw.js', { scope: '../' });
+    const b = await import('../boot.js');
+    const n = await b.removeServiceWorkers();
+    const regs = (await navigator.serviceWorker.getRegistrations()).map((x) => new URL(x.scope).pathname).sort();
+    for (const x of await navigator.serviceWorker.getRegistrations()) await x.unregister();
+    return { n, regs };
+  });
+  expect(r).toEqual({ n: 1, regs: ['/file-organize/app/__p07__/'] });
+});

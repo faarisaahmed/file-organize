@@ -1,7 +1,7 @@
 // Browser task scheduler (docs/SPEC.md §7.1-§7.5, §10.6). Owner: P07.
 //
-// One loop per lane picks queued tasks (priority, then newest best_date), claims up to 20 per lane in one short
-// urgent write (state=1), runs `stage.run(file, ctx, args)` in the leader with the stage's time budget and an
+// One loop per lane picks queued tasks (priority, then newest best_date), claims as many as the lane can start now
+// (at most 20) in one short urgent write (state=1), runs `stage.run(file, ctx, args)` in the leader with the stage's time budget and an
 // AbortSignal, and hands the StageResult to the writer (repo.applyResult, which also enqueues follow-up stages).
 //   - pause({until}) / resume(): persisted in settings queue.paused / queue.pausedUntil; expired pauses clear.
 //   - heavy lanes (ocr, ml, speech, video) start only under a service-worker controller (§10.6) and pause when the
@@ -39,9 +39,9 @@ export function createScheduler(o) {
   const stages = o.stages || [];
   const byName = new Map(stages.map((s) => [s.name, s]));
   const conc = { ...laneConcurrency(), ...(o.concurrency || {}) };
-  const lanes = new Map();          // lane -> {stages:[names], running:Map<key, {ac, started, fileId, name}>, buffer:[], busy}
+  const lanes = new Map();          // lane -> {name, stages:[names], running:Map<key, {ac, started, fileId, name}>, claiming, done}
   for (const s of stages) {
-    if (!lanes.has(s.lane)) lanes.set(s.lane, { name: s.lane, stages: [], running: new Map(), buffer: [], claiming: false, done: [] });
+    if (!lanes.has(s.lane)) lanes.set(s.lane, { name: s.lane, stages: [], running: new Map(), claiming: false, done: [] });
     lanes.get(s.lane).stages.push(s.name);
   }
   let paused = false;
@@ -83,7 +83,7 @@ export function createScheduler(o) {
         for (const other of MODEL_HEAVY) {
           if (other === lane.name) continue;
           const l = lanes.get(other);
-          if (l && (l.running.size || l.buffer.length)) return false;
+          if (l && (l.running.size || l.claiming)) return false;
         }
       }
     }
@@ -105,11 +105,7 @@ export function createScheduler(o) {
       if (!laneMayRun(lane)) continue;
       const free = (conc[lane.name] ?? 1) - lane.running.size;
       if (free <= 0) continue;
-      if (lane.buffer.length) {
-        while (lane.buffer.length && lane.running.size < (conc[lane.name] ?? 1)) start(lane, lane.buffer.shift());
-        continue;
-      }
-      if (!lane.claiming) claim(lane);
+      if (!lane.claiming) claim(lane, free);
     }
     // backoff rows become runnable later
     try {
@@ -119,22 +115,31 @@ export function createScheduler(o) {
     wake(nextDelay);
   }
 
-  function claim(lane) {
+  // Claims only as many rows as the lane can start now (at most CLAIM = 20, §7.2), so state=1 always means "running
+  // in a lane": after a tab crash, recover() blames exactly the files that were being read, not up to 20 rows that
+  // were merely waiting in a buffer, and QueueStatus never shows waiting rows as running (e.g. under a battery pause).
+  function claim(lane, free) {
+    const n = Math.max(1, Math.min(CLAIM, free));
     lane.claiming = true;
     const names = lane.stages;
     writer.submit((d) => {
       const rows = d.all(`SELECT t.file_id, t.stage, t.args, t.attempts, t.priority FROM tasks t WHERE t.state = 0 ` +
         `AND t.stage IN (${names.map(() => '?').join(', ')}) AND t.not_before <= ? ORDER BY t.priority, t.sort_key LIMIT ?`,
-      [...names, now(), CLAIM]);
+      [...names, now(), n]);
       const t = now();
       for (const r of rows) d.run('UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ?', [t, r.file_id, r.stage]);
       return rows;
     }, { urgent: true }).then((rows) => {
       lane.claiming = false;
       if (stopped) { requeue(rows); return; }
-      lane.buffer.push(...rows);
-      while (lane.buffer.length && lane.running.size < (conc[lane.name] ?? 1) && laneMayRun(lane)) start(lane, lane.buffer.shift());
+      const back = [];
+      for (const r of rows) {
+        // the lane may have been paused (user, battery, other model-heavy lane) while the claim was in the writer
+        if (lane.running.size < (conc[lane.name] ?? 1) && laneMayRun(lane)) start(lane, r); else back.push(r);
+      }
+      requeue(back);
       if (rows.length) changed();
+      if (back.length) wake(0);
     }, () => { lane.claiming = false; });
   }
 
@@ -301,9 +306,14 @@ export function createScheduler(o) {
   }
   async function resume() { return setPause(false, null); }
 
-  async function prioritize(ids, opts = {}) {
+  /**
+   * P0 for every pending stage of these files (§7.4). The second argument is the §6.7 ctx form `include` (an array
+   * of stage names) or the RPC form `{include}` (§6.2); both are accepted.
+   */
+  async function prioritize(ids, includeOrOpts = null) {
     ids = (ids || []).map(Number).filter(Number.isFinite);
-    const include = (opts && opts.include) || [];
+    const raw = Array.isArray(includeOrOpts) ? includeOrOpts : ((includeOrOpts && includeOrOpts.include) || []);
+    const include = (Array.isArray(raw) ? raw : [raw]).map(String);
     if (!ids.length) return;
     await writer.submit((d) => {
       d.run(`UPDATE tasks SET priority = 0 WHERE state IN (0, 5) AND file_id IN (${ids.map(() => '?').join(', ')})`, ids);
@@ -358,7 +368,6 @@ export function createScheduler(o) {
     const set = new Set(ids);
     for (const lane of lanes.values()) {
       for (const e of lane.running.values()) if (set.has(e.fileId)) e.ac.abort();
-      lane.buffer = lane.buffer.filter((r) => !set.has(r.file_id));
     }
   }
 
@@ -413,7 +422,7 @@ export function createScheduler(o) {
     if (timer) clearTimeout(timer);
     if (pauseTimer) clearTimeout(pauseTimer);
     if (emitTimer) clearTimeout(emitTimer);
-    for (const lane of lanes.values()) { for (const e of lane.running.values()) e.ac.abort(); lane.buffer = []; }
+    for (const lane of lanes.values()) for (const e of lane.running.values()) e.ac.abort();
     try {
       db.tx(() => {
         db.run('UPDATE tasks SET state = 0 WHERE state = 1');

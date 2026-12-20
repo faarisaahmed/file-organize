@@ -33,15 +33,14 @@ function fileHandle(name, body) {
   return { kind: 'file', name, async getFile() { return new File([body], name, { lastModified: 1700000000000 }); } };
 }
 
-function mkFs(state) {
+function mkFs(state, store = new Map()) {
   const db = dbs.index;
   const repo = W.createRepo({ deps, shared });
   const writer = W.createWriter({ db, constants: shared.constants });
-  const store = new Map();
   const idb = { get: async (s, k) => store.get(`${s}:${k}`), put: async (s, k, v) => { store.set(`${s}:${k}`, v); }, delete: async (s, k) => { store.delete(`${s}:${k}`); } };
   const notices = [];
   const fs = F.createFs({ db, writer, repo, deps, shared, idb, emit: () => {}, settings: () => ({ 'privacy.sensitiveDefaults': true }), notice: (n) => notices.push(n) });
-  return { db, fs, notices };
+  return { db, fs, notices, store };
 }
 
 const TREE = {
@@ -132,4 +131,26 @@ test('diffScan and relPathOf', () => {
   expect(F.relPathOf({ name: 'x.txt', webkitRelativePath: 'Trip/day1/x.txt' })).toBe('day1/x.txt');
   expect(F.relPathOf({ name: 'x.txt', webkitRelativePath: '' })).toBe('x.txt');
   expect(F.relPathOf({ name: 'x.txt' }, '/a/b/x.txt')).toBe('a/b/x.txt');
+});
+
+test('Root.attention survives a restart (persisted with the root state); acceptMissing clears it', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const tree = {};
+  for (let i = 0; i < 60; i++) tree[`f${i}.txt`] = `file ${i}`;
+  const { db, fs, store } = mkFs(state);
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', tree, state) });
+  await fs.idle();
+  for (let i = 0; i < 55; i++) delete tree[`f${i}.txt`];
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'needs_attention', attention: { vanished: 55, reason: 'many_vanished' } });
+  fs.close();
+  // a new session on the same index (no rescan yet): attention is read back, not null
+  const again = mkFs(state, store).fs;
+  expect(again.listRoots()[0]).toMatchObject({ state: 'needs_attention', attention: { vanished: 55, reason: 'many_vanished' } });
+  await again.rescan(root.id, { acceptMissing: true });
+  await again.idle();
+  expect(again.listRoots()[0]).toMatchObject({ state: 'ok', attention: null });
+  expect(mkFs(state, store).fs.listRoots()[0].attention).toBe(null);
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'missing'")).toBe(55);
 });

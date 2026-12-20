@@ -6,6 +6,7 @@
 // size + quick_hash for duplicate hints). Budget: 10 s per GB (§7.5), min 10 s.
 import { sha256Blob, toHex } from '../../core/sha256.js';
 
+/** Fallback only; the leader passes constants limits.hashMaxBytesWeb as ctx.limits (tests check they match). */
 export const HASH_MAX_BYTES = 268435456;
 
 export const stage = {
@@ -18,7 +19,7 @@ export const stage = {
   async run(file, ctx, args) {
     if (file.sensitivity === 1) return { skip: 'private' };
     if (!(Number(file.size) > 0)) return { skip: 'empty' };
-    const max = Number(ctx.settings && ctx.settings.hashMaxBytes) || HASH_MAX_BYTES;
+    const max = Number(ctx.limits && ctx.limits.hashMaxBytesWeb) || HASH_MAX_BYTES;
     if (Number(file.size) > max) return { skip: 'E_TOO_LARGE' };
     const blob = await ctx.getFile();
     if (blob.size > max) return { skip: 'E_TOO_LARGE' };

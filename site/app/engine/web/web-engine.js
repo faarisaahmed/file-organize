@@ -157,7 +157,9 @@ export class WebEngine {
     const g = globalThis;
     const fsa = typeof g.showDirectoryPicker === 'function';
     const caps = { ...info.capabilities, directoryPicker: fsa, persistentFolderAccess: fsa, watchFolders: fsa,
-      organize: fsa, renameFiles: fsa, moveFiles: fsa, siftTrash: fsa, snapshotRoots: true,
+      organize: fsa, renameFiles: fsa, moveFiles: fsa, siftTrash: fsa,
+      // §6.5: snapshot roots are the fallback when FS Access is missing (Safari/Firefox); Chromium uses live folders
+      snapshotRoots: !fsa,
       offline: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
       autoBackupFile: typeof g.showSaveFilePicker === 'function' };
     return { ...info, capabilities: caps };

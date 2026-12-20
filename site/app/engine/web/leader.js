@@ -18,7 +18,7 @@ import { createExtractClient } from './extract/client.js';
 import { createMlClient } from './ml/client.js';
 import { openDatabases } from './db.js';
 import { createRepo, createWriter } from './writer.js';
-import { createScheduler, HEAVY_LANES } from './scheduler.js';
+import { createScheduler } from './scheduler.js';
 import { createFs } from './fs.js';
 import { createSearch } from './search.js';
 import { createRender } from './render.js';
@@ -48,23 +48,51 @@ export function mergeHandlers(...tables) {
 
 export const HANDLERS = mergeHandlers(coreHandlers, organizeModule.handlers, modelHandlers);
 
-/** Capabilities the worker can see (the page adds window-only ones, web-engine.js). */
-export function workerCaps({ swControlled = false } = {}) {
+/**
+ * Capabilities the worker can see (§6.5; the page adds the window-only ones, web-engine.js).
+ * A flag is true when the feature exists on this platform, whatever the model or service-worker state: without a SW
+ * controller the ML lanes wait (§10.6) and Activity shows "reload to enable" on those rows (§3.9), so the rows must
+ * stay visible. snapshotRoots is decided by the page (true only without FS Access); webgpu is never used in v1.
+ */
+export function workerCaps() {
   const caps = { ...NO_CAPABILITIES };
   caps.fileInput = true;
-  caps.snapshotRoots = true;
-  caps.ocrImages = swControlled;
-  caps.imageLabels = swControlled;
-  caps.transcribeAudio = swControlled;
+  caps.snapshotRoots = false;
+  caps.ocrImages = true;
+  caps.imageLabels = true;
+  caps.transcribeAudio = true;
   caps.pdfPageRender = true;
   caps.frameExtraction = typeof globalThis.VideoDecoder === 'function';
-  caps.videoText = caps.frameExtraction && swControlled;
+  caps.videoText = caps.frameExtraction;
   caps.threads = globalThis.crossOriginIsolated === true;
-  caps.webgpu = Boolean(globalThis.navigator && navigator.gpu);
+  caps.webgpu = false;
   caps.jobsSurviveReload = true;
   caps.exportIndex = true;
   caps.serviceWorker = true;
   return Object.fromEntries(CAPABILITY_FLAGS.map((f) => [f, Boolean(caps[f])]));
+}
+
+/**
+ * Leader notices (§6.1 status().notices, `notice` event). A dismissed notice stays quiet while its condition lasts:
+ * raise() for a dismissed id neither lists nor emits it. clear(id) (the condition went away) forgets the dismissal,
+ * so the notice comes back if the condition recurs.
+ */
+export function createNotices(emit) {
+  const list = new Map();
+  const dismissed = new Set();
+  return {
+    raise(n) {
+      const v = { level: 'info', ...n, id: n.id || n.code, at: Date.now() / 1000 };
+      if (dismissed.has(v.id)) return v;
+      const prev = list.get(v.id);
+      list.set(v.id, v);
+      if (!prev || prev.message !== v.message) emit('notice', v);
+      return v;
+    },
+    clear(id) { list.delete(id); dismissed.delete(id); },
+    dismiss(id) { list.delete(id); dismissed.add(id); },
+    list() { return [...list.values()]; },
+  };
 }
 
 async function loadShared() {
@@ -115,19 +143,7 @@ export function startLeader({ port }) {
   const host = { call: (method, params, opts) => server.call(method, [params], opts || {}) };
 
   // ------------------------------------------------------------------ notices
-  const noticeList = new Map();
-  const notices = {
-    raise(n) {
-      const v = { level: 'info', ...n, id: n.id || n.code, at: Date.now() / 1000 };
-      const prev = noticeList.get(v.id);
-      noticeList.set(v.id, v);
-      if (!prev || prev.message !== v.message) emit('notice', v);
-      return v;
-    },
-    clear(id) { noticeList.delete(id); },
-    dismiss(id) { noticeList.delete(id); },
-    list() { return [...noticeList.values()]; },
-  };
+  const notices = createNotices(emit);
 
   function every(ms, fn) {
     const t = setInterval(() => { try { fn(); } catch { /* next tick */ } }, ms);
@@ -214,6 +230,7 @@ export function startLeader({ port }) {
       libTimer = setTimeout(() => {
         libTimer = null;
         const c = repo.takeChanges();
+        noteDocs(c.docs);
         const n = c.added.length + c.changed.length + c.removed.length;
         if (!n) return;
         const ev = { added: c.added.length, changed: c.changed.length, removed: c.removed.length };
@@ -229,7 +246,8 @@ export function startLeader({ port }) {
     if (dbs.readonly) db.readonly = true;
 
     const ctxFor = (file, task, signal) => ({
-      getFile: () => fs.getFile(file), extract, ml, host, settings: settingsCache, signal,
+      // §6.7 stage ctx, plus `limits` (constants.limits; read by stages/hash.js for hashMaxBytesWeb)
+      getFile: () => fs.getFile(file), extract, ml, host, settings: settingsCache, signal, limits: K.limits,
       modelUrl: (id) => (isModelReady(id) ? modelUrl(id) : null),
     });
 
@@ -244,7 +262,7 @@ export function startLeader({ port }) {
       settings: () => settingsCache,
       notice: (n) => notices.raise(n),
       onFilesChanged: (ids) => { render.invalidate(ids); },
-      onScanDone: async () => { await userdata.retryPending(); checkMlNotice(); },
+      onScanDone: async () => { await userdata.retryPending(); },
       onFirstRoot: async () => {
         // §10.8: persist() on the first root (window-only: the page does it); ui.firstRunAt once
         host.call('persist', {}).catch(() => {});
@@ -291,7 +309,6 @@ export function startLeader({ port }) {
     if (typeof organizeModule.start === 'function') { try { await organizeModule.start(ctx); } catch { /* reported by P10 */ } }
     fs.startup().catch(() => {});
     if (!dbs.readonly) scheduler.start();
-    checkMlNotice();
     every(60000, () => { storageTick(); });
     every(30000, () => { maintenance(); });
     every(3000, () => { quickHashTick(); });
@@ -301,7 +318,7 @@ export function startLeader({ port }) {
   // ------------------------------------------------------------------ helpers over ctx
   function engineInfo() {
     const K = ctx ? ctx.shared.constants : (cfg.shared && cfg.shared.constants);
-    return { engine: 'web', version: VERSION, commit: cfg.commit || '', capabilities: workerCaps({ swControlled: cfg.swControlled !== false }),
+    return { engine: 'web', version: VERSION, commit: cfg.commit || '', capabilities: workerCaps(),
       limits: { maxFiles: (K && K.web.maxFiles) || 100000, rankCap: (K && K.search.rankCap) || 20000 } };
   }
 
@@ -322,14 +339,6 @@ export function startLeader({ port }) {
     else notices.clear('storage_full');
   }
 
-  function checkMlNotice() {
-    if (!ctx || cfg.swControlled !== false) return;
-    const heavy = services.stages.filter((s) => HEAVY_LANES.includes(s.lane)).map((s) => s.name);
-    if (!heavy.length) return;
-    const n = ctx.db.value(`SELECT count(*) FROM tasks WHERE state IN (0, 5) AND stage IN (${heavy.map(() => '?').join(', ')})`, heavy) || 0;
-    if (n) notices.raise({ code: 'ml_needs_reload', level: 'info', message: 'Reload Sift to read text in photos, audio and video.' });
-  }
-
   /** §7.2: done rows of a bumped stage version re-queue at P7 (once per start). */
   function versionReruns() {
     const v = services.K.stageVersions || {};
@@ -347,8 +356,17 @@ export function startLeader({ port }) {
     try { await ctx.fs.backfillQuickHashes(100); } catch { /* next tick */ } finally { qhBusy = false; }
   }
 
-  let docsAtVocab = 0;
+  // §7.8 step 4. Changed documents are counted from the writer (repo.takeChanges().docs: every doc_text write of a
+  // stage result or setDoc), not from count(doc_text), which the scan fixes before extraction updates the rows.
+  let docsSinceVocab = 0;
+  let docsSinceOptimize = 0;
   let lastVocab = Date.now();
+  let lastOptimize = 0;
+  function noteDocs(n) {
+    if (!(n > 0)) return;
+    docsSinceVocab += n;
+    docsSinceOptimize += n;
+  }
   async function maintenance() {
     if (!ctx || ctx.readonly || state !== 'ready') return;
     const K = services.K;
@@ -358,20 +376,29 @@ export function startLeader({ port }) {
       const purge = d.all("SELECT id FROM files WHERE status = 'missing' AND missing_since < ?", [t - Number(K.missing.purgeDays) * 86400]).map((r) => r.id);
       if (purge.length) ctx.repo.deleteFiles(d, purge);
     }).catch(() => {});
-    // vocab rebuild after >= 2,000 changed docs or 10 min idle with changes (§7.8)
-    const docsNow = ctx.db.value('SELECT count(*) FROM doc_text') || 0;
-    const changed = Math.abs(docsNow - docsAtVocab);
     const idle = ctx.writer.pending() === 0 && ctx.writer.userIdle();
-    if (changed >= 2000 || (changed > 0 && idle && Date.now() - lastVocab > 600000)) {
-      await ctx.writer.submit((d) => {
+    const M = (K.web && K.web.maintenance) || {};
+    const vocabDocs = Number(M.vocabDocs ?? 2000);
+    const vocabIdleMs = Number(M.vocabIdleSec ?? 600) * 1000;
+    // vocab rebuild after >= 2,000 changed docs, or when idle with changes 10 min after the last rebuild
+    if (docsSinceVocab >= vocabDocs || (docsSinceVocab > 0 && idle && Date.now() - lastVocab >= vocabIdleMs)) {
+      const taken = docsSinceVocab;
+      const ok = await ctx.writer.submit((d) => {
         d.exec('DELETE FROM vocab');
         d.exec("INSERT INTO vocab(term, docs) SELECT term, doc FROM fts_docs_vocab WHERE length(term) >= 3 AND doc >= 2 AND term NOT GLOB '*[0-9]*' ORDER BY doc DESC");
         d.exec("INSERT INTO vocab_tri(vocab_tri) VALUES('rebuild')");
-      }, { weight: 1000 }).catch(() => {});
-      docsAtVocab = docsNow;
-      lastVocab = Date.now();
+        return true;
+      }, { weight: 1000 }).catch(() => false);
+      if (ok) { docsSinceVocab = Math.max(0, docsSinceVocab - taken); lastVocab = Date.now(); }
     }
-    checkMlNotice();
+    // FTS optimize when idle after a large batch (at most once an hour in the browser)
+    const optDocs = Number(M.optimizeDocs ?? 2000);
+    const optEveryMs = Number(M.optimizeEverySec ?? 3600) * 1000;
+    if (idle && docsSinceOptimize >= optDocs && Date.now() - lastOptimize >= optEveryMs) {
+      const taken = docsSinceOptimize;
+      const ok = await ctx.writer.submit((d) => { d.exec("INSERT INTO fts_docs(fts_docs) VALUES('optimize')"); return true; }, { weight: 1000 }).catch(() => false);
+      if (ok) { docsSinceOptimize = Math.max(0, docsSinceOptimize - taken); lastOptimize = Date.now(); }
+    }
   }
 
   async function privacyReport() {

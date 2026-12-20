@@ -22,7 +22,7 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false,
   'log.level': 'info',
 });
-export const INTERNAL_KEYS = Object.freeze(['import.pending', 'schema.fts_tokenizer_version', 'session.clean', 'userdata.dirty']);
+export const INTERNAL_KEYS = Object.freeze(['import.pending', 'roots.attention', 'schema.fts_tokenizer_version', 'session.clean', 'userdata.dirty']);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isBool = (v) => typeof v === 'boolean';
@@ -121,6 +121,12 @@ export function createUserData(o) {
   }
 
   /** Find the file row for one entry: rootName + relPath, then size + quickHash. Returns an id or null. */
+  /** Identity of a pending import entry (the fields matchEntry uses). */
+  function pendingKey(e) {
+    const rel = e.relPath == null ? '' : String(e.relPath).normalize('NFC');
+    return JSON.stringify([e.rootName ?? '', rel, e.size ?? null, e.quickHash ?? '', e.contentHash ?? '']);
+  }
+
   function matchEntry(d, e) {
     if (e.rootName && e.relPath) {
       const r = d.get("SELECT f.id FROM files f JOIN roots r ON r.id = f.root_id WHERE r.name = ? AND f.rel_path = ? AND f.status <> 'trashed'",
@@ -168,12 +174,18 @@ export function createUserData(o) {
       d.run('INSERT OR IGNORE INTO saved_searches(name, query, pinned, created_at) VALUES (?, ?, ?, ?)', [name, s.query, s.pinned === false ? 0 : 1, t]);
     }
     let matched = 0;
+    // pending entries keyed by file identity: importing the same document again replaces its entries (newest data
+    // and date) instead of appending duplicates
     const pending = repo.getSetting(d, 'import.pending', []) || [];
+    const index = new Map(pending.map((p, i) => [pendingKey(p), i]));
     for (const e of Array.isArray(doc.files) ? doc.files : []) {
       if (!e || typeof e !== 'object') continue;
       const id = matchEntry(d, e);
       if (id != null) { applyEntry(d, id, e, t); matched++; continue; }
-      pending.push({ ...e, origin: e.origin || origin, at: t });
+      const entry = { ...e, origin: e.origin || origin, at: t };
+      const k = pendingKey(entry);
+      if (index.has(k)) pending[index.get(k)] = entry;
+      else { index.set(k, pending.length); pending.push(entry); }
     }
     repo.setSetting(d, 'import.pending', pending);
     return { matched, pending: pending.length };

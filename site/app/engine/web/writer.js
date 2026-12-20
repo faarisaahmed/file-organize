@@ -124,7 +124,7 @@ export function createRepo(env) {
       touch('changed', id);
     }
     const f = db.get('SELECT name, rel_path FROM files WHERE id = ?', [id]);
-    if (!row || row.name !== f.name || row.rel_path !== f.rel_path) writeDoc(db, id, nameDoc(f.name, f.rel_path));
+    if (!row || row.name !== f.name || row.rel_path !== f.rel_path) { writeDoc(db, id, nameDoc(f.name, f.rel_path)); changes.docs++; }
     setFlags(db, id);
     return id;
   }

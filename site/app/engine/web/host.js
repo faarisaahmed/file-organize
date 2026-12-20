@@ -105,6 +105,12 @@ export function hostHandlers(extra = {}) {
 
 // ------------------------------------------------------------------ page helpers (need a click)
 /** Folder picker: FS Access where available, else a hidden webkitdirectory input. */
+// R16 (measured on the pinned Chromium 143.0.7499.4, tests/web/engine/r16-blocklist.spec.mjs, docs/progress/P07.md):
+// Chrome refuses the home folder, ~/Desktop, ~/Documents, ~/Downloads, ~/Library and everything inside it (including
+// iCloud Drive, ~/Library/Mobile Documents), /, /Users and /Applications; sub-folders of Desktop/Documents/Downloads
+// and ~/Pictures, ~/Movies, ~/Music are allowed. Chrome shows its own "can't open this folder" message; a refusal
+// that reaches the page as SecurityError/NotAllowedError becomes E_PERMISSION {reason:'refused'} (§3.9 "folder
+// blocked"); cancelling the picker (AbortError) is not an error.
 export async function pickFolders({ doc = globalThis.document } = {}) {
   if (typeof globalThis.showDirectoryPicker === 'function') {
     try {

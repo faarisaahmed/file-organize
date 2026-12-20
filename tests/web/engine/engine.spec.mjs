@@ -158,6 +158,36 @@ test('changes, moves (ids kept), mass-missing guard and acceptMissing (§7.6)', 
   expect(st2.roots[0]).toMatchObject({ state: 'ok', attention: null, fileCount: 7 });
 });
 
+test('did-you-mean vocab is rebuilt after extraction updates existing rows, not only when rows are added (§7.8)', async ({ page }) => {
+  await openHarness(page, srv);
+  // count path only: rebuild after >= 3 changed docs; the 10 min idle path is pushed out of the way
+  await startEngine(page, { constants: { web: { maintenance: { vocabDocs: 3, vocabIdleSec: 86400 } } } });
+  const tree = { 'a.txt': 'harbour storms', 'b.txt': 'harbour lights', 'c.txt': 'harbour walls' };
+  await page.evaluate(async (t) => {
+    window.__dir = await window.__p07.tree('Docs', t);
+    await window.__p07.engine.addRoot({ source: 'handle', handle: window.__dir });
+    await window.__p07.flush();
+  }, tree);
+  await waitTasks(page, "SELECT count(*) FROM tasks WHERE stage = 'text' AND state = 2", 3);
+  await page.waitForTimeout(1300);                              // the writer's change counter is read with the library event
+  await page.evaluate(() => window.__p07.maintain());
+  await waitTasks(page, "SELECT count(*) FROM vocab WHERE term LIKE 'harbour%'", 1);
+  // same rows, new content: count(doc_text) does not change, the rebuild must still happen
+  const before = (await page.evaluate(() => window.__p07.q('SELECT count(*) AS n FROM doc_text')))[0].n;
+  await page.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+    for (const n of ['a', 'b', 'c']) await window.__p07.write(window.__dir, `${n}.txt`, `zephyr gusts number ${n} over the bay`);
+    await window.__p07.engine.rescan(null);
+    await window.__p07.flush();
+  });
+  await waitTasks(page, "SELECT count(*) FROM doc_text WHERE content LIKE 'zephyr%'", 3);
+  expect((await page.evaluate(() => window.__p07.q('SELECT count(*) AS n FROM doc_text')))[0].n).toBe(before);
+  await page.waitForTimeout(1300);
+  await page.evaluate(() => window.__p07.maintain());
+  await waitTasks(page, "SELECT count(*) FROM vocab WHERE term LIKE 'zephyr%'", 1);
+  expect((await page.evaluate(() => window.__p07.q("SELECT count(*) AS n FROM vocab WHERE term LIKE 'harbour%'")))[0].n).toBe(0);
+});
+
 test('NotFoundError on the root handle -> needs_permission, never deletion; reconnect with a new handle', async ({ page }) => {
   await openHarness(page, srv);
   await startEngine(page);

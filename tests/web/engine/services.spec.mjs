@@ -295,3 +295,109 @@ test('settings: defaults, validation, internal keys hidden', () => {
   expect(s['ui.sort']).toBe('newest');
   expect('session.clean' in s).toBe(false);
 });
+
+test('claims only what a lane can start: state=1 means running, so a tab crash blames only the file being read (§7.2)', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let ocrStarted = 0;
+  const stages = [fakeStage('ocr', { lane: 'ocr', run: async () => { ocrStarted++; await gate; return { doc: { ocr: 'x' } }; } }),
+    fakeStage('meta', { run: async () => { await gate; return {}; } })];
+  const { db, repo, writer, scheduler, file } = setup({ stages, concurrency: { ocr: 1, io: 2 } });
+  for (let i = 0; i < 25; i++) repo.enqueue(db, file(`p${i}.png`, { kind: 'image' }), { ocr: 2, meta: 1 });
+  scheduler.start();
+  await until(() => ocrStarted === 1 && db.value("SELECT count(*) FROM tasks WHERE stage = 'meta' AND state = 1") === 2);
+  await sleep(100);
+  expect(db.value("SELECT count(*) FROM tasks WHERE stage = 'ocr' AND state = 1")).toBe(1);
+  expect(db.value("SELECT count(*) FROM tasks WHERE stage = 'meta' AND state = 1")).toBe(2);
+  expect(scheduler.status().lanes.ocr).toMatchObject({ running: 1, queued: 24 });
+  // the tab dies here: the next leader start sees exactly 3 suspects; only the one OCR file fails at once
+  repo.setSetting(db, 'session.clean', 0);
+  const next = S.createScheduler({ db, writer, repo, stages, constants: shared.constants, emit: () => {}, ctxFor: () => ({}) });
+  expect(next.recover()).toEqual({ suspects: 3, failed: 1 });
+  expect(db.value("SELECT count(*) FROM tasks WHERE stage = 'ocr' AND state = 3 AND error = 'E_TOO_LARGE'")).toBe(1);
+  expect(db.value("SELECT count(*) FROM tasks WHERE stage = 'meta' AND attempts = 1")).toBe(2);
+  expect(db.value("SELECT count(*) FROM tasks WHERE attempts > 0")).toBe(3);
+  scheduler.stop();
+  release();
+});
+
+test('a battery pause leaves no claimed rows behind: waiting heavy work stays queued, not running', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let runs = 0;
+  const stages = [fakeStage('ocr', { lane: 'ocr', run: async () => { runs++; await gate; return {}; } })];
+  const { db, repo, scheduler, file } = setup({ stages, concurrency: { ocr: 1 } });
+  for (let i = 0; i < 10; i++) repo.enqueue(db, file(`p${i}.png`, { kind: 'image' }), { ocr: 2 });
+  scheduler.start();
+  await until(() => runs === 1);
+  scheduler.setBattery({ charging: false, level: 0.1 });
+  release();
+  await until(() => db.value("SELECT count(*) FROM tasks WHERE state = 2") === 1);
+  await sleep(150);
+  expect(runs).toBe(1);
+  expect(db.value('SELECT count(*) FROM tasks WHERE state = 1')).toBe(0);
+  expect(scheduler.status()).toMatchObject({ paused: true, pauseReason: 'battery', lanes: { ocr: { running: 0, queued: 9 } } });
+  scheduler.stop();
+});
+
+test('prioritize accepts the §6.7 ctx form (ids, include[]) and the RPC form (ids, {include})', async () => {
+  const stages = [fakeStage('meta'), fakeStage('video', { lane: 'video', priority: 6 }), fakeStage('speech', { lane: 'speech', priority: 5 })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.mp4', { kind: 'video' });
+  repo.enqueue(db, a, { meta: 1 });
+  await scheduler.prioritize([a], ['video']);
+  await scheduler.prioritize([a], { include: ['speech'] });
+  expect(db.all('SELECT stage, priority, args FROM tasks ORDER BY stage')).toEqual([
+    { stage: 'meta', priority: 0, args: null }, { stage: 'speech', priority: 0, args: '{"force":true}' },
+    { stage: 'video', priority: 0, args: '{"force":true}' }]);
+});
+
+test('hash stage reads constants limits.hashMaxBytesWeb from ctx.limits', async () => {
+  const { stage, HASH_MAX_BYTES } = await mod('engine/web/stages/hash.js');
+  expect(HASH_MAX_BYTES).toBe(shared.constants.limits.hashMaxBytesWeb);
+  const ctx = { limits: { hashMaxBytesWeb: 4 }, getFile: async () => new Blob(['hello']), settings: {} };
+  expect(await stage.run({ size: 5, sensitivity: 0 }, ctx)).toEqual({ skip: 'E_TOO_LARGE' });
+  const ok = await stage.run({ size: 5, sensitivity: 0 }, { ...ctx, limits: shared.constants.limits });
+  expect(ok.files.content_hash).toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+});
+
+test('importing the same document twice keeps one pending entry per file', async () => {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const ud = U.createUserData({ db, journal: dbs.journal, writer, repo, constants: shared.constants });
+  const doc = { format: 'sift-userdata', version: 1, tags: [], savedSearches: [],
+    files: [{ relPath: 'zzz.txt', rootName: 'Gone', size: 7, tags: ['x'] }, { relPath: 'yyy.txt', rootName: 'Gone', size: 3, tags: ['y'] }] };
+  expect(await ud.importDoc(doc)).toEqual({ matched: 0, pending: 2 });
+  doc.files[0].tags = ['x', 'z'];
+  expect(await ud.importDoc(doc)).toEqual({ matched: 0, pending: 2 });
+  const pending = JSON.parse(db.value("SELECT value FROM settings WHERE key = 'import.pending'"));
+  expect(pending.map((p) => p.relPath)).toEqual(['zzz.txt', 'yyy.txt']);
+  expect(pending[0].tags).toEqual(['x', 'z']);
+});
+
+test('notices: a dismissed notice stays quiet while its condition lasts and returns after it cleared', async () => {
+  const { createNotices } = await mod('engine/web/leader.js');
+  const events = [];
+  const n = createNotices((t, v) => events.push(v.id));
+  const full = { code: 'storage_full', level: 'warn', message: 'Browser storage is almost full.' };
+  n.raise(full);
+  n.raise(full);
+  expect(events).toEqual(['storage_full']);
+  n.dismiss('storage_full');
+  n.raise(full);                       // the next 60 s storage tick
+  expect(n.list()).toEqual([]);
+  expect(events).toEqual(['storage_full']);
+  n.clear('storage_full');             // usage dropped below 80%
+  n.raise(full);                       // and rose again later
+  expect(n.list().map((x) => x.id)).toEqual(['storage_full']);
+  expect(events).toEqual(['storage_full', 'storage_full']);
+});
+
+test('engine capabilities from the worker follow §6.5 (Chromium column)', async () => {
+  const { workerCaps } = await mod('engine/web/leader.js');
+  const c = workerCaps();
+  expect(c).toMatchObject({ snapshotRoots: false, webgpu: false, ocrImages: true, imageLabels: true, transcribeAudio: true,
+    pdfPageRender: true, serviceWorker: true, fileInput: true, jobsSurviveReload: true, exportIndex: true });
+  expect(c.videoText).toBe(typeof globalThis.VideoDecoder === 'function');
+});

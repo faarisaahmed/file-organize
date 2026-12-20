@@ -140,10 +140,14 @@ export function swInfo() {
   return askInfo(globalThis.navigator && navigator.serviceWorker && navigator.serviceWorker.controller);
 }
 
-/** Mac app: make sure no service worker from a previous browser session controls 127.0.0.1. */
+/**
+ * Unregister Sift's own service worker only: the registration whose scope is exactly this app's folder (the folder
+ * boot.js is served from). Other registrations on a shared origin (§10.9, §5.5) are never touched.
+ */
 export async function removeServiceWorkers() {
   if (!globalThis.navigator || !navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return 0;
-  const regs = await navigator.serviceWorker.getRegistrations();
+  const scope = new URL('./', import.meta.url).href;
+  const regs = (await navigator.serviceWorker.getRegistrations()).filter((r) => String(r.scope) === scope);
   await Promise.all(regs.map((r) => r.unregister()));
   return regs.length;
 }
