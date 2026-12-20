@@ -7,6 +7,8 @@ import { SiftError, ERR } from './contract.js';
 export async function detectEngine(opts = {}) {
   const base = opts.base || new URL('../', import.meta.url).href;          // the app root at any mount
   const fetchFn = opts.fetch || globalThis.fetch;
+  const loc = opts.location || globalThis.location;   // ?demo / #demo: sample-files preview (docs/progress/PREVIEW.md)
+  if (loc && (/[?&]demo(?:[=&]|$)/.test(loc.search || '') || /^#demo\b/.test(loc.hash || ''))) return { engine: 'demo', base };
   try {
     const res = await fetchFn(new URL('engine.json', base).href, { cache: 'no-store', credentials: 'same-origin' });
     if (res.ok) {
@@ -31,6 +33,9 @@ export async function createEngine(cfg, opts = {}) {
   } else if (c.engine === 'web') {
     const { WebEngine } = await import('./web/web-engine.js');
     engine = new WebEngine({ base: c.base, ...opts });
+  } else if (c.engine === 'demo') {
+    const { DemoEngine } = await import('./demo-engine.js');
+    engine = new DemoEngine({ base: c.base, ...opts });
   } else {
     throw new SiftError(ERR.UNSUPPORTED, `unknown engine ${c.engine}`);
   }

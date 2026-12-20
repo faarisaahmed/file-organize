@@ -1,0 +1,118 @@
+# INTERIM GitHub Pages deploy (docs/progress/PREVIEW.md). P15 replaces this file with the gated pages.yml of
+# docs/SPEC.md §13.5 (tags + manual dispatch, needs build + network-audit, models via actions/cache).
+#
+# Publishes https://faarisaahmed.github.io/file-organize/ on every push to main and on manual dispatch:
+#   dist/            built by tools/build-site.mjs from site/ (+ site/app/vendor/ built from npm packages)
+#   dist/index.html  P15's landing page when site/index.html exists; until then an interim page generated here
+#                    that sends visitors to the sample-files preview (app/?demo)
+# No model downloads: the opt-in browser models (§10.7) are not part of this interim build.
+#
+# One-time setup (Pages source must be "GitHub Actions"):
+#   gh api -X POST repos/faarisaahmed/file-organize/pages -f build_type=workflow    # or PUT if it exists
+name: Deploy preview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Vendored libraries come from the pinned npm packages (tools/vendor.mjs, §13.2). If that fails the
+      # site is still published without them: the sample-files preview (app/?demo) does not need them.
+      - name: Build site
+        run: |
+          set +e
+          npm ci --ignore-scripts --no-audit --no-fund && node tools/vendor.mjs
+          vendor_ok=$?
+          set -e
+          if [ "$vendor_ok" -eq 0 ]; then
+            node tools/build-site.mjs --out dist --no-vendor-check
+          else
+            echo "::warning::vendoring failed; publishing without site/app/vendor (the real browser engine will not start)"
+            rm -rf site/app/vendor
+            node tools/build-site.mjs --out dist --allow-missing-vendor
+          fi
+
+      - name: Interim root page (until P15's site/index.html exists)
+        run: |
+          if [ ! -f site/index.html ]; then
+            cat > dist/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta name="referrer" content="no-referrer">
+          <meta http-equiv="refresh" content="0; url=app/?demo">
+          <title>Sift - find any file by what's in it</title>
+          </head>
+          <body>
+          <h1>Sift</h1>
+          <p>Find any file by what's in it: text in photos and videos, words in recordings, code by language.</p>
+          <p><a href="app/?demo">Open the preview with sample files</a> - nothing from your computer is used.</p>
+          <p><a href="app/">Open Sift in your browser</a> (work in progress) · <a href="https://github.com/faarisaahmed/file-organize">Source on GitHub</a></p>
+          </body>
+          </html>
+          HTML
+          fi
+          if [ ! -f dist/404.html ]; then
+            cat > dist/404.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+          <title>Not found - Sift</title>
+          </head>
+          <body>
+          <h1>Page not found</h1>
+          <p><a href="/file-organize/">Sift home</a> · <a href="/file-organize/app/?demo">Preview with sample files</a></p>
+          </body>
+          </html>
+          HTML
+          fi
+          ls -la dist
+          du -sh dist
+
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
