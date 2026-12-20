@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import time
+import unicodedata
 from typing import Any
 
 from sift import log
@@ -54,6 +55,18 @@ def _ident_matches(env: Any, path: str | None, pre: dict) -> bool:
                                check_mtime=False)
 
 
+def _present(env: Any, path: str | None, pre: dict) -> bool:
+    """Identity matches AND the exact name is in its folder's listing: on a case-insensitive volume lstat("Photo.jpg")
+    also finds "photo.jpg", which would make both ends of a case-only rename look present."""
+    if not _ident_matches(env, path, pre):
+        return False
+    try:
+        names = {unicodedata.normalize("NFC", n) for n in os.listdir(os.path.dirname(path))}
+    except OSError:                                     # e.g. ~/.Trash can't be listed without Full Disk Access
+        return True
+    return unicodedata.normalize("NFC", os.path.basename(path)) in names
+
+
 def _post(env: Any, path: str) -> dict:
     st = fsops.lstat(path)
     return fsops.ident(st, env.volume_uuid(path)) if st is not None else {}
@@ -66,9 +79,9 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
             return "done", {"post": {"created": True}, "result_path": src}
         return "pending", {}
     if kind == "trash":
-        if res and _ident_matches(env, res, pre) and not _ident_matches(env, src, pre):
+        if res and _present(env, res, pre) and not _present(env, src, pre):
             return "done", {"result_path": res, "post": _post(env, res)}
-        if _ident_matches(env, src, pre):
+        if _present(env, src, pre):
             return "pending", {"result_path": None}
         inode = pre.get("inode")
         if inode is not None:
@@ -78,11 +91,11 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
                 return "done", {"result_path": found, "post": _post(env, found)}
         return "failed", {"error": "E_NOT_FOUND"}
     # rename / move / restore
-    if res and _ident_matches(env, res, pre) and not _ident_matches(env, src, pre):
+    if res and _present(env, res, pre) and not _present(env, src, pre):
         return "done", {"post": _post(env, res)}
-    if _ident_matches(env, src, pre):
+    if _present(env, src, pre):
         return "pending", {}
-    if tmp and _ident_matches(env, tmp, pre):
+    if tmp and _present(env, tmp, pre):
         folder = os.path.dirname(res or tmp)
         want = os.path.basename(res) if res else os.path.basename(src)
         keyf = fsops.key_func(fsops.is_case_sensitive(folder))

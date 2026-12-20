@@ -90,7 +90,17 @@ def _check_index(env):
             assert r["path"].startswith(str(env.trash_dir))
 
 
+_REF: dict = {}
+
+
 def _reference(tmp_path, volume, scenario):
+    """Layout of an uncrashed run of the scenario (the same for every phase and volume, so it is cached)."""
+    if scenario not in _REF:
+        _REF[scenario] = _reference_run(tmp_path, volume, scenario)
+    return _REF[scenario]
+
+
+def _reference_run(tmp_path, volume, scenario):
     files, trash = _dirs(tmp_path, volume, "ref")
     env = Env(tmp_path / "ref", files, trash).open()
     try:
@@ -264,3 +274,51 @@ def test_fault_injection_case_sensitive_apfs(tmp_path, cs_volume, scenario, monk
         sub = tmp_path / phase
         sub.mkdir()
         _crash_case(sub, cs_volume, scenario, seq, phase)
+
+
+# ------------------------------------------------------------------ _resolve_op unit cases (every intent state)
+def _intent(env, kind, src, res=None, tmp=None):
+    st = os.lstat(src) if os.path.lexists(src) else None
+    pre = {"size": st.st_size, "mtime": st.st_mtime, "inode": st.st_ino, "volumeUuid": None} if st else {}
+    return {"kind": kind, "src": src, "result_path": res, "temp_path": tmp, "pre": pre}
+
+
+def test_resolve_intent_states(env):
+    from sift.organize import recovery
+    org = env.org
+    p = env.path
+    for n in ("a", "b", "c", "d", "e"):
+        with open(p(n + ".txt"), "w") as f:
+            f.write(n * 3)
+    # not executed yet → pending
+    op = _intent(env, "rename", p("a.txt"), p("a2.txt"))
+    assert recovery._resolve_op(org, op)[0] == "pending"
+    # executed → done with post
+    op = _intent(env, "move", p("b.txt"), p("b2.txt"))
+    os.rename(p("b.txt"), p("b2.txt"))
+    state, extra = recovery._resolve_op(org, op)
+    assert state == "done" and extra["post"]["inode"] == op["pre"]["inode"]
+    # case-only: the first step happened (file at the temp name) → finished to the final name
+    op = _intent(env, "rename", p("c.txt"), p("C.txt"), p(".c.txt.sift-0003"))
+    os.rename(p("c.txt"), p(".c.txt.sift-0003"))
+    state, extra = recovery._resolve_op(org, op)
+    assert state == "done" and extra["result_path"] == p("C.txt") and "C.txt" in os.listdir(env.root)
+    # case-only fully done: both names resolve to the same file on this volume, the listing decides → done
+    op = _intent(env, "rename", p("d.txt"), p("D.txt"), p(".d.txt.sift-0004"))
+    os.rename(p("d.txt"), p("D.txt"))
+    assert recovery._resolve_op(org, op)[0] == "done"
+    # case-only not started → pending
+    op = _intent(env, "rename", p("e.txt"), p("E.txt"), p(".e.txt.sift-0005"))
+    assert recovery._resolve_op(org, op)[0] == "pending"
+    # a different file at result_path, src gone → failed (never "done" by existence alone)
+    op = _intent(env, "rename", p("a.txt"), p("zz.txt"))
+    os.rename(p("a.txt"), p("moved-away.txt"))
+    with open(p("zz.txt"), "w") as f:
+        f.write("aaa")
+    assert recovery._resolve_op(org, op)[0] == "failed"
+    # mkdir
+    assert recovery._resolve_op(org, {"kind": "mkdir", "src": p("newdir"), "result_path": p("newdir"),
+                                      "temp_path": None, "pre": {}})[0] == "pending"
+    os.mkdir(p("newdir"))
+    assert recovery._resolve_op(org, {"kind": "mkdir", "src": p("newdir"), "result_path": p("newdir"),
+                                      "temp_path": None, "pre": {}})[0] == "done"
