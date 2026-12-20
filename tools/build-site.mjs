@@ -27,7 +27,10 @@ export const LIMITS = { fileBytes: 95 * 1024 * 1024, distBytes: 600 * 1024 * 102
 /** Lazy app code: cached on first use, verified (§10.6). Paths relative to dist/app/. */
 export const LAZY_PREFIXES = ['vendor/pdfjs/', 'vendor/tesseract/', 'vendor/mediabunny', 'vendor/libheif/',
   'lib/hljs/languages/'];
-export const LAZY_RE = [/^vendor\/transformers\/.*\.wasm$/];
+// vendor/transformers/ (ORT wasm + its .mjs loader + transformers.min.js) is only needed once a model is installed:
+// the P09 model download flow fetches all three through the service worker (which verifies and caches them), and the
+// ML workers' module imports go through the same lazy path (§10.6, P09 SPEC-GAP 9).
+export const LAZY_RE = [/^vendor\/transformers\/[^/]+\.(?:wasm|mjs|js)$/];
 const TEXT_EXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.txt', '.svg', '.sh']);
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');

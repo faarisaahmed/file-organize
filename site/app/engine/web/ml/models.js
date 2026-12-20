@@ -4,8 +4,9 @@
 //   fetch('./models/<id>/<name>', {headers: {'X-Sift-Model-Download': '1'}})   (the only request the service worker
 //   lets past to the network), stream it while hashing (SHA-256 + size against models-web.json), cache.put it into
 //   `sift-models-v1` under its own URL (the SW key: origin + path); a mismatch is discarded with E_HASH_MISMATCH.
-// The lazy ORT wasm (vendor/transformers/ort-wasm-simd-threaded.wasm) is fetched in the same flow, so the shown
-// size is the true total; the service worker verifies it against the precache manifest and caches it.
+// The lazy ML runtime (vendor/transformers/: ORT wasm, its .mjs loader, transformers.min.js) is fetched in the same
+// flow, so the shown size is the true total and it works offline later; the service worker verifies each file
+// against the precache manifest and caches it.
 // Every session re-verifies installed models before reporting them ready (other pages of this shared origin could
 // have replaced the cached files, §10.9); a mismatch deletes the model's files and the model becomes `absent`.
 // verify(id) re-hashes on demand: the client calls it before each worker load.
@@ -14,7 +15,7 @@
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { createSha256, toHex } from '../../core/sha256.js';
 import { loadCatalog } from './catalog.js';
-import { DOWNLOAD_HEADER, MODELS_CACHE, ORT_WASM_URL, APP_BASE_URL, modelFileUrl } from './paths.js';
+import { DOWNLOAD_HEADER, MODELS_CACHE, ORT_WASM_URL, ORT_MJS_URL, TRANSFORMERS_URL, APP_BASE_URL, modelFileUrl } from './paths.js';
 
 const PROGRESS_MS = 250;            // models events: progress at most 4/s (§6.3)
 
@@ -40,7 +41,7 @@ export function createModelStore(o = {}) {
   const emit = o.emit || (() => {});
   const base = o.base || APP_BASE_URL;
   const now = o.now || (() => Date.now());
-  const runtimeUrls = o.runtimeUrls || [ORT_WASM_URL];
+  const runtimeUrls = o.runtimeUrls || [ORT_WASM_URL, ORT_MJS_URL, TRANSFORMERS_URL];   // all lazy in the precache
   const unpublished = o.includeUnpublished === undefined ? 'probe' : o.includeUnpublished;
   const models = new Map();        // id -> record
   const runtime = new Map();       // url -> {bytes, cached}
