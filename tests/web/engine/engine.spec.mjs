@@ -314,4 +314,15 @@ test('tags and favorites persist across a reload; the userdata row is rewritten;
   expect(r.saved).toEqual([{ id: 1, name: 'Taxes', query: 'tag:"tax 2024"', pinned: true }]);
   expect(r.settings['ui.sort']).toBe('newest');
   expect(r.ex.files.map((f) => [f.relPath, f.favorite]).sort()).toEqual([['a.txt', true], ['b.txt', false]]);
+  // Chromium auto backup (§10.8): the chosen file handle (here an OPFS file) is rewritten from the leader
+  const backup = await page.evaluate(async () => {
+    const { idbPut } = await window.__p07.mod('engine/web/fs.js');
+    const dir = await window.__p07.tree('Backup', {});
+    const fh = await dir.getFileHandle('Sift tags.sift.json', { create: true });
+    await idbPut('backup', 'file', fh);
+    const res = await window.__p07.engine._rpc.call('_writeBackup', []);
+    const doc = JSON.parse(await (await fh.getFile()).text());
+    return { res, format: doc.format, tags: doc.tags.map((t) => t.name) };
+  });
+  expect(backup).toEqual({ res: 'written', format: 'sift-userdata', tags: ['tax 2024'] });
 });

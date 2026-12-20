@@ -220,6 +220,9 @@ let initPromise = null;
 export function loadSqlite() {
   initPromise ??= (async () => {
     const mod = await import(new URL('../../vendor/sqlite/sqlite3.mjs', import.meta.url).href);
+    // Only opfs-sahpool is used: keep the library from auto-installing the "opfs"/"opfs-wl" VFSes, which start an
+    // async-proxy worker (not vendored) whenever the page is cross-origin isolated.
+    globalThis.sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true } }, debug: () => {}, log: () => {} };
     return mod.default({ print: () => {}, printErr: () => {} });
   })();
   return initPromise;

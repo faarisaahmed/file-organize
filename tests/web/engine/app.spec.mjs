@@ -1,0 +1,28 @@
+// P07 inside the real app shell (docs/SPEC.md §10.1): the UI boots on the real WebEngine, with the service worker
+// (cross-origin isolated, offline-capable) and with ?sw=0; no console errors, nothing leaves the origin.
+import { test, expect } from 'playwright/test';
+import { startServer, openApp } from '../lib.mjs';
+
+let srv;
+test.beforeAll(async () => { srv = await startServer(); });
+test.afterAll(async () => { if (srv) await srv.close(); });
+
+for (const query of ['', 'sw=0']) {
+  test(`real app on the real web engine (${query || 'service worker'})`, async ({ page }) => {
+    const app = await openApp(page, srv, { engine: 'web', query });
+    const r = await page.evaluate(async () => {
+      const e = __sift.engine;
+      const s = await e.status();
+      return { engine: e.info.engine, roots: s.roots.length, paused: s.queue.paused, home: Object.keys(await e.home()).sort(),
+        coi: globalThis.crossOriginIsolated === true, controlled: Boolean(navigator.serviceWorker.controller),
+        offline: e.capabilities.offline, ocr: e.capabilities.ocrImages };
+    });
+    expect(r).toMatchObject({ engine: 'web', roots: 0, paused: false });
+    expect(r.home).toEqual(['duplicates', 'examples', 'recent', 'saved', 'shelves', 'tags', 'unnamed']);
+    if (query === 'sw=0') expect(r).toMatchObject({ controlled: false, offline: false, ocr: false });
+    else expect(r).toMatchObject({ coi: true, controlled: true, offline: true, ocr: true });
+    await page.waitForTimeout(1000);
+    expect(app.errors).toEqual([]);
+    expect(app.requests.external()).toEqual([]);
+  });
+}
