@@ -204,7 +204,8 @@ export function createOrganizer(ctx, opts = {}) {
       if (ctx.readonly) return;
       try { await prune(); } catch { /* next start */ }
       for (const b of journal.applying()) {
-        const c = journal.toBatch(b).counts;
+        journal.recount(b.id);
+        const c = journal.toBatch(journal.batchRow(b.id)).counts;
         interruptedNotice(b, c.done, c.total);
         // index rows of ops recorded done before the crash
         fixIndex(env(), b).catch(() => {});
@@ -253,7 +254,7 @@ export function createOrganizer(ctx, opts = {}) {
         const { batchId, done } = await startBatch(env(), p);
         plans.delete(planId);
         applying = batchId;
-        if (p.continueBatch) clearNotice(`organize_interrupted:${p.continueBatch}`);
+        if (p.continueBatch || p.undoOf) clearNotice(`organize_interrupted:${p.continueBatch || p.undoOf}`);
         const tracked = done.finally(() => { if (applying === batchId) applying = null; });
         tracked.catch(() => {});
         return { batchId, _done: tracked };

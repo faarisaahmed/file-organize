@@ -154,8 +154,9 @@ async function runOps(env, plan, batchId, root, handle, run) {
     if (!o.caseOnly) {
       if (taken.has(nameKey(name))) name = resolveConflict(baseWant, taken);
     }
-    const twoStep = overwrites !== false || o.caseOnly;
-    const temp = twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
+    const twoStep = overwrites !== false || o.caseOnly || o.fromTemp;
+    const temp = o.fromTemp && splitRel(o.src)[0] === folder ? splitRel(o.src)[1]
+      : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
     const tempRel = temp ? joinRel(folder, temp) : null;
     journal.setIntent(batchId, o.seq, joinRel(folder, name), tempRel);
     await hit(o.seq, 'after_intent');
@@ -193,6 +194,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
       failedN++;
       if (se.code === ERR.PERMISSION || se.code === ERR.UNSUPPORTED || se.code === ERR.NO_SPACE) stop = se;
     }
+    if (Date.now() - lastEmit >= EMIT_MS) journal.recount(batchId);
     progress();
     if (Date.now() - lastJson > JSON_EVERY_MS) {
       lastJson = Date.now();

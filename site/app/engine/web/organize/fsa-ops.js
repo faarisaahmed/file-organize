@@ -188,8 +188,12 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
   }
   // two steps: src → temp (in the destination folder) → final
   const t = temp || tempName(want, Date.now().toString(36));
-  if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
-  try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
+  if (srcDirRel === destRel && srcName === t) {
+    // the file already sits at the journaled temp name (finishing an interrupted two-step move)
+  } else {
+    if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
+    try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
+  }
   let th;
   try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
   for (let i = 0; i < 100; i++) {
