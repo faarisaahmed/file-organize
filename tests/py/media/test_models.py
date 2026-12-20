@@ -140,11 +140,13 @@ def test_download_to_ready_notifies_scheduler(tmp_path):
 
 def test_progress_events_are_throttled(tmp_path):
     svc, events, _ = make(tmp_path, FakeDownload(chunk=1000, delay=0.002))  # 300 progress callbacks over ~0.6 s+
+    t0 = time.monotonic()
     svc.download(["small"])
     assert svc.wait_idle(20)
+    elapsed = time.monotonic() - t0                       # real time: sleep(0.002) takes longer on a loaded machine
     n = sum(1 for _, d in events if d["state"] == "downloading")
-    elapsed_q = max(1, len(BODY) // 1000) * 0.002 / 0.25
-    assert n <= elapsed_q + 6                             # <= 4/s plus the state-change events
+    assert n < max(1, len(BODY) // 1000) / 4              # far fewer events than progress callbacks
+    assert n <= elapsed / 0.25 + 6                        # <= 4/s plus the state-change events
 
 
 def test_bundle_expansion_and_bad_ids(tmp_path):

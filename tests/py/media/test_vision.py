@@ -164,10 +164,14 @@ def test_classify_and_map_to_canonical_labels(tmp_path):
     from sift.stages.labels import map_labels
     labels_json = shared.load()["labels"]
     hits = 0
+    raws = []
     for animal, src in pics:
         dst = tmp_path / f"{animal}.heic"            # a real file (the system ones are symlinks, never followed)
         shutil.copyfile(src, dst)
-        raw = V.classify(str(dst))
+        raws.append(V.classify(str(dst)))
+    if not any(raws):
+        pytest.skip("Vision returned no classifications at all on this machine (virtualized macOS)")
+    for (animal, src), raw in zip(pics, raws):
         mapped = map_labels(raw, labels_json, 0.3, 8)
         assert all(m["label"] in labels_json["canonical"] and m["source"] == "vision" for m in mapped)
         assert len(mapped) <= 8
@@ -175,5 +179,5 @@ def test_classify_and_map_to_canonical_labels(tmp_path):
         names = {m["label"] for m in mapped}
         if animal in names:
             hits += 1
-        assert "animal" in names
+        assert "animal" in names, (animal, raw[:8])
     assert hits >= max(1, len(pics) - 1)
