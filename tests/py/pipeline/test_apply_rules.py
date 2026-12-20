@@ -36,6 +36,9 @@ def _run(db, env, fid, stage, result):
     A.release(db, [c for c in got if c["file_id"] != fid], env.now())
     claims = [c for c in got if c["file_id"] == fid]
     assert claims, f"{stage} task of {fid} not claimable"
+    if claims[0]["queued_at"] is not None:                  # reserved behind another claim: start it
+        claims[0]["claimed_at"] = env.now()
+        assert A.start_claim(db, claims[0])
     return A.apply_result(db, claims[0], result, env)
 
 

@@ -12,7 +12,9 @@ so each one is a single short transaction slice. Nothing here reads user files.
   are enqueued at P0 too (§7.4: files the user previewed are P0).
 - Cached renders (`paths.remove_thumbs`) are dropped when a file's content changes or it becomes names-only.
 - `hash_rule`: the `hash` stage is enqueued by the writer for size collisions, never by `applies()`.
-- `claim`, `requeue_running`, `recover_session`, `prioritize`, `retry`, `unblock`: the task state machine.
+- `claim`, `start_claim`, `requeue_running`, `recover_session`, `prioritize`, `retry`, `unblock`: the task state
+  machine. Only a task that has started is a running row (a crash suspect); the rest of a claimed batch stays
+  queued until its turn.
 """
 from __future__ import annotations
 
@@ -101,23 +103,29 @@ def enqueue(conn, file_id: int, prios: dict[str, int], env: Env, args: Optional[
 
 def hash_rule(conn, file_id: int, env: Env) -> int:
     """§6.7: after an upsert that sets `size`, enqueue `hash` for the file and every same-size row that has no done
-    hash task. Names-only rows are never read, so they are never hashed. Returns the number of rows enqueued."""
+    hash task. Names-only rows are never read, so they are never hashed. Returns the number of rows enqueued.
+
+    Linear, not quadratic, in the size of a same-size group: once a group has a peer that is hashed or has a
+    queued/running/done hash task, every earlier member was enqueued when the group formed, so only this file is
+    enqueued (one indexed probe). Only the file that forms the group enqueues its peers (one set-based query)."""
     st = env.stages.get("hash")
     if st is None:
         return 0
     f = conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
     if f is None or int(f["size"] or 0) <= 0 or f["sensitivity"] or f["status"] != "ok":
         return 0
-    peers = [i for i in repo.size_collisions(conn, file_id)]
-    hashed_peer = conn.execute(
-        "SELECT 1 FROM files WHERE size = ? AND id <> ? AND status = 'ok' AND sensitivity = 0 AND content_hash IS NOT NULL "
-        "LIMIT 1", (f["size"], file_id)).fetchone() is not None
-    if peers:
-        keep = {int(r["id"]) for r in conn.execute(
-            f"SELECT id FROM files WHERE id IN ({', '.join('?' * len(peers))}) AND sensitivity = 0", peers)}
-        peers = [p for p in peers if p in keep]
-    if not peers and not hashed_peer:
-        return 0
+    size = int(f["size"])
+    handled_peer = conn.execute(
+        "SELECT 1 FROM files o WHERE o.size = ? AND o.id <> ? AND o.status = 'ok' AND o.sensitivity = 0 AND "
+        "(o.content_hash IS NOT NULL OR EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = o.id AND t.stage = 'hash' "
+        "AND t.state IN (0, 1, 2))) LIMIT 1", (size, file_id)).fetchone() is not None
+    peers: list[int] = []
+    if not handled_peer:
+        peers = [int(r["id"]) for r in conn.execute(
+            "SELECT o.id FROM files o WHERE o.size = ? AND o.id <> ? AND o.status = 'ok' AND o.sensitivity = 0 AND "
+            "o.content_hash IS NULL ORDER BY o.id", (size, file_id))]
+        if not peers:
+            return 0
     n = 0
     for fid in [file_id] + peers:
         row = conn.execute("SELECT state FROM tasks WHERE file_id = ? AND stage = 'hash'", (fid,)).fetchone()
@@ -300,6 +308,14 @@ def _apply_error(conn, fid: int, stage_name: str, attempts: int, result: StageRe
                      (code, now, fid, stage_name))
         conn.execute("UPDATE files SET error = ? WHERE id = ?", (code, fid))
         return {"applied": True, "state": SKIPPED}
+    st = env.stages.get(stage_name)
+    reason = blocked_reason(st, env) if st is not None else None
+    if reason:
+        # the stage's model (or ffmpeg) went away before or while it ran (removeModel, a failed hash check): the
+        # task is not at fault. Park it as blocked without attempts+1; model_ready()/ffmpeg_changed() requeue it.
+        conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?",
+                     (reason, now, fid, stage_name))
+        return {"applied": True, "state": BLOCKED}
     attempts += 1
     if err.get("retry") and attempts < env.max_attempts:
         delay = env.backoff_base * (env.backoff_factor ** attempts)      # §7.2: 30 × 4^attempts -> 120 s, 480 s
@@ -331,43 +347,109 @@ def _requires_clause(env: Env, stages: Iterable[str]) -> tuple[str, list]:
     return " OR ".join(parts), params
 
 
-def claim(conn, stages: list[str], env: Env, limit: int = CLAIM_LIMIT) -> list[dict]:
-    """§7.2: claim up to `limit` queued rows of these stages (state=1, updated_at=now) in one short write. Order:
-    priority, then sort_key. Skips rows in back-off, rows of files that are not 'ok' or names-only, and rows whose
-    required stages are not done/skipped yet."""
+def claim(conn, stages: list[str], env: Env, limit: int = CLAIM_LIMIT,
+          exclude: Iterable[tuple[int, str]] = ()) -> list[dict]:
+    """§7.2: claim up to `limit` queued rows of these stages in one short write. Order: priority, then sort_key.
+    Skips rows in back-off, rows of files that are not 'ok' or names-only, rows whose required stages are not
+    done/skipped yet, and `exclude` ((file_id, stage) pairs the lane is still starting). Queued rows of a stage
+    whose model or ffmpeg is missing are re-blocked here instead of being claimed.
+
+    A lane runs its batch one task at a time, so only the FIRST row becomes running here (state=1,
+    updated_at=now; its claim has `claimed_at` = now and `queued_at` None). The others are reserved in the lane's
+    memory only and stay queued in the index (`claimed_at` None, `queued_at` = their updated_at): a crash while
+    the first one runs must not make them crash suspects (`recover_session`), and status() must not report them
+    as running. `start_claim` turns a reserved row into a running one just before its task starts, and refuses a
+    row that changed meanwhile (deleted, reset, re-blocked, its file names-only or gone)."""
     stages = [s for s in stages if s in env.stages]
     if not stages:
         return []
     now = env.now()
+    skip = {(int(f), str(s)) for f, s in exclude}
     cand: list[dict] = []
     for s in stages:
+        reason = blocked_reason(env.stages[s], env)
+        if reason:
+            conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE stage = ? AND state = 0",
+                         (reason, now, s))
+            continue
         req_sql, req_params = _requires_clause(env, [s])
         cand += [dict(r) for r in conn.execute(
-            "SELECT t.file_id, t.stage, t.args, t.priority, t.sort_key, t.attempts FROM tasks t "
+            "SELECT t.file_id, t.stage, t.args, t.priority, t.sort_key, t.attempts, t.updated_at FROM tasks t "
             "JOIN files f ON f.id = t.file_id "
             f"WHERE t.state = 0 AND t.stage = ? AND t.not_before <= ? AND f.status = 'ok' AND f.sensitivity = 0 "
-            f"AND ({req_sql}) ORDER BY t.priority, t.sort_key LIMIT ?", [s, now, *req_params, limit])]
+            f"AND ({req_sql}) ORDER BY t.priority, t.sort_key LIMIT ?", [s, now, *req_params, limit + len(skip)])]
+    cand = [r for r in cand if (int(r["file_id"]), r["stage"]) not in skip]
     cand.sort(key=lambda r: (r["priority"], r["sort_key"], r["file_id"]))
     out = []
     for r in cand[:limit]:
-        cur = conn.execute("UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ? AND state = 0",
-                           (now, r["file_id"], r["stage"]))
-        if cur.rowcount:
-            args = None
-            if r["args"]:
-                try:
-                    args = json.loads(r["args"])
-                except ValueError:
-                    args = None
-            out.append({"file_id": int(r["file_id"]), "stage": r["stage"], "args": args, "priority": r["priority"],
-                        "attempts": int(r["attempts"]), "claimed_at": now})
+        args = None
+        if r["args"]:
+            try:
+                args = json.loads(r["args"])
+            except ValueError:
+                args = None
+        c = {"file_id": int(r["file_id"]), "stage": r["stage"], "args": args, "priority": r["priority"],
+             "attempts": int(r["attempts"]), "claimed_at": None, "queued_at": float(r["updated_at"])}
+        if not out:
+            cur = conn.execute("UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ? AND "
+                               "state = 0", (now, r["file_id"], r["stage"]))
+            if not cur.rowcount:
+                continue
+            c["claimed_at"], c["queued_at"] = now, None
+        out.append(c)
     return out
 
 
+def claim_is_current(claim: dict, task_state: Optional[int], task_updated_at: Optional[float],
+                     f: Optional[FileRow]) -> bool:
+    """True if the claim may still run: its file is present ('ok') and not names-only, and its task row is the
+    one claimed (running since claimed_at, or still queued exactly as reserved)."""
+    if f is None or task_state is None or f.status != "ok" or f.sensitivity:
+        return False
+    if claim.get("queued_at") is None:
+        at = claim.get("claimed_at")
+        return int(task_state) == RUNNING and at is not None and abs(float(task_updated_at) - float(at)) <= 1e-9
+    return int(task_state) == QUEUED and abs(float(task_updated_at) - float(claim["queued_at"])) <= 1e-9
+
+
+def start_claim(conn, claim: dict) -> bool:
+    """Turn a reserved claim (see `claim`) into a running row: state=1, updated_at=claim['claimed_at'] (the start
+    time, set by the caller), only if the row is still queued exactly as reserved and its file is 'ok' and not
+    names-only. A claim that is already running is only checked. Returns whether the task may run; a result of
+    a refused claim is discarded by apply_result."""
+    fid, stage = int(claim["file_id"]), str(claim["stage"])
+    if claim.get("queued_at") is None:
+        r = conn.execute("SELECT t.state, t.updated_at, f.status, f.sensitivity FROM tasks t JOIN files f ON "
+                         "f.id = t.file_id WHERE t.file_id = ? AND t.stage = ?", (fid, stage)).fetchone()
+        return bool(r is not None and r["state"] == RUNNING and r["status"] == "ok" and not r["sensitivity"]
+                    and claim.get("claimed_at") is not None
+                    and abs(float(r["updated_at"]) - float(claim["claimed_at"])) <= 1e-9)
+    return conn.execute(
+        "UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ? AND state = 0 AND "
+        "abs(updated_at - ?) <= 1e-9 AND EXISTS (SELECT 1 FROM files f WHERE f.id = tasks.file_id AND "
+        "f.status = 'ok' AND f.sensitivity = 0)",
+        (float(claim["claimed_at"]), fid, stage, float(claim["queued_at"]))).rowcount > 0
+
+
+def block_claim(conn, claim: dict, reason: str, now: float) -> int:
+    """A claim whose stage lost its model/ffmpeg before it ran -> blocked with the reason (no attempts+1)."""
+    fid, stage = int(claim["file_id"]), str(claim["stage"])
+    if claim.get("queued_at") is not None:
+        return conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE file_id = ? AND stage = ? "
+                            "AND state = 0 AND abs(updated_at - ?) <= 1e-9",
+                            (reason, now, fid, stage, float(claim["queued_at"]))).rowcount
+    return conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE file_id = ? AND stage = ? AND "
+                        "state = 1 AND abs(updated_at - ?) <= 1e-9",
+                        (reason, now, fid, stage, float(claim["claimed_at"]))).rowcount
+
+
 def release(conn, claims: Iterable[dict], now: float) -> int:
-    """Give claimed-but-not-started tasks back (no attempts+1): preemption by prioritize/pause, orderly stop."""
+    """Give claimed-but-not-started tasks back (no attempts+1): preemption by prioritize/pause, orderly stop.
+    Reserved claims (never marked running) need nothing."""
     n = 0
     for c in claims:
+        if c.get("queued_at") is not None or c.get("claimed_at") is None:
+            continue
         n += conn.execute("UPDATE tasks SET state = 0, updated_at = ? WHERE file_id = ? AND stage = ? AND state = 1 "
                           "AND updated_at = ?", (now, c["file_id"], c["stage"], c["claimed_at"])).rowcount
     return n
@@ -381,7 +463,8 @@ def requeue_running(conn, now: float) -> int:
 def recover_session(conn, now: float, max_attempts: int) -> dict:
     """Start (§7.2): if the last session did not end cleanly, every running row is a crash suspect: attempts+1 and
     back to queued, or failed once it reached `max_attempts` (a poison file fails after 3 crashes without
-    blocking the queue). Then session.clean = 0 for the new session."""
+    blocking the queue). Then session.clean = 0 for the new session. Only tasks that had started are running
+    rows: the rest of a lane's claimed batch stays queued (`claim`), so it is never penalized."""
     clean = repo.get_setting(conn, "session.clean", None)
     out = {"suspects": 0, "failed": 0, "clean": clean == 1}
     rows = [dict(r) for r in conn.execute("SELECT file_id, stage, attempts FROM tasks WHERE state = 1")]
@@ -458,6 +541,20 @@ def reblock_missing(conn, env: Env, now: float) -> int:
     """Queued rows of stages whose model/ffmpeg is (no longer) available -> blocked with the reason."""
     n = 0
     for name, st in env.stages.items():
+        r = blocked_reason(st, env)
+        if r:
+            n += conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE stage = ? AND state = 0",
+                              (r, now, name)).rowcount
+    return n
+
+
+def reblock_model(conn, env: Env, model_id: str, now: float) -> int:
+    """The model went away (removeModel, failed hash check): queued rows of stages that need it and whose model
+    is not ready -> blocked (needs_model:<id>)."""
+    n = 0
+    for name, st in env.stages.items():
+        if st.needs_model != model_id:
+            continue
         r = blocked_reason(st, env)
         if r:
             n += conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE stage = ? AND state = 0",

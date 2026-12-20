@@ -167,8 +167,12 @@ def test_priority_order_and_claim_limit(pstate, lib):
     # within a level: newest best_date first
     names = [q1(pstate, "SELECT rel_path FROM files WHERE id = ?", (c["file_id"],))["rel_path"] for c in claims[1:4]]
     assert names == ["f29.txt", "f28.txt", "f27.txt"]
-    assert len([t for t in tasks(pstate).values() if t["state"] == 1]) == 20
-    assert pstate.writer.run(lambda c: A.release(c, claims, time.time())) == 20
+    # only the task that runs first is a running row; the rest of the batch stays queued until its turn (a crash
+    # must not make never-started tasks crash suspects)
+    running = [k for k, t in tasks(pstate).items() if t["state"] == 1]
+    assert running == [(old, "meta")]
+    assert all(c["queued_at"] is not None for c in claims[1:])
+    assert pstate.writer.run(lambda c: A.release(c, claims, time.time())) == 1
     assert all(t["state"] == 0 for t in tasks(pstate).values())
 
 

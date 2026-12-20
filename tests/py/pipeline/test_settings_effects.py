@@ -80,3 +80,37 @@ def test_queue_changes_wake_the_scheduler(pstate, lib, monkeypatch):
     assert woke == [1]
     settings_rpc.set_settings(RpcContext(pstate), {"queue.paused": False})
     assert woke == [1, 1]
+
+
+def test_video_text_auto_off_skips_queued_videos_and_on_requeues_them(pstate, lib, monkeypatch):
+    """Turning the setting off stops queued (not forced) video tasks at run time ('disabled', no ffmpeg/Vision
+    work); turning it on again brings those rows back."""
+    from sift.media import video_text as VT
+    from sift.stages import video as V
+    monkeypatch.setattr(V, "_settings_get", pstate.settings.get)
+    calls = []
+    monkeypatch.setattr(VT, "video_text", lambda *a, **k: calls.append(1) or [])
+
+    class InProcessVideo(V.VideoStage):
+        isolated = False
+
+    write(lib / "clip.mov", b"video-bytes-here-x")
+    write(lib / "other.mov", b"more-video-bytes-y")
+    sched, roots = make_pipeline(pstate, {"meta": F.FakeMeta(), "video": InProcessVideo()})
+    sched._ffmpeg = True
+    add_and_scan(roots, lib)
+    while sched.step(sched.lanes["io"]):
+        pass
+    pstate.writer.flush()
+    assert len(q(pstate, "SELECT 1 FROM tasks WHERE stage = 'video' AND state = 0")) == 2
+    settings_rpc.set_settings(RpcContext(pstate), {"reading.videoTextAuto": False})
+    drain(sched)
+    rows = q(pstate, "SELECT state, error FROM tasks WHERE stage = 'video'")
+    assert [(r["state"], r["error"]) for r in rows] == [(4, "disabled"), (4, "disabled")]
+    assert not calls
+    settings_rpc.set_settings(RpcContext(pstate), {"reading.videoTextAuto": True})
+    rows = q(pstate, "SELECT state, error FROM tasks WHERE stage = 'video'")
+    assert [(r["state"], r["error"]) for r in rows] == [(0, None), (0, None)]
+    drain(sched)
+    assert len(calls) == 2
+    assert len(q(pstate, "SELECT 1 FROM tasks WHERE stage = 'video' AND state = 2")) == 2

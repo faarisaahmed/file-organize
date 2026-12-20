@@ -9,7 +9,9 @@ Output: doc.ocr (one line per tracked on-screen line, '\\n') + segments['ocr'] r
 {char_start, char_end, t_start, t_end, box}: a hit seeks the player to t_start (within 0-1 s in the spike).
 
 `applies()` only receives the file row, so the live setting is read through `set_settings_source()`, which
-`sift.media.register(state)` points at `state.settings.get` (default when unset: on).
+`sift.media.register(state)` points at `state.settings.get` (default when unset: on). `run()` checks the setting
+again (§6.7: a stage whose work depends on a setting decides in run()): tasks queued before the user turned it off
+finish 'skipped' ('disabled') unless forced, like the browser stage; a later prioritize resets that row.
 """
 from __future__ import annotations
 
@@ -50,12 +52,15 @@ class VideoStage(Stage):
         return K.eligible(f) and f.kind == "video" and video_text_auto()
 
     def timeout(self, f: FileRow) -> float:
-        return media_timeout(f.duration, float(K.const("timeouts.mediaPerSecMac", 1.0)))
+        return media_timeout(f.duration, float(K.const("timeouts.mediaPerSecMac", 1.0)), size=f.size)
 
     def cost(self, f: FileRow) -> float:
         return max(1.0, float(f.duration or 0.0) / 10.0)
 
     def run(self, f: FileRow, ctx: Any, args: Optional[dict]) -> StageResult:
+        settings = getattr(ctx, "settings", None) or {}
+        if not K.forced(args) and settings.get("reading.videoTextAuto") is False:
+            return StageResult(skip="disabled", producer=PRODUCER)
         try:
             from sift.media import video_text as VT
             from sift.media import vision as V

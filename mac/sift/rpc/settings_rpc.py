@@ -8,12 +8,14 @@ Side effects of keys whose value actually changed (`apply_side_effects`):
 - `privacy.sensitiveDefaults` -> a full reconcile pass of every root (`roots.rescan(None)`), which re-applies the
   names-only rules at once: rows that became private lose their indexed text, rows that no longer are get read.
 - `reading.videoTextAuto` false -> true -> rule 2 (`apply.enqueue_followups`) for every ok, indexed video that has
-  no `video` task row yet (the stage's `applies()` reads the live setting), then the scheduler is woken.
+  no `video` task row yet (the stage's `applies()` reads the live setting), and video rows the stage skipped
+  while the setting was off ('disabled', see sift.stages.video) are queued again; then the scheduler is woken.
 - `queue.*` (pause / pausedUntil) -> `scheduler.wake()` so the change takes effect now, not at the next tick.
 A failing side effect is logged; the stored settings stand.
 """
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from sift import log
@@ -68,12 +70,17 @@ def apply_side_effects(ctx: Any, changed: set, before: dict, after: dict) -> Non
 
 
 def enqueue_videos(ctx: Any, sched: Any) -> int:
-    """Rule 2 for every ok, indexed video with no `video` task row (in chunks, through the writer)."""
+    """Rows skipped as 'disabled' -> queued; then rule 2 for every ok, indexed video with no `video` task row (in
+    chunks, through the writer)."""
     env = getattr(sched, "env", None)
     if env is None or "video" not in getattr(env, "stages", {}):
         return 0
     from sift.pipeline import apply as A
-    last, total = 0, 0
+    now = time.time()
+    total = int(ctx.write(lambda c: c.execute(
+        "UPDATE tasks SET state = 0, error = NULL, attempts = 0, not_before = 0, updated_at = ? WHERE stage = 'video' "
+        "AND state = 4 AND error = 'disabled'", (now,)).rowcount, urgent=False, timeout=120.0) or 0)
+    last = 0
     while True:
         def job(c: Any, last: int = last) -> tuple[int, int]:
             ids = [int(r["id"]) for r in c.execute(

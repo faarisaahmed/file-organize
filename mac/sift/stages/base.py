@@ -148,11 +148,24 @@ class Stage:
         raise NotImplementedError
 
 
-def media_timeout(duration: float | None, per_sec: float) -> float:
-    """§7.5: timeouts.mediaBaseSec + duration x mediaPerSec."""
+# Unknown duration (streamed WebM/Opus from MediaRecorder and web recorders carries none): estimate it from the
+# file size at a low voice bitrate (12 kbit/s, below typical Opus voice notes), so the estimate errs long, capped
+# at the Mac speech limit (3 h). A flat base budget would kill an hour-long recording after 2 minutes.
+UNKNOWN_DURATION_BYTES_PER_SEC = 1500.0
+UNKNOWN_DURATION_MAX_SEC = 10800.0
+
+
+def media_timeout(duration: float | None, per_sec: float, size: int | None = None) -> float:
+    """§7.5: timeouts.mediaBaseSec + duration x mediaPerSec. When the duration is unknown (None or 0) and the file
+    size is known, the duration is estimated from the size (UNKNOWN_DURATION_BYTES_PER_SEC, capped at
+    limits.speechMaxSecMac)."""
     from sift import constants
     base = float(constants.get("timeouts.mediaBaseSec", 120))
-    return base + max(0.0, float(duration or 0.0)) * per_sec
+    secs = max(0.0, float(duration or 0.0))
+    if secs <= 0.0 and size:
+        cap = float(constants.get("limits.speechMaxSecMac", UNKNOWN_DURATION_MAX_SEC) or UNKNOWN_DURATION_MAX_SEC)
+        secs = min(cap, max(0.0, float(size)) / UNKNOWN_DURATION_BYTES_PER_SEC)
+    return base + secs * per_sec
 
 
 DEADLINE_MARGIN = 0.10      # share of a stage budget a run keeps free (result mapping, IPC back to the scheduler)

@@ -5,6 +5,12 @@ stages in one short write, runs them one at a time (in the lane's sandboxed work
 else in the runner thread), and submits each `StageResult` to the single writer (`apply.apply_result`). Idle runners
 wait on a condition signalled by `wake()` (enqueue, model ready, resume, scan done).
 
+Only the task that is about to run is a running row (`apply.claim`): the rest of a batch is reserved in memory and
+stays queued in the index until its turn (`apply.start_claim`, submitted to the writer without waiting). Before a
+claim runs, its task and file rows are read again: a task that was deleted or reset meanwhile, or whose file went
+missing or became names-only, is skipped without reading the file; one whose model or ffmpeg went away is
+re-blocked.
+
 Pause: the user's pause (`queue.paused` / `queue.pausedUntil`) stops every lane from claiming; power policy
 (`power.decide`) pauses heavy lanes or, on low disk, every lane; running tasks finish. On battery the heavy lanes
 are throttled (vision worker reniced to 15, speech and video one at a time).
@@ -96,6 +102,7 @@ class _Lane:
         self.worker: Optional[W.LaneWorker] = None
         self.thread: Optional[threading.Thread] = None
         self.batch: list[dict] = []
+        self.starting: list[tuple[tuple[int, str], Any]] = []    # reserved claims whose start write is pending
         self.current: Optional[dict] = None
         self.preempt = False
         self.restart_worker = False
@@ -367,7 +374,9 @@ class Scheduler:
         if not lane.batch:
             if not lane.stages:
                 return False
-            claims = self._write(lambda c: A.claim(c, lane.stages, self.env), urgent=True)
+            lane.starting = [(k, fut) for k, fut in lane.starting if not fut.done()]
+            exclude = [k for k, _ in lane.starting]          # a start write still queued: the row looks queued
+            claims = self._write(lambda c: A.claim(c, lane.stages, self.env, exclude=exclude), urgent=True)
             if not claims:
                 self._idle(lane)
                 return False
@@ -394,12 +403,41 @@ class Scheduler:
             lane.worker = W.LaneWorker(lane.name, sandbox=self.sandbox, nice=10, idle_kill_s=idle)
         return lane.worker
 
-    def _load_row(self, file_id: int) -> Optional[FileRow]:
-        def q(c: Any) -> Optional[FileRow]:
-            r = c.execute("SELECT f.*, r.kind AS root_kind FROM files f JOIN roots r ON r.id = f.root_id "
-                          "WHERE f.id = ?", (file_id,)).fetchone()
-            return FileRow.from_row(dict(r)) if r else None
+    def _load_claim(self, claim: dict) -> tuple[Optional[FileRow], Optional[int], Optional[float]]:
+        """The claim's file row and its task row's (state, updated_at), read together."""
+        def q(c: Any) -> tuple[Optional[FileRow], Optional[int], Optional[float]]:
+            r = c.execute("SELECT f.*, r.kind AS root_kind, t.state AS _t_state, t.updated_at AS _t_updated "
+                          "FROM files f JOIN roots r ON r.id = f.root_id JOIN tasks t ON t.file_id = f.id "
+                          "AND t.stage = ? WHERE f.id = ?", (claim["stage"], int(claim["file_id"]))).fetchone()
+            if r is None:
+                return None, None, None
+            d = dict(r)
+            ts, tu = d.pop("_t_state"), d.pop("_t_updated")
+            return FileRow.from_row(d), int(ts), float(tu)
         return self._read(q)
+
+    def _begin(self, lane: _Lane, claim: dict, st: Stage) -> Optional[FileRow]:
+        """Re-check a claim right before it runs (stale batches). Returns the file row when the task may run:
+        a reserved claim is then turned into a running row (start write queued ahead of its result)."""
+        f, t_state, t_updated = self._load_claim(claim)
+        if not A.claim_is_current(claim, t_state, t_updated, f):
+            return None
+        reason = A.blocked_reason(st, self.env)
+        if reason:
+            now = self.clock()
+            try:
+                self._write(lambda c: A.block_claim(c, claim, reason, now), urgent=True)
+            except Exception as e:  # noqa: BLE001
+                _LOG.warning("could not re-block a task: %s", log.exc_summary(e))
+            self._invalidate()
+            return None
+        if claim.get("queued_at") is not None:
+            claim["claimed_at"] = self.clock()
+            c = dict(claim)
+            fut = self.state.writer.submit(lambda conn: A.start_claim(conn, c))
+            lane.starting.append(((int(claim["file_id"]), str(claim["stage"])), fut))
+            self._invalidate()
+        return f
 
     def _models_for(self, st: Stage) -> dict:
         out = {}
@@ -415,8 +453,10 @@ class Scheduler:
 
     def run_claim(self, lane: _Lane, claim: dict) -> Optional[StageResult]:
         st = self.stages.get(claim["stage"])
-        f = self._load_row(int(claim["file_id"]))
-        if st is None or f is None:
+        if st is None:
+            return None
+        f = self._begin(lane, claim, st)
+        if f is None:
             return None
         try:
             timeout = float(st.timeout(f))
@@ -642,6 +682,16 @@ class Scheduler:
         for r in self._read(lambda c: list(c.execute(sql, params))):
             out[r["stage"]] = int(r["n"])
         return out
+
+    def model_unavailable(self, model_id: str) -> int:
+        """The model is no longer usable (removeModel, failed hash check): queued tasks of the stages that need it
+        go back to blocked (needs_model:<id>), so they are not claimed and failed for want of a model. A claim
+        already reserved is re-blocked when its turn comes (`_begin`); a running one that fails for want of its
+        model is blocked by apply_result."""
+        now = self.clock()
+        n = int(self._write(lambda c: A.reblock_model(c, self.env, model_id, now), urgent=True) or 0)
+        self.wake()
+        return n
 
     def model_ready(self, model_id: str) -> int:
         now = self.clock()

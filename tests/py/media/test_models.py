@@ -453,3 +453,15 @@ def test_register_installs_the_service(tmp_path, monkeypatch):
     finally:
         video.set_settings_source(None)
     assert video.video_text_auto() is True
+
+
+def test_remove_tells_the_scheduler_the_model_is_unavailable(tmp_path):
+    """removeModel must re-block the model's queued tasks (needs_model:<id>), not leave them claimable so they
+    fail with E_IO; a model that stays usable (verified cache copy) is not reported."""
+    sched = Sched()
+    svc, _, _ = make(tmp_path, sched=sched)
+    svc.download(["small"])
+    assert svc.wait_idle(10) and svc.is_ready("small")
+    svc.remove("small")
+    assert not svc.is_ready("small")
+    assert sched.unavailable == ["small"]

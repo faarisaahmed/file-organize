@@ -14,7 +14,7 @@ Readiness: a model is ready only when every file has passed the SHA-256 check: i
 An installed file that is not covered by the marker reports `verifying` (NOT ready: speech tasks stay blocked)
 until `start()` has re-hashed it in the background; then the model becomes `ready` (scheduler.model_ready
 unblocks its tasks) or `failed` (E_HASH_MISMATCH: Sift's own copy is deleted, a cache copy is ignored from then
-on, and the scheduler re-blocks the model's queued tasks as needs_model:<id>).
+on, and the scheduler re-blocks the model's queued tasks as needs_model:<id>). `remove()` re-blocks them too.
 A partial download (`.<name>.part`) is never resumed on its own: only the next click resumes it.
 
 `SIFT_MODELS_CACHE` (tests, CI, e2e §14.4): a read-only directory holding `<id>/<name>` or `<name>`; a file there
@@ -344,8 +344,11 @@ class ModelsService:
             self._publish(e)
 
     def remove(self, id: str) -> None:
-        """Cancel a running download and delete Sift's own copy (files, partial files, marker)."""
+        """Cancel a running download and delete Sift's own copy (files, partial files, marker). When the model is
+        no longer ready afterwards, the scheduler re-blocks its queued tasks (needs_model:<id>): otherwise they
+        would be claimed and fail for want of a model, and model_ready() would not bring them back."""
         e = self._entry(id)
+        was_ready = self.is_ready(id)
         self.cancel(id)
         d = self.root() / e.spec["id"]
         for f in e.spec["files"]:
@@ -371,6 +374,10 @@ class ModelsService:
                 self._bad.pop(str(self._own_file(e.spec, f)), None)
         self._settle(e)                               # a verified SIFT_MODELS_CACHE copy stays usable
         self._publish(e)
+        if not self.is_ready(id):
+            self._notify_unavailable(e.spec["id"])
+        elif not was_ready:
+            self._notify_ready(e.spec["id"])
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:

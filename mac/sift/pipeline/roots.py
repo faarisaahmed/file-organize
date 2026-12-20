@@ -6,7 +6,9 @@ Folders the user added, their state, scans and live watching:
   absorbs them: rows move to the new root with their ids kept), then a background scan and an FSEvents watch;
 - one scan thread runs reconcile passes from a de-duplicating job queue: full passes (add, launch, every
   `mac.reconcileEveryMin`, rescan, settings change) and partial ones (FSEvents dirty directories);
-- offline roots are polled every minute and rescanned when they come back.
+- offline roots are polled every minute and rescanned when they come back;
+- removing (or absorbing) a root while its pass runs stops that pass (its own stop event), and a pass that ends
+  after its root is gone never re-watches the folder (`_root_lock` orders remove's unwatch against the watch).
 """
 from __future__ import annotations
 
@@ -72,6 +74,9 @@ class RootsService:
         self._thread: Optional[threading.Thread] = None
         self._timer_thread: Optional[threading.Thread] = None
         self._attention: dict[int, dict] = {}
+        self._job_stops: dict[int, threading.Event] = {}    # root id -> stop event of its running pass
+        self._root_lock = threading.Lock()                  # remove/absorb vs. a finished pass re-watching
+        self._gone: set[int] = set()                        # roots removed/absorbed (ids may be reused by add)
         self._scanning: dict[int, int] = {}
         self._running: Optional[int] = None
         self._last_full = 0.0
@@ -200,6 +205,8 @@ class RootsService:
                 raise SiftError(E_CONFLICT, "that folder is already included",
                                 {"reason": "same_root", "rootId": int(r["id"]) if r else None}) from None
             raise
+        with self._root_lock:
+            self._gone.discard(rid)                  # a reused id of a removed root
         for ch in children:
             self._absorb(rid, real, ch)
         try:
@@ -248,8 +255,11 @@ class RootsService:
         tags, favorites and extracted text survive), then the child root row is deleted."""
         cid = int(child["id"])
         prefix = _nfc(os.path.relpath(child["path"], new_path))
-        self._cancel_jobs(cid)
-        self._unwatch(cid)
+        with self._root_lock:
+            self._gone.add(cid)
+            self._cancel_jobs(cid)
+            self._stop_pass(cid)
+            self._unwatch(cid)
         while True:
             rows = self._read(lambda c: [dict(r) for r in c.execute(
                 "SELECT id, rel_path, path, status FROM files WHERE root_id = ? LIMIT 500", (cid,))])
@@ -266,11 +276,15 @@ class RootsService:
     def remove(self, root_id: Any) -> None:
         row = self._row(root_id)
         rid = int(row["id"])
-        self._cancel_jobs(rid)
-        self._unwatch(rid)
-        ids = self._read(lambda c: [int(r["id"]) for r in c.execute("SELECT id FROM files WHERE root_id = ?", (rid,))])
-        n = len(ids)
-        self._write(lambda c: c.execute("DELETE FROM roots WHERE id = ?", (rid,)), urgent=True)
+        with self._root_lock:
+            self._gone.add(rid)
+            self._cancel_jobs(rid)
+            self._stop_pass(rid)                     # a pass of this root that is running stops at its next check
+            self._unwatch(rid)
+            ids = self._read(lambda c: [int(r["id"]) for r in c.execute("SELECT id FROM files WHERE root_id = ?",
+                                                                        (rid,))])
+            n = len(ids)
+            self._write(lambda c: c.execute("DELETE FROM roots WHERE id = ?", (rid,)), urgent=True)
         A.drop_thumbs(ids)                           # ids are reused: renders must not outlive their rows
         self._attention.pop(rid, None)
         self._scanning.pop(rid, None)
@@ -359,6 +373,11 @@ class RootsService:
         with self._cv:
             self._jobs.pop(root_id, None)
 
+    def _stop_pass(self, root_id: int) -> None:
+        ev = self._job_stops.get(root_id)
+        if ev is not None:
+            ev.set()
+
     def on_dirty(self, root_id: int, dirs: set[str]) -> None:
         self._queue(_Job(int(root_id), False, set(dirs)))
 
@@ -374,11 +393,11 @@ class RootsService:
             n += 1
         return n
 
-    def _env(self) -> ReconcileEnv:
+    def _env(self, stop: Optional[threading.Event] = None) -> ReconcileEnv:
         return ReconcileEnv(read=self._read, write=lambda fn: self._write(fn), apply_env=self.scheduler.env,
                             sensitive_defaults=self._sensitive,
                             volume_uuid=lambda p: (self._volume_info(p) or {}).get("uuid"),
-                            now=self.clock, stop=self._stop)
+                            now=self.clock, stop=stop if stop is not None else self._stop)
 
     def _run_job(self, job: _Job) -> Optional[Stats]:
         try:
@@ -404,12 +423,17 @@ class RootsService:
                 self.scheduler.notifier.queue()
 
         stats: Optional[Stats] = None
+        stop = threading.Event()                     # set by stop() (shutdown) or by remove/absorb of this root
+        self._job_stops[rid] = stop
+        if self._stop.is_set():
+            stop.set()
         try:
-            stats = reconcile_root(self._env(), row, only_dirs=None if job.full else job.dirs,
+            stats = reconcile_root(self._env(stop), row, only_dirs=None if job.full else job.dirs,
                                    accept_missing=job.accept_missing, progress=progress if job.full else None)
         except Exception as e:  # noqa: BLE001 - the next periodic pass retries
             _LOG.error("reconcile of root %s failed: %s", rid, log.exc_summary(e))
         finally:
+            self._job_stops.pop(rid, None)
             self._scanning.pop(rid, None)
             self._running = None
         self.passes += 1
@@ -421,8 +445,8 @@ class RootsService:
             return None
         if stats.attention:
             self._attention[rid] = stats.attention
-        elif stats.state == "ok":
-            self._attention.pop(rid, None)
+        elif stats.state == "ok" and job.full and not stats.stopped:
+            self._attention.pop(rid, None)           # only a full pass settles a mass-missing decision
         lib_changed = stats.changed + stats.moved + stats.back + stats.private + stats.touched
         self.scheduler.notifier.library(added=stats.added, changed=lib_changed, removed=stats.missing + stats.removed,
                                         ids=stats.ids)
@@ -442,7 +466,10 @@ class RootsService:
             self._write(lambda c: repo.add_activity(c, "scan_done", None, {
                 "rootId": rid, "added": stats.added, "changed": stats.changed, "missing": stats.missing}))
         if stats.state == "ok":
-            self._watch(rid, row["path"])
+            with self._root_lock:                    # not for a root removed/absorbed while this pass ran
+                if rid not in self._gone and self._read(
+                        lambda c: c.execute("SELECT 1 FROM roots WHERE id = ?", (rid,)).fetchone()) is not None:
+                    self._watch(rid, row["path"])
         ud = (getattr(self.state, "services", None) or {}).get("userdata")
         if ud is not None and hasattr(ud, "retry_pending"):
             try:
@@ -514,6 +541,8 @@ class RootsService:
 
     def stop(self) -> None:
         self._stop.set()
+        for ev in list(self._job_stops.values()):
+            ev.set()
         with self._cv:
             self._cv.notify_all()
         if self._watcher is not None:

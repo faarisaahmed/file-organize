@@ -16,6 +16,7 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
 - Missing, guarded: rows under a directory that could not be listed keep their state; if the pass would mark more
   than `missing.massShare` (20%) AND more than `missing.massMin` (50) of the root's files missing, nothing is
   marked: the root goes to `needs_attention` ('many_vanished') until `rescan(rootId, {acceptMissing:true})`.
+  A partial pass never clears a pending `needs_attention`: only a full pass can.
 - Rows whose path the exclusions now skip are deleted (with their cached renders); rows that became names-only lose
   their extracted content and renders.
 - After the pass, quick_hash is filled in for rows that have none (off the writer, chunked).
@@ -168,6 +169,48 @@ def _load_known(conn, root_id: int, root_path: str, only_dirs: Optional[set[str]
     return _known_from(rows)
 
 
+def _displaced(known: dict[str, Known], entries: Iterable[Entry]) -> dict[str, Known]:
+    """Known rows whose path now holds a different file while their own inode is found at another path of this
+    pass (renamed, and the old name reused; or names swapped): rel_path -> row. Such a row follows its inode (a
+    move) and its old path is treated as a new file. Only unambiguous cases: plain indexable files on both sides,
+    an inode seen once, and a destination that is new or itself displaced (so the move is always paired). A
+    genuine atomic save (the old inode is gone) is not displaced: it stays a content change of the same row."""
+    by_ino: dict[int, Entry] = {}
+    dup: set[int] = set()
+    at: dict[str, Entry] = {}
+    for e in entries:
+        at[e.rel] = e
+        if e.kind != "file" or e.inode is None:
+            continue
+        if e.inode in by_ino:
+            dup.add(e.inode)
+        by_ino[e.inode] = e
+    known_inos: dict[int, int] = {}
+    for k in known.values():
+        if k.inode is not None:
+            known_inos[int(k.inode)] = known_inos.get(int(k.inode), 0) + 1
+    cand: dict[str, tuple[Known, str]] = {}
+    for rel, k in known.items():
+        e = at.get(rel)
+        if e is None or k.inode is None or e.inode is None or e.inode == k.inode:
+            continue
+        if k.status == "missing" or k.sensitivity or e.kind != "file" or e.names_only:
+            continue
+        ino = int(k.inode)
+        dest = by_ino.get(ino)
+        if dest is None or ino in dup or known_inos.get(ino, 0) > 1 or dest.rel == rel or dest.names_only:
+            continue
+        cand[rel] = (k, dest.rel)
+    changed = True
+    while changed:              # drop rows whose destination is a known path that is not displaced itself
+        changed = False
+        for rel, (k, dest) in list(cand.items()):
+            if dest in known and dest not in cand:
+                cand.pop(rel)
+                changed = True
+    return {rel: k for rel, (k, _dest) in cand.items()}
+
+
 def _under(rel_dir: str, dirs: set[str]) -> bool:
     """True if rel_dir or one of its ancestors is in dirs."""
     if not dirs:
@@ -275,10 +318,13 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     ops: list[tuple] = []
     appeared: list[Entry] = []
     seen: set[str] = set()
+    displaced = _displaced(known, wr.entries)
     for e in wr.entries:
         seen.add(e.rel)
         k = known.get(e.rel)
-        if k is None:
+        if k is None or e.rel in displaced:
+            # displaced: the known file was renamed and another file now has its old name; the row follows the
+            # file (paired by inode in phase 3) and this path is a new file
             appeared.append(e)
             continue
         if e.names_only and not k.sensitivity:
@@ -309,7 +355,7 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     vanished: dict[str, Known] = {}
     excluded: list[int] = []
     for rel, k in known.items():
-        if rel in seen:
+        if rel in seen and rel not in displaced:
             continue
         is_dir = exclusions.is_bundle(k.name)
         if exclusions.classify(rel, is_dir, settings, sens) == "skip":
@@ -335,6 +381,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     vanished_sizes = {k.size for k in vanished.values() if k.quick_hash}
     paired: set[int] = set()
     inserts: list[tuple[Entry, Optional[str]]] = []
+    # inode pairs first, so a quick_hash pairing never takes a row whose own inode appeared elsewhere
+    appeared.sort(key=lambda e: 0 if e.inode is not None and e.inode in by_inode else 1)
 
     def take(k: Known) -> None:
         paired.add(k.id)
@@ -397,20 +445,52 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         to_mark = []
 
     # ---- phase 5: write, in chunks, each row op in its own savepoint
+    def root_gone(c: Any) -> bool:
+        # the root was removed (or absorbed) while this pass ran: stop instead of failing row by row
+        if c.execute("SELECT 1 FROM roots WHERE id = ?", (rid,)).fetchone() is None:
+            env.stop.set()
+            return True
+        return False
+
     def run_ops(chunk: list[tuple]) -> None:
         def job(c: Any) -> None:
+            if root_gone(c):
+                return
             for op in chunk:
                 _op_guard(c, lambda op=op: _apply_op(c, op, rid, rpath, aenv, now, stats))
         env.write(job)
 
+    if displaced:
+        # rows that trade paths (a rename onto a reused name, swapped names) move in one job: each is parked on a
+        # unique placeholder path first, so no move collides with a row that has not moved yet
+        occupied = {_abs(rpath, rel) for rel in displaced}
+        moving = {k.id for k in displaced.values()}
+        group = [op for op in ops if op[0] == "move" and (op[1] in moving or _abs(rpath, op[2].rel) in occupied)]
+        if group:
+            ops = [op for op in ops if not any(op is g for g in group)]
+            park = sorted({op[1] for op in group})
+
+            def swap_job(c: Any) -> None:
+                if root_gone(c):
+                    return
+                c.executemany("UPDATE files SET rel_path = ?, path = ? WHERE id = ?",
+                              [(f"/moving/{fid}", f"/moving/{rid}/{fid}", fid) for fid in park])
+                for op in group:                     # all or nothing: no row may stay on a placeholder
+                    _apply_op(c, op, rid, rpath, aenv, now, stats)
+            env.write(swap_job)
     for i in range(0, len(ops), CHUNK):
+        if env.stop.is_set():
+            break
         run_ops(ops[i:i + CHUNK])
     ins_ops = [("insert", e, qh) for e, qh in inserts]
     for i in range(0, len(ins_ops), CHUNK):
         if env.stop.is_set():
-            stats.stopped = True
             break
         run_ops(ins_ops[i:i + CHUNK])
+    if env.stop.is_set():
+        stats.stopped = True
+        stats.state = str(root.get("state") or "ok")
+        return stats
     if to_mark:
         env.write(lambda c: repo.mark_missing(c, to_mark, now))
         stats.missing += len(to_mark)
@@ -421,8 +501,12 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         stats.removed += len(excluded)
 
     # ---- phase 6: root row
-    state = "needs_attention" if stats.attention else "ok"
     full = rel_dirs is None
+    state = "needs_attention" if stats.attention else "ok"
+    if not full and state == "ok" and str(root.get("state") or "") == "needs_attention":
+        # a partial (FSEvents) pass only looked at a few directories: it cannot settle a pending mass-missing
+        # decision. Only a full pass that no longer trips the guard, or the user's acceptMissing, clears it.
+        state = "needs_attention"
 
     def finish(c: Any) -> None:
         n = c.execute("SELECT count(*) AS n FROM files WHERE root_id = ? AND status IN ('ok', 'offline')",
