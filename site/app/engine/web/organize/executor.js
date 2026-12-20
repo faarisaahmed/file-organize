@@ -161,23 +161,40 @@ async function runOps(env, plan, batchId, root, handle, run) {
       if (taken.has(nameKey(name))) name = resolveConflict(baseWant, taken);
     }
     const twoStep = overwrites !== false || o.caseOnly || o.fromTemp;
-    const temp = o.fromTemp && splitRel(o.src)[0] === folder ? splitRel(o.src)[1]
-      : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
+    // a file finishing from its temp name keeps that temp name (recovery looks for it in the source, temp and
+    // destination folders, so it is never at a name the journal does not know)
+    const temp = o.fromTemp ? splitRel(o.src)[1] : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
     const tempRel = temp ? joinRel(folder, temp) : null;
-    journal.setIntent(batchId, o.seq, joinRel(folder, name), tempRel);
+    let resultNow = joinRel(folder, name);
+    journal.setIntent(batchId, o.seq, resultNow, tempRel);
     await hit(o.seq, 'after_intent');
     // c. move, never over an existing entry; a name that got taken meanwhile → next suffix, journaled first
-    const res = await moveNoOverwrite(handle, o.src, folder, name, {
-      overwrites: overwrites !== false, temp,
-      onTemp: fault ? () => hit(o.seq, 'at_temp') : null,
-      onConflict: async (busy) => {
-        taken.add(nameKey(busy));
-        if (++tries > MAX_SUFFIX) return null;
-        const next = resolveConflict(baseWant, taken);
-        journal.setIntent(batchId, o.seq, joinRel(folder, next), tempRel);
-        return next;
-      },
-    });
+    let res;
+    try {
+      res = await moveNoOverwrite(handle, o.src, folder, name, {
+        overwrites: overwrites !== false, temp,
+        onTemp: fault ? () => hit(o.seq, 'at_temp') : null,
+        onConflict: async (busy) => {
+          taken.add(nameKey(busy));
+          if (++tries > MAX_SUFFIX) return null;
+          const next = resolveConflict(baseWant, taken);
+          resultNow = joinRel(folder, next);
+          journal.setIntent(batchId, o.seq, resultNow, tempRel);
+          return next;
+        },
+      });
+    } catch (e) {
+      // the file is left at a temp name (the rollback failed, or it was finishing from one): the op stays 'intent'
+      // with 'at_temp' at the exact path, so finish / undo / leave still find it (§11.8)
+      const se = toSiftError(e);
+      const at = se.details && se.details.atTemp ? se.details.temp : o.fromTemp ? o.src : null;
+      if (at) {
+        journal.setIntent(batchId, o.seq, resultNow, at);
+        journal.setOpState(batchId, o.seq, 'intent', 'at_temp');
+        se.leftAtTemp = true;
+      }
+      throw se;
+    }
     const resultRel = joinRel(folder, res.name);
     taken.add(nameKey(res.name));
     await hit(o.seq, 'after_op');
@@ -191,13 +208,24 @@ async function runOps(env, plan, batchId, root, handle, run) {
   }
 
   for (const o of run) {
-    if (stop) { journal.setOpState(batchId, o.seq, 'skipped', stop.code); continue; }
+    if (stop) {
+      // a file still at its temp name stays 'intent' / 'at_temp' (never 'skipped' while hidden)
+      if (!o.fromTemp) journal.setOpState(batchId, o.seq, 'skipped', stop.code);
+      continue;
+    }
     try {
       const r = await runOne(o);
       if (r === 'done') doneN++;
     } catch (e) {
       const se = toSiftError(e);
-      journal.setOpState(batchId, o.seq, 'failed', se.code);
+      if (e && e.leftAtTemp) {
+        // journaled by runOne: the op stays 'intent' / 'at_temp'
+      } else if (o.fromTemp) {
+        // finishing from a temp name failed before the move: the file is still at that temp name
+        const jo = journal.ops(batchId).find((x) => x.seq === o.seq);
+        journal.setIntent(batchId, o.seq, jo ? jo.resultPath : null, o.src);
+        journal.setOpState(batchId, o.seq, 'intent', 'at_temp');
+      } else journal.setOpState(batchId, o.seq, 'failed', se.code);
       failedN++;
       if (se.code === ERR.PERMISSION || se.code === ERR.UNSUPPORTED || se.code === ERR.NO_SPACE) stop = se;
     }
@@ -233,8 +261,11 @@ export async function finishBatch(env, plan, batchId, root, handle, { needRescan
   const counts = journal.recount(batchId);
   const doneN = ops.filter((o) => o.state === 'done').length;
   const badN = ops.filter((o) => o.state === 'skipped' || o.state === 'failed').length;
-  const state = doneN === 0 && counts.failed > 0 ? 'failed' : badN > 0 ? 'partial' : 'done';
-  journal.setBatchState(batchId, state, { finishedAt: env.now() });
+  // an op left at its temp name (intent / at_temp): the batch stays 'applying' (interrupted), so recovery raises
+  // organize_interrupted and finish / undo / leave can still reach the file; the run itself ended 'partial'
+  const interrupted = ops.some((o) => o.state === 'intent');
+  const state = interrupted ? 'partial' : doneN === 0 && counts.failed > 0 ? 'failed' : badN > 0 ? 'partial' : 'done';
+  if (!interrupted) journal.setBatchState(batchId, state, { finishedAt: env.now() });
   const extra = [];
   if (plan.undoOf) {
     markUndone(journal, plan.undoOf, ops, env.now);
@@ -245,7 +276,7 @@ export async function finishBatch(env, plan, batchId, root, handle, { needRescan
   }
   env.emit('batch', { batchId, state, done: doneN, total: ops.length, failed: counts.failed });
   if (needRescan && env.rescan) { try { await env.rescan(plan.rootId); } catch { /* best effort */ } }
-  return { batchId, state, counts };
+  return { batchId, state, counts, interrupted };
 }
 
 /** After an undo batch: the original's undone ops become 'undone', its unfinished ops 'skipped', the batch 'undone'. */

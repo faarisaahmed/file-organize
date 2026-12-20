@@ -275,7 +275,16 @@ export function createOrganizer(ctx, opts = {}) {
         plans.delete(planId);
         applying = batchId;
         if (p.continueBatch || p.undoOf) clearNotice(`organize_interrupted:${p.continueBatch || p.undoOf}`);
-        const tracked = done.finally(() => { release(); if (applying === batchId) applying = null; });
+        const tracked = done.then((res) => {
+          // a file was left at its temp name (S1): the batch stays interrupted and the recovery dialog offers
+          // finish / undo / leave for it
+          const b = res && res.interrupted ? journal.batchRow(batchId) : null;
+          if (b && b.state === 'applying') {
+            const c = journal.toBatch(b).counts;
+            interruptedNotice(b, c.done, c.total);
+          }
+          return res;
+        }).finally(() => { release(); if (applying === batchId) applying = null; });
         tracked.catch(() => {});
         return { batchId, _done: tracked };
       } catch (e) {

@@ -66,6 +66,18 @@ function importPre(pre, rootId) {
   return { ...pre, keep: { ...k, id: null, rootId: k.sameRoot === true ? rootId : null } };
 }
 
+/**
+ * pre_json as written to `_Sift Trash/journal/<batch>.json` inside the user's folder, which may be synced or shared
+ * (§10.8, §11.8: ops + planned paths). A dedupe op's kept file is reduced to what an imported batch can use: its path
+ * when it is in the same root (importPre gives it this root back), nothing else. The tag/star union, the content hash,
+ * index ids and the location of a kept file in another root stay in journal.db only.
+ */
+function exportPre(pre) {
+  if (!pre || typeof pre !== 'object' || Array.isArray(pre) || !pre.keep || typeof pre.keep !== 'object') return pre;
+  const k = pre.keep;
+  return { ...pre, keep: k.sameRoot === true && typeof k.rel === 'string' ? { rel: k.rel, sameRoot: true } : { sameRoot: false } };
+}
+
 /** @param {{all:Function, get:Function, run:Function, tx:Function}} jdb journal.db wrapper (db.js Db). */
 export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
   function opRow(r) {
@@ -174,7 +186,7 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
     return rows.map((r) => ({ id: r.id, rootId: r.root_id }));
   }
 
-  /** The `_Sift Trash/journal/<batch>.json` document (ops + planned and final paths). */
+  /** The `_Sift Trash/journal/<batch>.json` document (ops + planned and final paths; no Sift tags, see exportPre). */
   function exportDoc(batchId, rootName) {
     const b = batchRow(batchId);
     if (!b) return null;
@@ -183,7 +195,7 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
       batch: { id: b.id, op: b.op, state: b.state, planHash: b.plan_hash, title: b.title, undoOf: b.undo_of ?? null,
         createdAt: b.created_at, appliedAt: b.applied_at ?? null, finishedAt: b.finished_at ?? null, counts: parse(b.counts, {}) },
       ops: ops(batchId).map((o) => ({ seq: o.seq, kind: o.kind, fileId: o.fileId, src: o.src, dst: o.dst,
-        resultPath: o.resultPath, tempPath: o.tempPath, pre: o.pre, post: o.post, state: o.state, error: o.error })),
+        resultPath: o.resultPath, tempPath: o.tempPath, pre: exportPre(o.pre), post: o.post, state: o.state, error: o.error })),
     };
   }
 

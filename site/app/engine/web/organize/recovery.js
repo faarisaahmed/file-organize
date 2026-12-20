@@ -5,14 +5,15 @@
 // temp_path and src is compared with pre_json:
 //   - the file Sift planned is at result_path and src no longer holds it → 'done' (post_json captured);
 //   - src still holds it → 'pending' (the move never happened);
-//   - it sits at the two-step temp name → stays 'intent' with error 'at_temp' (finish moves temp → result, undo moves
-//     temp → src, leave moves it back to src);
+//   - it sits at the two-step temp name (where temp_path says, or under that name in the source or destination
+//     folder) → stays 'intent' with error 'at_temp' and temp_path set to where it is (finish moves temp → result,
+//     undo moves temp → src, leave moves it back to src);
 //   - none of these → 'failed' (E_FILE_CHANGED; listed for the user).
 // Done ops whose index update did not happen are fixed in the index (idempotent), incl. the dedupe tag/star union.
 // Browser eviction (§11.8): `_Sift Trash/journal/*.json` of a root are imported into an empty journal, so the
 // batches show in History and can be undone ("Restore from _Sift Trash").
-import { ERR, SiftError } from '../../contract.js';
-import { statAt, sameIdentity, readJournalFiles, moveNoOverwrite, splitRel, journalRel, writeJson } from './fsa-ops.js';
+import { ERR, SiftError, toSiftError } from '../../contract.js';
+import { statAt, sameIdentity, readJournalFiles, moveNoOverwrite, maybeDir, entryExists, splitRel, joinRel, journalRel, writeJson } from './fsa-ops.js';
 import { applyUnion } from './executor.js';
 
 async function granted(handle, mode) {
@@ -35,19 +36,26 @@ export async function resolveBatch(env, batchId) {
   for (const o of journal.ops(batchId)) {
     if (o.state !== 'intent') continue;
     let st;
+    let tmpAt = null;
     try {
       st = {
         src: await statAt(handle, o.src),
         res: o.resultPath ? await statAt(handle, o.resultPath) : null,
-        tmp: o.tempPath ? await statAt(handle, o.tempPath) : null,
       };
+      // the op's temp name, where the journal says, else in the source or destination folder (a move between the
+      // two folders under that temp name was interrupted: "Leave as is", or a finish from a temp name)
+      for (const rel of tempCandidates(o)) {
+        if (sameIdentity(await statAt(handle, rel), o.pre)) { tmpAt = rel; break; }
+      }
     } catch { return { resolved: false }; }
     const atRes = sameIdentity(st.res, o.pre) && o.resultPath !== o.src;
     const atSrc = sameIdentity(st.src, o.pre);
     if (atRes && !atSrc) journal.setDone(batchId, o.seq, o.resultPath, { size: st.res.size, lastModified: st.res.lastModified });
     else if (atSrc) journal.setOpState(batchId, o.seq, 'pending', null);
-    else if (sameIdentity(st.tmp, o.pre)) journal.setOpState(batchId, o.seq, 'intent', 'at_temp');
-    else journal.setOpState(batchId, o.seq, 'failed', ERR.FILE_CHANGED);
+    else if (tmpAt) {
+      if (tmpAt !== o.tempPath) journal.setIntent(batchId, o.seq, o.resultPath, tmpAt);
+      journal.setOpState(batchId, o.seq, 'intent', 'at_temp');
+    } else journal.setOpState(batchId, o.seq, 'failed', ERR.FILE_CHANGED);
   }
   await fixIndex(env, b);
   const c = journal.recount(batchId);
@@ -75,28 +83,87 @@ export async function fixIndex(env, b) {
   }, { urgent: true });
 }
 
-/** recoverBatch(id, 'leave'): unfinished ops end as skipped; a file left at a temp name goes back to its source. */
+/** Where an op's temp name may hold its file: the journaled temp path, then the same name in the source and the
+ *  destination folder (temp names carry the batch id and seq, and the identity is checked as well). */
+function tempCandidates(o) {
+  if (!o.tempPath) return [];
+  const base = splitRel(o.tempPath)[1];
+  const out = [o.tempPath, joinRel(splitRel(o.src)[0], base)];
+  if (o.resultPath) out.push(joinRel(splitRel(o.resultPath)[0], base));
+  return [...new Set(out)];
+}
+
+/**
+ * Put a file at its temp name back to its source name. Every name it passes through is journaled first: in another
+ * folder the file first moves to the same temp name in the source folder (journaled before the move; recovery also
+ * looks there), then a rename in that folder to the source name, never over an entry. On failure the op stays
+ * 'intent' / 'at_temp' at the path the file is at.
+ */
+async function moveBackFromTemp(env, b, handle, o) {
+  const { journal } = env;
+  const [folder, name] = splitRel(o.src);
+  const [tFolder, tBase] = splitRel(o.tempPath);
+  const overwrites = (await env.overwrites(b.root_id)) !== false;
+  let at = o.tempPath;
+  const keepAt = (rel) => { journal.setIntent(b.id, o.seq, o.resultPath, rel); journal.setOpState(b.id, o.seq, 'intent', 'at_temp'); };
+  const srcDir = await maybeDir(handle, folder);
+  if (srcDir && (await entryExists(srcDir, name))) {
+    throw new SiftError(ERR.CONFLICT, `\u201c${name}\u201d is taken by another file`, { reason: 'name_exists' });
+  }
+  if (tFolder !== folder) {
+    const twin = joinRel(folder, tBase);
+    keepAt(twin);
+    try {
+      await moveNoOverwrite(handle, o.tempPath, folder, tBase, { overwrites: false, onConflict: async () => null });
+    } catch (e) { keepAt(o.tempPath); throw e; }
+    at = twin;
+  }
+  try {
+    // back to the source name only (no suffix); with the file already at the temp name in that folder, no
+    // second temp name is made
+    await moveNoOverwrite(handle, at, folder, name, { overwrites, temp: tBase, onConflict: async () => null });
+  } catch (e) { keepAt(at); throw e; }
+}
+
+/**
+ * recoverBatch(id, 'leave'): unfinished ops end as skipped; a file left at a temp name goes back to its source.
+ * A file that cannot go back (its source name is taken, no write permission, locked) is never marked failed while
+ * it sits at a hidden temp name: its op stays 'intent' / 'at_temp', the batch stays interrupted and the error is
+ * thrown, so the user can still choose Finish or Undo for it.
+ */
 export async function leaveBatch(env, batchId) {
   const { journal } = env;
   const b = journal.batchRow(batchId);
   let handle = null;
   try { handle = b && b.root_id != null ? await env.roots.handle(b.root_id) : null; } catch { handle = null; }
+  const canWrite = Boolean(handle) && (await granted(handle, 'readwrite'));
+  let stuck = null;
+  let stuckN = 0;
   for (const o of journal.ops(batchId)) {
     if (o.state === 'pending') { journal.setOpState(batchId, o.seq, 'skipped', 'left'); continue; }
     if (o.state !== 'intent') continue;
-    if (o.error === 'at_temp' && handle && (await granted(handle, 'readwrite'))) {
-      try {
-        const [folder, name] = splitRel(o.src);
-        // back to the source name only (no suffix): a taken source name leaves the op failed for the user
-        await moveNoOverwrite(handle, o.tempPath, folder, name, { overwrites: (await env.overwrites(b.root_id)) !== false,
-          onConflict: async () => null });
-        journal.setOpState(batchId, o.seq, 'skipped', 'left');
-      } catch (e) { journal.setOpState(batchId, o.seq, 'failed', (e && e.code) || ERR.IO); }
-    } else journal.setOpState(batchId, o.seq, 'failed', o.error === 'at_temp' ? ERR.PERMISSION : ERR.FILE_CHANGED);
+    if (o.error !== 'at_temp' || !o.tempPath) { journal.setOpState(batchId, o.seq, 'failed', ERR.FILE_CHANGED); continue; }
+    if (!canWrite) {
+      stuckN++;
+      stuck ??= new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied' });
+      continue;
+    }
+    try {
+      await moveBackFromTemp(env, b, handle, o);
+      journal.setOpState(batchId, o.seq, 'skipped', 'left');
+    } catch (e) { stuckN++; stuck ??= toSiftError(e); }
   }
   const c = journal.recount(batchId);
+  if (stuck) {
+    if (canWrite) {
+      try { await writeJson(handle, journalRel(batchId), journal.exportDoc(batchId, env.roots.row(b.root_id).name)); } catch { /* best effort */ }
+    }
+    const what = stuckN === 1 ? '1 file' : `${stuckN.toLocaleString('en-US')} files`;
+    throw new SiftError(stuck.code, `${what} could not be put back (${stuck.message}). Choose Finish or Undo for ${stuckN === 1 ? 'it' : 'them'} instead.`,
+      { ...stuck.details, reason: 'at_temp', batchId });
+  }
   journal.setBatchState(batchId, c.done > 0 ? 'partial' : 'abandoned', { finishedAt: env.now() });
-  if (handle && (await granted(handle, 'readwrite'))) {
+  if (canWrite) {
     try { await writeJson(handle, journalRel(batchId), journal.exportDoc(batchId, env.roots.row(b.root_id).name)); } catch { /* best effort */ }
   }
 }

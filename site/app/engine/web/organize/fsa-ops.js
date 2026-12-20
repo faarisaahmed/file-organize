@@ -196,24 +196,47 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
   }
   // two steps: src → temp (in the destination folder) → final
   const t = temp || tempName(want, Date.now().toString(36));
-  if (srcDirRel === destRel && srcName === t) {
+  const already = srcDirRel === destRel && srcName === t;
+  if (already) {
     // the file already sits at the journaled temp name (finishing an interrupted two-step move)
   } else {
     if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
     try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
   }
   if (onTemp) await onTemp(t);                       // test builds: fault point with the file at its temp name
-  let th;
-  try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
-  for (let i = 0; i < 100; i++) {
-    // re-probe: the old name of a case-only rename is free now (the file sits at the temp name)
-    if (await entryExists(destDir, want)) { await nextName(); continue; }
-    try { await th.move(want); return { name: want }; } catch (e) {
-      if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
-      throw fsErr(e);
+  try {
+    let th;
+    try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
+    for (let i = 0; i < 100; i++) {
+      // re-probe: the old name of a case-only rename is free now (the file sits at the temp name)
+      if (await entryExists(destDir, want)) { await nextName(); continue; }
+      try { await th.move(want); return { name: want }; } catch (e) {
+        if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
+        throw fsErr(e);
+      }
     }
+    throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
+  } catch (e) {
+    // the final step failed with the file at its temp name: back to the source name (no overwrite), as the Mac
+    // executor does. When it cannot go back (or it came from that temp name), the caller is told where it is, so
+    // the op stays recoverable instead of ending 'failed' with the file hidden at a temp name.
+    const se = fsErr(e);
+    if (!already && (await moveBack(destDir, t, srcDir, srcName))) throw se;
+    se.details = { ...(se.details || {}), atTemp: true, temp: joinRel(destRel, t) };
+    throw se;
   }
-  throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
+}
+
+/** Rollback of a two-step move: the file at `t` in `dir` back to `name` in `srcDir`, never over an entry. */
+async function moveBack(dir, t, srcDir, name) {
+  try {
+    if (await entryExists(srcDir, name)) return false;
+    const th = await dir.getFileHandle(t);
+    await moveHandle(th, dir, srcDir, name);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Write a small JSON file (Sift's own journal copy) with createWritable(). */
