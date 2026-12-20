@@ -190,3 +190,59 @@ def test_names_only_files_are_not_read(corpus):
     root, _ = corpus
     f = file_row(root / "photo_exif.jpg", sensitivity=1)
     assert not META.applies(f)
+
+
+# ------------------------------------------------------------------------------------- per-run deadline (B2)
+class _Ctx:
+    def __init__(self, seconds_left):
+        self.deadline = time.time() + seconds_left
+
+
+def _fake_video(tmp_path, monkeypatch, probe_s, with_sidecar=False):
+    """A file detected as video; ffprobe/subtitle extraction replaced by fakes that record their time limits."""
+    import sift.stages.meta as M
+    p = tmp_path / "talk.mp4"
+    p.write_bytes(b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" + b"\x00" * 4096)
+    if with_sidecar:
+        (tmp_path / "talk.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nsidecar kestrel line\n")
+    got = {}
+
+    def video_meta(path, timeout=30.0):
+        got["probe"] = timeout
+        time.sleep(probe_s)
+        return {"has_video": True, "has_audio": True, "duration_s": 12.0, "subtitle_streams": [{"index": 2}]}
+
+    def embedded(path, meta, timeout=60.0):
+        got["subs"] = timeout
+        return [(0.0, 1.0, "embedded kestrel line")]
+    monkeypatch.setattr(M.media_meta, "video_meta", video_meta)
+    monkeypatch.setattr(M.media_meta, "embedded_subtitles", embedded)
+    monkeypatch.setattr(ffmpeg, "find", lambda refresh=False: ("/usr/bin/true", "/usr/bin/true"))
+    return p, got
+
+
+def test_video_meta_calls_share_the_stage_budget(tmp_path, monkeypatch):
+    """ffprobe and the subtitle extraction get what is left of ONE deadline (budget - 10%), not 30 s + 60 s
+    against a 60 s budget."""
+    p, got = _fake_video(tmp_path, monkeypatch, probe_s=0.5)
+    f = file_row(p, kind="video")
+    assert META.timeout(f) == 60.0
+    r = META.run(f, _Ctx(20.0), None)                    # 20 s left of the budget: deadline = 20 - 6 = 14 s
+    assert not r.error and r.files["subtitles"] == 1
+    assert 13.0 < got["probe"] <= 14.01
+    assert got["subs"] <= got["probe"] - 0.45             # the time ffprobe used is gone
+    assert got["probe"] + 0.5 <= 20.0 * 0.9 + 0.1
+    # without a scheduler deadline: the whole budget minus the margin, ffprobe capped at 30 s
+    got.clear()
+    META.run(f, None, None)
+    assert got["probe"] == 30.0 and got["subs"] <= 60.0 * 0.9 - 0.45
+
+
+def test_video_meta_skips_embedded_subtitles_when_time_is_up(tmp_path, monkeypatch):
+    p, got = _fake_video(tmp_path, monkeypatch, probe_s=1.0, with_sidecar=True)
+    f = file_row(p, kind="video")
+    r = META.run(f, _Ctx(8.5), None)                     # deadline = 8.5 - 6 = 2.5 s; ffprobe takes 1 s
+    assert not r.error
+    assert "subs" not in got                               # < SUBS_MIN_S left: not started
+    assert r.doc["transcript"] == "sidecar kestrel line"   # the sidecar file is still read
+    assert r.files["duration"] == 12.0                     # the metadata is kept

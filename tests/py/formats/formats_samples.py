@@ -247,6 +247,39 @@ def _cfb(streams: dict[str, bytes]) -> bytes:
     return header + struct.pack("<128I", *fat) + b"".join(dirs) + b"".join(data_sectors)
 
 
+def _encrypt_doc(src: Path, dst: Path) -> bool:
+    """A password-protected Word 97-2003 file as Word writes it (MS-DOC 2.2.6): FIB flag fEncrypted (0x0100) and
+    lKey set, everything after the 68-byte FIB base of WordDocument and the table stream scrambled (as RC4 leaves
+    them), the table stream starting with an RC4 EncryptionHeader (version 1.1, salt, verifier). No pinned package
+    or macOS tool can *encrypt* a .doc, so the bytes are produced directly with olefile (pinned); the content is not
+    decryptable, which is what the extractor must cope with."""
+    try:
+        import random
+        import olefile
+        shutil.copy(src, dst)
+        rnd = random.Random(1997)
+        with olefile.OleFileIO(str(dst), write_mode=True) as ole:
+            wd = bytearray(ole.openstream("WordDocument").read())
+            flags = int.from_bytes(wd[10:12], "little") | 0x0100 | 0x0200     # fEncrypted | fWhichTblStm (1Table)
+            wd[10:12] = flags.to_bytes(2, "little")
+            wd[14:18] = (0x34).to_bytes(4, "little")                          # lKey = EncryptionHeader size
+            wd[68:] = bytes(rnd.getrandbits(8) for _ in range(len(wd) - 68))
+            ole.write_stream("WordDocument", bytes(wd))
+            tbl = "1Table" if ole.exists("1Table") else "0Table"
+            t = bytearray(ole.openstream(tbl).read())
+            hdr = b"\x01\x00\x01\x00" + bytes(rnd.getrandbits(8) for _ in range(48))
+            t[:len(hdr)] = hdr[:len(t)]
+            t[len(hdr):] = bytes(rnd.getrandbits(8) for _ in range(max(0, len(t) - len(hdr))))
+            ole.write_stream(tbl, bytes(t))
+        return True
+    except Exception:
+        try:
+            dst.unlink()
+        except OSError:
+            pass
+        return False
+
+
 def make_office(c: Corpus) -> None:
     docx = mf.make_docx(["Budget memo", LOREM * 3, f"tablecellword {NEEDLE}"])
     docx.append(("docProps/core.xml", mf.CT_HEAD + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/'
@@ -279,7 +312,12 @@ def make_office(c: Corpus) -> None:
             c.add(rel, kind)
     if run(["/usr/bin/textutil", "-convert", "rtfd", "-output", str(c.p("legacy.rtfd")), str(src)]):
         c.add("legacy.rtfd", "document")
+    # Word 2003 XML (WordML): kind 'data' from its .xml name (both engines agree), text read by textutil
+    if run(["/usr/bin/textutil", "-convert", "wordml", "-output", str(c.p("legacy.wordml.xml")), str(src)]):
+        c.add("legacy.wordml.xml", "data", extra={"also": "Legacy letter", "method": "textutil"})
     src.unlink()
+    if (c.out / "legacy.doc").exists() and _encrypt_doc(c.out / "legacy.doc", c.p("protected.doc")):
+        c.add("protected.doc", "document", None, error="E_ENCRYPTED", extra={"absent": NEEDLE})
     xls = Path("/Applications/Pages.app/Contents/Resources/BlankDelimited.xls")
     if xls.exists():
         shutil.copy(xls, c.p("legacy.xls"))
@@ -547,6 +585,11 @@ def make_archives(c: Corpus) -> None:
     (d / "readme.txt").write_text("x")
     if run(["/usr/bin/hdiutil", "create", "-quiet", "-ov", "-srcfolder", str(d), "-format", "UDZO", str(c.p("disk.dmg"))]):
         c.add("disk.dmg", "archive", None)
+    # AES-128 encrypted image with a fixed throwaway passphrase (stdin, never a prompt): `hdiutil imageinfo` would
+    # wait for the passphrase; the extractor must answer E_ENCRYPTED at once
+    if run(["/usr/bin/hdiutil", "create", "-quiet", "-ov", "-encryption", "AES-128", "-stdinpass", "-srcfolder", str(d),
+            "-format", "UDZO", str(c.p("secret.dmg"))], input=b"sift-test-throwaway"):
+        c.add("secret.dmg", "archive", None, error="E_ENCRYPTED")
     shutil.rmtree(d, ignore_errors=True)
 
 

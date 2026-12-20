@@ -2,6 +2,7 @@
 each exporting `EXTRACTORS: list[Extractor]`."""
 from __future__ import annotations
 
+import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -25,14 +26,31 @@ class Limits:
     mbox_messages: int
     zip_member_bytes: int
     timeout_s: float
+    deadline: float | None = None    # time.monotonic() by which this run must be finished (None: timeout_s per call)
 
     @classmethod
-    def from_constants(cls) -> "Limits":
+    def from_constants(cls, deadline: float | None = None) -> "Limits":
         from sift import constants as c
         return cls(max_chars=c.get("limits.maxChars"), plain_read_bytes=c.get("limits.plainReadBytes"),
                    pdf_pages=c.get("limits.pdfPagesMac"), archive_members=c.get("limits.archiveMembers"),
                    mbox_messages=c.get("limits.mboxMessages"), zip_member_bytes=c.get("limits.zipMemberBytes"),
-                   timeout_s=float(c.get("timeouts.textSec")))
+                   timeout_s=float(c.get("timeouts.textSec")), deadline=deadline)
+
+    def remaining(self) -> float:
+        """Seconds a subprocess started now may take: what is left of the run's deadline, never more than timeout_s
+        (<= 0 once the deadline has passed). Every system tool an extractor starts gets this as its time limit, so
+        the extractor reports its own E_TIMEOUT before the stage budget kills the worker."""
+        if self.deadline is None:
+            return float(self.timeout_s)
+        return min(float(self.timeout_s), self.deadline - time.monotonic())
+
+    def call_timeout(self, floor: float = 0.25) -> float:
+        """remaining() for the next subprocess; raises SiftError(E_TIMEOUT) when less than `floor` seconds are left."""
+        left = self.remaining()
+        if left < floor:
+            from sift.errors import E_TIMEOUT, SiftError
+            raise SiftError(E_TIMEOUT, "took too long")
+        return left
 
 
 @dataclass

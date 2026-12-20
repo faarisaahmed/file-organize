@@ -378,17 +378,46 @@ def _zip_subtype_path(path: str, ext: str) -> tuple[Optional[str], Optional[str]
         return None, None, None
 
 
+def _fib_encrypted(ole) -> bool:
+    """Word 97-2003: FIB flags (WordDocument offset 0x0A) bit fEncrypted (0x0100) = password-protected (RC4/CryptoAPI
+    encryption or XOR obfuscation; MS-DOC 2.5.2). The FIB itself is never encrypted."""
+    with ole.openstream("WordDocument") as st:
+        fib = st.read(12)
+    return len(fib) >= 12 and fib[:2] == b"\xec\xa5" and bool(int.from_bytes(fib[10:12], "little") & 0x0100)
+
+
+def word_encrypted(path: str) -> bool:
+    """True for a password-protected legacy Word (.doc) file; False for anything else or an unreadable file."""
+    try:
+        import olefile
+        with fsutil.open_file(path) as fh:
+            with olefile.OleFileIO(fh) as ole:
+                return ole.exists("WordDocument") and _fib_encrypted(ole)
+    except SiftError:
+        raise
+    except Exception:
+        return False
+
+
 def _ole_subtype(path: str, ext: str) -> tuple[str, str, str]:
+    doc_encrypted = False
     try:
         import olefile
         with fsutil.open_file(path) as fh:
             with olefile.OleFileIO(fh) as ole:
                 streams = {"/".join(s) for s in ole.listdir(streams=True, storages=True)}
+                if "WordDocument" in streams:
+                    try:
+                        doc_encrypted = _fib_encrypted(ole)
+                    except Exception:
+                        doc_encrypted = False
     except SiftError:
         raise
     except Exception:
         streams = set()
     if "EncryptedPackage" in streams:        # password-protected OOXML (docx/xlsx/pptx) is an OLE container
+        return "encrypted", "", ""
+    if doc_encrypted:                        # password-protected Word 97-2003 (.doc)
         return "encrypted", "", ""
     if "WordDocument" in streams:
         return "doc", "application/msword", "document"
@@ -697,5 +726,5 @@ def detect(path: str, head: Optional[bytes] = None, st: Optional[os.stat_result]
     return d
 
 
-__all__ = ["Detected", "detect", "sniff_text", "decode_text", "text_signature", "zip_subtype", "HEAD_BYTES",
-           "TEXTUAL_KINDS", "BUNDLE_KIND"]
+__all__ = ["Detected", "detect", "sniff_text", "decode_text", "text_signature", "zip_subtype", "word_encrypted",
+           "HEAD_BYTES", "TEXTUAL_KINDS", "BUNDLE_KIND"]

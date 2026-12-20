@@ -4,7 +4,8 @@
     spotlight_import(path, timeout)       /usr/bin/mdimport -t -d3 (+ plutil): the Spotlight importer, run on
                                           demand WITHOUT touching the Spotlight index (last-resort fallback)
     bsdtar_list(path, max_members, timeout)  /usr/bin/bsdtar -tf: member names of tar*/7z/rar/iso/cpio/xar/cab
-    hdiutil_info(path, timeout)           /usr/bin/hdiutil imageinfo -plist: disk images are never mounted
+    hdiutil_info(path, timeout)           /usr/bin/hdiutil isencrypted -plist, then (only when not encrypted)
+                                          imageinfo -plist: disk images are never mounted
 
 Rules: argument lists only (no shell), stdin closed, a hard timeout on every call, the input path checked with
 sift.fsutil (no symlinks, no iCloud placeholders) right before the call, nothing written next to user files.
@@ -21,6 +22,7 @@ import plistlib
 import re
 import subprocess
 import threading
+import time
 from typing import Any, Optional
 
 from sift.errors import E_TIMEOUT, SiftError
@@ -76,6 +78,7 @@ def spotlight_import(path: str, timeout: float) -> dict[str, Any]:
     if not available(MDIMPORT):
         return {"importer": None, "text": "", "meta": {}}
     check_path(path)
+    end = time.monotonic() + timeout             # one budget for mdimport + plutil together
     p = _run([MDIMPORT, "-t", "-d3", os.path.abspath(path)], timeout)
     out = (p.stdout + p.stderr).decode("utf-8", "replace")
     m = re.search(r"with plugIn (\S+?)\.?\n", out)
@@ -84,7 +87,10 @@ def spotlight_import(path: str, timeout: float) -> dict[str, Any]:
     if i < 0:
         return {"importer": importer, "text": "", "meta": {}}
     body = out[i + 1: out.rfind("}") + 1]
-    c = _run([PLUTIL, "-convert", "xml1", "-o", "-", "-"], timeout, input=body.encode("utf-8"))
+    left = end - time.monotonic()
+    if left <= 0.05:
+        raise SiftError(E_TIMEOUT, "mdimport took too long")
+    c = _run([PLUTIL, "-convert", "xml1", "-o", "-", "-"], left, input=body.encode("utf-8"))
     if c.returncode != 0:
         return {"importer": importer, "text": "", "meta": {}}
     try:
@@ -103,45 +109,119 @@ def spotlight_import(path: str, timeout: float) -> dict[str, Any]:
 
 def bsdtar_list(path: str, max_members: int, timeout: float) -> tuple[list[str], bool, str, Optional[int]]:
     """(names, truncated, stderr, returncode) of `bsdtar -tf`; streamed and killed at the member cap or timeout.
-    Lists without extracting anything."""
+    Lists without extracting anything. stderr is drained on its own thread while names stream in, so a damaged
+    archive that writes more warnings than the pipe holds (64 KB) cannot stall bsdtar until the kill timer; only
+    its first 8 KB are kept."""
     check_path(path)
     names: list[str] = []
     truncated = False
     p = subprocess.Popen([BSDTAR, "-tf", os.path.abspath(path)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, close_fds=True, shell=False, env=_ENV)
     timed_out = threading.Event()
+    err_parts: list[bytes] = []
 
     def _kill() -> None:
         timed_out.set()
         p.kill()
 
+    def _drain() -> None:
+        kept = 0
+        try:
+            assert p.stderr is not None
+            while True:
+                chunk = p.stderr.read1(65536) if hasattr(p.stderr, "read1") else p.stderr.read(65536)
+                if not chunk:
+                    break
+                if kept < 8192:
+                    err_parts.append(chunk[:8192 - kept])
+                    kept += len(err_parts[-1])
+        except (OSError, ValueError):
+            pass
+
     timer = threading.Timer(timeout, _kill)
     timer.start()
-    err = ""
+    drain = threading.Thread(target=_drain, name="sift-bsdtar-stderr", daemon=True)
+    drain.start()
     try:
-        assert p.stdout is not None and p.stderr is not None
+        assert p.stdout is not None
         for raw in p.stdout:
             names.append(raw.decode("utf-8", "replace").rstrip("\n"))
             if len(names) >= max_members:
                 truncated = True
                 p.kill()
                 break
-        err = p.stderr.read(8192).decode("utf-8", "replace")
         p.wait()
+        drain.join(5.0)
     finally:
         timer.cancel()
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+        drain.join(1.0)
         for s in (p.stdout, p.stderr):
             if s is not None:
-                s.close()
+                try:
+                    s.close()
+                except OSError:
+                    pass
+    err = b"".join(err_parts).decode("utf-8", "replace")
     if timed_out.is_set() and not truncated:
         raise SiftError(E_TIMEOUT, "bsdtar took too long")
     return names, truncated, err, p.returncode
 
 
-def hdiutil_info(path: str, timeout: float) -> dict[str, Any]:
-    """Format / size / encryption of a disk image; never mounts it."""
+# encrypted disk images: v2 ("encrcdsa") carries its marker at offset 0, v1 ("cdsaencr") in the last 8 bytes
+_DMG_ENC_HEAD = b"encrcdsa"
+_DMG_ENC_TAIL = b"cdsaencr"
+
+
+def dmg_header_encrypted(path: str) -> bool:
+    """True when the file carries the FileVault/AES disk-image encryption marker (no subprocess, 16 bytes read)."""
+    from sift import fsutil
+    with fsutil.open_file(path) as fh:
+        head = fh.read(8)
+        try:
+            fh.seek(-8, os.SEEK_END)
+            tail = fh.read(8)
+        except OSError:
+            tail = b""
+    return head == _DMG_ENC_HEAD or tail == _DMG_ENC_TAIL
+
+
+def hdiutil_isencrypted(path: str, timeout: float) -> Optional[bool]:
+    """`hdiutil isencrypted -plist`: answers in ~0.05 s and never asks for a passphrase. None when hdiutil could not
+    tell (unreadable image, image busy)."""
     check_path(path)
-    p = _run([HDIUTIL, "imageinfo", "-plist", os.path.abspath(path)], timeout)
+    p = _run([HDIUTIL, "isencrypted", "-plist", os.path.abspath(path)], timeout)
+    if p.returncode != 0:
+        return None
+    try:
+        info = plistlib.loads(p.stdout)
+    except Exception:
+        return None
+    v = info.get("encrypted") if isinstance(info, dict) else None
+    return bool(v) if isinstance(v, bool) else None
+
+
+def hdiutil_info(path: str, timeout: float) -> dict[str, Any]:
+    """Format / size / encryption of a disk image; never mounts it. `imageinfo` waits for a passphrase on an
+    encrypted image (and macOS may show a password prompt), so it only runs after the encryption marker and
+    `hdiutil isencrypted` both said "not encrypted": an encrypted image returns {"encrypted": True}; an image
+    isencrypted cannot open (damaged, or held by another process: "Resource temporarily unavailable") returns {}
+    like a failed imageinfo (findable by name, no format line). `timeout` covers both hdiutil calls."""
+    check_path(path)
+    if dmg_header_encrypted(path):
+        return {"encrypted": True}
+    end = time.monotonic() + timeout
+    enc = hdiutil_isencrypted(path, timeout)
+    if enc:
+        return {"encrypted": True}
+    if enc is None:
+        return {}
+    left = end - time.monotonic()
+    if left <= 0.05:
+        raise SiftError(E_TIMEOUT, "hdiutil took too long")
+    p = _run([HDIUTIL, "imageinfo", "-plist", os.path.abspath(path)], left)
     if p.returncode != 0:
         return {}
     try:
@@ -153,4 +233,5 @@ def hdiutil_info(path: str, timeout: float) -> dict[str, Any]:
             "total_bytes": (info.get("Size Information") or {}).get("Total Bytes")}
 
 
-__all__ = ["textutil", "spotlight_import", "bsdtar_list", "hdiutil_info", "available", "TEXTUTIL_FORMATS"]
+__all__ = ["textutil", "spotlight_import", "bsdtar_list", "hdiutil_info", "hdiutil_isencrypted", "dmg_header_encrypted",
+           "available", "TEXTUTIL_FORMATS"]

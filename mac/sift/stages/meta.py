@@ -10,17 +10,22 @@ Output (StageResult, §6.7): files.kind/mime/lang (content beats the extension),
     font    embedded_title (full name) + family/designer meta text;  app bundles: Info.plist name/version
 doc.meta is written only for kinds the text stage does not handle (the text stage owns doc.meta for documents).
 Video metadata needs ffprobe; without it the stage still finishes (detection only) and speech/video stay blocked.
+Time: ffprobe and the subtitle extraction share one per-run deadline (the stage budget, or what is left of
+ctx.deadline, minus a 10% margin); each gets the remaining time (ffprobe at most PROBE_MAX_S) and the embedded
+subtitle extraction is skipped (sidecar files are still read) when less than SUBS_MIN_S are left, so a slow video
+finishes with its metadata instead of the worker being killed at the budget.
 """
 from __future__ import annotations
 
 import os
+import time
 from typing import Any, Optional
 
 from sift import constants
 from sift.errors import E_DATALESS, E_IO, SiftError
 from sift.formats import media_meta
 from sift.formats.detect import detect
-from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
+from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult, run_deadline
 
 # kinds the text stage reads (§7.1 table; it writes doc.meta for them, the meta stage for every other kind)
 TEXT_STAGE_KINDS = frozenset({"document", "pdf", "text", "code", "data", "email", "ebook", "spreadsheet",
@@ -32,6 +37,9 @@ def _error(code: str, message: str, retry: bool) -> StageResult:
 
 
 PRODUCER = "sift-formats-meta"
+PROBE_MAX_S = 30.0
+SUBS_MIN_S = 2.0
+
 
 
 class MetaStage(Stage):
@@ -54,6 +62,7 @@ class MetaStage(Stage):
 
     def run(self, f: FileRow, ctx: Any, args: Optional[dict]) -> StageResult:
         path = f.abspath or f.path
+        deadline = run_deadline(self.timeout(f), ctx)
         try:
             det = detect(path)
         except SiftError as e:
@@ -80,12 +89,12 @@ class MetaStage(Stage):
             elif det.kind == "audio" and not is_dir:
                 meta = media_meta.audio_meta(path)
                 if not meta.get("duration_s"):
-                    meta.update({k: v for k, v in _probe(path).items() if k not in meta})
+                    meta.update({k: v for k, v in _probe(path, deadline).items() if k not in meta})
                 _put(files, duration=meta.get("duration_s"),
                      audio_tags=1 if (meta.get("artist") or meta.get("album") or meta.get("albumartist")) else 0,
                      embedded_title=_title(meta.get("title")))
             elif det.kind == "video" and not is_dir:
-                meta = _probe(path)
+                meta = _probe(path, deadline)
                 _put(files, duration=meta.get("duration_s"), width=meta.get("width"), height=meta.get("height"),
                      taken_at=meta.get("taken_at"), gps=1 if meta.get("gps") else 0, camera=meta.get("camera"),
                      embedded_title=_title(meta.get("title")))
@@ -99,7 +108,7 @@ class MetaStage(Stage):
                         files.pop("audio_track", None)
                         files.pop("width", None)
                         files.pop("height", None)
-                cues = _subtitles(path, meta)
+                cues = _subtitles(path, meta, deadline)
                 if cues:
                     text, segs = cues_to_transcript(cues)
                     doc["transcript"] = text
@@ -152,23 +161,32 @@ def _title(t: Any) -> Optional[str]:
     return s[:300] or None
 
 
-def _probe(path: str) -> dict:
+def _left(deadline: Optional[float]) -> float:
+    return float("inf") if deadline is None else deadline - time.monotonic()
+
+
+def _probe(path: str, deadline: Optional[float] = None) -> dict:
     from sift import ffmpeg
     if ffmpeg.find() is None:
         return {}
+    timeout = min(PROBE_MAX_S, _left(deadline))
+    if timeout < 0.5:
+        return {}
     try:
-        return media_meta.video_meta(path, timeout=30.0)
+        return media_meta.video_meta(path, timeout=timeout)
     except (SiftError, FileNotFoundError, ValueError):
         return {}
 
 
-def _subtitles(path: str, meta: dict) -> list[tuple[float, float, str]]:
+def _subtitles(path: str, meta: dict, deadline: Optional[float] = None) -> list[tuple[float, float, str]]:
     cues: list[tuple[float, float, str]] = []
     if meta.get("subtitle_streams"):
-        try:
-            cues = media_meta.embedded_subtitles(path, meta, timeout=60.0)
-        except (SiftError, FileNotFoundError, ValueError):
-            cues = []
+        timeout = min(60.0, _left(deadline))
+        if timeout >= SUBS_MIN_S:
+            try:
+                cues = media_meta.embedded_subtitles(path, meta, timeout=timeout)
+            except (SiftError, FileNotFoundError, ValueError):
+                cues = []
     if not cues:
         cues, _name = media_meta.sidecar_subtitles(path)
     return cues

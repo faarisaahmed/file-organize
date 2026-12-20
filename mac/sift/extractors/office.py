@@ -22,6 +22,7 @@ from sift.errors import E_CORRUPT, E_ENCRYPTED, E_UNSUPPORTED_FORMAT
 from sift.extractors._common import (Base, DetectInfo, Extracted, Limits, cap, clean_title, meta_lines, tidy,
                                      xml_text, zread)
 from sift.formats import textutil as _tu
+from sift.formats.detect import word_encrypted
 from sift.formats.safeio import open_zip, read_bytes
 
 _MAX_SHEET_STRINGS = 200_000
@@ -179,7 +180,7 @@ class Xls(Base):
 
     def extract(self, path: str, info: DetectInfo, limits: Limits) -> Extracted:
         import xlrd
-        data, _ = read_bytes(path, 256 << 20)
+        data, read_trunc = read_bytes(path, limits.plain_read_bytes)   # 32 MiB, like every other reader
         try:
             wb = xlrd.open_workbook(file_contents=data, on_demand=True)
         except xlrd.biffh.XLRDError as e:
@@ -187,6 +188,12 @@ class Xls(Base):
                 return Extracted(error=E_ENCRYPTED, method="xlrd")
             if "unsupported format" in str(e).lower():
                 return Extracted(error=E_UNSUPPORTED_FORMAT, method="xlrd")
+            if read_trunc:
+                return Extracted(truncated=True, method="xlrd")
+            raise
+        except Exception:
+            if read_trunc:          # the cut-off copy of a bigger workbook did not parse: nothing read, truncated
+                return Extracted(truncated=True, method="xlrd")
             raise
         out: list[str] = []
         budget = limits.max_chars
@@ -207,10 +214,14 @@ class Xls(Base):
                 wb.unload_sheet(name)
                 if budget <= 0:
                     break
+        except Exception:
+            if not read_trunc:
+                raise
+            trunc = True                # a sheet beyond the 32 MiB cut: keep the sheets read so far
         finally:
             wb.release_resources()
         text, t2 = cap("\n".join(out), limits)
-        return Extracted(text=text, meta_text="\n".join(names), truncated=trunc or t2, method="xlrd")
+        return Extracted(text=text, meta_text="\n".join(names), truncated=trunc or t2 or read_trunc, method="xlrd")
 
 
 _TEXTUTIL_MIMES = {"application/msword": "doc", "application/rtf": "rtf", "text/rtf": "rtf", "text/rtfd": "rtfd",
@@ -229,7 +240,9 @@ class Textutil(Base):
                                                        "webarchive": "webarchive"}.get(info.ext)
         if info.mime == "application/msword" and info.ext in ("xml", "wml"):
             fmt = "wordml"
-        rc, text, _err = _tu.textutil(path, fmt, limits.timeout_s)
+        if fmt == "doc" and word_encrypted(path):
+            return Extracted(error=E_ENCRYPTED, method="olefile fib")
+        rc, text, _err = _tu.textutil(path, fmt, limits.call_timeout())
         method = "textutil"
         if rc != 0 or not text.strip():
             if fmt == "rtf":
@@ -278,7 +291,7 @@ class Spotlight(Base):
     priority = -10
 
     def extract(self, path: str, info: DetectInfo, limits: Limits) -> Extracted:
-        sp = _tu.spotlight_import(path, limits.timeout_s)
+        sp = _tu.spotlight_import(path, limits.call_timeout())
         if not sp.get("importer") and not sp.get("text"):
             return Extracted(error=E_UNSUPPORTED_FORMAT, method="mdimport")
         meta = sp.get("meta", {})

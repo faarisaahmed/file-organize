@@ -4,7 +4,7 @@ from __future__ import annotations
 import importlib
 import pkgutil
 
-from sift.errors import E_CORRUPT, E_UNSUPPORTED_FORMAT, SiftError
+from sift.errors import E_CORRUPT, E_INTERNAL, E_UNSUPPORTED_FORMAT, SiftError
 from sift.extractors.base import DetectInfo, Extracted, Extractor, Limits
 
 _SKIP = {"base"}
@@ -45,8 +45,15 @@ def pick(info: DetectInfo) -> Extractor | None:
 
 
 def extract(path: str, info: DetectInfo, limits: Limits) -> Extracted:
-    """Never raises: an exception becomes Extracted(error='E_CORRUPT', method=name)."""
-    ex = pick(info)
+    """Never raises: an exception inside an extractor becomes Extracted(error='E_CORRUPT', method=name) (its own
+    SiftError keeps its code); a broken registry (an extractor module that fails to import, a duplicate name)
+    becomes Extracted(error='E_INTERNAL', method='') - the file is not at fault."""
+    try:
+        ex = pick(info)
+    except SiftError as e:
+        return Extracted(error=e.code, method="")
+    except Exception:
+        return Extracted(error=E_INTERNAL, method="")
     if ex is None:
         return Extracted(error=E_UNSUPPORTED_FORMAT, method="")
     try:

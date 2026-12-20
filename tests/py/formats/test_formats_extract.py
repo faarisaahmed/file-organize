@@ -64,6 +64,8 @@ def test_every_sample(corpus):
             problems.append((rel, "meta", s.extra["meta"], cols.get("meta", "")[:200]))
         if s.extra.get("nonempty") and not (cols.get("content") or "").strip():
             problems.append((rel, "empty content"))
+        if "method" in s.extra and (t is None or s.extra["method"] not in (t.producer or "")):
+            problems.append((rel, "method", t.producer if t else None, s.extra["method"]))
         for r in (m, t):
             if r is not None:
                 r.validate()
@@ -137,9 +139,12 @@ def test_long_pdf(corpus):
 
 @pytest.mark.parametrize("rel,code", [("encrypted.pdf", "E_ENCRYPTED"), ("corrupt.pdf", "E_CORRUPT"),
                                       ("secret.docx", "E_ENCRYPTED"), ("corrupt.docx", "E_CORRUPT"),
-                                      ("drm.epub", "E_ENCRYPTED")])
+                                      ("drm.epub", "E_ENCRYPTED"), ("secret.dmg", "E_ENCRYPTED"),
+                                      ("protected.doc", "E_ENCRYPTED")])
 def test_error_codes(corpus, rel, code):
-    root, _ = corpus
+    root, samples = corpus
+    if rel not in samples:
+        pytest.skip(f"{rel} could not be generated on this Mac")
     _m, t, _ = run_stages(root / rel)
     assert t.error["code"] == code
     assert t.error["retry"] is False
@@ -300,3 +305,229 @@ def test_symlinks_are_never_followed(tmp_path):
         f = file_row(tmp_path / n, kind="text")
         r = TEXT.run(f, None, None)
         assert r.skip == "E_UNSUPPORTED_FORMAT" and not r.doc
+
+
+# ------------------------------------------------------------------------------------- fix batch B2 (P03 review)
+def test_encrypted_dmg_answers_at_once_without_imageinfo(corpus, monkeypatch):
+    """An AES-128 disk image: E_ENCRYPTED in well under the 30 s budget, and `hdiutil imageinfo` (which would wait
+    for a passphrase / show a password prompt) never runs."""
+    import time
+    from sift.formats import textutil as tu
+    root, samples = corpus
+    if "secret.dmg" not in samples:
+        pytest.skip("hdiutil could not create an encrypted image here")
+    calls = []
+    real = tu._run
+
+    def spy(cmd, timeout, input=None):
+        calls.append(list(cmd))
+        return real(cmd, timeout, input)
+    monkeypatch.setattr(tu, "_run", spy)
+    p = str(root / "secret.dmg")
+    t0 = time.monotonic()
+    ex = extractors.extract(p, detect(p).info(), Limits.from_constants())
+    assert ex.error == "E_ENCRYPTED"
+    assert time.monotonic() - t0 < 5.0
+    assert not any("imageinfo" in c for c in calls)
+    # the marker check alone is enough; hdiutil isencrypted agrees (when it can open the image)
+    assert tu.dmg_header_encrypted(p)
+    assert tu.hdiutil_isencrypted(p, 10.0) in (True, None)
+    # an unencrypted image still gets its format from imageinfo
+    if "disk.dmg" in samples:
+        q = str(root / "disk.dmg")
+        assert tu.hdiutil_isencrypted(q, 10.0) is False
+        ok = extractors.extract(q, detect(q).info(), Limits.from_constants())
+        assert not ok.error and ok.method == "hdiutil imageinfo"
+
+
+def test_extract_never_raises_when_the_registry_is_broken(monkeypatch, tmp_path):
+    p = tmp_path / "a.txt"
+    p.write_text("hello")
+    info = detect(str(p)).info()
+
+    def broken(refresh=False):
+        raise ImportError("an extractor module failed to import")
+    monkeypatch.setattr(extractors, "discover", broken)
+    ex = extractors.extract(str(p), info, Limits.from_constants())
+    assert ex.error == "E_INTERNAL" and ex.method == ""
+    monkeypatch.setattr(extractors, "discover", lambda refresh=False: (_ for _ in ()).throw(TypeError("bad")))
+    assert extractors.extract(str(p), info, Limits.from_constants()).error == "E_INTERNAL"
+    # through the text stage: an error result, not an exception
+    r = TEXT.run(file_row(p), None, None)
+    assert r.error and r.error["code"] == "E_INTERNAL"
+
+
+def test_xls_reads_at_most_plain_read_bytes(monkeypatch, tmp_path):
+    from sift.extractors import office
+    p = tmp_path / "big.xls"
+    p.write_bytes(b"\0" * 10)
+    info = extractors.DetectInfo(kind="spreadsheet", mime="application/vnd.ms-excel", ext="xls", lang=None,
+                                 encoding=None, size=300 << 20)
+    lim = Limits.from_constants()
+    assert lim.plain_read_bytes == 32 << 20
+    seen = []
+
+    def fake_read(path, limit):
+        seen.append(limit)
+        return b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 1000, True         # the first 32 MiB of a bigger (cut-off) workbook
+    monkeypatch.setattr(office, "read_bytes", fake_read)
+    ex = office.Xls().extract(str(p), info, lim)
+    assert seen == [32 << 20]
+    assert ex.truncated and not ex.error
+    # a small damaged workbook (not cut off) is still E_CORRUPT through the registry
+    monkeypatch.setattr(office, "read_bytes", lambda path, limit: (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 1000, False))
+    assert extractors.extract(str(p), info, lim).error == "E_CORRUPT"
+
+
+def test_bsdtar_drains_stderr_while_listing(monkeypatch, tmp_path):
+    """A damaged archive whose bsdtar writes > 64 KB of warnings before the names: stderr is drained while names
+    stream in, so the listing does not stall until the kill timer."""
+    import time
+    from sift.formats import textutil as tu
+    fake = tmp_path / "bsdtar"
+    fake.write_text("#!/bin/sh\n/usr/bin/head -c 300000 /dev/zero | /usr/bin/tr '\\0' 'w' >&2\n"
+                    "echo first.txt\necho second.txt\nexit 1\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(tu, "BSDTAR", str(fake))
+    arc = tmp_path / "damaged.tar"
+    arc.write_bytes(b"x" * 1024)
+    t0 = time.monotonic()
+    names, truncated, err, rc = tu.bsdtar_list(str(arc), 100, 10.0)
+    assert time.monotonic() - t0 < 5.0
+    assert names == ["first.txt", "second.txt"] and not truncated and rc == 1
+    assert err.startswith("www") and len(err) == 8192
+
+
+def test_wordml_goes_through_textutil(corpus):
+    root, samples = corpus
+    if "legacy.wordml.xml" not in samples:
+        pytest.skip("textutil could not write WordML here")
+    m, t, kind = run_stages(root / "legacy.wordml.xml")
+    assert kind == "data"                                  # the .xml name decides the kind (browser parity)
+    assert t.producer.endswith(":textutil")
+    assert "zebracorn" in t.doc["content"] and "w:defaultTabStop" not in t.doc["content"]
+
+
+def test_protected_doc_is_encrypted_not_corrupt(corpus):
+    from sift.formats.detect import word_encrypted
+    root, samples = corpus
+    if "protected.doc" not in samples:
+        pytest.skip("the protected .doc sample could not be generated")
+    p = str(root / "protected.doc")
+    assert word_encrypted(p) and not word_encrypted(str(root / "legacy.doc"))
+    info = extractors.DetectInfo(kind="document", mime="application/msword", ext="doc", lang=None, encoding=None,
+                                 size=os.path.getsize(p))
+    assert extractors.extract(p, info, Limits.from_constants()).error == "E_ENCRYPTED"   # the extractor alone too
+
+
+def test_doclike_kinds_are_text_stage_kinds():
+    from sift.stages.meta import TEXT_STAGE_KINDS
+    from sift.stages.text import _DOCLIKE
+    assert _DOCLIKE <= TEXT_STAGE_KINDS and "design" not in _DOCLIKE
+
+
+class _Ctx:
+    def __init__(self, seconds_left):
+        import time
+        self.deadline = time.time() + seconds_left
+
+
+def test_limits_deadline():
+    import time
+    from sift.errors import SiftError
+    lim = Limits.from_constants()
+    assert lim.deadline is None and lim.remaining() == lim.timeout_s == 30.0
+    soon = Limits.from_constants(deadline=time.monotonic() + 5)
+    assert 4.5 < soon.remaining() <= 5 and 4.5 < soon.call_timeout() <= 5
+    late = Limits.from_constants(deadline=time.monotonic() - 1)
+    with pytest.raises(SiftError) as ei:
+        late.call_timeout()
+    assert ei.value.code == "E_TIMEOUT"
+
+
+def test_text_stage_subprocesses_get_the_remaining_time(corpus, monkeypatch):
+    """textutil gets what is left of the run's deadline (stage budget - 10%), not a fresh 30 s."""
+    from sift.formats import textutil as tu
+    root, samples = corpus
+    if "legacy.doc" not in samples:
+        pytest.skip("textutil could not write .doc here")
+    seen = []
+    real = tu._run
+
+    def spy(cmd, timeout, input=None):
+        seen.append((cmd[0], timeout))
+        return real(cmd, timeout, input)
+    monkeypatch.setattr(tu, "_run", spy)
+    f = file_row(root / "legacy.doc")
+    r = TEXT.run(f, _Ctx(10.0), None)                    # 10 s left: deadline = 10 - 3 = 7 s
+    assert not r.error and "Legacy letter" in r.doc["content"]
+    (tool, t), = seen
+    assert tool.endswith("textutil") and 6.0 < t <= 7.01
+    seen.clear()
+    r = TEXT.run(f, _Ctx(2.0), None)                     # less than the margin left: the extractor's own timeout
+    assert r.error["code"] == "E_TIMEOUT" and r.error["retry"] is True and seen == []
+
+
+def test_spotlight_fallback_only_with_time_left(monkeypatch, tmp_path):
+    import sift.stages.text as T
+    p = tmp_path / "empty.docx"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", "<w:document><w:body></w:body></w:document>")
+    calls = []
+
+    def fake_spotlight(path, timeout):
+        calls.append(timeout)
+        return {"importer": "Office.mdimporter", "text": "spotlight kestrel text", "meta": {}}
+    monkeypatch.setattr(T._tu, "spotlight_import", fake_spotlight)
+    f = file_row(p)
+    r = TEXT.run(f, _Ctx(25.0), None)                     # plenty left: the fallback runs within the deadline
+    assert r.doc["content"] == "spotlight kestrel text" and len(calls) == 1 and calls[0] <= 25.0 - 3.0 + 0.01
+    calls.clear()
+    r = TEXT.run(f, _Ctx(5.0), None)                      # 5 - 3 = 2 s left < FALLBACK_MIN_S: not started
+    assert calls == []
+    assert r.error["code"] == "E_TIMEOUT" and r.error["retry"] is True   # not stored as an empty document
+
+
+def test_spotlight_import_shares_one_budget(monkeypatch, tmp_path):
+    """mdimport + plutil together stay within the timeout they were given."""
+    import subprocess
+    import time
+    from sift.formats import textutil as tu
+    p = tmp_path / "x.ppt"
+    p.write_bytes(b"x" * 100)
+    seen = []
+
+    def fake_run(cmd, timeout, input=None):
+        seen.append((cmd[0], timeout))
+        if cmd[0] == tu.MDIMPORT:
+            time.sleep(0.4)
+            return subprocess.CompletedProcess(cmd, 0, b"with plugIn /x/Office.mdimporter.\n{\n}\n", b"")
+        return subprocess.CompletedProcess(cmd, 0, b"<plist><dict/></plist>", b"")
+    monkeypatch.setattr(tu, "_run", fake_run)
+    monkeypatch.setattr(tu, "available", lambda tool: True)
+    tu.spotlight_import(str(p), 2.0)
+    (_, t1), (tool2, t2) = seen
+    assert t1 == 2.0 and tool2 == tu.PLUTIL and t2 <= 2.0 - 0.35
+
+
+def test_dmg_marker_and_unclassifiable_image(monkeypatch, tmp_path):
+    from sift.formats import textutil as tu
+    v1 = tmp_path / "old.dmg"
+    v1.write_bytes(b"\x00" * 4096 + b"cdsaencr")            # v1 encrypted images carry the marker at the end
+    v2 = tmp_path / "new.dmg"
+    v2.write_bytes(b"encrcdsa" + b"\x00" * 4096)
+    tiny = tmp_path / "tiny.dmg"
+    tiny.write_bytes(b"abc")
+    assert tu.dmg_header_encrypted(str(v1)) and tu.dmg_header_encrypted(str(v2))
+    assert not tu.dmg_header_encrypted(str(tiny))
+    ran = []
+    monkeypatch.setattr(tu, "_run", lambda cmd, timeout, input=None: ran.append(cmd) or (_ for _ in ()).throw(AssertionError))
+    assert tu.hdiutil_info(str(v1), 5.0) == {"encrypted": True} and ran == []     # no hdiutil at all
+    # isencrypted could not open the image (damaged / held by another process): no imageinfo, no error
+    monkeypatch.setattr(tu, "hdiutil_isencrypted", lambda path, timeout: None)
+    assert tu.hdiutil_info(str(tiny), 5.0) == {} and ran == []
+    info = extractors.DetectInfo(kind="archive", mime="application/x-apple-diskimage", ext="dmg", lang=None,
+                                 encoding=None, size=3)
+    ex = extractors.extract(str(tiny), info, Limits.from_constants())
+    assert not ex.error and ex.meta_text == ""

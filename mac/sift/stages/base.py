@@ -155,5 +155,23 @@ def media_timeout(duration: float | None, per_sec: float) -> float:
     return base + max(0.0, float(duration or 0.0)) * per_sec
 
 
+DEADLINE_MARGIN = 0.10      # share of a stage budget a run keeps free (result mapping, IPC back to the scheduler)
+
+
+def run_deadline(budget: float, ctx: Any = None, margin: float = DEADLINE_MARGIN) -> float:
+    """time.monotonic() by which a stage run must finish its own work: the stage budget, capped by what is left of
+    ctx.deadline (a time.time() value set by the scheduler) when there is one, minus `margin` of the budget. Stages
+    pass the time left before it to each subprocess they start, so a slow file ends with the stage's own E_TIMEOUT
+    or partial result instead of the worker being killed at the budget."""
+    import time
+    budget = max(0.0, float(budget))
+    left = budget
+    try:
+        left = min(budget, float(ctx.deadline) - time.time())
+    except (TypeError, ValueError, AttributeError):
+        pass
+    return time.monotonic() + left - budget * margin
+
+
 __all__ = ["FILE_COLUMNS", "FILES_WHITELIST", "DOC_WHITELIST", "LANES", "FileRow", "StageResult", "StageContext",
-           "Stage", "media_timeout", "field", "Callable"]
+           "Stage", "media_timeout", "run_deadline", "DEADLINE_MARGIN", "field", "Callable"]

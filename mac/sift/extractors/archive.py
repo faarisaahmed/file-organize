@@ -4,7 +4,8 @@ x_compressed_single / x_dmg). Nothing is ever unpacked to disk and disk images a
     zip family      central-directory listing (a 1 GB member costs 0.1 ms), member names -> meta column
     tar*/7z/rar/iso/cpio/xar/cab/rpm/ar   /usr/bin/bsdtar -tf, streamed, capped at limits.archive_members
     gz/bz2/xz of one file   at most 4 MB of the inner stream; indexed as text when it is text, else listed by name
-    dmg             hdiutil imageinfo (format, encryption) only
+    dmg             encryption marker + hdiutil isencrypted first (an encrypted image -> E_ENCRYPTED, no prompt),
+                    then hdiutil imageinfo (format) only
 
 Member names are the searchable part of an archive (§5.1 doc_text.meta "archive members"; reason kind 'meta').
 """
@@ -54,7 +55,7 @@ class Zip(Base):
 
 
 def _bsdtar(path: str, limits: Limits, mime: str | None) -> Extracted:
-    names, truncated, err, rc = _tu.bsdtar_list(path, limits.archive_members, limits.timeout_s)
+    names, truncated, err, rc = _tu.bsdtar_list(path, limits.archive_members, limits.call_timeout())
     if not names and rc not in (0, None, -9):
         if "encrypt" in err.lower() or "passphrase" in err.lower() or "password" in err.lower():
             return Extracted(error=E_ENCRYPTED, method="bsdtar -tf")
@@ -112,7 +113,9 @@ class Dmg(Base):
     priority = 7
 
     def extract(self, path: str, info: DetectInfo, limits: Limits) -> Extracted:
-        meta = _tu.hdiutil_info(path, limits.timeout_s)
+        meta = _tu.hdiutil_info(path, limits.call_timeout())
+        if meta.get("encrypted"):
+            return Extracted(error=E_ENCRYPTED, method="hdiutil isencrypted")
         parts = [str(v) for k, v in meta.items() if k in ("format_description",) and v]
         return Extracted(meta_text="\n".join(parts), method="hdiutil imageinfo")
 

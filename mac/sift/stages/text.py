@@ -10,6 +10,10 @@ ebooks, spreadsheets, presentations and archives (member names) (§7.1 table), a
     ocr_pages -> enqueue {'ocr': priorities.ocrScreens} + enqueue_args {'ocr': {'pages': [...]}} (1-based pages)
 Errors: no reader -> skip E_UNSUPPORTED_FORMAT (the file stays findable by name, folder, date, tags);
 E_ENCRYPTED / E_CORRUPT fail without retry; E_TIMEOUT / E_IO are retried; E_DATALESS is reported to the writer.
+Time: the run gets a deadline (the stage budget, or what is left of ctx.deadline, minus a 10% margin) carried in
+Limits.deadline; every system tool an extractor starts gets the remaining time as its limit, and the Spotlight
+fallback only runs when at least FALLBACK_MIN_S are left, so a slow file ends with the extractor's own E_TIMEOUT
+(or its partial result) instead of the worker being killed at the budget.
 Private keys: extracted text containing '-----BEGIN' + 'PRIVATE KEY-----' is dropped (§7.7) and the result is
 skip='private' with empty text columns (SPEC-GAP: the writer turns that into files.sensitivity = 1).
 """
@@ -23,12 +27,13 @@ from sift.errors import (E_CORRUPT, E_DATALESS, E_ENCRYPTED, E_IO, E_TIMEOUT, E_
 from sift.extractors.base import Extracted, Limits
 from sift.formats import textutil as _tu
 from sift.formats.detect import detect
-from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
+from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult, run_deadline
 from sift.stages.meta import TEXT_STAGE_KINDS, cues_to_transcript
 
 PRODUCER = "sift-formats-text"
 PRIVATE_SKIP = "private"
-_DOCLIKE = {"document", "presentation", "spreadsheet", "ebook", "email", "design"}
+_DOCLIKE = {"document", "presentation", "spreadsheet", "ebook", "email"}
+FALLBACK_MIN_S = 3.0        # mdimport takes up to 2.5 s cold (spike): not worth starting with less time left
 _RETRY = {E_TIMEOUT: True, E_IO: True, E_DATALESS: False, E_ENCRYPTED: False, E_CORRUPT: False}
 _EXTRACTED_FIELDS = {"pages", "width", "height", "duration", "taken_at", "gps", "ctime", "camera", "audio_tags",
                      "subtitles"}
@@ -62,7 +67,7 @@ class TextStage(Stage):
 
     def run(self, f: FileRow, ctx: Any, args: Optional[dict]) -> StageResult:
         path = f.abspath or f.path
-        limits = Limits.from_constants()
+        limits = Limits.from_constants(deadline=run_deadline(self.timeout(f), ctx))
         try:
             det = detect(path)
         except SiftError as e:
@@ -74,11 +79,19 @@ class TextStage(Stage):
         if det.subtype == "encrypted":
             return _error(E_ENCRYPTED, "password-protected")
         info = det.info()
+        if det.subtype == "wordml":
+            # Word 2003 XML keeps the kind its .xml name gives it (both engines agree), but is read by textutil
+            info.mime = "application/msword"
         ex = _registry.extract(path, info, limits)
         if (not ex.error or ex.error == E_UNSUPPORTED_FORMAT) and not ex.text and not ex.meta_text \
                 and not ex.needs_ocr and info.kind in _DOCLIKE and ex.method != "spotlight" \
                 and not ex.method.startswith("mdimport"):
-            ex = _spotlight_fallback(path, ex, limits)
+            if limits.remaining() >= FALLBACK_MIN_S:
+                ex = _spotlight_fallback(path, ex, limits)
+            elif not ex.error:
+                # the reader found nothing and there is no time left to ask Spotlight: retry later rather than
+                # store the document as empty
+                ex = Extracted(error=E_TIMEOUT, method=ex.method)
         if ex.error:
             if ex.error == E_UNSUPPORTED_FORMAT:
                 return StageResult(skip=E_UNSUPPORTED_FORMAT, producer=_producer(ex))
@@ -97,7 +110,7 @@ def _error(code: str, message: str) -> StageResult:
 
 def _spotlight_fallback(path: str, ex: Extracted, limits: Limits) -> Extracted:
     try:
-        sp = _tu.spotlight_import(path, limits.timeout_s)
+        sp = _tu.spotlight_import(path, limits.call_timeout())
     except SiftError:
         return ex
     text = (sp.get("text") or "").replace("\r\n", "\n")
