@@ -114,6 +114,31 @@ def test_enqueue_rules(db, fresh_root):
     assert (r["state"], r["priority"], r["attempts"]) == (0, 4, 0)
 
 
+def test_enqueue_reset_clears_backoff_delay(db, fresh_root):
+    fid = _add(db, "a.txt")
+    repo.enqueue(db, fid, {"text": 3})
+    db.execute("UPDATE tasks SET not_before = 9e9, attempts = 1, error = 'E_IO' WHERE file_id = ?", (fid,))
+    repo.enqueue(db, fid, {"text": 3})                              # no reset: the back-off delay stays
+    assert db.execute("SELECT not_before FROM tasks WHERE file_id = ?", (fid,)).fetchone()["not_before"] == 9e9
+    repo.enqueue(db, fid, {"text": 3}, reset=True)                  # content changed: runs now
+    r = db.execute("SELECT state, not_before, attempts, error FROM tasks WHERE file_id = ?", (fid,)).fetchone()
+    assert (r["state"], r["not_before"], r["attempts"], r["error"]) == (0, 0, 0, None)
+    db.execute("UPDATE tasks SET not_before = 9e9, version = 0 WHERE file_id = ?", (fid,))
+    repo.enqueue(db, fid, {"text": 3})                              # stage version changed: runs now too
+    assert db.execute("SELECT not_before FROM tasks WHERE file_id = ?", (fid,)).fetchone()["not_before"] == 0
+
+
+def test_tag_files_never_leaves_an_empty_tag(db, fresh_root):
+    a = _add(db, "a.txt")
+    repo.tag_files(db, [999999], ["ghosttag"], now=5.0)            # unknown id only: skipped, no tag row
+    assert repo.list_tags(db) == []
+    assert db.execute("SELECT count(*) AS n FROM tags").fetchone()["n"] == 0
+    repo.tag_files(db, [a, 999999], ["mixed"], now=6.0)             # known + unknown: tag on the known file only
+    assert [(t["name"], t["count"]) for t in repo.list_tags(db)] == [("mixed", 1)]
+    assert [r["file_id"] for r in db.execute("SELECT file_id FROM file_tags")] == [a]
+    assert _row(db, a)[1]["tags"] == "mixed"
+
+
 def test_missing_move_and_favorites(db, fresh_root):
     fid = _add(db, "old/a.txt")
     repo.mark_missing(db, [fid], 100.0)

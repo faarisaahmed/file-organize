@@ -199,7 +199,8 @@ def set_flags(conn, file_id: int) -> None:
 def enqueue(conn, file_id: int, stages: dict[str, int], args: Optional[dict[str, dict]] = None,
             reset: bool = False, blocked: Optional[dict[str, str]] = None) -> None:
     """stage -> priority. New rows are queued (or blocked with `blocked[stage]` as the reason). Existing rows:
-    reset to queued when `reset` (file content changed) or the stage version changed; otherwise a queued/blocked
+    reset to queued (attempts 0, no back-off delay) when `reset` (file content changed) or the stage version
+    changed; otherwise a queued/blocked
     row gets the lower priority and new args; done/failed/skipped rows are left alone."""
     versions = _shared.C(None, "stageVersions", {})
     f = conn.execute("SELECT best_date FROM files WHERE id = ?", (file_id,)).fetchone()
@@ -223,9 +224,10 @@ def enqueue(conn, file_id: int, stages: dict[str, int], args: Optional[dict[str,
             "  THEN coalesce(excluded.args, tasks.args) ELSE tasks.args END, "
             "attempts = CASE WHEN ? OR tasks.version <> excluded.version THEN 0 ELSE tasks.attempts END, "
             "error = CASE WHEN ? OR tasks.version <> excluded.version THEN excluded.error ELSE tasks.error END, "
+            "not_before = CASE WHEN ? OR tasks.version <> excluded.version THEN 0 ELSE tasks.not_before END, "
             "version = excluded.version, sort_key = excluded.sort_key, updated_at = excluded.updated_at",
             (file_id, stage, state, int(prio), aj, ver, -float(f["best_date"] or 0), err, now,
-             int(reset), int(reset), int(reset), int(reset), int(reset)))
+             int(reset), int(reset), int(reset), int(reset), int(reset), int(reset)))
 
 
 def size_collisions(conn, file_id: int) -> list[int]:
@@ -294,6 +296,8 @@ def _tag_id(conn, name: str, create: bool, now: float) -> Optional[int]:
 
 
 def tag_files(conn, ids: list[int], names: list[str], now: Optional[float] = None) -> None:
+    """Add tags to files. Unknown file ids are skipped silently; a tag that ends up on no file is not kept
+    (§11.1: a tag with 0 files is deleted)."""
     now = _now() if now is None else now
     clean = [validate_tag(n) for n in names]
     ids = [int(i) for i in ids]
@@ -302,6 +306,7 @@ def tag_files(conn, ids: list[int], names: list[str], now: Optional[float] = Non
         for fid in ids:
             conn.execute("INSERT OR IGNORE INTO file_tags(file_id, tag_id, added_at) "
                          "SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM files WHERE id = ?)", (fid, tid, now, fid))
+    _drop_empty_tags(conn)
     _refresh_doc_tags(conn, ids)
 
 
