@@ -169,9 +169,12 @@ def test_classify_and_map_to_canonical_labels(tmp_path):
         dst = tmp_path / f"{animal}.heic"            # a real file (the system ones are symlinks, never followed)
         shutil.copyfile(src, dst)
         raws.append(V.classify(str(dst)))
-    if not any(raws):
+    # On virtualized macOS (CI runners) Vision answers some pictures with no classification at all; those pictures are
+    # not evidence either way. Every picture Vision did classify must map correctly.
+    answered = [(p, raw) for p, raw in zip(pics, raws) if raw]
+    if not answered:
         pytest.skip("Vision returned no classifications at all on this machine (virtualized macOS)")
-    for (animal, src), raw in zip(pics, raws):
+    for (animal, src), raw in answered:
         mapped = map_labels(raw, labels_json, 0.3, 8)
         assert all(m["label"] in labels_json["canonical"] and m["source"] == "vision" for m in mapped)
         assert len(mapped) <= 8
@@ -180,4 +183,4 @@ def test_classify_and_map_to_canonical_labels(tmp_path):
         if animal in names:
             hits += 1
         assert "animal" in names, (animal, raw[:8])
-    assert hits >= max(1, len(pics) - 1)
+    assert hits >= max(1, len(answered) - 1)
