@@ -200,14 +200,15 @@ def test_backoff_then_failed_without_blocking(pstate, lib):
     t = tasks(pstate)
     assert t[(good, "meta")]["state"] == 2 and t[(good, "text")]["state"] == 2      # not blocked by the bad file
     assert t[(bad, "meta")]["state"] == 0 and t[(bad, "meta")]["attempts"] == 1
-    assert abs(t[(bad, "meta")]["not_before"] - (clock.t + 30)) < 1
+    assert abs(t[(bad, "meta")]["not_before"] - (clock.t + 120)) < 1     # §7.2: 30 × 4^attempts after attempts+1
+    clock.t += 119
     drain(sched)
     assert tasks(pstate)[(bad, "meta")]["attempts"] == 1      # still backing off
-    clock.t += 31
+    clock.t += 2
     drain(sched)
     t = tasks(pstate)[(bad, "meta")]
-    assert t["attempts"] == 2 and abs(t["not_before"] - (clock.t + 120)) < 1
-    clock.t += 121
+    assert t["attempts"] == 2 and abs(t["not_before"] - (clock.t + 480)) < 1
+    clock.t += 481
     drain(sched)
     t = tasks(pstate)[(bad, "meta")]
     assert t["state"] == 3 and t["attempts"] == 3 and t["error"] == "E_CORRUPT"
@@ -282,6 +283,53 @@ def test_orderly_stop_requeues_without_attempts(pstate, lib):
     sched2, _ = make_pipeline(pstate, stages())
     assert list(tasks(pstate).values())[0]["attempts"] == 0
     assert repo.get_setting(pstate.conn, "session.clean") in (0, "0")
+
+
+def test_restart_after_stop_does_not_cancel_new_tasks(pstate, lib):
+    write(lib / "one.bin", b"A" * 1000)
+    write(lib / "two.bin", b"A" * 1000)
+    sched, roots = make_pipeline(pstate, stages())
+    add_and_scan(roots, lib)
+    sched.stop()
+    sched.start(threads=False)
+    drain(sched)
+    rows = q(pstate, "SELECT stage, state, error FROM tasks WHERE stage = 'hash'")
+    assert len(rows) == 2 and all(r["state"] == 2 for r in rows), rows
+    assert q1(pstate, "SELECT count(*) AS n FROM files WHERE content_hash IS NOT NULL")["n"] == 2
+    seen = []
+    sched.notifier.queue_status = lambda: seen.append(1) or {}
+    sched.notifier.queue(force=True)                      # events flow again after the restart
+    assert seen
+
+
+def test_ffmpeg_blocked_rows_unblock_on_start_and_on_change(pstate, lib, monkeypatch):
+    from sift import ffmpeg
+    found = {"path": None}
+    monkeypatch.setattr(ffmpeg, "find", lambda refresh=False: found["path"])
+    write(lib / "clip.mp4", b"not really a video")
+    sched, roots = make_pipeline(pstate, stages())
+    add_and_scan(roots, lib)
+    drain(sched)
+    clip = fid_of(pstate, "clip.mp4")
+    t = tasks(pstate)[(clip, "video")]
+    assert t["state"] == 5 and t["error"] == "needs_ffmpeg"
+    assert sched.ffmpeg_changed() == 0                     # still missing: nothing changes
+    assert tasks(pstate)[(clip, "video")]["state"] == 5
+    found["path"] = "/opt/fake/ffmpeg"
+    assert sched.ffmpeg_changed() == 1                     # installed while Sift runs
+    assert tasks(pstate)[(clip, "video")]["state"] == 0
+    # blocked again, then a new start finds ffmpeg: blocked -> queued at start
+    found["path"] = None
+    sched.stop()
+    sched2, roots2 = make_pipeline(pstate, stages(), start=False)
+    pstate.writer.run(lambda c: A.reblock_missing(c, sched2.env, time.time()))
+    assert tasks(pstate)[(clip, "video")]["state"] == 5
+    sched2._ffmpeg = None
+    found["path"] = "/opt/fake/ffmpeg"
+    sched2.start(threads=False)
+    assert tasks(pstate)[(clip, "video")]["state"] == 0
+    drain(sched2)
+    assert tasks(pstate)[(clip, "video")]["state"] == 2
 
 
 def test_crash_suspects_get_attempt_and_poison_fails(pstate, lib):

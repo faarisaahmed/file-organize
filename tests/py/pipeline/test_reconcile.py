@@ -277,3 +277,46 @@ def test_private_key_content_is_never_stored(pstate, lib):
     row = files(pstate)["notes.txt"]
     assert row["sensitivity"] == 1
     assert not q(pstate, "SELECT 1 FROM doc_text WHERE content LIKE '%PRIVATE KEY%'")
+    fid = row["id"]
+    assert q1(pstate, "SELECT error FROM tasks WHERE file_id = ? AND stage = 'text' AND state = 2",
+              (fid,))["error"] == "private_key"
+    # later full passes (every launch, every 15 min) keep it names-only: no un-private, no re-read
+    sched.pause()
+    for _ in range(2):
+        rescan(roots, r_id(pstate))
+        row = files(pstate)["notes.txt"]
+        assert row["sensitivity"] == 1
+        assert not q(pstate, "SELECT 1 FROM tasks WHERE file_id = ? AND state IN (0, 1, 5)", (fid,))
+    sched.resume()
+    drain(sched)
+    assert files(pstate)["notes.txt"]["sensitivity"] == 1
+    # a stage version bump does not queue a re-read either
+    from sift.pipeline import apply as A
+    text = sched.stages["text"]
+    old_version = text.version
+    text.version = old_version + 1
+    try:
+        sched._write(lambda c: A.requeue_versions(c, sched.env, time.time()))
+        assert not q(pstate, "SELECT 1 FROM tasks WHERE file_id = ? AND state IN (0, 1, 5)", (fid,))
+    finally:
+        text.version = old_version
+    # the key is removed: the changed content is read again and the file is indexed
+    time.sleep(0.01)
+    write(lib / "notes.txt", "just notes now")
+    os.utime(lib / "notes.txt", (time.time() + 5, time.time() + 5))
+    rescan(roots, r_id(pstate))
+    drain(sched)
+    row = files(pstate)["notes.txt"]
+    assert row["sensitivity"] == 0
+    assert q1(pstate, "SELECT content FROM doc_text WHERE rowid = ?", (fid,))["content"] == "just notes now"
+    # a path-private file whose rule no longer matches is still indexed (covered above); a key put back is caught
+    write(lib / "notes.txt", "-----BEGIN EC " + "PRIVATE KEY-----\nxx")
+    os.utime(lib / "notes.txt", (time.time() + 9, time.time() + 9))
+    rescan(roots, r_id(pstate))
+    drain(sched)
+    assert files(pstate)["notes.txt"]["sensitivity"] == 1
+    assert not q(pstate, "SELECT 1 FROM doc_text WHERE content LIKE '%PRIVATE KEY%'")
+
+
+def r_id(st):
+    return q1(st, "SELECT id FROM roots ORDER BY id LIMIT 1")["id"]

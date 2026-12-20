@@ -137,6 +137,7 @@ class Scheduler:
         self._heavy_gate = threading.Lock()
         self._stats_cache: Optional[tuple[float, dict]] = None
         self._stats_lock = threading.Lock()
+        self._stats_gen = 0
         self._last_power = 0.0
         self._last_maint = 0.0
         self._ffmpeg: Optional[bool] = None
@@ -190,6 +191,7 @@ class Scheduler:
     def _invalidate(self) -> None:
         with self._stats_lock:
             self._stats_cache = None
+            self._stats_gen += 1                # a computation already running must not cache its (older) result
 
     # ================================================================== lifecycle
     def start(self, threads: bool = True) -> None:
@@ -197,6 +199,8 @@ class Scheduler:
             return
         self._started = True
         self._stopping = False
+        self._cancel.clear()                    # a scheduler restarted after stop() must not cancel new tasks
+        self.notifier.reopen()
         now = self.clock()
         max_att = int(constants.get("retry.maxAttempts", 3))
         rec = self._write(lambda c: A.recover_session(c, now, max_att), urgent=True)
@@ -227,7 +231,12 @@ class Scheduler:
         """Orderly stop (§9.10 step 7): kill running workers, requeue running tasks without attempts+1, then
         session.clean = 1."""
         if not self._started:
-            return                              # never started (read-only index): nothing to requeue
+            # never started (read-only index, or built with start=False): nothing to requeue, but no event may
+            # read the database once the caller closes it
+            self.notifier.close()
+            if self.render_service is not None:
+                self.render_service.stop()
+            return
         self._stopping = True
         self._cancel.set()
         with self._cv:
@@ -465,6 +474,7 @@ class Scheduler:
         return result
 
     def _applied(self, fut: Any) -> None:
+        self._invalidate()                      # committed now: stats read before this point are stale
         exc = fut.exception()
         if exc is not None:
             _LOG.error("applying a stage result failed: %s", log.exc_summary(exc))
@@ -498,6 +508,7 @@ class Scheduler:
             c = self._stats_cache
             if c is not None and time.monotonic() - c[0] < STATS_TTL_S:
                 return c[1]
+            gen = self._stats_gen
 
         def q(conn: Any) -> dict:
             by: dict[str, dict[int, int]] = {}
@@ -514,7 +525,8 @@ class Scheduler:
                     "files": int(f["n"]), "private": int(f["priv"]), "dataless": int(f["dataless"])}
         st = self._read(q)
         with self._stats_lock:
-            self._stats_cache = (time.monotonic(), st)
+            if self._stats_gen == gen:
+                self._stats_cache = (time.monotonic(), st)
         return st
 
     @staticmethod

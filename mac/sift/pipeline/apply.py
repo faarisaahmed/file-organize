@@ -28,6 +28,9 @@ FINAL_OK = (DONE, SKIPPED)
 CLAIM_LIMIT = 20
 # "-----BEGIN" + "PRIVATE KEY-----" (built by concatenation so no literal key header sits in the repo)
 _PRIVATE_KEY = re.compile("-----BEGIN [A-Z0-9 ]*" + "PRIVATE KEY-----")
+# tasks.error on the done row of the stage whose text held a private key: marks the file as private by content
+# (not by a path rule), so a later pass keeps it names-only while its content is unchanged.
+PRIVATE_BY_CONTENT = "private_key"
 _DOC_CLEAR = {"symbols": "", "meta": "", "content": "", "ocr": "", "transcript": ""}
 
 
@@ -152,13 +155,14 @@ def enqueue_followups(conn, file_id: int, env: Env, f: Optional[FileRow] = None)
     return added
 
 
-def _make_private(conn, file_id: int) -> None:
-    """§7.7: extracted text with a private-key header -> the file becomes names-only."""
+def _make_private(conn, file_id: int, keep_stage: str = "") -> None:
+    """§7.7: names-only (a path rule now matches, or extracted text held a private-key header). Pending task rows
+    are dropped, except `keep_stage` (the running task that found the key; it is marked PRIVATE_BY_CONTENT)."""
     conn.execute("UPDATE files SET sensitivity = 1 WHERE id = ?", (file_id,))
     repo.set_doc(conn, file_id, **_DOC_CLEAR)
     conn.execute("DELETE FROM segments WHERE file_id = ?", (file_id,))
     conn.execute("DELETE FROM file_labels WHERE file_id = ? AND dismissed = 0", (file_id,))
-    conn.execute("DELETE FROM tasks WHERE file_id = ? AND state IN (0, 1, 5)", (file_id,))
+    conn.execute("DELETE FROM tasks WHERE file_id = ? AND state IN (0, 1, 5) AND stage <> ?", (file_id, keep_stage))
     repo.set_flags(conn, file_id)
 
 
@@ -197,9 +201,10 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
                                                          stage_name))
     else:
         if _has_private_key(result.doc):
-            _make_private(conn, fid)
-            conn.execute("UPDATE tasks SET state = 2, error = NULL, producer = ?, version = ?, updated_at = ? "
-                         "WHERE file_id = ? AND stage = ?", (result.producer, version, now, fid, stage_name))
+            _make_private(conn, fid, keep_stage=stage_name)
+            conn.execute("UPDATE tasks SET state = 2, error = ?, producer = ?, version = ?, updated_at = ? "
+                         "WHERE file_id = ? AND stage = ?", (PRIVATE_BY_CONTENT, result.producer, version, now, fid,
+                                                             stage_name))
             repo.add_activity(conn, "kept_private", fid, {"stage": stage_name}, at=now)
             if env.on_changed:
                 env.on_changed(fid, True)
@@ -248,7 +253,7 @@ def _apply_error(conn, fid: int, stage_name: str, attempts: int, result: StageRe
         return {"applied": True, "state": SKIPPED}
     attempts += 1
     if err.get("retry") and attempts < env.max_attempts:
-        delay = env.backoff_base * (env.backoff_factor ** (attempts - 1))
+        delay = env.backoff_base * (env.backoff_factor ** attempts)      # §7.2: 30 × 4^attempts -> 120 s, 480 s
         conn.execute("UPDATE tasks SET state = 0, attempts = ?, not_before = ?, error = ?, updated_at = ? "
                      "WHERE file_id = ? AND stage = ?", (attempts, now + delay, code, now, fid, stage_name))
         return {"applied": True, "state": QUEUED, "retry_at": now + delay}
@@ -412,12 +417,14 @@ def reblock_missing(conn, env: Env, now: float) -> int:
 
 
 def requeue_versions(conn, env: Env, now: float) -> int:
-    """Stage version bump: done rows produced by an older version are re-queued at P7 (one pass per start)."""
+    """Stage version bump: done rows produced by an older version are re-queued at P7 (one pass per start).
+    Names-only files are left alone: they are never claimed, and a content-private file keeps its marker row."""
     prio = int(constants.get("priorities.polish", 7))
     n = 0
     for name, st in env.stages.items():
         n += conn.execute("UPDATE tasks SET state = 0, priority = ?, attempts = 0, not_before = 0, updated_at = ? "
-                          "WHERE stage = ? AND state = 2 AND version < ?", (prio, now, name, int(st.version))).rowcount
+                          "WHERE stage = ? AND state = 2 AND version < ? AND file_id IN (SELECT id FROM files WHERE sensitivity = 0)",
+                          (prio, now, name, int(st.version))).rowcount
     return n
 
 

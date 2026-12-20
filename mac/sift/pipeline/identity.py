@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import time
 import unicodedata
 from typing import Callable, Optional
@@ -124,10 +125,13 @@ def volume_uuid(path: str) -> Optional[str]:
 
 
 def dir_identity(path: str, uuid_of: Callable[[str], Optional[str]] = volume_uuid) -> Optional[tuple]:
-    """(volume_uuid or 'dev:<st_dev>' when unknown, inode) of a directory, never following a final symlink."""
+    """(volume_uuid or 'dev:<st_dev>' when unknown, inode) of a directory, never following a final symlink
+    (a symlink or any other non-directory gives None)."""
     try:
-        st = os.stat(path)
+        st = os.lstat(path)
     except OSError:
+        return None
+    if not stat.S_ISDIR(st.st_mode):
         return None
     u = uuid_of(path)
     return (u if u else f"dev:{st.st_dev}", st.st_ino)

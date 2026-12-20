@@ -70,6 +70,21 @@ def effective_settings(root_path: str, settings: Optional[dict]) -> dict:
     return s
 
 
+def _real_parents(root_path: str, rel_dir: str) -> bool:
+    """True when every parent component of rel_dir below the root is a real directory (lstat, no symlinks). The
+    last component is checked by the caller; a full walk never descends into symlinks, so this is for hints."""
+    parts = rel_dir.split("/")[:-1]
+    p = root_path
+    for part in parts:
+        p = os.path.join(p, part)
+        try:
+            if not stat.S_ISDIR(os.lstat(p).st_mode):
+                return False
+        except OSError:
+            return False
+    return True
+
+
 def walk(root_path: str, root_settings: Optional[dict], sensitive_defaults: bool, *,
          only_dirs: Optional[Iterable[str]] = None, stop: Optional[threading.Event] = None,
          progress: Optional[Callable[[int], None]] = None, progress_every: int = 500) -> WalkResult:
@@ -92,6 +107,9 @@ def walk(root_path: str, root_settings: Optional[dict], sensitive_defaults: bool
             # a hinted directory may itself be excluded, inside a bundle, or below a symlink
             if exclusions.classify(rel_dir, True, rs, sensitive_defaults) == "skip" or _inside_bundle(rel_dir):
                 res.listed.add(rel_dir)
+                continue
+            if not _real_parents(root_path, rel_dir):
+                res.gone.add(rel_dir)              # reached only through a symlink (or a parent is gone): never walk it
                 continue
         d = _abs(root_path, rel_dir)
         try:

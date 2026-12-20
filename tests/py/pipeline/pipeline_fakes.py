@@ -242,6 +242,27 @@ def tcp_external(host: str = "1.1.1.1", port: int = 443) -> str:
         s.close()
 
 
+def tcp_external_raw(host: str = "1.1.1.1", port: int = 443, timeout: float = 3.0) -> tuple[str, bool]:
+    """Connect through the C-level `_socket` type, which sift.net's SocketGuard does not patch, so only the
+    kernel sandbox can refuse it. Returns (outcome, whether SocketGuard is installed in this process)."""
+    import _socket
+    import errno
+    from sift import net
+    s = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect((host, port))
+        return "connected", net.installed()
+    except PermissionError:
+        return "EPERM", net.installed()
+    except TimeoutError:
+        return "timeout", net.installed()
+    except OSError as e:
+        return errno.errorcode.get(e.errno or 0, str(e)), net.installed()
+    finally:
+        s.close()
+
+
 def vision_ocr(png_path: str) -> list[str]:
     import Vision
     from Foundation import NSURL

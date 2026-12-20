@@ -1,4 +1,5 @@
-"""quick_hash vs tests/vectors/quickhash.json; scan exclusions, bundles, symlinks, names-only (§7.6, §7.7)."""
+"""quick_hash vs tests/vectors/quickhash.json; scan of user excludes, unlistable folders, NFC names, subfolders
+(§7.6). Exclusions, bundles, symlinks and names-only rules are in test_exclusions.py (§12 G6)."""
 from __future__ import annotations
 
 import base64
@@ -69,48 +70,6 @@ def test_content_hash_refuses_symlink(tmp_path):
 
 def _names(res):
     return {e.rel: e for e in res.entries}
-
-
-def test_walk_exclusions_bundles_symlinks(tmp_path):
-    root = Path(os.path.realpath(tmp_path)) / "root"
-    write(root / "doc.txt", "hello")
-    write(root / "._doc.txt", "appledouble")
-    write(root / "movie.mp4.part", "partial")
-    write(root / "big.zip.crdownload", "partial")
-    write(root / ".DS_Store", "x")
-    write(root / "node_modules" / "lib" / "index.js", "x")
-    write(root / ".git" / "HEAD", "x")
-    write(root / "Thing.app" / "Contents" / "Info.plist", "x")
-    write(root / "Photos Library.photoslibrary" / "database" / "x.db", "x")
-    write(root / "keys" / ".env", "SECRET=1")
-    write(root / "keys" / "server.pem", "x")
-    write(root / "Taxes" / "2024.pdf", "%PDF")
-    # fixture home-ish .ssh with a private key, reached through a symlink
-    write(tmp_path / "fixture-home" / ".ssh" / "id_ed25519", "-----BEGIN OPENSSH " + "PRIVATE KEY-----\nabc")
-    (root / "key-link").symlink_to(tmp_path / "fixture-home" / ".ssh" / "id_ed25519")
-    (root / "ssh-dir-link").symlink_to(tmp_path / "fixture-home" / ".ssh", target_is_directory=True)
-    (root / "loop").mkdir()
-    (root / "loop" / "again").symlink_to(root / "loop", target_is_directory=True)
-    os.mkfifo(root / "a.fifo")
-    res = scan.walk(str(root), {"exclude": [], "namesOnly": ["Taxes"]}, True)
-    by = _names(res)
-    assert "doc.txt" in by and by["doc.txt"].kind == "file" and not by["doc.txt"].names_only
-    for gone in ("._doc.txt", "movie.mp4.part", "big.zip.crdownload", ".DS_Store", "node_modules/lib/index.js",
-                 ".git/HEAD", "Thing.app/Contents/Info.plist", "a.fifo"):
-        assert gone not in by, gone
-    assert by["Thing.app"].kind == "bundle"
-    assert by["Photos Library.photoslibrary"].kind == "bundle"
-    assert not any(r.startswith("Photos Library.photoslibrary/") for r in by)
-    # sensitive defaults: names only
-    assert by["keys/.env"].names_only and by["keys/server.pem"].names_only
-    # root namesOnly glob
-    assert by["Taxes/2024.pdf"].names_only
-    # symlinks: names-only rows, never followed (no id_ed25519 content row, no walk into the loop / .ssh)
-    assert by["key-link"].kind == "symlink" and by["key-link"].names_only
-    assert by["ssh-dir-link"].kind == "symlink"
-    assert by["loop/again"].kind == "symlink"
-    assert not any("id_ed25519" in r for r in by)
-    assert not any(r.startswith("loop/again/") for r in by)
 
 
 def test_walk_user_exclude_and_unlistable(tmp_path):

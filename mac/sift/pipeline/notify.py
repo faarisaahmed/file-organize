@@ -26,6 +26,8 @@ class Notifier:
         self._q_last = 0.0
         self._q_timer: Optional[threading.Timer] = None
         self._closed = False
+        self._idle = threading.Condition(self._lock)
+        self._senders: list[int] = []              # thread idents of sends in flight (status() reads the DB)
 
     def _publish(self, type_: str, data: Any) -> None:
         if self.bus is not None:
@@ -62,7 +64,13 @@ class Notifier:
             self._lib = {"added": 0, "changed": 0, "removed": 0}
             self._ids = set()
             self._too_many = False
-        self._publish("library", data)
+            if self._closed:
+                return
+            self._senders.append(threading.get_ident())
+        try:
+            self._publish("library", data)
+        finally:
+            self._done_sending()
 
     # ------------------------------------------------------------------ queue
     def queue(self, force: bool = False) -> None:
@@ -89,20 +97,44 @@ class Notifier:
                 self._q_last = time.monotonic()
             if self._closed:
                 return
+            self._senders.append(threading.get_ident())
         try:
-            data = self.queue_status() if self.queue_status else None
-        except Exception:  # noqa: BLE001 - the DB may be closing
-            return
-        if data is not None:
-            self._publish("queue", data)
+            try:
+                data = self.queue_status() if self.queue_status else None
+            except Exception:  # noqa: BLE001 - the DB may be closing
+                return
+            if data is not None:
+                self._publish("queue", data)
+        finally:
+            self._done_sending()
+
+    def _done_sending(self) -> None:
+        with self._lock:
+            self._senders.remove(threading.get_ident())
+            if not self._senders:
+                self._idle.notify_all()
 
     def roots(self, roots: list) -> None:
         self._publish("roots", roots)
 
-    def close(self) -> None:
+    def close(self, timeout: float = 5.0) -> None:
+        """No more events. Pending timers are cancelled and a send already in flight (which may be reading the
+        database through queue_status) is waited for, so the caller can close the databases afterwards."""
+        me = threading.get_ident()
         with self._lock:
             self._closed = True
             for t in (self._lib_timer, self._q_timer):
                 if t is not None:
                     t.cancel()
             self._lib_timer = self._q_timer = None
+            end = time.monotonic() + timeout
+            while any(t != me for t in self._senders):
+                left = end - time.monotonic()
+                if left <= 0:
+                    break
+                self._idle.wait(left)
+
+    def reopen(self) -> None:
+        """After close(): accept events again (a scheduler started after stop())."""
+        with self._lock:
+            self._closed = False

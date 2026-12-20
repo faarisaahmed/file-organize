@@ -1,7 +1,8 @@
 """R15 sandbox lane test (§7.3, risk R1/R15): every lane is started through the exact wrapper
 (`sandbox_exec.py` -> `sandbox-exec -f sandbox.sb python`), the lane's real work runs inside it (Vision OCR,
 ffmpeg with -hwaccel videotoolbox, textutil, bsdtar, hdiutil, QLThumbnailGenerator, whisper), and a TCP connect to
-1.1.1.1:443 fails with EPERM. The connect is refused by the kernel sandbox before any packet leaves the Mac.
+1.1.1.1:443 fails with EPERM. The connect goes through the raw `_socket` type, past sift.net's SocketGuard, so it
+is refused by the kernel sandbox before any packet leaves the Mac.
 Checks whose tool is missing on this machine are skipped (ffmpeg, pywhispercpp, a whisper model)."""
 from __future__ import annotations
 
@@ -49,8 +50,11 @@ def test_profile_is_network_deny_only():
 @pytest.mark.parametrize("name", ["io", "vision", "speech", "video", "render"])
 def test_every_lane_is_sandboxed_and_offline(lane, name):
     w = lane(name)
+    # Kernel level: the raw `_socket` connect bypasses sift.net's SocketGuard (installed in the child by now, see
+    # the second value), so only the sandbox profile can make it fail with EPERM.
+    assert tuple(ok(w.call("pipeline_fakes:tcp_external_raw", "1.1.1.1", 443, timeout=20))) == ("EPERM", True)
     assert ok(w.call("pipeline_fakes:tcp_external", "1.1.1.1", 443, timeout=20)) == "EPERM"
-    assert ok(w.call("pipeline_fakes:net_state")) == "blocked"
+    assert ok(w.call("pipeline_fakes:net_state")) == "blocked"       # loopback: SocketGuard would allow it
     assert w.sandboxed is True
     # the child really is the sandboxed python, started through the wrapper
     assert ok(w.call("pipeline_fakes:getpid")) == w.pid
@@ -60,6 +64,11 @@ def test_unsandboxed_control_can_reach_the_socket_layer(data_dir):
     w = W.LaneWorker("io", sandbox=False)
     try:
         assert ok(w.call("pipeline_fakes:net_state")) == "open"      # loopback refused, not EPERM
+        # the raw probe really bypasses SocketGuard: outside the sandbox it is not refused with EPERM even though
+        # the guard is installed. (192.0.2.1 is TEST-NET-1, reserved for documentation: no third party is reached.)
+        outcome, guarded = ok(w.call("pipeline_fakes:tcp_external_raw", "192.0.2.1", 443, 1.0, timeout=20))
+        assert guarded is True and outcome != "EPERM"
+        assert ok(w.call("pipeline_fakes:tcp_external", "192.0.2.1", 443)) == "EPERM"   # SocketGuard alone
     finally:
         w.kill()
 

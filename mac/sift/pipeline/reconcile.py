@@ -56,6 +56,7 @@ class Known:
     sensitivity: int
     error: Optional[str]
     kind: str
+    content_private: bool = False                       # names-only because its text held a private key (§7.7)
 
     @property
     def folder_rel(self) -> str:
@@ -133,10 +134,12 @@ def probe_root(path: str, expected_uuid: Optional[str], uuid_of: Callable[[str],
 def _known_from(rows: Iterable[dict]) -> dict[str, Known]:
     return {r["rel_path"]: Known(int(r["id"]), r["rel_path"], r["name"], int(r["size"] or 0), float(r["mtime"]),
                                  r["inode"], r["status"], r["quick_hash"], int(r["sensitivity"] or 0), r["error"],
-                                 r["kind"]) for r in rows}
+                                 r["kind"], bool(r["content_private"])) for r in rows}
 
 
-_KNOWN_COLS = "id, rel_path, name, size, mtime, inode, status, quick_hash, sensitivity, error, kind"
+_KNOWN_COLS = ("id, rel_path, name, size, mtime, inode, status, quick_hash, sensitivity, error, kind, "
+               "EXISTS(SELECT 1 FROM tasks t WHERE t.file_id = files.id AND t.state = 2 AND t.error = "
+               f"'{A.PRIVATE_BY_CONTENT}') AS content_private")
 
 
 def _load_known(conn, root_id: int, root_path: str, only_dirs: Optional[set[str]], gone: set[str]) -> dict[str, Known]:
@@ -277,10 +280,13 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         if e.names_only and not k.sensitivity:
             ops.append(("private", k.id, e))
             continue
-        if not e.names_only and k.sensitivity and e.kind == "file":
-            ops.append(("unprivate", k.id, e))
-            continue
         same = k.size == e.size and abs(k.mtime - e.mtime) < 1e-6 and (k.inode is None or k.inode == e.inode)
+        if not e.names_only and k.sensitivity and e.kind == "file":
+            # a path rule no longer matches -> index it. A file made private by its own content (§7.7) stays
+            # names-only while that content is unchanged; once it changes it is read again (once) to re-check.
+            if not k.content_private or not same:
+                ops.append(("unprivate", k.id, e))
+                continue
         was_dataless = k.error == E_DATALESS
         if same and not (was_dataless and not e.dataless):
             if k.status != "ok":

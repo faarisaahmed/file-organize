@@ -42,6 +42,46 @@ def test_notifier_debounce_and_ids_cap():
     n.close()
 
 
+def test_notifier_close_waits_for_a_send_in_flight():
+    """A queue send already past its closed check (reading the DB through status()) finishes before close()
+    returns, so the caller can close the databases right after (§9.10)."""
+    import threading
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+
+    def slow_status():
+        entered.set()
+        release.wait(5)
+        finished.set()
+        return {"paused": False}
+
+    n = Notifier(EventBus(), slow_status)
+    t = threading.Thread(target=n.queue, kwargs={"force": True}, daemon=True)
+    t.start()
+    assert entered.wait(5)
+    threading.Timer(0.3, release.set).start()
+    n.close()
+    assert finished.is_set()                     # close() did not return while status() was still running
+    n.queue(force=True)                           # closed: no more sends
+    assert t.join(5) is None and not t.is_alive()
+    n.reopen()
+    finished.clear()
+    n.queue(force=True)
+    assert finished.is_set()
+    n.close()
+
+
+def test_unstarted_scheduler_stop_closes_notifier(pstate):
+    sched, roots = make_pipeline(pstate, start=False)
+    calls = []
+    sched.notifier.queue_status = lambda: calls.append(1) or {}
+    roots.stop()
+    sched.stop()
+    sched.notifier.queue(force=True)
+    sched.notifier.queue()
+    time.sleep(0.6)
+    assert calls == []
+
+
 def test_scan_publishes_roots_and_library(pstate, lib):
     write(lib / "a.txt", "a")
     sub = pstate.bus.subscribe()
