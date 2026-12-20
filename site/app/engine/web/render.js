@@ -6,8 +6,8 @@
 // Cache: thumbs.db (file_id, variant) — keyed by file id; invalidated when the file's content changes
 // (invalidate(ids)), when files are deleted, emptied when the index is rebuilt (ids start over, db.js
 // forgetIndexIds), and capped at MAX_BYTES (oldest first). The file row is checked before every cache hit. Concurrent requests for the
-// same (file, variant) share one render. A render waits at most render.waitSec; on timeout or any failure the result
-// is null (the UI shows the kind icon). Names-only files are never rendered.
+// same (file, variant) share one render. A caller waits at most render.waitSec; on timeout or any failure the result
+// is null (the UI shows the kind icon). A timed-out render still finishes and is cached for the next request. Names-only files are never rendered.
 import { THUMB_KINDS } from './search.js';
 
 export const THUMB_SIZES = Object.freeze([96, 256, 1024]);
@@ -103,25 +103,32 @@ export function createRender(o) {
     const hit = cached(id, variant);
     if (hit) return hit;
     const key = `${id}:${variant}`;
-    if (inflight.has(key)) return inflight.get(key);
-    const p = (async () => {
-      const waitMs = Math.max(1, Number(o.waitSec ?? 10)) * 1000;
-      let to;
-      try {
-        const out = await Promise.race([
-          produce(row, spec),
-          new Promise((r) => { to = setTimeout(() => r(null), waitMs); }),
-        ]);
-        if (!out || !out.bytes || !out.mime) return null;
-        const bytes = out.bytes instanceof Uint8Array ? out.bytes : new Uint8Array(out.bytes);
-        // the file may have changed while rendering
-        const still = o.db.get('SELECT mtime, size FROM files WHERE id = ?', [id]);
-        if (still && still.mtime === row.mtime && still.size === row.size) store(id, variant, { mime: out.mime, bytes });
-        return { mime: out.mime, bytes };
-      } catch { return null; } finally { clearTimeout(to); }
-    })();
-    inflight.set(key, p);
-    try { return await p; } finally { inflight.delete(key); }
+    const waitMs = Math.max(1, Number(o.waitSec ?? 10)) * 1000;
+    let job = inflight.get(key);
+    if (!job) {
+      // The render runs to the end even when the caller stopped waiting (like the Mac's render queue): a slow first
+      // render (a video poster while the video worker starts) is cached and the next request gets it at once.
+      job = (async () => {
+        try {
+          const out = await produce(row, spec);
+          if (!out || !out.bytes || !out.mime) return null;
+          const bytes = out.bytes instanceof Uint8Array ? out.bytes : new Uint8Array(out.bytes);
+          // the file may have changed while rendering
+          const still = o.db.get('SELECT mtime, size FROM files WHERE id = ?', [id]);
+          if (still && still.mtime === row.mtime && still.size === row.size) store(id, variant, { mime: out.mime, bytes });
+          return { mime: out.mime, bytes };
+        } catch { return null; }
+      })();
+      const mine = job;
+      inflight.set(key, mine);
+      const forget = () => { if (inflight.get(key) === mine) inflight.delete(key); };
+      const stale = setTimeout(forget, Math.max(60000, waitMs * 6));    // a render that never ends is not shared forever
+      mine.then(() => { clearTimeout(stale); forget(); });
+    }
+    let to;
+    try {
+      return await Promise.race([job, new Promise((r) => { to = setTimeout(() => r(null), waitMs); })]);
+    } finally { clearTimeout(to); }
   }
 
   /** Drop cached renders of these files (content changed, deleted). */

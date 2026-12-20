@@ -83,22 +83,28 @@ export { cpToUtf16 };
 // ------------------------------------------------------------------ thumbnails (§3.5 Thumbnail rules)
 // Cached per (id, size); a failed id is never retried until a `library` event lists it (invalidate()).
 const THUMBS = new Map();          // key → {url, p}
-const FAILED = new Set();
+// key → when a thumbnail came back empty (retried after FAILED_RETRY_MS: the engine may have been slow, and a
+// render that timed out is cached by the engine when it finishes) or Infinity (the image would not decode)
+const FAILED = new Map();
+const FAILED_RETRY_MS = 15000;
 const MAX_THUMBS = 400;
 let thumbEngine = null;
 
 export function thumbnail(engine, id, size) {
   thumbEngine = engine;
   const key = id + ':' + size;
-  if (FAILED.has(key)) return Promise.resolve(null);
+  if (FAILED.has(key)) {
+    if (Date.now() - FAILED.get(key) < FAILED_RETRY_MS) return Promise.resolve(null);
+    FAILED.delete(key);
+  }
   const hit = THUMBS.get(key);
   if (hit) { THUMBS.delete(key); THUMBS.set(key, hit); return hit.p; }
   const entry = { url: null, p: null };
   entry.p = Promise.resolve().then(() => engine.thumbnailUrl(id, { size })).then((url) => {
     entry.url = url || null;
-    if (!url) { FAILED.add(key); THUMBS.delete(key); }
+    if (!url) { FAILED.set(key, Date.now()); THUMBS.delete(key); }
     return entry.url;
-  }, () => { FAILED.add(key); THUMBS.delete(key); return null; });
+  }, () => { FAILED.set(key, Date.now()); THUMBS.delete(key); return null; });
   THUMBS.set(key, entry);
   while (THUMBS.size > MAX_THUMBS) {
     const [k, old] = THUMBS.entries().next().value;
@@ -111,7 +117,7 @@ export function thumbnail(engine, id, size) {
 /** Mark a thumbnail as broken (image load error). */
 export function thumbnailFailed(id, size) {
   const key = id + ':' + size;
-  FAILED.add(key);
+  FAILED.set(key, Infinity);
   const e = THUMBS.get(key);
   THUMBS.delete(key);
   if (e && e.url && thumbEngine) Promise.resolve(thumbEngine.releaseUrl(e.url)).catch(() => {});
@@ -126,7 +132,7 @@ export function invalidateThumbnails(ids) {
       if (e.url && thumbEngine) Promise.resolve(thumbEngine.releaseUrl(e.url)).catch(() => {});
     }
   }
-  for (const k of [...FAILED]) if (!set || set.has(k.split(':')[0])) FAILED.delete(k);
+  for (const k of [...FAILED.keys()]) if (!set || set.has(k.split(':')[0])) FAILED.delete(k);
 }
 
 /** <span class="thumb"> with the kind icon, replaced by the thumbnail when it arrives. */

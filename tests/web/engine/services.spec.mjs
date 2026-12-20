@@ -249,6 +249,21 @@ test('render: cache hit, shared in-flight renders, names-only never rendered, in
   expect(R.parseVariant('f1500w320')).toEqual({ type: 'frame', ms: 1500, width: 320 });
 });
 
+test('render: a render that outlasts render.waitSec returns null, still finishes, and the next request gets it from the cache', async () => {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const root = addRoot(db);
+  const v = repo.upsertFile(db, { root_id: root, rel_path: 'slow.mov', path: '/Docs/slow.mov', name: 'slow.mov', kind: 'video', size: 5, mtime: 1 });
+  let renders = 0;
+  const ml = { posterFrame: async () => { renders++; await sleep(1500); return { mime: 'image/webp', bytes: new Uint8Array([7, 8]) }; } };
+  const r = R.createRender({ thumbs: dbs.thumbs, db, fs: { getFile: async () => new Blob(['x']) }, ml, waitSec: 1 });
+  expect(await r.render(v, 's256')).toBe(null);                    // gave up waiting after 1 s
+  const again = await r.render(v, 's256');                         // shares the render still running
+  expect(again && [...again.bytes]).toEqual([7, 8]);
+  expect(renders).toBe(1);
+  expect(r.cached(v, 's256')).not.toBe(null);
+});
+
 test('user data: snapshot row rewritten after changes, rebuilt index re-imports it, pending entries match after a scan', async () => {
   const db = dbs.index;
   let ud;
