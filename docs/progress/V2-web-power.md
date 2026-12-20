@@ -12,9 +12,14 @@ wins). No product code changes. Report: `docs/v2-audit/web-power.md`.
 - [x] Speech: whisper tiny.en/base.en/base/small.en, distil-small.en, moonshine tiny/base on LibriSpeech
       (73 utterances, 481 s) + the lecture fixture; precision variants.
 - [x] Capability probe added to `tests/e2e/screenshots.mjs` (probe.json in the screenshots artifact).
-- [ ] Photos: CLIP B/32 (OpenAI, LAION), TinyCLIP 8M/39M/40M, SigLIP base on Flickr 1k text-to-image retrieval.
-- [ ] Text: potion, MiniLM, bge/gte/arctic/mxbai, multilingual-e5 on the spike set + SciFact; vector search timing.
-- [ ] Report written and pushed.
+- [x] Photos: CLIP B/32 (OpenAI, LAION), TinyCLIP 8M/39M/40M, SigLIP base on Flickr 1k text-to-image retrieval.
+- [x] Text: potion, MiniLM, bge/gte/arctic/mxbai, multilingual-e5 on the spike set + SciFact; vector search timing.
+- [x] CI probe ran (run 50670385783): WebGPU Apple adapter + shader-f16 in page and worker, JSPI yes, .mov plays in Chrome 159 despite canPlayType('video/quicktime') = ''.
+- [x] Report written and pushed: docs/v2-audit/web-power.md.
+
+## Next (not done here)
+
+- CI perf job: WebGPU vs WASM for the recommended models + a personal-library photo check (TinyCLIP-39M vs SigLIP).
 
 ## Notes
 
