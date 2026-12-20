@@ -129,4 +129,7 @@ body.mode-results #app .app-main { overflow: hidden; padding: 0; display: flex; 
   .app-filterbar > .view-chips::-webkit-scrollbar { display: none; }
   #app .app-main { padding: var(--s3); }
   .app-bottom.capsule-anchor { bottom: var(--s3); max-width: calc(100% - var(--s4)); }
+  /* the search field gets the room: the activity pill shrinks to its dot, the lock lives in the sidebar footer */
+  #app .app-toolbar .tb-status-text, #app .app-toolbar .tb-lock { display: none; }
+  #app .app-toolbar .tb-status { padding: 0; width: 28px; justify-content: center; }
 }

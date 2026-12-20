@@ -99,8 +99,8 @@
 
 /* tag / saved-search menu and delete confirmation (rendered at body level) */
 .sb-pophost { display: contents; }
-.sb-menu, .sb-confirm { position: fixed; z-index: 80; }
-.sb-menu { min-width: 180px; }
+.sb-menu, .sb-confirm { position: fixed; z-index: 80; right: auto; bottom: auto; }   /* v1 .menu sets right: 0 */
+.sb-menu { min-width: 180px; max-width: min(280px, calc(100vw - 16px)); }
 .sb-confirm { width: min(300px, calc(100vw - 16px)); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
 .sb-confirm-title { font-size: var(--fs-small); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .sb-confirm-note { font-size: var(--fs-meta); color: var(--text-2); }

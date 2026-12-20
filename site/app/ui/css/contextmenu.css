@@ -1,4 +1,4 @@
 /* View 'contextmenu' styles (docs/V2-PLAN.md §3.5.13). Owner: W3-ACTIONS (basic version by W1-SHELL).
    The menu look is the kit's .menu (components.css); this file only places it. Tokens only. */
-.ctx-menu { position: fixed; z-index: 80; min-width: 220px; max-width: min(320px, calc(100vw - 16px)); }
+.ctx-menu { position: fixed; z-index: 80; right: auto; bottom: auto; min-width: 220px; max-width: min(320px, calc(100vw - 16px)); }
 .ctx-menu .menu-item > span:not(.menu-key) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

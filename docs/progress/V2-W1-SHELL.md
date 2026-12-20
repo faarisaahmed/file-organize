@@ -55,8 +55,18 @@ Package brief: docs/V2-PLAN.md §11.2 (W1-SHELL), §3 (visual refresh), §7.8 (s
 - `tests/web/ui/review-ui.spec.mjs` (W2-RESULTS, not started yet): UI-2 trashes the single previewed file through
   `actions.trash` and UI-9 selects two rows, because one selected file no longer raises the bar (B11).
 
+- `tests/web/ui/v2-shell.spec.mjs` (FakeEngine, patched in the page for the v2 settings keys and Home counts):
+  sections and counts, current item, tag/saved rename and delete, saved.seenAt, ui.sidebar + ⌘⌥S, section
+  collapse, drawer at 900 px, body[data-pane], Esc order, bar for 2+, context menu and footer per capability,
+  translucent material, 52-symbol sprite, no external requests.
+- `tests/e2e/shots/shell.mjs` + `tests/e2e/shots/assets/icon-sheet.html` (design-system sheet: app mark sizes, all
+  glyphs, kind tiles at 28/44/72, controls, surfaces, colour). Reviewed run 50682570819: 21 PNGs, no failed step,
+  no console errors, no external requests. Fixed after review: fixed-position menus stretched to the right edge
+  (v1 `.menu { right: 0 }`), tag counts fall back to `home.tags`, phone toolbar gives the search field the room.
+
 ## Left
-- `tests/web/ui/v2-shell.spec.mjs`, `tests/e2e/shots/shell.mjs` + icon sheet page, CI screenshots review.
+- Library counts and the languages list fill in once the engines return `home.kinds` / `home.langs` (W1-CORE /
+  W1-ENGINE); the sidebar already renders them.
 
 ## Requests
 - FakeEngine (`tests/web/lib.mjs`, unowned): `DEFAULT_SETTINGS` should know the v2 keys (`ui.sidebar`,
@@ -66,4 +76,6 @@ Package brief: docs/V2-PLAN.md §11.2 (W1-SHELL), §3 (visual refresh), §7.8 (s
 - `site/app/manifest.webmanifest` (unowned): `theme_color` is still the v1 `#3A5BD9`; v2 accent is `#0B67DC`.
 
 ## CI runs
-- (pending)
+- 50682570819 (dispatch, sets=shell): screenshots green, reviewed.
+- Push runs on 7e5aa9a / 88ec0b8 were cancelled by later pushes of other packages; the unit-js failure in
+  50682029548 is W1-INFRA's model catalogue test (`catalog: models-web.json`), not this package.

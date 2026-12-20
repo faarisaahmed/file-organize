@@ -82,10 +82,14 @@ export function model(home, tagList = null) {
     const n = shelfCount(`is:${cat}`);
     if (n) collections.push({ key: `is:${cat}`, id: cat, label, icon, query: `is:${cat}`, count: n });
   }
-  const src = Array.isArray(tagList) && tagList.length ? tagList : (Array.isArray(hm.tags) ? hm.tags : []);
+  const homeTags = Array.isArray(hm.tags) ? hm.tags : [];
+  const src = Array.isArray(tagList) && tagList.length ? tagList : homeTags;
+  // listTags() may come without counts (engine-dependent): take them from home.tags then
+  const homeCount = new Map(homeTags.filter((t) => t && t.name && t.count != null).map((t) => [String(t.name).toLowerCase(), Number(t.count)]));
   const tags = src.filter((t) => t && t.name).map((t) => {
     const query = t.query || tagQuery(t.name);
-    return { key: normQ(query), name: t.name, label: t.name, query, count: t.count != null ? Number(t.count) : null };
+    const count = t.count != null ? Number(t.count) : (homeCount.get(String(t.name).toLowerCase()) ?? null);
+    return { key: normQ(query), name: t.name, label: t.name, query, count };
   });
   const saved = (Array.isArray(hm.saved) ? hm.saved : []).filter((s) => s && s.query != null).map((s) => ({
     key: normQ(s.query), id: s.id, name: s.name, label: s.name, query: s.query,
