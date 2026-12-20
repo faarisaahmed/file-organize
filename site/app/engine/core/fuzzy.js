@@ -101,6 +101,35 @@ export function pick(stem, rows) {
   return best ? best[2] : null;
 }
 
+/** Vocab stems that are proper prefixes of the (lower-cased) word, at least minLen letters (v2: a typo after the stem,
+ * 'timetabel' -> stem 'timet' of 'timetable', is out of reach of the stem distance). null if there are none. */
+export function prefixStemsSql(word, minLen = 4) {
+  const w = Array.from((word || '').toLowerCase());
+  const pre = [];
+  for (let n = Math.max(1, Math.trunc(Number(minLen))); n < w.length; n++) pre.push(w.slice(0, n).join(''));
+  if (!pre.length) return null;
+  return [`SELECT term, docs FROM vocab WHERE term IN (${pre.map(() => '?').join(', ')})`, pre];
+}
+
+/** Prefix-stem candidates to try, longest first, then more documents, then alphabetical. */
+export function prefixOrder(rows) {
+  const out = [];
+  for (const r of rows || []) {
+    const [term, docs] = Array.isArray(r) ? [r[0], r[1]] : [r.term, r.docs];
+    if (term) out.push([-Array.from(term).length, -Math.trunc(Number(docs || 0)), term]);
+  }
+  out.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || cmpCp(a[2], b[2]));
+  return out.map((x) => x[2]);
+}
+
+/** A surface word found through a prefix stem is a correction only within the usual edit distance of the word. */
+export function surfaceClose(word, surface) {
+  const w = (word || '').toLowerCase();
+  if (!surface || surface === w) return false;
+  const cap = maxDistance(w);
+  return damerau(w, surface, cap) <= cap;
+}
+
 export function surfaceSql(stem) {
   return ["SELECT snippet(fts_docs, -1, char(2), char(3), '', 1) AS s FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
     [q(stem)]];

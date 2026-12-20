@@ -5656,6 +5656,171 @@
    "terms": []
   },
   {
+   "fn": "prefix_stems_sql",
+   "out": [
+    "SELECT term, docs FROM vocab WHERE term IN (?, ?, ?, ?, ?)",
+    [
+     "time",
+     "timet",
+     "timeta",
+     "timetab",
+     "timetabe"
+    ]
+   ],
+   "word": "timetabel"
+  },
+  {
+   "fn": "prefix_stems_sql",
+   "out": null,
+   "word": "abcd"
+  },
+  {
+   "fn": "prefix_stems_sql",
+   "out": [
+    "SELECT term, docs FROM vocab WHERE term IN (?)",
+    [
+     "abcd"
+    ]
+   ],
+   "word": "abcde"
+  },
+  {
+   "fn": "prefix_stems_sql",
+   "out": [
+    "SELECT term, docs FROM vocab WHERE term IN (?, ?, ?, ?)",
+    [
+     "reci",
+     "recie",
+     "reciep",
+     "reciept"
+    ]
+   ],
+   "word": "Recieptz"
+  },
+  {
+   "fn": "prefix_stems_sql",
+   "out": [
+    "SELECT term, docs FROM vocab WHERE term IN (?, ?)",
+    [
+     "😀😀😀😀",
+     "😀😀😀😀😀"
+    ]
+   ],
+   "word": "😀😀😀😀😀😀"
+  },
+  {
+   "fn": "prefix_stems_sql",
+   "out": null,
+   "word": ""
+  },
+  {
+   "fn": "prefix_order",
+   "out": [
+    "timeta",
+    "timet",
+    "time"
+   ],
+   "rows": [
+    {
+     "docs": 71,
+     "term": "timet"
+    },
+    {
+     "docs": 90,
+     "term": "time"
+    },
+    {
+     "docs": 1,
+     "term": "timeta"
+    }
+   ]
+  },
+  {
+   "fn": "prefix_order",
+   "out": [
+    "abc",
+    "abd",
+    "ab"
+   ],
+   "rows": [
+    [
+     "abc",
+     2
+    ],
+    [
+     "abd",
+     2
+    ],
+    [
+     "ab",
+     9
+    ]
+   ]
+  },
+  {
+   "fn": "prefix_order",
+   "out": [],
+   "rows": []
+  },
+  {
+   "fn": "prefix_order",
+   "out": [],
+   "rows": [
+    {
+     "docs": 3,
+     "term": ""
+    }
+   ]
+  },
+  {
+   "fn": "surface_close",
+   "out": true,
+   "surface": "timetable",
+   "word": "timetabel"
+  },
+  {
+   "fn": "surface_close",
+   "out": true,
+   "surface": "timetables",
+   "word": "timetabel"
+  },
+  {
+   "fn": "surface_close",
+   "out": false,
+   "surface": "time",
+   "word": "timetabel"
+  },
+  {
+   "fn": "surface_close",
+   "out": true,
+   "surface": "harbour",
+   "word": "harbor"
+  },
+  {
+   "fn": "surface_close",
+   "out": false,
+   "surface": "ferry",
+   "word": "ferry"
+  },
+  {
+   "fn": "surface_close",
+   "out": true,
+   "surface": "ferry",
+   "word": "Ferri"
+  },
+  {
+   "fn": "surface_close",
+   "out": false,
+   "surface": null,
+   "word": "abc"
+  },
+  {
+   "fn": "surface_close",
+   "out": true,
+   "surface": "kestrels",
+   "word": "kestrl"
+  },
+  {
    "fn": "candidates_sql",
    "out": [
     "SELECT v.term, v.docs FROM vocab_tri t JOIN vocab v ON v.id = t.rowid WHERE vocab_tri MATCH ? LIMIT ?",

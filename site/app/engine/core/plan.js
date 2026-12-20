@@ -4,6 +4,8 @@
 // SQL text is fixed; ids and user values are bound parameters.
 // SPEC-GAP (Python twin; additions to the §6.8 list used by search_flow): planFiles(ids), planNamesHl(cq, ids),
 // planTags(ids), planPending(), planVocab(); planFacets takes `now`.
+// v2 (docs/V2-PLAN.md §7.3; Owner W1-CORE): filterIds(cq, ids, match), planDocText(ids, col), planCountAfter(cq, since),
+// planTermKnown(expr); planNamesHl also returns the title/tags/path highlights (hl_title, hl_tags, hl_path).
 import { bucketStarts } from './dates.js';
 
 export const FTS_COLUMNS = Object.freeze(['name', 'title', 'tags', 'labels', 'path', 'symbols', 'meta', 'content', 'ocr', 'transcript']);
@@ -142,7 +144,9 @@ export function planDecorate(cq, ids, segCols, shared = null) {
 export function planNamesHl(cq, ids) {
   const nm = cq.namesMatch;
   if (!nm || !ids || !ids.length) return null;
-  return [`SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names ` +
+  return ['SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, ' +
+    'highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, ' +
+    `highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names ` +
     `WHERE fts_names MATCH ? AND rowid IN (${qs(ids.length)})`, [nm, ...ids]];
 }
 
@@ -159,6 +163,35 @@ export function planTags(ids) {
 export function planPending() {
   return ["SELECT stage, count(*) AS n FROM tasks WHERE state IN (0, 1, 5) AND stage IN " +
     "('text', 'ocr', 'speech', 'video') GROUP BY stage", []];
+}
+
+/** The ids that pass the compiled filters (`where`), in id order; match=true: also the free-text MATCH. null when
+ * `ids` is empty. */
+export function filterIds(cq, ids, match = false) {
+  if (!ids || !ids.length) return null;
+  const m = cq.match, w = cq.where, p = [...cq.params];
+  if (match && m) {
+    return ['SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? ' +
+      `AND fts_docs.rowid IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [m, ...ids, ...p]];
+  }
+  return [`SELECT f.id FROM files f WHERE f.id IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [...ids, ...p]];
+}
+
+/** One doc_text column of the ids (meaning reasons); null for an unknown column or no ids. */
+export function planDocText(ids, col) {
+  if (!ids || !ids.length || !FTS_COLUMNS.includes(col)) return null;
+  return [`SELECT file_id, ${col} AS t FROM doc_text WHERE file_id IN (${qs(ids.length)})`, [...ids]];
+}
+
+/** How many files of the query were first seen after `since` (Home saved-search newCount). */
+export function planCountAfter(cq, since) {
+  const [base, bp] = idSet(cq);
+  return [`SELECT count(*) AS n FROM files f WHERE f.id IN (${base}) AND f.first_seen > ?`, [...bp, Number(since)]];
+}
+
+/** Does any file hold this FTS expression (one term of the query: zero-result `missing` words)? */
+export function planTermKnown(expr) {
+  return ['SELECT 1 AS k FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1', [expr]];
 }
 
 export function idSet(cq) {

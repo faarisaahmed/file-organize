@@ -104,7 +104,8 @@ def test_saved_rpcs(api):
     assert _err(api.call, "renameSaved", 98765, "zz") == E_NOT_FOUND
     saved = {s["name"]: s for s in api.call("listSaved")}
     assert saved["Birds"]["query"] == "kestrel type:documents" and saved["Birds"]["pinned"] is True
-    assert {"id": r["id"], "name": "Birds", "query": "kestrel type:documents"} in api.call("home")["saved"]
+    assert {"id": r["id"], "name": "Birds", "query": "kestrel type:documents"} in [
+        {k: s[k] for k in ("id", "name", "query")} for s in api.call("home")["saved"]]   # v2: + count, newCount
     api.call("deleteSaved", r["id"])
     assert "Birds" not in {s["name"] for s in api.call("listSaved")}
     assert _err(api.call, "saveSearch", "", "q") == E_BAD_REQUEST

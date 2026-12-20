@@ -4,6 +4,8 @@ Every function returns (sql, params) (plan_page: plus tier). `cq` is a CompiledQ
 SQL text is fixed; ids and user values are bound parameters.
 SPEC-GAP (additions to the §6.8 list, used by search_flow in both ports): plan_files(ids), plan_names_hl(cq, ids),
 plan_tags(ids), plan_pending(), plan_vocab(); plan_facets takes `now` (date buckets are local-time boundaries).
+v2 (docs/V2-PLAN.md §7.3): filter_ids(cq, ids, match), plan_doc_text(ids, col), plan_count_after(cq, since),
+plan_term_known(expr); plan_names_hl also returns the title/tags/path highlights (hl_title, hl_tags, hl_path).
 """
 from __future__ import annotations
 
@@ -141,10 +143,13 @@ def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict
 
 
 def plan_names_hl(cq: Any, ids: list[int]) -> Optional[tuple[str, list]]:
+    """Trigram highlights of fts_names (name, title, tags, path) for the names merge / names tier reasons."""
     nm = _get(cq, "names_match")
     if not nm or not ids:
         return None
-    return (f"SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names "
+    return (f"SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, "
+            f"highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, "
+            f"highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names "
             f"WHERE fts_names MATCH ? AND rowid IN ({_qs(len(ids))})", [nm] + list(ids))
 
 
@@ -162,6 +167,36 @@ def plan_tags(ids: list[int]) -> tuple[str, list]:
 def plan_pending() -> tuple[str, list]:
     return ("SELECT stage, count(*) AS n FROM tasks WHERE state IN (0, 1, 5) AND stage IN "
             "('text', 'ocr', 'speech', 'video') GROUP BY stage", [])
+
+
+def filter_ids(cq: Any, ids: list[int], match: bool = False) -> Optional[tuple[str, list]]:
+    """The ids that pass the compiled filters (`where`: chips, negated filters, the default status rule), in id order.
+    match=True: also the free-text MATCH (is the id a lexical hit?). None when `ids` is empty."""
+    if not ids:
+        return None
+    m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
+    if match and m:
+        return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
+                f"AND fts_docs.rowid IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", [m] + list(ids) + p)
+    return f"SELECT f.id FROM files f WHERE f.id IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", list(ids) + p
+
+
+def plan_doc_text(ids: list[int], col: str) -> Optional[tuple[str, list]]:
+    """One doc_text column of the ids (meaning reasons); None for an unknown column or no ids."""
+    if not ids or col not in FTS_COLUMNS:
+        return None
+    return f"SELECT file_id, {col} AS t FROM doc_text WHERE file_id IN ({_qs(len(ids))})", list(ids)
+
+
+def plan_count_after(cq: Any, since: float) -> tuple[str, list]:
+    """How many files of the query were first seen after `since` (Home saved-search newCount)."""
+    base, bp = id_set(cq)
+    return f"SELECT count(*) AS n FROM files f WHERE f.id IN ({base}) AND f.first_seen > ?", bp + [float(since)]
+
+
+def plan_term_known(expr: str) -> tuple[str, list]:
+    """Does any file hold this FTS expression (one term of the query: zero-result `missing` words)?"""
+    return "SELECT 1 AS k FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1", [expr]
 
 
 def id_set(cq: Any) -> tuple[str, list]:

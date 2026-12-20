@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 VEC = ROOT / "tests" / "vectors"
 sys.path.insert(0, str(ROOT / "tools"))
 
-from sift.core import (categories, dates, derive, exclusions, filetypes, fuzzy, identifiers, lang, naming,  # noqa: E402
+from sift.core import (categories, dates, derive, exclusions, filetypes, fuse, fuzzy, identifiers, lang, naming,  # noqa: E402
                        plan, query_parser, rank, search_flow, segments, smarttitle, snippet)
 
 NOW, HOME = 1797700000.0, "/Users/u"
@@ -42,6 +42,16 @@ def test_vector_files_present_and_sized():
     for name, minimum in want.items():
         assert len(load(name)) >= minimum, name
     assert (VEC / "corpus.json").exists()
+
+
+def test_every_vector_file_has_a_generator():
+    """Every tests/vectors/*.json is written by tools/gen_vectors.py or registered in gen_vectors.EXTERNAL (embed.json:
+    tools/gen_vectors_embed.py, W1-ENGINE); an externally generated file may be absent until its generator runs."""
+    import gen_vectors
+    known = {n for n, _, _ in gen_vectors.GENERATORS} | set(gen_vectors.MINIMUMS) | {"corpus.json"}
+    assert "embed.json" in gen_vectors.EXTERNAL and not set(gen_vectors.EXTERNAL) & known
+    for p in sorted(VEC.glob("*.json")):
+        assert p.name in known or p.name in gen_vectors.EXTERNAL, f"{p.name}: no generator (register it in EXTERNAL)"
 
 
 @pytest.mark.parametrize("e", load("query.json"), ids=ids(load("query.json")))
@@ -72,6 +82,16 @@ def test_plan(shared):
             assert norm(plan.plan_pending()) == e["out"]
         elif fn == "vocab":
             assert norm(plan.plan_vocab(e["minLen"], e["minDocs"])) == e["out"]
+        elif fn == "filter_ids":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm(plan.filter_ids(cq, e["ids"], e["match"])) == e["out"], e
+        elif fn == "doc_text":
+            assert norm(plan.plan_doc_text(e["ids"], e["col"])) == e["out"], e
+        elif fn == "count_after":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm(plan.plan_count_after(cq, e["since"])) == e["out"], e
+        elif fn == "term_known":
+            assert norm(plan.plan_term_known(e["expr"])) == e["out"]
         else:
             o = e["opts"]
             cq = query_parser.build(e["q"], now=NOW, home=o["home"], prefix_last=o["prefixLast"], shared=shared)
@@ -105,6 +125,10 @@ def test_snippet(shared):
             assert norm(snippet.make_reason(copy.deepcopy(e["row"]), cq, shared)) == e["out"]
         elif fn == "more_reasons":
             assert snippet.more_reasons(copy.deepcopy(e["row"]), shared) == e["out"]
+        elif fn == "extend_marks":
+            assert snippet.extend_marks(e["in"]) == e["out"], e
+        else:
+            raise AssertionError(f"unknown fn {fn}")
 
 
 def test_snippet_never_emits_markup_other_than_mark(shared):
@@ -127,6 +151,12 @@ def test_fuzzy():
         fn = e["fn"]
         if fn == "pick":
             assert fuzzy.pick(e["stem"], e["rows"]) == e["out"]
+        elif fn == "prefix_stems_sql":
+            assert norm(fuzzy.prefix_stems_sql(e["word"])) == e["out"], e
+        elif fn == "prefix_order":
+            assert fuzzy.prefix_order(e["rows"]) == e["out"], e
+        elif fn == "surface_close":
+            assert fuzzy.surface_close(e["word"], e["surface"]) == e["out"], e
         elif fn == "damerau":
             assert fuzzy.damerau(e["a"], e["b"], e["cap"]) == e["out"]
         elif fn == "trigrams":
@@ -288,6 +318,21 @@ def test_home(corpus_db, shared):
 def test_matches(corpus_db, shared):
     for e in load("matches.json"):
         assert norm(search_flow.run_matches(corpus_db, e["id"], e["q"], e["limit"], NOW, shared)) == e["out"], e
+
+
+def test_fuse(corpus_db, shared):
+    """fuse.json: core/fuse rrf(), run_search(..., extra) and the v2 Home / noClosest cases (docs/V2-PLAN.md §7.3)."""
+    es = load("fuse.json")
+    assert sum(1 for e in es if e["fn"] == "search") >= 15
+    for e in es:
+        if e["fn"] == "rrf":
+            assert norm(fuse.rrf(e["lists"], e["k"])) == e["out"], e
+        elif e["fn"] == "home":
+            assert norm(search_flow.run_home(corpus_db, NOW, shared, e["settings"])) == e["out"], e["settings"]
+        else:
+            r = search_flow.run_search(corpus_db, e["q"], e["opts"], NOW, shared, e["extra"])
+            r.pop("tookMs", None)
+            assert norm(r) == e["out"], (e["q"], e["opts"])
 
 
 def test_gettext(corpus_db, shared):

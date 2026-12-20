@@ -110,6 +110,32 @@ def marks_of(marked: str) -> tuple[str, list[list[int]]]:
     return "".join(out), marks
 
 
+def extend_marks(marked: str) -> str:
+    """Grow every marked range to whole tokens (letters and digits): a trigram highlight marks 'harb' inside 'Harbour';
+    the reason then shows the token that starts with it (docs/V2-PLAN.md §7.3). Overlapping ranges merge."""
+    text, marks = marks_of(marked)
+    if not marks:
+        return marked
+    spans: list[list[int]] = []
+    n = len(text)
+    for a, b in marks:
+        while a > 0 and text[a - 1].isalnum():
+            a -= 1
+        while b < n and text[b].isalnum():
+            b += 1
+        if spans and a <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], b)
+        else:
+            spans.append([a, b])
+    out: list[str] = []
+    pos = 0
+    for a, b in spans:
+        out.append(text[pos:a] + OPEN + text[a:b] + CLOSE)
+        pos = b
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def _first_marked_token(s: str) -> Optional[str]:
     i = s.find(OPEN)
     if i < 0:

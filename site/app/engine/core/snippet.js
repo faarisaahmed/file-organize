@@ -97,6 +97,32 @@ export function marksOf(marked) {
   return [parts.join(''), marks];
 }
 
+const ALNUM = /^[\p{L}\p{N}]$/u;   // Python str.isalnum()
+
+/** Grow every marked range to whole tokens (letters and digits): a trigram highlight marks 'harb' inside 'Harbour';
+ * the reason then shows the token that starts with it (docs/V2-PLAN.md §7.3). Overlapping ranges merge. */
+export function extendMarks(marked) {
+  const [text, marks] = marksOf(marked);
+  if (!marks.length) return marked;
+  const t = Array.from(text);
+  const n = t.length;
+  const spans = [];
+  for (let [a, b] of marks) {
+    while (a > 0 && ALNUM.test(t[a - 1])) a--;
+    while (b < n && ALNUM.test(t[b])) b++;
+    if (spans.length && a <= spans[spans.length - 1][1]) spans[spans.length - 1][1] = Math.max(spans[spans.length - 1][1], b);
+    else spans.push([a, b]);
+  }
+  const out = [];
+  let pos = 0;
+  for (const [a, b] of spans) {
+    out.push(t.slice(pos, a).join('') + OPEN + t.slice(a, b).join('') + CLOSE);
+    pos = b;
+  }
+  out.push(t.slice(pos).join(''));
+  return out.join('');
+}
+
 export function firstMarkedToken(s) {
   const i = s.indexOf(OPEN);
   if (i < 0) return null;

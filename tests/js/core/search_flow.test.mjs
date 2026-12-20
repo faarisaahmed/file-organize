@@ -163,3 +163,105 @@ test('tier: total <= rankCap is ranked for filter-only and empty queries too; ab
     db.close();
   }
 });
+
+// ------------------------------------------------------------------ v2 (docs/V2-PLAN.md §7.3, W1-CORE)
+import { rrf } from '../../../site/app/engine/core/fuse.js';
+import { norm } from '../../web/core/corpus.mjs';
+
+const strip = (r) => { const o = { ...r }; delete o.tookMs; return o; };
+
+test('fuse.json: rrf(), runSearch(..., extra), v2 Home and noClosest, byte-for-byte', async () => {
+  const es = vectors('fuse.json');
+  assert.ok(es.length >= 25);
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    let searches = 0;
+    for (const [i, e] of es.entries()) {
+      if (e.fn === 'rrf') {
+        assert.deepEqual(norm(rrf(e.lists, e.k)), e.out, `fuse.json#${i}`);
+      } else if (e.fn === 'home') {
+        assert.deepEqual(norm(sf.runHome(a, NOW, SH, e.settings)), e.out, `fuse.json#${i} ${JSON.stringify(e.settings)}`);
+      } else {
+        assert.equal(e.fn, 'search');
+        searches++;
+        assert.deepEqual(norm(strip(sf.runSearch(a, e.q, e.opts, NOW, SH, e.extra))), e.out, `fuse.json#${i} ${JSON.stringify(e.q)}`);
+      }
+    }
+    assert.ok(searches >= 15);
+  } finally {
+    db.close();
+  }
+});
+
+test('fusion: deterministic, keyword top hit kept, filters applied, extra-only reasons', async () => {
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    const plain = sf.runSearch(a, 'invoice', { limit: 200 }, NOW, SH);
+    assert.equal(plain.hits.length, plain.total);
+    const lexIds = new Set(plain.hits.map((h) => h.id));
+    const others = db.selectObjects("SELECT id FROM files WHERE status = 'ok' ORDER BY id").map((r) => r.id).filter((i) => !lexIds.has(i));
+    // a meaning list that puts other files first and the lexical #2 at its top
+    const items = [plain.hits[1].id, ...others.slice(0, 30)].map((id, n) => ({ id, score: 0.9 - n * 0.01, col: 'content', charStart: 0, charEnd: 60 }));
+    const extra = { lists: [{ kind: 'meaning', items }] };
+    const r1 = sf.runSearch(a, 'invoice', { limit: 200 }, NOW, SH, extra);
+    const r2 = sf.runSearch(a, 'invoice', { limit: 200 }, NOW, SH, structuredClone(extra));
+    assert.deepEqual(strip(r1), strip(r2), 'deterministic');
+    assert.equal(r1.hits[0].id, plain.hits[0].id, 'the keyword top hit stays first');
+    const both = r1.hits.find((h) => h.id === plain.hits[1].id);
+    assert.equal(both.reason.kind, plain.hits[1].reason.kind, 'a hit in both lists keeps its keyword reason');
+    assert.equal(both.moreReasons, plain.hits[1].moreReasons + 1);
+    const only = r1.hits.filter((h) => !lexIds.has(h.id));
+    assert.ok(only.length > 0 && only.every((h) => h.reason.kind === 'meaning' && h.reason.col === 'content'));
+    assert.ok(only.every((h) => !h.reason.snippetHtml.replace(/<\/?mark>/g, '').includes('<')));
+    assert.equal(r1.total, plain.total + others.slice(0, 30).length);
+    // filters: a pdf-only query never gets a non-pdf meaning hit
+    const pdf = sf.runSearch(a, 'type:pdf invoice', { limit: 50 }, NOW, SH, extra);
+    assert.ok(pdf.hits.every((h) => h.kind === 'pdf'));
+    // newest sort and typing names tier ignore the lists
+    assert.deepEqual(strip(sf.runSearch(a, 'invoice', { sort: 'newest' }, NOW, SH, extra)), strip(sf.runSearch(a, 'invoice', { sort: 'newest' }, NOW, SH)));
+  } finally {
+    db.close();
+  }
+});
+
+test('zero results: correction, closest tier and missing words; prefix hits carry reasons', async () => {
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    const r = sf.runSearch(a, 'harbor ferry timetabel', { limit: 50 }, NOW, SH);
+    assert.equal(r.corrected, 'harbour ferry timetable');
+    assert.ok(r.total > 0 && r.hits.some((h) => /timetable/i.test(h.reason.snippetHtml)));
+    assert.deepEqual(r.missing, []);
+    const c = sf.runSearch(a, 'harbour ferry zebraquux', { limit: 50 }, NOW, SH);
+    assert.equal(c.tier, 'closest');
+    assert.deepEqual(c.missing, ['zebraquux']);
+    assert.ok(c.total > 0 && c.total <= SH.constants.search.closestMax);
+    const n = sf.runSearch(a, 'zebraquux quokkaflux', {}, NOW, SH);
+    assert.equal(n.total, 0);
+    assert.deepEqual(n.missing, ['zebraquux', 'quokkaflux']);
+    for (const q of ['harb', 'lighth', 'kestr']) {
+      const h = sf.runSearch(a, q, { limit: 50 }, NOW, SH);
+      assert.ok(h.total > 0 && h.hits.every((x) => x.reason !== null), q);
+    }
+    assert.ok(sf.runSearch(a, 'invoice', {}, NOW, SH).missing.length === 0);
+  } finally {
+    db.close();
+  }
+});
+
+test('home(): kinds, langs, added and saved counts', async () => {
+  const db = await corpusDb();
+  try {
+    const h = sf.runHome(adapter(db), NOW, SH, { 'saved.seenAt': { 1: 1790000000 } });
+    assert.ok(h.kinds.length > 0 && h.kinds.every((k) => k.count > 0 && k.raw === `type:${k.value}`));
+    assert.ok(h.langs.length > 0 && h.langs.length <= 12 && h.langs.every((l) => l.raw === `lang:${l.value}`));
+    assert.ok(h.added.length > 0 && h.added.length <= 12);
+    assert.ok(h.saved.every((s) => typeof s.count === 'number' && typeof s.newCount === 'number' && s.newCount <= s.count));
+    const s1 = h.saved.find((s) => s.id === 1);
+    if (s1.count) assert.equal(s1.newCount, s1.count);
+  } finally {
+    db.close();
+  }
+});

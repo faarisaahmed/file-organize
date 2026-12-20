@@ -251,6 +251,66 @@
    ]
   },
   {
+   "fn": "extend_marks",
+   "in": "Security \u0002harb\u0003our report",
+   "out": "Security \u0002harbour\u0003 report"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "analysis_\u0002harb\u0003our_4.md",
+   "out": "analysis_\u0002harbour\u0003_4.md"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "\u0002IMG_40\u000310.jpg",
+   "out": "\u0002IMG_4010\u0003.jpg"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "no marks",
+   "out": "no marks"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "\u0002Whats\u0003App \u0002app\u0003",
+   "out": "\u0002WhatsApp\u0003 \u0002app\u0003"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "x\u0002ar\u0003y z\u0002e\u0003",
+   "out": "\u0002xary\u0003 \u0002ze\u0003"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "😀\u0002é\u0003tude 𠀀",
+   "out": "😀\u0002étude\u0003 𠀀"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "\u0002a\u0003\u0002b\u0003 c",
+   "out": "\u0002ab\u0003 c"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "3\u00024\u00035-6",
+   "out": "\u0002345\u0003-6"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "\u0002unclosed",
+   "out": "\u0002unclosed\u0003"
+  },
+  {
+   "fn": "extend_marks",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "extend_marks",
+   "in": "Ünïcödé \u0002cö\u0003dé",
+   "out": "Ünïcödé \u0002cödé\u0003"
+  },
+  {
    "fn": "make_reason",
    "out": {
     "col": "content",

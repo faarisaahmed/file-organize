@@ -1,5 +1,9 @@
 """Search orchestration shared by both engines (docs/SPEC.md §8.2–§8.8, §6.8). Twin: engine/core/search_flow.js
-(vectors: search.json, facets.json, home.json, matches.json, gettext.json over tests/vectors/corpus.json).
+(vectors: search.json, facets.json, home.json, matches.json, gettext.json, fuse.json over tests/vectors/corpus.json).
+
+v2 (docs/V2-PLAN.md §7.3): candidate lists from meaning/photo search fused by RRF (`extra`), zero-result fallback
+(per-word correction, then the `closest` tier and `missing` words), names-merge reasons from every fts_names
+column, Home kinds/langs/added and saved-search counts.
 
 The database is reached only through a synchronous adapter `db`:
     db.all(sql, params) -> list[dict]
@@ -8,12 +12,15 @@ The database is reached only through a synchronous adapter `db`:
 """
 from __future__ import annotations
 
+import dataclasses
+import math
 import re
 import time
 from typing import Any, Optional
 
 from sift.core import categories as _cats
 from sift.core import dates as _dates
+from sift.core import fuse as _fuse
 from sift.core import fuzzy as _fuzzy
 from sift.core import lang as _lang
 from sift.core import plan as _plan
@@ -45,6 +52,8 @@ DATE_FACETS = (("today", "Today", "date:today"), ("week", "This week", "date:thi
 EXAMPLE_LABELS = {"screenshot_text": "Text in a screenshot", "photo_text": "Text in a photo",
                   "speech": "Said in a recording", "code": "Code", "video_text": "On screen in a video"}
 _ALPHA = re.compile(r"^[^\W\d_]+$", re.U)
+EXTRA_KINDS = ("meaning", "looks")
+NAME_COLS = ("tags", "title", "path")          # fts_names columns after `name`, for names-merge reasons
 
 
 def _C(shared: dict, key: str, default: Any = None) -> Any:
@@ -105,11 +114,28 @@ def mark_name(name: str, marked: Optional[str]) -> Optional[str]:
     return "".join(out)
 
 
-def _filename_reason(name: str, marked: Optional[str]) -> Optional[dict]:
-    m = mark_name(name, marked)
-    if m is None:
-        return None
-    return {"kind": "filename", "snippetHtml": _snippet.escape_marked(m), "col": "name"}
+def _names_reason(name: str, nh: dict, tags: list, folder: str, shared: dict) -> Optional[dict]:
+    """Reason of a names-merge / names-tier hit from its fts_names (trigram) highlights: the file name, else the first
+    of tags, title, path in reasonPriority order. Marked ranges grow to whole tokens ('harb' -> 'Harbour')."""
+    m = mark_name(name, nh.get("hl"))
+    if m is not None:
+        return {"kind": "filename", "snippetHtml": _snippet.escape_marked(_snippet.extend_marks(m)), "col": "name"}
+    max_cp = int(_C(shared, "search.snippetMaxChars", 240))
+    prio = [c for c in _C(shared, "search.reasonPriority", list(_plan.FTS_COLUMNS)) if c in NAME_COLS]
+    for col in prio:
+        v = nh.get("hl_" + col)
+        if not v or OPEN not in v:
+            continue
+        marked = _snippet.extend_marks(v)
+        html = _snippet.trim_snippet(_snippet.escape_marked(marked), max_cp)
+        if col == "tags":
+            tok = _snippet._first_marked_token(marked) or ""
+            tag = next((t for t in tags if tok and tok.casefold() in t.casefold()), None)
+            return {"kind": "tag", "snippetHtml": html, "col": "tags", "tag": tag or tok}
+        if col == "title":
+            return {"kind": "title", "snippetHtml": html, "col": "title"}
+        return {"kind": "folder", "snippetHtml": html, "col": "path", "folder": folder or ""}
+    return None
 
 # --------------------------------------------------------------------------- hits
 
@@ -167,11 +193,11 @@ def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, name
         db.check()
         for s in _all(db, _plan.plan_segments(sorted(need_ids), sorted(need_cols))):
             segs.setdefault(int(s["file_id"]), {}).setdefault(s["col"], []).append(s)
-    nhl: dict[int, str] = {}
+    nhl: dict[int, dict] = {}
     want_names = [i for i in ids if i not in rows] if not names_hl else list(ids)
     if cq.names_match and want_names:
         db.check()
-        nhl = {int(r["id"]): r["hl"] for r in _all(db, _plan.plan_names_hl(cq, want_names))}
+        nhl = {int(r["id"]): r for r in _all(db, _plan.plan_names_hl(cq, want_names))}
     out = []
     for i in ids:
         if i in rows:
@@ -199,11 +225,12 @@ def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, name
             reason = _snippet.make_reason(srow, cq, shared)
             more = _snippet.more_reasons(srow, shared)
             if reason is None and i in nhl:
-                reason = _filename_reason(r["name"], nhl[i])
+                reason = _names_reason(r["name"], nhl[i], tags.get(i, []), r.get("folder") or "", shared)
             out.append(_hit(r, shared, reason, more, scores.get(i, 0.0)))
         elif i in plain:
             r = plain[i]
-            reason = _filename_reason(r["name"], nhl.get(i)) if i in nhl else None
+            reason = (_names_reason(r["name"], nhl[i], tags.get(i, []), r.get("folder") or "", shared)
+                      if i in nhl else None)
             out.append(_hit(r, shared, reason, 0, scores.get(i, 0.0)))
     return out
 
@@ -218,7 +245,10 @@ def _pending(db: Any) -> dict:
 # --------------------------------------------------------------------------- core execution
 
 
-def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
+def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict, full: bool = False) -> dict:
+    """One strict run. full=True (fusion / closest): a ranked relevance result returns its whole rescored list (the
+    top max(rescoreTopN, offset + limit), names-merge files appended whatever the offset) instead of one page, with
+    "full": True; run_search pages it."""
     limit, offset = _clamp(opts, shared)
     typing = opts.get("mode") == "typing"
     sort = opts.get("sort") or "relevance"
@@ -226,21 +256,23 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
         total = int(_all(db, _plan.plan_names(cq, {"count": True}))[0]["n"])
         db.check()
         ids = [int(r["id"]) for r in _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset}))] if limit else []
-        return {"tier": "names", "total": total, "ids": ids, "scores": {}, "names_hl": True}
+        return {"tier": "names", "total": total, "ids": ids, "scores": {}, "names_hl": True, "full": False}
     total = int(_all(db, _plan.plan_count(cq))[0]["n"])
     db.check()
     if limit == 0:
         return {"tier": _plan.tier_for(total, shared), "total": total, "ids": [], "scores": {},
-                "names_hl": False}
+                "names_hl": False, "full": False}
     sql, params, tier = _plan.plan_page(cq, total, {"limit": limit, "offset": offset, "sort": sort}, shared)
     rows = db.all(sql, params)
     scores: dict[int, float] = {}
+    is_full = False
     if cq.match and tier == "ranked" and sort != "newest":
         ranked = _rank.rescore(rows, cq, now, shared)
-        page = ranked[offset:offset + limit]
+        page = ranked if full else ranked[offset:offset + limit]
+        is_full = full
         ids = [int(r["id"]) for r in page]
         scores = {int(r["id"]): r["score"] for r in page}
-        if cq.names_match and offset == 0:
+        if cq.names_match and (offset == 0 or full):
             db.check()
             nm = _C(shared, "search.namesMerge", {"limit": 20, "scoreFactor": 0.9})
             got = _all(db, _plan.plan_names(cq, {"limit": int(nm["limit"]), "offset": 0}))
@@ -253,7 +285,7 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
             total += len(extra)
     else:
         ids = [int(r["id"]) for r in rows]
-    return {"tier": tier, "total": total, "ids": ids, "scores": scores, "names_hl": False}
+    return {"tier": tier, "total": total, "ids": ids, "scores": scores, "names_hl": False, "full": is_full}
 
 
 def _fuzzy_terms(cq: Any, shared: dict) -> list[str]:
@@ -287,8 +319,24 @@ def _surface(db: Any, stem: str) -> Optional[str]:
     return _fuzzy.surface_of(rows[0]["s"]) if rows else None
 
 
+def _prefix_correction(db: Any, word: str, tries: int = 3) -> Optional[str]:
+    """v2: the surface word of a vocab stem that is a prefix of `word`, when it is within the edit distance of `word`
+    ('timetabel' -> 'timetable' through the stem 'timet'). Longest stems first, at most `tries` surfaces read."""
+    stmt = _fuzzy.prefix_stems_sql(word)
+    if stmt is None:
+        return None
+    db.check()
+    for term in _fuzzy.prefix_order(_all(db, stmt))[:tries]:
+        db.check()
+        surf = _surface(db, term)
+        if _fuzzy.surface_close(word, surf):
+            return surf
+    return None
+
+
 def _correct(db: Any, q: str, cq: Any, total: int, shared: dict) -> tuple[Optional[str], Optional[str]]:
-    """-> (corrected query or None, didYouMean or None)."""
+    """-> (corrected query or None, didYouMean or None). With no result, each unknown word is corrected on its own
+    (v2: a word with no close vocab term stays as typed instead of cancelling the whole correction)."""
     F = _C(shared, "search.fuzzy", {})
     terms = _fuzzy_terms(cq, shared)
     if not terms:
@@ -306,18 +354,18 @@ def _correct(db: Any, q: str, cq: Any, total: int, shared: dict) -> tuple[Option
         stems = _stems(db, unknown)
         new_q = q
         for t, st in zip(unknown, stems):
-            if not st:
-                return None, None
-            c = _fuzzy.candidates_sql(st, max_c)
-            db.check()
-            picked = _fuzzy.pick(st, _all(db, c)) if c else None
-            if not picked:
-                return None, None
-            db.check()
-            word = _surface(db, picked)
+            word = None
+            if st:
+                c = _fuzzy.candidates_sql(st, max_c)
+                db.check()
+                picked = _fuzzy.pick(st, _all(db, c)) if c else None
+                if picked:
+                    db.check()
+                    word = _surface(db, picked)
             if not word:
-                return None, None
-            new_q = _replace_word(new_q, t, word)
+                word = _prefix_correction(db, t)
+            if word:
+                new_q = _replace_word(new_q, t, word)
         return (new_q if new_q != q else None), None
     if 0 < total < int(F.get("didYouMeanBelow", 3)):
         db.check()
@@ -344,40 +392,258 @@ def _correct(db: Any, q: str, cq: Any, total: int, shared: dict) -> tuple[Option
         return None, (new_q if changed else None)
     return None, None
 
+# --------------------------------------------------------------------------- zero results: closest + missing
 
-def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Optional[dict] = None) -> dict:
+
+def _top_terms(pq: Any) -> list:
+    """The positive top-level free-text terms of a parsed query (plain words, phrases, prefixes, field-scoped)."""
+    tree = pq.tree
+    if tree is None:
+        return []
+    top = tree.children if isinstance(tree, _qp.And) else [tree]
+    return [c for c in top if isinstance(c, _qp.Term)]
+
+
+def _term_expr(t: Any) -> Optional[str]:
+    return _qp.compile_query(_qp.ParsedQuery(t, [], [], [t], has_missing=True, q="")).match
+
+
+def _missing(db: Any, terms: list) -> list[str]:
+    """Texts of the terms no file holds (any column, any status), once each (case-insensitive), in query order."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for t in terms:
+        k = t.text.casefold()
+        if k in seen:
+            continue
+        seen.add(k)
+        expr = _term_expr(t)
+        if not expr:
+            continue
+        db.check()
+        if not _all(db, _plan.plan_term_known(expr)):
+            out.append(t.text)
+    return out
+
+
+def _closest(db: Any, pq: Any, opts: dict, now: float, sh: dict) -> tuple[list[str], Optional[Any], Optional[dict]]:
+    """-> (missing words, closest compiled query or None, its full execution or None). The closest query is the
+    same query with its top-level words OR-ed (filters, negations and scopes kept), best first, at most
+    search.closestMax files."""
+    terms = _top_terms(pq)
+    if not terms:
+        return [], None, None
+    missing = _missing(db, terms)
+    if len(terms) < 2 or len(missing) >= len({t.text.casefold() for t in terms}):
+        return missing, None, None
+    tree = pq.tree
+    top = tree.children if isinstance(tree, _qp.And) else [tree]
+    rest = [c for c in top if not any(c is t for t in terms)]
+    # closest matches look at what files are called and hold, not at the folders they sit in (a folder word would
+    # match every file inside it and flood the list): unscoped words skip the path column
+    cols = tuple(c for c in _plan.FTS_COLUMNS if c != "path")
+    ors = [dataclasses.replace(t, columns=cols) if t.columns is None else t for t in terms]
+    kids = [_qp.Or(ors)] + rest
+    new_tree = _qp.And(kids) if len(kids) > 1 else kids[0]
+    pq2 = _qp.ParsedQuery(new_tree, list(pq.warnings), pq.chips, list(pq.terms), short=list(pq.short),
+                          has_missing=pq.has_missing, q=pq.q)
+    cq2 = _qp.compile_query(pq2)
+    cap = int(_C(sh, "search.closestMax", 50))
+    db.check()
+    ex = _execute(db, cq2, {**opts, "sort": "relevance", "offset": 0, "limit": cap}, now, sh, full=True)
+    if ex["total"] <= 0 or not ex["ids"]:
+        return missing, None, None
+    ids = ex["ids"][:cap]
+    return missing, cq2, {"tier": "closest", "total": len(ids), "ids": ids,
+                          "scores": {i: ex["scores"].get(i, 0.0) for i in ids}, "names_hl": False, "full": True}
+
+# --------------------------------------------------------------------------- fusion with meaning / photo search
+
+
+def _extra_lists(extra: Any) -> list[tuple[str, list[dict]]]:
+    """Normalise `extra` = {lists: [{kind, items: [{id, score, col?, charStart?, charEnd?}]}]}: known kinds only,
+    integer ids, items best first (score desc, then id), one item per id (its best)."""
+    out: list[tuple[str, list[dict]]] = []
+    if not isinstance(extra, dict):
+        return out
+    for lst in extra.get("lists") or []:
+        if not isinstance(lst, dict) or lst.get("kind") not in EXTRA_KINDS:
+            continue
+        items = []
+        for it in lst.get("items") or []:
+            if not isinstance(it, dict):
+                continue
+            i, sc = it.get("id"), it.get("score")
+            if not isinstance(i, int) or isinstance(i, bool):
+                continue
+            sc = float(sc) if isinstance(sc, (int, float)) and not isinstance(sc, bool) and math.isfinite(sc) else 0.0
+            items.append(dict(it, id=i, score=sc))
+        items.sort(key=lambda x: (-x["score"], x["id"]))
+        seen: set[int] = set()
+        uniq = []
+        for it in items:
+            if it["id"] not in seen:
+                seen.add(it["id"])
+                uniq.append(it)
+        if uniq:
+            out.append((lst["kind"], uniq))
+    return out
+
+
+def _int_or_none(v: Any) -> Optional[int]:
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def _meaning_reason(item: dict, text: Optional[str], name: str, max_cp: int) -> dict:
+    col = item.get("col") if isinstance(item.get("col"), str) and item.get("col") else "content"
+    cs, ce = _int_or_none(item.get("charStart")), _int_or_none(item.get("charEnd"))
+    text = text or ""
+    piece = text[cs:ce] if cs is not None and ce is not None and 0 <= cs < ce <= len(text) else text
+    piece = re.sub(r"\s+", " ", _snippet.strip_markers(piece)).strip() or name
+    r = {"kind": "meaning", "snippetHtml": _snippet.trim_snippet(_snippet.escape_marked(piece), max_cp), "col": col}
+    if cs is not None:
+        r["charStart"] = cs
+    return r
+
+
+def _looks_reason(cq: Any, q: str, max_cp: int) -> dict:
+    text = " ".join(cq.terms) or q
+    return {"kind": "looks", "snippetHtml": _snippet.trim_snippet(_snippet.escape_marked(_snippet.strip_markers(text)),
+                                                                   max_cp), "col": "image"}
+
+
+def _fuse_lists(db: Any, cq: Any, ex: dict, lists: list, sh: dict) -> Optional[dict]:
+    """RRF of the lexical window with the extra lists. -> {ids (whole fused order), scores, extra_only (set),
+    in_lists ({id: [items, one per list holding it]}), added (extra-only count)} or None when nothing survives."""
+    k = _C(sh, "search.rrfK", 60)
+    window_n = int(_C(sh, "search.fuseWindow", 200))
+    top_n = int(_C(sh, "search.extraTop", 50))
+    all_ids = sorted({it["id"] for _, items in lists for it in items})
+    db.check()
+    allowed = {int(r["id"]) for r in _all(db, _plan.filter_ids(cq, all_ids))}
+    kept = [(kind, [it for it in items if it["id"] in allowed][:top_n]) for kind, items in lists]
+    kept = [(kind, items) for kind, items in kept if items]
+    if not kept:
+        return None
+    lex = list(ex["ids"])
+    window = lex[:window_n]
+    fused = _fuse.rrf([window] + [[it["id"] for it in items] for _, items in kept], k)
+    order = [f["id"] for f in fused]
+    if ex["tier"] == "ranked" and window:            # the strongest keyword match stays first
+        order.remove(window[0])
+        order.insert(0, window[0])
+    scores = {f["id"]: round(f["score"], 6) for f in fused}
+    in_order = set(order)
+    lex_set = set(lex)
+    tail = [i for i in lex[window_n:] if i not in in_order]
+    for n, i in enumerate(lex, 1):
+        if i not in scores:
+            scores[i] = round(1.0 / (float(k) + n), 6)
+    extra_only = [i for i in order if i not in lex_set]
+    if extra_only and ex["tier"] == "ranked" and cq.match:
+        db.check()
+        late = {int(r["id"]) for r in _all(db, _plan.filter_ids(cq, extra_only, True))}
+        extra_only = [i for i in extra_only if i not in late]
+    in_lists: dict[int, list] = {}
+    for kind, items in kept:
+        for it in items:
+            in_lists.setdefault(it["id"], []).append((kind, it))
+    return {"ids": order + tail, "scores": scores, "extra_only": set(extra_only), "in_lists": in_lists,
+            "added": len(extra_only)}
+
+
+def _apply_extra_reasons(db: Any, hits: list[dict], fz: dict, cq: Any, q: str, sh: dict) -> None:
+    max_cp = int(_C(sh, "search.snippetMaxChars", 240))
+    need: dict[str, list[int]] = {}
+    for h in hits:
+        if h["id"] in fz["extra_only"]:
+            kind, it = fz["in_lists"][h["id"]][0]
+            if kind == "meaning":
+                col = it.get("col") if isinstance(it.get("col"), str) and it.get("col") else "content"
+                need.setdefault(col, []).append(h["id"])
+    texts: dict[tuple[str, int], str] = {}
+    for col in sorted(need):
+        stmt = _plan.plan_doc_text(sorted(need[col]), col)
+        if stmt is None:
+            continue
+        db.check()
+        for r in _all(db, stmt):
+            texts[(col, int(r["file_id"]))] = r["t"] or ""
+    for h in hits:
+        lists = fz["in_lists"].get(h["id"])
+        if not lists:
+            continue
+        if h["id"] in fz["extra_only"]:
+            kind, it = lists[0]
+            if kind == "meaning":
+                col = it.get("col") if isinstance(it.get("col"), str) and it.get("col") else "content"
+                h["reason"] = _meaning_reason(it, texts.get((col, h["id"])), h["name"], max_cp)
+            else:
+                h["reason"] = _looks_reason(cq, q, max_cp)
+            h["moreReasons"] = len(lists) - 1
+        else:
+            h["moreReasons"] = int(h["moreReasons"]) + len(lists)
+
+
+def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Optional[dict] = None,
+               extra: Optional[dict] = None) -> dict:
+    """opts: {mode, sort, offset, limit, noCorrect, home, noClosest}. extra (v2): candidate lists of the meaning /
+    photo providers, fused for sort relevance when the tier is ranked or the strict total is 0."""
     sh = _shared.get(shared)
     opts = dict(opts or {})
     t0 = time.perf_counter()
     typing = opts.get("mode") == "typing"
     home = opts.get("home")
+    sort = opts.get("sort") or "relevance"
     q = q or ""
 
-    def compile_(text: str):
-        return _qp.compile_query(_qp.parse(text, now=now, home=home, prefix_last=typing, shared=sh))
+    def parse_(text: str):
+        return _qp.parse(text, now=now, home=home, prefix_last=typing, shared=sh)
 
-    cq = compile_(q)
-    ex = _execute(db, cq, opts, now, sh)
+    lists = _extra_lists(extra) if sort == "relevance" else []
+    want_full = bool(lists)
+    pq = parse_(q)
+    cq = _qp.compile_query(pq)
+    ex = _execute(db, cq, opts, now, sh, full=want_full)
     corrected = did = None
     if cq.match and ex["tier"] != "names" and not opts.get("noCorrect"):
         db.check()
         corrected, did = _correct(db, q, cq, ex["total"], sh)
         if corrected:
-            cq2 = compile_(corrected)
+            pq2 = parse_(corrected)
+            cq2 = _qp.compile_query(pq2)
             db.check()
-            ex2 = _execute(db, cq2, opts, now, sh)
+            ex2 = _execute(db, cq2, opts, now, sh, full=want_full)
             if ex2["total"] > 0:
-                cq, ex = cq2, ex2
+                pq, cq, ex = pq2, cq2, ex2
             else:
                 corrected = None
-    hits = _decorate(db, cq, ex["ids"], ex["scores"], sh, ex["names_hl"])
+    missing: list[str] = []
+    if ex["total"] == 0 and cq.match and ex["tier"] != "names":
+        # still nothing: the words of the query as typed, OR-ed (closest), and the words no file holds (missing)
+        if opts.get("noClosest"):
+            missing = _missing(db, _top_terms(pq))
+        else:
+            missing, ccq, cex = _closest(db, pq, opts, now, sh)
+            if cex is not None:
+                cq, ex = ccq, cex
+    limit, offset = _clamp(opts, sh)
+    fz = _fuse_lists(db, cq, ex, lists, sh) if lists and ex.get("full") else None
+    if fz is not None:
+        page = fz["ids"][offset:offset + limit]
+        hits = _decorate(db, cq, page, fz["scores"], sh, False)
+        _apply_extra_reasons(db, hits, fz, cq, q, sh)
+        total = ex["total"] + fz["added"]
+    else:
+        ids = ex["ids"][offset:offset + limit] if ex.get("full") else ex["ids"]
+        hits = _decorate(db, cq, ids, ex["scores"], sh, ex["names_hl"])
+        total = ex["total"]
     db.check()
     pending = _pending(db)
-    limit, offset = _clamp(opts, sh)
-    return {"q": q, "total": ex["total"], "tier": ex["tier"], "hits": hits, "offset": offset, "limit": limit,
+    return {"q": q, "total": total, "tier": ex["tier"], "hits": hits, "offset": offset, "limit": limit,
             "chips": [dict(c) for c in cq.chips], "scope": cq.scope, "warnings": list(cq.warnings),
             "terms": list(cq.terms), "corrected": corrected, "didYouMean": did, "pending": pending,
-            "tookMs": round((time.perf_counter() - t0) * 1000.0, 1)}
+            "missing": missing, "tookMs": round((time.perf_counter() - t0) * 1000.0, 1)}
 
 # --------------------------------------------------------------------------- facets
 
@@ -494,7 +760,7 @@ def _examples(db: Any, now: float, sh: dict) -> list[dict]:
                 query = f'"{pair}"' if pair else None
             if not query:
                 continue
-            res = run_search(db, query, {"limit": 5, "noCorrect": True}, now, sh)
+            res = run_search(db, query, {"limit": 5, "noCorrect": True, "noClosest": True}, now, sh)
             if any(h["id"] == int(r["id"]) for h in res["hits"][:5]):
                 k = kind
                 if kind == "image_ocr":
@@ -502,6 +768,60 @@ def _examples(db: Any, now: float, sh: dict) -> list[dict]:
                 out.append({"kind": k, "label": EXAMPLE_LABELS[k], "query": query})
                 break
     return out[:max_n]
+
+
+def _is_num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _saved(db: Any, now: float, sh: dict, settings: dict) -> list[dict]:
+    """Pinned saved searches; the first home.savedCountMax carry count (files the query finds) and newCount (of those,
+    files first seen after settings['saved.seenAt'][id], else after the saved search was made); the rest 0."""
+    seen = settings.get("saved.seenAt")
+    seen = seen if isinstance(seen, dict) else {}
+    cap = int(_C(sh, "home.savedCountMax", 12))
+    out = []
+    for n, s in enumerate(db.all("SELECT id, name, query, created_at FROM saved_searches WHERE pinned = 1 "
+                                 "ORDER BY created_at, id", [])):
+        item = {"id": int(s["id"]), "name": s["name"], "query": s["query"], "count": 0, "newCount": 0}
+        if n < cap:
+            cq = _qp.build(s["query"] or "", now=now, shared=sh)
+            db.check()
+            item["count"] = int(_all(db, _plan.plan_count(cq))[0]["n"])
+            since = seen.get(str(item["id"]))
+            if not _is_num(since):
+                since = float(s["created_at"]) if _is_num(s["created_at"]) else 0.0
+            if item["count"]:
+                db.check()
+                item["newCount"] = int(_all(db, _plan.plan_count_after(cq, since))[0]["n"])
+        out.append(item)
+    return out
+
+
+def _home_v2(db: Any, sh: dict, live: str) -> tuple[list, list, list]:
+    """Home kinds (live files per filetypes group, group order, no zero counts), langs (top home.langsMax) and added
+    (top home.addedMax live files by first_seen, newest first)."""
+    groups = sh["filetypes"]["groups"]
+    db.check()
+    agg: dict[str, int] = {}
+    for r in db.all(f"SELECT f.kind AS kind, count(*) AS n FROM files f WHERE {live} GROUP BY f.kind", []):
+        g = _group_of(r["kind"], sh)
+        agg[g] = agg.get(g, 0) + int(r["n"])
+    kinds = [{"value": g, "label": groups[g]["label"], "count": agg[g], "raw": "type:" + g} for g in groups if agg.get(g)]
+    db.check()
+    langs = [{"value": x["lang"], "label": _lang.display_name(x["lang"], sh) or x["lang"], "count": int(x["n"]),
+              "raw": "lang:" + x["lang"]} for x in db.all(
+        f"SELECT f.lang AS lang, count(*) AS n FROM files f WHERE {live} AND f.lang IS NOT NULL GROUP BY f.lang "
+        f"ORDER BY n DESC, f.lang LIMIT ?", [int(_C(sh, "home.langsMax", 12))])]
+    db.check()
+    ids = [int(r["id"]) for r in db.all(f"SELECT f.id FROM files f WHERE {live} ORDER BY f.first_seen DESC, f.id DESC "
+                                        f"LIMIT ?", [int(_C(sh, "home.addedMax", 12))])]
+    added = []
+    if ids:
+        db.check()
+        rows = {int(r["id"]): r for r in _all(db, _plan.plan_files(ids))}
+        added = [_hit(rows[i], sh) for i in ids if i in rows]
+    return kinds, langs, added
 
 
 def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optional[dict] = None) -> dict:
@@ -542,8 +862,7 @@ def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optio
         "JOIN files f ON f.id = ft.file_id WHERE f.status IN ('ok', 'offline') GROUP BY t.id "
         "ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?", [int(_C(sh, "home.tagsShown", 5))])]
     db.check()
-    saved = [{"id": int(s["id"]), "name": s["name"], "query": s["query"]} for s in db.all(
-        "SELECT id, name, query FROM saved_searches WHERE pinned = 1 ORDER BY created_at, id", [])]
+    saved = _saved(db, now, sh, settings)
     db.check()
     dsql, dparams = _qp.IS_SQL["duplicate"], []
     d = db.all(f"SELECT count(*) AS n, count(DISTINCT f.content_hash) AS g, coalesce(sum(f.size), 0) AS b, "
@@ -552,9 +871,11 @@ def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optio
     dup_files = int(d["n"]) - int(d["g"])
     dup_bytes = int(d["b"]) - int(d["keep"])
     examples = [] if settings.get("home.examplesDismissed") else _examples(db, now, sh)
+    kinds, langs, added = _home_v2(db, sh, live)
     return {"recent": recent, "examples": examples, "shelves": shelves, "tags": tags, "saved": saved,
             "duplicates": {"files": max(0, dup_files), "bytes": max(0, dup_bytes), "query": "is:duplicate"},
-            "unnamed": {"files": int(r.get("unnamed") or 0), "query": "is:unnamed"}}
+            "unnamed": {"files": int(r.get("unnamed") or 0), "query": "is:unnamed"},
+            "kinds": kinds, "langs": langs, "added": added}
 
 # --------------------------------------------------------------------------- matches / getText
 

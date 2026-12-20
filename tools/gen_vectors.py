@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "mac"))
 os.environ["TZ"] = "Europe/Lisbon"
 time.tzset()
 
-from sift.core import (categories, dates, derive, exclusions, filetypes, fuzzy, identifiers, lang,  # noqa: E402
+from sift.core import (categories, dates, derive, exclusions, filetypes, fuse, fuzzy, identifiers, lang,  # noqa: E402
                        naming, plan, query_parser, rank, search_flow, segments, shared as shared_mod, smarttitle,
                        snippet)
 from sift.db import connection, migrate, repo  # noqa: E402
@@ -238,6 +238,18 @@ def gen_plan() -> list:
     res.append({"fn": "tags", "ids": [7, 8], "out": norm(plan.plan_tags([7, 8]))})
     res.append({"fn": "pending", "out": norm(plan.plan_pending())})
     res.append({"fn": "vocab", "minLen": 3, "minDocs": 2, "out": norm(plan.plan_vocab(3, 2))})
+    # v2 (W1-CORE): filter_ids, doc_text, count_after, term_known
+    for q, ids, match in [("type:pdf invoice", [9, 3, 7], False), ("type:pdf invoice", [9, 3, 7], True),
+                          ("invoice -draft", [1], True), ("tag:receipts", [4, 2], True), ("", [5], False),
+                          ("is:missing beach", [1, 2], False), ("type:photos", [], False)]:
+        cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+        res.append({"fn": "filter_ids", "q": q, "ids": ids, "match": match, "out": norm(plan.filter_ids(cq, ids, match))})
+    for ids, col in [([3, 1], "content"), ([2], "ocr"), ([2], "bogus"), ([], "content"), ([4], "title")]:
+        res.append({"fn": "doc_text", "ids": ids, "col": col, "out": norm(plan.plan_doc_text(ids, col))})
+    for q, since in [("tag:receipts date:2024", 1796836000.0), ("invoice", 0), ("", 1797700000.5)]:
+        cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+        res.append({"fn": "count_after", "q": q, "since": since, "out": norm(plan.plan_count_after(cq, since))})
+    res.append({"fn": "term_known", "expr": '"harbour"', "out": norm(plan.plan_term_known('"harbour"'))})
     return res
 
 
@@ -298,6 +310,11 @@ def gen_snippet() -> list:
                    "", f"{O}{C_}", f"line1\n{O}line2{C_}\n", f"{O}a{O}b{C_}c{C_}"]
     for s in marks_cases:
         res.append({"fn": "marks_of", "in": s, "out": norm(snippet.marks_of(s))})
+    ext_cases = [f"Security {O}harb{C_}our report", f"analysis_{O}harb{C_}our_4.md", f"{O}IMG_40{C_}10.jpg",
+                 f"no marks", f"{O}Whats{C_}App {O}app{C_}", f"x{O}ar{C_}y z{O}e{C_}", f"😀{O}é{C_}tude 𠀀",
+                 f"{O}a{C_}{O}b{C_} c", f"3{O}4{C_}5-6", f"{O}unclosed", "", f"Ünïcödé {O}cö{C_}dé"]
+    for s in ext_cases:
+        res.append({"fn": "extend_marks", "in": s, "out": snippet.extend_marks(s)})
     # make_reason / more_reasons rows
     rows = []
     rows.append(({"id": 1, "kind": "pdf", "ext": "pdf", "cats": 0, "folder": "/Users/u/Docs", "rel_path": "Docs/a.pdf", "tags": [],
@@ -429,6 +446,14 @@ def gen_fuzzy() -> list:
         res.append({"fn": "surface_of", "s": s, "out": fuzzy.surface_of(s)})
     for t in [["invoce"], ["pasport", "drawr"], []]:
         res.append({"fn": "stem_sql", "terms": t, "out": norm(fuzzy.stem_sql(t))})
+    for w in ["timetabel", "abcd", "abcde", "Recieptz", "😀😀😀😀😀😀", ""]:
+        res.append({"fn": "prefix_stems_sql", "word": w, "out": norm(fuzzy.prefix_stems_sql(w))})
+    for r in [[{"term": "timet", "docs": 71}, {"term": "time", "docs": 90}, {"term": "timeta", "docs": 1}],
+              [["abc", 2], ["abd", 2], ["ab", 9]], [], [{"term": "", "docs": 3}]]:
+        res.append({"fn": "prefix_order", "rows": r, "out": fuzzy.prefix_order(r)})
+    for w, surf in [("timetabel", "timetable"), ("timetabel", "timetables"), ("timetabel", "time"), ("harbor", "harbour"),
+                    ("ferry", "ferry"), ("Ferri", "ferry"), ("abc", None), ("kestrl", "kestrels")]:
+        res.append({"fn": "surface_close", "word": w, "surface": surf, "out": fuzzy.surface_close(w, surf)})
     for s in ["invoic", "ab", 'quo"te']:
         res.append({"fn": "candidates_sql", "stem": s, "out": norm(fuzzy.candidates_sql(s))})
         res.append({"fn": "known_sql", "term": s, "out": norm(fuzzy.known_sql(s))})
@@ -1172,6 +1197,17 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
         search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     for o in [{"mode": "submit", "offset": 990, "limit": 50}, {"mode": "submit", "offset": 0, "limit": 500}, {"mode": "submit", "offset": -5, "limit": 0}]:
         search.append({"q": "photo", "opts": o, "out": norm(_strip_took(search_flow.run_search(db, "photo", o, NOW, SH)))})
+    # v2 (W1-CORE): zero results -> per-word correction, closest tier, missing words; prefix matches carry reasons
+    for q, extra in [("harbor ferry timetabel", {}), ("harbor ferry timetabel", {"mode": "typing"}),
+                     ("harbour ferry zebraquux", {}), ("harbour ferry zebraquux", {"offset": 5, "limit": 5}),
+                     ("harbour ferry zebraquux", {"sort": "newest"}), ("harbour ferry zebraquux", {"offset": 60}),
+                     ("zebraquux quokkaflux", {}), ("zebraquux", {}), ("type:pdf harbour zebraquux", {}),
+                     ("harbour zebraquux -ferry", {}), ("reciept zebraquux", {}), ("reciept zebraquux", {"noCorrect": True}),
+                     ('"harbour ferry" zebraquux', {}), ("said:harbour zebraquux", {}), ("kestrel pelican zebraquux", {"limit": 3}),
+                     ("in:Taxes harbour zebraquux", {}), ("PRIVATE KEY", {"limit": 10}),
+                     ("lighth", {}), ("timet", {}), ("kestr", {}), ("harb", {"limit": 50}), ("harb ferr", {}), ("pelic", {"mode": "typing"})]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra}
+        search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     facets = []
     for q in queries[:60:1][:45]:
         facets.append({"q": q, "out": norm(search_flow.run_facets(db, q, NOW, SH))})
@@ -1202,8 +1238,93 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
             offset, limit, q = max(0, text.index("𠀀") - 5), 12, "astral characters"
         gettext.append({"id": r["id"], "col": col, "offset": offset, "limit": limit, "q": q,
                         "out": norm(search_flow.run_get_text(db, r["id"], col, offset, limit, q, NOW, SH))})
+    fuse = gen_fuse_cases(conn, db) + gen_v2_flow_cases(db)
     conn.close()
-    return {"search": search, "facets": facets, "home": home, "matches": matches, "gettext": gettext}
+    return {"search": search, "facets": facets, "home": home, "matches": matches, "gettext": gettext, "fuse": fuse}
+
+
+def gen_v2_flow_cases(db) -> list:
+    """fuse.json, v2 cases the v1 harnesses (tests/web/core/corpus.mjs runFamily, the Mac API vector tests) cannot
+    drive: Home with settings['saved.seenAt'] and the internal noClosest option."""
+    out = []
+    for st in [{"home.examplesDismissed": True, "saved.seenAt": {"1": 1790000000.0}},
+               {"home.examplesDismissed": True, "saved.seenAt": {"1": 1800000000.0, "2": 1790000000}},
+               {"home.examplesDismissed": True, "saved.seenAt": {"2": "soon", "1": True}},
+               {"home.examplesDismissed": True, "saved.seenAt": []}]:
+        out.append({"fn": "home", "settings": st, "out": norm(search_flow.run_home(db, NOW, SH, st))})
+    for q in ["harbour ferry zebraquux", "zebraquux quokkaflux"]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, "noClosest": True}
+        out.append({"fn": "search", "q": q, "opts": o, "extra": None,
+                    "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    return out
+
+
+def gen_fuse_cases(conn, db) -> list:
+    """fuse.json: core/fuse rrf() and run_search(..., extra) over the corpus (docs/V2-PLAN.md §7.3)."""
+    out = []
+    for lists, k in [([[1, 2, 3], [3, 4, 1]], 60), ([[5, 6], [7], [6, 7, 8]], 60), ([[1, 1, 2], [2, 2]], 60), ([], 60),
+                     ([[], [9]], 60), ([[2, 1], [1, 2]], 60), ([[10, 20, 30]], 1), ([[3, 2, 1], [1, 2, 3], [2]], 0.5)]:
+        out.append({"fn": "rrf", "lists": lists, "k": k, "out": norm(fuse.rrf(lists, k))})
+
+    def ids_of(sql, params=()):
+        return [int(r["id"]) for r in db.all(sql, list(params))]
+
+    def text_items(sql, n, col="content", offsets=True):
+        items = []
+        for k, r in enumerate(db.all(sql, [])[:n]):
+            it = {"id": int(r["id"]), "score": round(0.9 - k * 0.03, 6), "col": col}
+            if offsets:
+                it["charStart"], it["charEnd"] = 0, min(120, len(r["t"] or ""))
+            items.append(it)
+        return items
+
+    lex = [h["id"] for h in search_flow.run_search(db, "invoice", {"limit": 50}, NOW, SH)["hits"]]
+    non = ids_of("SELECT f.id FROM files f JOIN doc_text d ON d.file_id = f.id WHERE f.status IN ('ok', 'offline') "
+                 "AND d.content <> '' AND d.content NOT LIKE '%invoice%' ORDER BY f.id LIMIT 30")
+    meaning_inv = [{"id": i, "score": round(0.8 - n * 0.01, 6), "col": "content", "charStart": 0, "charEnd": 80}
+                   for n, i in enumerate(non[:12] + lex[3:6] + lex[:1])]
+    photos = ids_of("SELECT id FROM files WHERE kind = 'image' AND status IN ('ok', 'offline') ORDER BY id LIMIT 20")
+    looks = [{"id": i, "score": round(0.31 - n * 0.004, 6)} for n, i in enumerate(photos)]
+    ocr_items = text_items("SELECT f.id, d.ocr AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.ocr <> '' "
+                           "ORDER BY f.id DESC LIMIT 6", 6, "ocr")
+    title_items = text_items("SELECT f.id, d.title AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.title <> '' "
+                             "ORDER BY f.id LIMIT 4", 4, "title", offsets=False)
+    missing_item = [{"id": i, "score": 0.5} for i in ids_of("SELECT id FROM files WHERE status = 'missing' ORDER BY id LIMIT 2")]
+    odd = [{"id": True, "score": 1}, {"id": "7", "score": 1}, {"id": non[0], "score": float("nan")},
+           {"id": non[1], "score": "high"}, {"id": non[2]}, {"id": non[0], "score": 0.99, "col": "", "charStart": 5,
+                                                              "charEnd": 2}, "junk", {"id": 3.5, "score": 0.2}]
+    odd = [x for x in odd if not (isinstance(x, dict) and isinstance(x.get("score"), float) and x["score"] != x["score"])]
+    M = lambda items: {"kind": "meaning", "items": items}  # noqa: E731
+    L = lambda items: {"kind": "looks", "items": items}  # noqa: E731
+    cases = [
+        ("invoice", {}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"offset": 10, "limit": 10}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"sort": "newest"}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"limit": 50}, {"lists": [M(meaning_inv), L(looks)]}),
+        ("type:pdf invoice", {}, {"lists": [M(meaning_inv)]}),
+        ("type:photos beach", {}, {"lists": [L(looks), M(ocr_items)]}),
+        ("beach", {}, {"lists": [M(ocr_items), L(looks)]}),
+        ("zebraquux", {}, {"lists": [M(meaning_inv[:5] + title_items)]}),
+        ("harbour ferry zebraquux", {}, {"lists": [M(meaning_inv)]}),
+        ("harbour -ferry", {}, {"lists": [M(ocr_items + meaning_inv)]}),
+        ("inv", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
+        ("pa", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {}, {"lists": [M(missing_item + meaning_inv[:3])]}),
+        ("invoice", {}, {"lists": [M(odd)]}),
+        ("invoice", {}, {"lists": [{"kind": "colour", "items": meaning_inv}, M([])]}),
+        ("invoice", {}, {"lists": "nope"}),
+        ("invoice", {}, None),
+        ("", {}, {"lists": [L(looks)]}),
+        ("type:photos", {}, {"lists": [L(looks)]}),
+        ("dog", {}, {"lists": [L(looks[::-1])]}),
+        ("kestrel", {"limit": 5}, {"lists": [M(title_items), M(ocr_items)]}),
+        ("invoice", {"offset": 190, "limit": 50}, {"lists": [M(meaning_inv)]}),
+    ]
+    for q, extra_o, extra in cases:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra_o}
+        out.append({"fn": "search", "q": q, "opts": o, "extra": extra,
+                    "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH, extra)))})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ e2e queries
@@ -1291,7 +1412,9 @@ GENERATORS = [
     ("lang.json", gen_lang, 300), ("filetypes.json", gen_filetypes, 150), ("e2e-queries.json", gen_e2e, 60),
 ]
 EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # extra top-level keys of a file
-MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30}
+MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30, "fuse.json": 25}
+# vector files written by other generators (checked by their own tests; accepted by the presence checks here)
+EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py"}
 
 
 def generate() -> dict[str, str]:
@@ -1326,6 +1449,11 @@ def main(argv=None) -> int:
             p = out / name
             if not p.exists() or p.read_text(encoding="utf-8") != text:
                 bad.append(name)
+        stray = sorted(p.name for p in out.glob("*.json") if p.name not in files and p.name not in EXTERNAL)
+        if stray:
+            print("vector files no generator writes (add them to gen_vectors.EXTERNAL): " + ", ".join(stray),
+                  file=sys.stderr)
+            return 1
         if bad:
             print("vectors out of date (run python tools/gen_vectors.py): " + ", ".join(bad), file=sys.stderr)
             return 1

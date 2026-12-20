@@ -93,7 +93,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -173,7 +173,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"invoice\"",
       5
@@ -286,7 +286,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"wifi\" AND \"password\"",
       1,
@@ -416,7 +416,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"security deposit\"",
       1,
@@ -497,7 +497,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"security deposit\"",
       5
@@ -609,7 +609,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -1181,7 +1181,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"IMG_4821\"",
       1,
@@ -1478,7 +1478,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -1775,7 +1775,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -2488,7 +2488,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -2577,7 +2577,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"invoice\"",
       5
@@ -3520,7 +3520,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"budg\"",
       1,
@@ -3600,7 +3600,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"budg\"",
       5
@@ -3721,7 +3721,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"parse\"",
       1,
@@ -4024,7 +4024,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"report\"",
       1,
@@ -4170,7 +4170,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"beach\"",
       1,
@@ -4259,7 +4259,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"beach\"",
       5
@@ -4661,7 +4661,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -4792,7 +4792,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"IMG_48\"",
       1,
@@ -4873,7 +4873,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"IMG_48\"",
       5
@@ -5098,7 +5098,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"invoice\"",
       1,
@@ -5179,7 +5179,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"invoice\"",
       5
@@ -5394,7 +5394,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?, ?, ?, ?)",
      [
       "\"日本語\"",
       1,
@@ -5474,7 +5474,7 @@
      ]
     ],
     "namesHl": [
-     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
+     "SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names WHERE fts_names MATCH ? AND rowid IN (?)",
      [
       "\"日本語\"",
       5
@@ -5679,6 +5679,216 @@
     [
      "INSERT INTO vocab_tri(vocab_tri) VALUES ('rebuild')",
      []
+    ]
+   ]
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    9,
+    3,
+    7
+   ],
+   "match": false,
+   "out": [
+    "SELECT f.id FROM files f WHERE f.id IN (?, ?, ?) AND f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.id",
+    [
+     9,
+     3,
+     7,
+     "pdf"
+    ]
+   ],
+   "q": "type:pdf invoice"
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    9,
+    3,
+    7
+   ],
+   "match": true,
+   "out": [
+    "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND fts_docs.rowid IN (?, ?, ?) AND f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.id",
+    [
+     "\"invoice\"",
+     9,
+     3,
+     7,
+     "pdf"
+    ]
+   ],
+   "q": "type:pdf invoice"
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    1
+   ],
+   "match": true,
+   "out": [
+    "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND fts_docs.rowid IN (?) AND f.status IN ('ok', 'offline') ORDER BY f.id",
+    [
+     "(\"invoice\") NOT (\"draft\")",
+     1
+    ]
+   ],
+   "q": "invoice -draft"
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    4,
+    2
+   ],
+   "match": true,
+   "out": [
+    "SELECT f.id FROM files f WHERE f.id IN (?, ?) AND f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name = ? COLLATE NOCASE) AND f.status IN ('ok', 'offline') ORDER BY f.id",
+    [
+     4,
+     2,
+     "receipts"
+    ]
+   ],
+   "q": "tag:receipts"
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    5
+   ],
+   "match": false,
+   "out": [
+    "SELECT f.id FROM files f WHERE f.id IN (?) AND f.status IN ('ok', 'offline') ORDER BY f.id",
+    [
+     5
+    ]
+   ],
+   "q": ""
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [
+    1,
+    2
+   ],
+   "match": false,
+   "out": [
+    "SELECT f.id FROM files f WHERE f.id IN (?, ?) AND f.status = 'missing' ORDER BY f.id",
+    [
+     1,
+     2
+    ]
+   ],
+   "q": "is:missing beach"
+  },
+  {
+   "fn": "filter_ids",
+   "ids": [],
+   "match": false,
+   "out": null,
+   "q": "type:photos"
+  },
+  {
+   "col": "content",
+   "fn": "doc_text",
+   "ids": [
+    3,
+    1
+   ],
+   "out": [
+    "SELECT file_id, content AS t FROM doc_text WHERE file_id IN (?, ?)",
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "doc_text",
+   "ids": [
+    2
+   ],
+   "out": [
+    "SELECT file_id, ocr AS t FROM doc_text WHERE file_id IN (?)",
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "col": "bogus",
+   "fn": "doc_text",
+   "ids": [
+    2
+   ],
+   "out": null
+  },
+  {
+   "col": "content",
+   "fn": "doc_text",
+   "ids": [],
+   "out": null
+  },
+  {
+   "col": "title",
+   "fn": "doc_text",
+   "ids": [
+    4
+   ],
+   "out": [
+    "SELECT file_id, title AS t FROM doc_text WHERE file_id IN (?)",
+    [
+     4
+    ]
+   ]
+  },
+  {
+   "fn": "count_after",
+   "out": [
+    "SELECT count(*) AS n FROM files f WHERE f.id IN (SELECT f.id FROM files f WHERE f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name = ? COLLATE NOCASE) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')) AND f.first_seen > ?",
+    [
+     "receipts",
+     1704067200.0,
+     1735689600.0,
+     1796836000.0
+    ]
+   ],
+   "q": "tag:receipts date:2024",
+   "since": 1796836000.0
+  },
+  {
+   "fn": "count_after",
+   "out": [
+    "SELECT count(*) AS n FROM files f WHERE f.id IN (SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline')) AND f.first_seen > ?",
+    [
+     "\"invoice\"",
+     0.0
+    ]
+   ],
+   "q": "invoice",
+   "since": 0
+  },
+  {
+   "fn": "count_after",
+   "out": [
+    "SELECT count(*) AS n FROM files f WHERE f.id IN (SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline')) AND f.first_seen > ?",
+    [
+     1797700000.5
+    ]
+   ],
+   "q": "",
+   "since": 1797700000.5
+  },
+  {
+   "expr": "\"harbour\"",
+   "fn": "term_known",
+   "out": [
+    "SELECT 1 AS k FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"harbour\""
     ]
    ]
   }
