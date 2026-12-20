@@ -4,6 +4,7 @@
 // Browser: "Choose a folder" (directory picker, or <input webkitdirectory> in snapshot mode), drop files/folders,
 // computed speech download size, "Restore tags from a backup file…" (importUserData).
 import { applyCapabilities } from '../../engine/contract.js';
+import { startDownload as downloadHelpers } from './helpers.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, isWebKitBrowser, uid } from './toasts.js';
 
 export const KEYS = [];
@@ -130,7 +131,7 @@ export function mount(ctx) {
 
     const startDownload = async () => {
       if (!speechBox.checked || speechRow.hidden) return;
-      try { await engine.downloadModels(['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
+      try { await downloadHelpers(engine, store, ['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
     };
 
     const addSources = async (sources) => {
@@ -309,7 +310,8 @@ export function mount(ctx) {
           const doc = JSON.parse(await f.text());
           const r = await engine.importUserData(doc);
           if (!alive) return;
-          setStatus(r.pending ? `Restored tags for ${plural(r.matched, 'file')}. ${plural(r.pending, 'more file')} will get theirs when you add their folder.`
+          setStatus(!r.matched ? `Kept the tags for ${plural(r.pending, 'file')}. They appear when you add their folder.`
+            : r.pending ? `Restored tags for ${plural(r.matched, 'file')}. ${plural(r.pending, 'more file')} will get theirs when you add their folder.`
             : `Restored tags for ${plural(r.matched, 'file')}.`, 'ok');
         } catch (e) {
           if (alive) setStatus(e instanceof SyntaxError ? 'This is not a Sift backup file.' : errorText(e), 'error');

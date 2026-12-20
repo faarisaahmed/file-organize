@@ -224,14 +224,30 @@ export function popoverFrame(ctx, { kind, label, onDismiss, className } = {}) {
  * Mount a layer into `slot`: inserts `frame.el`, traps focus, focuses the initial element and positions popovers.
  * Returns an unmount function that restores focus to whatever had it before.
  */
+const layerStack = [];                 // open layers, topmost last
+
 export function showLayer(slot, frame, { anchor, popover = false } = {}) {
   const prev = document.activeElement;
   slot.appendChild(frame.el);
   const untrap = trapFocus(frame.box);
   if (popover) placePopover(frame.box, anchor);
+  layerStack.push(frame.box);
   focusInitial(frame.box);
+  // A modal sheet keeps focus inside while it is the topmost layer (e.g. a view focusing the search field after
+  // boot); toasts stay clickable.
+  const onFocusIn = (ev) => {
+    if (popover || layerStack[layerStack.length - 1] !== frame.box) return;
+    const t = ev.target;
+    if (!t || frame.box.contains(t) || (t.closest && t.closest('.p12-toasts'))) return;
+    focusInitial(frame.box);
+  };
+  document.addEventListener('focusin', onFocusIn);
+  if (!popover && !frame.box.contains(document.activeElement)) setTimeout(() => { if (frame.box.isConnected && !frame.box.contains(document.activeElement)) onFocusIn({ target: document.activeElement || document.body }); }, 0);
   return () => {
     untrap();
+    document.removeEventListener('focusin', onFocusIn);
+    const i = layerStack.lastIndexOf(frame.box);
+    if (i >= 0) layerStack.splice(i, 1);
     frame.el.remove();
     if (prev && prev.isConnected && typeof prev.focus === 'function' && !document.querySelector('.p12-scrim, .p12-pop-scrim')) {
       try { prev.focus({ preventScroll: true }); } catch { /* ignore */ }

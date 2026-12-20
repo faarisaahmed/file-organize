@@ -10,6 +10,38 @@ export const KEYS = [];
 
 const ACTIVE = ['downloading', 'verifying', 'preparing'];
 
+// "Starting download…" between the click and the engine's first `models` event for that model: the id maps to the
+// model object the store held at the click; a newer object (any event for it) ends the overlay.
+const starting = new Map();
+const startListeners = new Set();
+const notifyStart = () => { for (const f of [...startListeners]) f(); };
+/** Subscribe to start/cancel of a download (to re-render). */
+export function onStarting(fn) { startListeners.add(fn); return () => startListeners.delete(fn); }
+/** The models with the "starting" overlay applied. */
+export function withStarting(models) {
+  const list = models || [];
+  if (!starting.size) return list;
+  return list.map((m) => {
+    if (!m || !starting.has(m.id)) return m;
+    if (starting.get(m.id) !== m || ACTIVE.includes(m.state) || m.state === 'ready') { starting.delete(m.id); return m; }
+    return { ...m, state: 'downloading', received: null, error: null };
+  });
+}
+/** downloadModels(ids) with the immediate "Starting download…" state. */
+export async function startDownload(engine, store, ids) {
+  const models = store.get('models') || [];
+  const want = ids.includes('bundle') ? models.filter((m) => m && m.bundle && m.state !== 'ready') : models.filter((m) => m && ids.includes(m.id));
+  for (const m of want) starting.set(m.id, m);
+  notifyStart();
+  try { return await engine.downloadModels(ids); } catch (e) { for (const m of want) starting.delete(m.id); notifyStart(); throw e; }
+}
+/** cancelDownload(id), ending the overlay too. */
+export async function cancelModel(engine, id) {
+  const had = starting.delete(id);
+  if (had) notifyStart();
+  return engine.cancelDownload(id);
+}
+
 /** Failure text for a model (§3.9 "Download failed" / "Offline when downloading"). */
 export function failText(m, F) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return "You're offline. This needs a one-time download; try again when connected.";
@@ -39,17 +71,20 @@ export function modelRow(ctx, m, { compact = false } = {}) {
   const size = F.bytes(m.state === 'ready' ? m.bytes : (m.downloadBytes || m.bytes));
   const status = h('p', { class: ['model-state', `is-${m.state}`], role: 'status' }, stateText(m, F));
   const act = (label, kind, fn, cls) => h('button', { type: 'button', class: ['btn', cls], 'data-act': kind, 'data-model': m.id, onclick: async (ev) => {
+    // aria-disabled rather than disabled: a disabled button drops keyboard focus, and the re-rendered row should
+    // keep it (Download → Cancel).
     const b = ev.currentTarget;
-    b.disabled = true;
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    b.setAttribute('aria-disabled', 'true');
     try { await fn(); } catch (e) {
       if (!quiet(e)) { status.textContent = errorText(e); status.className = 'model-state is-failed'; }
-      b.disabled = false;
     }
+    b.removeAttribute('aria-disabled');
   } }, label);
   let buttons;
   if (m.state === 'ready') buttons = act('Remove', 'remove', async () => { await engine.removeModel(m.id); pushToast(store, `Removed ${m.label}. You can download it again any time.`); }, 'ghost');
-  else if (ACTIVE.includes(m.state)) buttons = act('Cancel', 'cancel', () => engine.cancelDownload(m.id), '');
-  else buttons = act(m.state === 'failed' ? 'Try again' : `Download ${size}`, 'download', () => engine.downloadModels([m.id]), 'primary');
+  else if (ACTIVE.includes(m.state)) buttons = act('Cancel', 'cancel', () => cancelModel(engine, m.id), '');
+  else buttons = act(m.state === 'failed' ? 'Try again' : `Download ${size}`, 'download', () => startDownload(engine, store, [m.id]), 'primary');
   let bar = null;
   if (m.state === 'downloading' || m.state === 'verifying' || m.state === 'preparing') {
     bar = progressBar(h, `${m.label} download`);
@@ -71,7 +106,7 @@ export function renderModelList(ctx, ul, models, opts) {
   const a = document.activeElement;
   const keep = a && ul.contains(a) && a.dataset ? { model: a.dataset.model } : null;
   ctx.dom.clear(ul);
-  for (const m of models) put(ul, modelRow(ctx, m, opts));
+  for (const m of withStarting(models)) put(ul, modelRow(ctx, m, opts));
   if (keep && keep.model) {
     const b = ul.querySelector(`button[data-model="${CSS.escape(keep.model)}"]`);
     if (b) b.focus({ preventScroll: true });
@@ -132,7 +167,7 @@ export function mount(ctx) {
   const refreshAv = () => { clearTimeout(avTimer); avTimer = setTimeout(loadAv, 400); };
 
   const renderCard = () => {
-    const st = cardState({ roots: store.get('roots'), models: store.get('models'), settings: store.get('settings'), av, q: store.get('q') });
+    const st = cardState({ roots: store.get('roots'), models: withStarting(store.get('models')), settings: store.get('settings'), av, q: store.get('q') });
     dom.clear(card);
     card.hidden = !st;
     if (!st) return;
@@ -156,7 +191,8 @@ export function mount(ctx) {
         } }, 'Not now'),
         h('button', { type: 'button', class: 'btn primary', 'data-act': 'download', onclick: async (ev) => {
           ev.currentTarget.disabled = true;
-          try { await engine.downloadModels(['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); ev.target.disabled = false; }
+          const b = ev.currentTarget;
+          try { await startDownload(engine, store, ['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); b.disabled = false; }
         } }, `Download ${F.bytes(b.bytes)}`)));
       return;
     }
@@ -170,11 +206,11 @@ export function mount(ctx) {
       st.mode === 'failed' ? null : bar,
       h('p', { class: ['card-text', st.mode === 'failed' && 'is-error'], role: 'status' }, text)),
     h('div', { class: 'card-actions' }, st.mode === 'failed'
-      ? h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await engine.downloadModels(['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Try again')
-      : h('button', { type: 'button', class: 'btn', onclick: async () => { try { await engine.cancelDownload(m.id); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Cancel')));
+      ? h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await startDownload(engine, store, ['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Try again')
+      : h('button', { type: 'button', class: 'btn', onclick: async () => { try { await cancelModel(engine, m.id); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Cancel')));
   };
   const offs = ['roots', 'models', 'settings', 'q'].map((k) => store.on(k, renderCard));
-  offs.push(store.on('libraryTick', refreshAv), store.on('roots', refreshAv), store.on('home', () => { if (!av) av = avFromHome(store.get('home')); renderCard(); }));
+  offs.push(onStarting(renderCard), store.on('libraryTick', refreshAv), store.on('roots', refreshAv), store.on('home', () => { if (!av) av = avFromHome(store.get('home')); renderCard(); }));
   if ((store.get('roots') || []).length) loadAv();
 
   // ---------------------------------------------------------------- the 'helpers' sheet
@@ -183,7 +219,9 @@ export function mount(ctx) {
     const ul = h('ul', { class: 'model-list' });
     const render = () => renderModelList(ctx, ul, store.get('models') || []);
     render();
-    const off = store.on('models', render);
+    const offA = store.on('models', render);
+    const offB = onStarting(render);
+    const off = () => { offA(); offB(); };
     put(frame.body, ul, h('p', { class: 'muted helpers-note' }, 'Downloads are pinned to exact versions and checked against a fingerprint before use. After a download, Sift works offline.'));
     put(frame.foot, h('span'), h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => store.set({ sheet: null }) }, 'Done')));
     return { frame, cleanup: off };

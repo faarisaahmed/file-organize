@@ -1,5 +1,6 @@
 // View 'activity' (docs/SPEC.md §3.8 Activity, §3.9): what Sift is reading, what it couldn't read, and the
 // sources. Opened by the status pill (actions.openSheet('activity')). Owner: P12.
+import { withStarting, startDownload, onStarting } from './helpers.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
 
 export const KEYS = [];
@@ -113,7 +114,7 @@ export function mount(ctx) {
       const key = Object.keys(blocked || {}).find((k) => k.startsWith('needs_model:'));
       if (!key) return null;
       const id = key.slice('needs_model:'.length);
-      return (store.get('models') || []).find((m) => m.id === id) || { id, label: 'speech model', downloadBytes: 0, state: 'absent' };
+      return withStarting(store.get('models')).find((m) => m.id === id) || { id, label: 'speech model', downloadBytes: 0, state: 'absent' };
     };
     const needsReload = () => !isMac && caps.serviceWorker && typeof navigator !== 'undefined' && navigator.serviceWorker && !navigator.serviceWorker.controller;
 
@@ -188,7 +189,7 @@ export function mount(ctx) {
             extra = h('span', { class: 'act-note' }, 'needs the speech model · ',
               h('button', { type: 'button', class: 'btn btn-sm primary', onclick: async (ev) => {
                 ev.currentTarget.disabled = true;
-                try { await engine.downloadModels([m.id]); } catch (e) { if (!quiet(e)) setStatus(errorText(e), 'error'); }
+                try { await startDownload(engine, store, [m.id]); } catch (e) { if (!quiet(e)) setStatus(errorText(e), 'error'); }
               } }, `Download ${F.bytes(m.downloadBytes || m.bytes)}`));
           }
         } else if (!l || pending === 0) {
@@ -234,6 +235,7 @@ export function mount(ctx) {
     };
     render();
     const offs = ['queue', 'roots', 'models'].map((k) => store.on(k, render));
+    offs.push(onStarting(render));
     const onDoc = (ev) => { if (menuOpen && !headExtra.contains(ev.target)) { menuOpen = false; render(); } };
     document.addEventListener('mousedown', onDoc);
     put(frame.foot, h('p', { class: 'sheet-footnote' }, isMac ? 'Sift reads in the background, a few files at a time.' : 'Work continues while this tab is hidden; closing it stops work.'),

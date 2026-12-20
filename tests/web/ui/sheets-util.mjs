@@ -14,7 +14,9 @@ export async function open(page, srv, fake = {}, opts = {}) {
   await page.evaluate(async () => {
     const e = globalThis.__siftFake;
     const orig = e.planOrganize.bind(e);
+    const specReqs = [];
     e.planOrganize = async (req = {}) => {
+      specReqs.push(JSON.parse(JSON.stringify(req)));
       if (req.op === 'rename' && Array.isArray(req.items)) {
         const names = Object.fromEntries(req.items.map((i) => [i.id, i.newName]));
         const plan = await orig({ op: 'rename', ids: req.items.map((i) => i.id), names });
@@ -31,14 +33,12 @@ export async function open(page, srv, fake = {}, opts = {}) {
       if (req.op === 'move' && req.dest && typeof req.dest === 'object') {
         let dest = req.dest.path || req.dest.rel || 'Sorted';
         if (req.template) dest += '/2026/12';
-        e.calls.push({ method: 'planOrganize:spec', args: [JSON.parse(JSON.stringify(req))] });
         const plan = await orig({ op: 'move', ids: req.ids, dest });
         return plan;
       }
       if (req.op === 'undo') {
-        e.calls.push({ method: 'planOrganize', args: [JSON.parse(JSON.stringify(req))] });
         const b = e.state.batches.find((x) => x.id === req.batchId);
-        if (!b) { const err = new (globalThis.__SiftErrorClass || Error)('no such batch'); err.code = 'E_NOT_FOUND'; throw err; }
+        if (!b) throw e._err('E_NOT_FOUND', 'no such batch', { batchId: req.batchId });
         const planId = 'P' + String(++e.seq).padStart(25, '0');
         const n = b.counts.done || 1;
         const items = Array.from({ length: n }, (_, i) => ({ seq: i + 1, id: 100 + i, kind: 'move', src: `/x/new-${i}`, dst: `/x/old-${i}`, displaySrc: `new-${i}`, displayDst: `old-${i}`, status: 'ok' }));
@@ -54,9 +54,14 @@ export async function open(page, srv, fake = {}, opts = {}) {
       }
       return orig(req);
     };
-    globalThis.__p12 = { actions: await import(new URL('ui/actions.js', document.baseURI).href) };
+    globalThis.__p12 = { specReqs, actions: await import(new URL('ui/actions.js', document.baseURI).href) };
   });
   return app;
+}
+
+/** planOrganize requests exactly as the UI sent them (§11.6 shapes). */
+export async function planReqs(page) {
+  return page.evaluate(() => globalThis.__p12.specReqs);
 }
 
 /** Calls made to the fake engine, optionally filtered by method. */
@@ -68,4 +73,9 @@ export async function calls(page, method) {
 export function root(over = {}) {
   return { id: 1, kind: 'path', name: 'Documents', path: '/Users/u/Documents', state: 'ok', fileCount: 120, lastScanAt: 1797690000,
     snapshotAt: null, removable: false, volumeName: 'Macintosh HD', attention: null, settings: { exclude: [], namesOnly: [] }, ...over };
+}
+
+/** Replace the fake's roots (its state and the store, through a `roots` event). */
+export async function setRoots(page, roots) {
+  await page.evaluate((rs) => { __siftFake.state.roots = rs; __sift.engine.emit('roots', JSON.parse(JSON.stringify(rs))); }, roots);
 }

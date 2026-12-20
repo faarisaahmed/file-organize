@@ -2,7 +2,7 @@
 // Sources · Helpers · Reading · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus } from './toasts.js';
-import { renderModelList } from './helpers.js';
+import { renderModelList, onStarting } from './helpers.js';
 import { rootStateText } from './activity.js';
 import { previewUndo } from './organize.js';
 import { sourcesFromInput } from './welcome.js';
@@ -83,6 +83,8 @@ export function mount(ctx) {
       if (input) input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ok.disabled) { ev.preventDefault(); done(true); } });
       ok.addEventListener('click', () => done(true));
       cancel.addEventListener('click', () => done(false));
+      // Esc cancels this dialog only, not the whole Settings sheet
+      box.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false); } });
       frame.box.append(layer);
       (input || cancel).focus();
     });
@@ -163,7 +165,7 @@ export function mount(ctx) {
       const ul = h('ul', { class: 'model-list' });
       const draw = () => renderModelList(ctx, ul, store.get('models') || []);
       draw();
-      cleanups.push(store.on('models', () => { if (section === 'helpers') draw(); }));
+      cleanups.push(store.on('models', () => { if (section === 'helpers') draw(); }), onStarting(() => { if (section === 'helpers') draw(); }));
       return [group(null, h('p', { class: 'section-lede' }, 'Optional downloads that let Sift find more. Each one is pinned to an exact version and checked before use; after downloading, Sift works offline.'),
         ul, (store.get('models') || []).length ? null : h('p', { class: 'empty-note' }, 'No helpers are available here.'))];
     };

@@ -50,7 +50,7 @@ export function mount(ctx) {
       for (const t of list) {
         const partial = t.n < ids.length;
         const label = partial ? `${t.name} (${t.n} of ${ids.length})` : t.name;
-        const chip = h('span', { class: ['tag-chip', partial && 'is-partial'], role: 'listitem', title: partial ? `Only ${t.n} of ${ids.length} files have this tag. Click to tag them all.` : t.name },
+        const chip = h('span', { class: ['tag-chip', partial && 'is-partial'], role: 'listitem', title: partial ? `Only ${t.n} of ${ids.length} files ${t.n === 1 ? 'has' : 'have'} this tag. Click to tag them all.` : t.name },
           h('button', { type: 'button', class: 'tag-chip-name', 'aria-label': partial ? `Give ${t.name} to all ${ids.length} files` : `Tag ${t.name}`, disabled: !partial, onclick: () => add(t.name) }, dom.icon('tag'), h('span', null, label)),
           h('button', { type: 'button', class: 'tag-chip-x', 'aria-label': `Remove ${t.name}`, onclick: () => remove(t.name) }, '×'));
         put(chips, chip);

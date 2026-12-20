@@ -34,7 +34,7 @@ async function guarded(fn) {
     return await fn(ctx);
   } catch (e) {
     if (!quiet(e)) {
-      console.error(e);
+      if (!(e && typeof e.code === 'string')) console.error(e);   // engine errors are expected; bugs are not
       if (ctx) pushToast(ctx.store, errorText(e));
     }
     return undefined;
@@ -58,6 +58,7 @@ export async function toast(message, action) {
 /** Open a sheet by name with its args (§3.14 sheetArgs shapes). */
 export async function openSheet(name, args) {
   return guarded(async (ctx) => {
+    if (name == null) { ctx.store.set({ sheet: null, sheetArgs: null }); return null; }   // openSheet(null) closes
     if (!SHEETS.includes(name)) throw Object.assign(new Error(`unknown sheet ${name}`), { code: 'E_BAD_REQUEST' });
     ctx.store.set({ popover: null });
     ctx.store.set({ sheet: name, sheetArgs: args || {} });
