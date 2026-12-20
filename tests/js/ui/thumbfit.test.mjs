@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tileFit, plainEdges, SAMPLE } from '../../../site/app/ui/thumbfit.js';
 
-test('tileFit: documents and text matches contain, screenshots by name contain, videos cover, other pictures auto', () => {
+test('tileFit: documents and text matches contain, screenshots by name contain, other pictures and videos auto', () => {
   assert.equal(tileFit({ kind: 'pdf', name: 'Invoice.pdf' }), 'contain');
   assert.equal(tileFit({ kind: 'presentation', name: 'Q4.pptx' }), 'contain');
   assert.equal(tileFit({ kind: 'image', name: 'IMG_4821.jpg', reason: { kind: 'photo_text' } }), 'contain');
@@ -12,7 +12,9 @@ test('tileFit: documents and text matches contain, screenshots by name contain, 
   assert.equal(tileFit({ kind: 'image', name: 'Screen Shot 2019-01-01 at 1.png' }), 'contain');
   assert.equal(tileFit({ kind: 'image', name: 'IMG_4821.jpg', reason: { kind: 'label' } }), 'auto');
   assert.equal(tileFit({ kind: 'image', name: 'IMG_4821.jpg', reason: null }), 'auto');
-  assert.equal(tileFit({ kind: 'video', name: 'clip.webm' }), 'cover');
+  assert.equal(tileFit({ kind: 'video', name: 'clip.webm' }), 'auto');
+  assert.equal(tileFit({ kind: 'video', name: 'Screen Recording 2024-06-02.mov', reason: { kind: 'video_text' } }), 'contain');
+  assert.equal(tileFit({ kind: 'audio', name: 'memo.m4a' }), 'cover');
   assert.equal(tileFit(null), 'cover');
 });
 

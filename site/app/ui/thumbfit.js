@@ -6,15 +6,16 @@
 //
 //   tileFit(hit) -> 'contain' | 'cover' | 'auto'
 //     contain: documents (pdf, presentation, ...), pictures whose match is text in the picture (OCR reasons),
-//              screenshots by name
-//     cover:   videos and anything else that is not a picture
-//     auto:    other pictures: decided from the loaded thumbnail with plainEdges()
+//              screenshots by name, videos whose match is text on screen
+//     cover:   anything else that is not a picture or a video
+//     auto:    other pictures and videos: decided from the loaded thumbnail (the video's poster) with plainEdges(),
+//              so a screen recording's poster (text on a plain window) is not cut at the edges either
 //   plainEdges(rgba, w, h) -> boolean
 //     true when the picture's outer ring is one plain, unsaturated colour (paper, a window or page background,
 //     a card on a plain table): a document-like picture. Photos have varied or coloured edges.
 import { isScreenshotName } from '../engine/core/categories.js';
 
-const TEXT_REASONS = new Set(['photo_text', 'screenshot_text', 'scan_page']);
+const TEXT_REASONS = new Set(['photo_text', 'screenshot_text', 'scan_page', 'video_text']);
 const DOC_KINDS = new Set(['pdf', 'presentation', 'document', 'spreadsheet', 'ebook']);
 export const EDGE_RING = 2;                 // px of a 32 x 32 sample
 export const EDGE_MAX_STD = 14;             // grey levels (0-255)
@@ -25,8 +26,9 @@ export const SAMPLE = 32;
 export function tileFit(hit) {
   if (!hit) return 'cover';
   if (DOC_KINDS.has(hit.kind)) return 'contain';
-  if (hit.kind !== 'image') return 'cover';
+  if (hit.kind !== 'image' && hit.kind !== 'video') return 'cover';
   if (hit.reason && TEXT_REASONS.has(hit.reason.kind)) return 'contain';
+  if (hit.kind === 'video') return 'auto';
   if (isScreenshotName(hit.name)) return 'contain';
   return 'auto';
 }
