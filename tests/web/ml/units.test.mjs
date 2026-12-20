@@ -125,6 +125,41 @@ test('createTranscriber: streams pieces through 30 s windows, skips silence, hon
   assert.equal((await ab.end()).cancelled, true);
 });
 
+test('createTranscriber: a window never starts with a long quiet stretch (Whisper stamps its first words at 0 s)', async () => {
+  // P13 e2e: "deploy the staging server" said at 5 s in the screen recording came back at 0 s, and the lecture's
+  // second sentence at 54.8 s (after 52 s of a pink-noise floor) came back at 30 s, the start of its window.
+  const { createTranscriber, pieces, leadingQuiet, SR } = await mod('engine/web/ml/whisper.js');
+  // fake Whisper: one chunk per window, always stamped from 0 s, whatever silence precedes the speech
+  const whisperLike = async (win) => {
+    let on = -1; let off = -1;
+    for (let i = 0; i < win.length; i++) if (Math.abs(win[i]) > 0.1) { if (on < 0) on = i; off = i; }
+    return { chunks: on < 0 ? [] : [{ timestamp: [0, off / SR], text: `words@${(on / SR).toFixed(1)}` }] };
+  };
+  const speak = (pcm, at, dur) => { for (let i = Math.round(at * SR); i < (at + dur) * SR; i++) pcm[i] = 0.3 * Math.sin(i / 7); };
+  // digital silence before the speech
+  const video = new Float32Array(20 * SR);
+  speak(video, 5, 2);
+  assert.ok(Math.abs(leadingQuiet(video) - 5) < 0.03);
+  let tr = createTranscriber(whisperLike, {});
+  for (const p of pieces(video, 4000)) await tr.push(p);
+  let r = await tr.end();
+  assert.equal(r.segments.length, 1);
+  assert.ok(Math.abs(r.segments[0].start - 5) <= 0.5, JSON.stringify(r.segments));
+  // a noise floor (peak above the silence gate) and speech after the first window edge
+  const lecture = new Float32Array(62 * SR);
+  let seed = 7;
+  for (let i = 0; i < lecture.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; lecture[i] = ((seed / 0x7fffffff) - 0.5) * 0.012; }
+  speak(lecture, 0, 3); speak(lecture, 54.8, 3);
+  tr = createTranscriber(whisperLike, {});
+  for (const p of pieces(lecture, 12345)) await tr.push(p);
+  r = await tr.end();
+  const starts = r.segments.map((x) => x.start);
+  assert.ok(starts.some((t) => Math.abs(t) < 0.5), JSON.stringify(r.segments));
+  assert.ok(starts.some((t) => Math.abs(t - 54.8) <= 0.5), JSON.stringify(r.segments));
+  // speech from the first sample: nothing is trimmed
+  assert.equal(leadingQuiet(lecture.subarray(0, SR)), 0);
+});
+
 // ------------------------------------------------------------------ MobileCLIP table
 test('clip.js: labels.json table decodes (512-d int16, unit rows) and rank() sums prompts per label', async () => {
   const { decodeTable, rank } = await mod('engine/web/ml/clip.js');
@@ -207,6 +242,25 @@ test('ocr stage run: filters weak lines, offsets cp, E_TOO_LARGE for huge images
   assert.equal(bmp.closed, true);
   const big = await stage.run(row({ kind: 'image', ext: 'png', width: 20000, height: 20000 }), ctx, null);
   assert.equal(big.skip, 'E_TOO_LARGE');
+});
+
+test('ocr/labels stages: an image that cannot be decoded is E_CORRUPT (damaged), E_TOO_LARGE (by header) or unsupported', async () => {
+  // P13 e2e: photos/IMG_7731.jpg (a JPEG header followed by noise) was skipped as "E_TOO_LARGE" and never reported
+  // unreadable; the Mac's ocr/labels stages call it E_CORRUPT
+  const ocr = (await mod('engine/web/stages/ocr.js')).stage;
+  const labels = (await mod('engine/web/stages/labels.js')).stage;
+  const ctxWith = (size) => ({ getFile: async () => ({}), signal: new AbortController().signal,
+    extract: { decodeImage: async () => null, imageSize: async () => size }, ml: {} });
+  for (const st of [ocr, labels]) {
+    const noHeader = await st.run(row({ kind: 'image', ext: 'jpg' }), ctxWith(null), null);
+    assert.equal(noHeader.error.code, 'E_CORRUPT');
+    assert.equal(noHeader.error.retry, false);
+    const badData = await st.run(row({ kind: 'image', ext: 'heic' }), ctxWith({ width: 100, height: 100 }), null);
+    assert.equal(badData.error.code, 'E_CORRUPT');
+    assert.equal(badData.error.retry, true);
+    assert.equal((await st.run(row({ kind: 'image', ext: 'jpg' }), ctxWith({ width: 20000, height: 20000 }), null)).skip, 'E_TOO_LARGE');
+    assert.equal((await st.run(row({ kind: 'image', ext: 'xcf' }), ctxWith(null), null)).skip, 'E_UNSUPPORTED_FORMAT');
+  }
 });
 
 test('labels stage: needs mobileclip-s0, keeps canonical labels >= 0.3, max 8, source mobileclip', async () => {

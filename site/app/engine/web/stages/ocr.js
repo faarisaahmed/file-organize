@@ -3,13 +3,14 @@
 // Applies to images with width x height >= limits.ocrMinPixels (unknown size counts as large enough), except SVG and
 // names-only files. Scanned PDF pages are never picked by applies(): the text stage enqueues 'ocr' as an override
 // with tasks.args {pages:[…]} (1-based; at most limits.ocrMaxPagesPerPdf are read), rendered by extract.renderPage.
-// Images are decoded by extract.decodeImage (EXIF-rotated; refused over limits.webImageMaxPixels -> E_TOO_LARGE).
+// Images are decoded by extract.decodeImage (EXIF-rotated; refused over limits.webImageMaxPixels -> E_TOO_LARGE; a
+// damaged image -> E_CORRUPT, see stagekit.undecodedResult).
 // Output (same layout as the Mac): doc.ocr, one line per OCR line ('\n', a blank line between pages) +
 // segments.ocr {char_start, char_end, box:[x, y, w, h] normalised top-left[, page]}; offsets in code points.
 // Priority: 2 for screenshots (cats bit 1), PNGs and PDF pages; 4 for camera photos and other images.
 import { K } from '../ml/limits.js';
 import { linesToDoc } from '../ml/docs.js';
-import { eligible, isOcrImage, extOf, infoOf, checkAbort, keepLine } from '../ml/stagekit.js';
+import { eligible, isOcrImage, extOf, infoOf, checkAbort, keepLine, undecodedResult } from '../ml/stagekit.js';
 
 const PRODUCER = 'tesseract.js-7-fast-eng';
 const PAGE_WIDTH = 2000;            // rendered page width for OCR (the Mac renders ~2200 px on the long side)
@@ -69,7 +70,7 @@ export const stage = {
         return { skip: 'E_TOO_LARGE', producer: PRODUCER };
       }
       const bmp = await ctx.extract.decodeImage(blob, info, IMAGE_MAX_SIDE);
-      if (!bmp) return { skip: 'E_TOO_LARGE', producer: PRODUCER };
+      if (!bmp) return undecodedResult(ctx, blob, file, K.limits.webImageMaxPixels, PRODUCER);
       try {
         if (bmp.width * bmp.height < 64) return { doc: { ocr: '' }, segments: { ocr: [] }, offsets: 'cp', producer: PRODUCER };
         checkAbort(ctx.signal);

@@ -11,6 +11,7 @@
 //   - the only removals are Sift's own temp/probe entries and, on typed confirmation, `_Sift Trash/<batch>` folders.
 import { ERR, SiftError } from '../../contract.js';
 import { nameKey } from '../../core/naming.js';
+import { childHandle } from '../names.js';
 
 export const TRASH_DIR = '_Sift Trash';
 export const JOURNAL_DIR = 'journal';
@@ -63,7 +64,11 @@ export function fsErr(e, what = 'That file') {
 export async function dirAt(root, rel, { create = false } = {}) {
   let d = root;
   for (const part of String(rel || '').split('/').filter(Boolean)) {
-    try { d = await d.getDirectoryHandle(part, create ? { create: true } : undefined); } catch (e) { throw fsErr(e, 'That folder'); }
+    // an existing folder first (also under another Unicode normalisation of its name), then a new one
+    try { d = await childHandle(d, part, 'directory'); } catch (e) {
+      if (!(create && e && e.name === 'NotFoundError')) throw fsErr(e, 'That folder');
+      try { d = await d.getDirectoryHandle(part, { create: true }); } catch (e2) { throw fsErr(e2, 'That folder'); }
+    }
   }
   return d;
 }
@@ -79,7 +84,7 @@ export async function fileAt(root, rel) {
   if (!name) return null;
   const d = await maybeDir(root, dir);
   if (!d) return null;
-  try { return await d.getFileHandle(name); } catch (e) {
+  try { return await childHandle(d, name, 'file'); } catch (e) {
     if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) return null;
     throw fsErr(e);
   }
@@ -166,7 +171,7 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
   const [srcDirRel, srcName] = splitRel(srcRel);
   const srcDir = await dirAt(root, srcDirRel);
   let fh;
-  try { fh = await srcDir.getFileHandle(srcName); } catch (e) { throw fsErr(e); }
+  try { fh = await childHandle(srcDir, srcName, 'file'); } catch (e) { throw fsErr(e); }
   const destDir = await dirAt(root, destRel, { create: true });
   const caseOnly = srcDirRel === destRel && nameKey(srcName) === nameKey(name) && srcName !== name;
   let want = name;

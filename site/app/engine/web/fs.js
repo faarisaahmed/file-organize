@@ -16,6 +16,7 @@ import { ERR, SiftError } from '../contract.js';
 import { classify as classifyType } from '../core/filetypes.js';
 import { quickHash } from '../core/sha256.js';
 import { baseName } from './writer.js';
+import { childHandle } from './names.js';
 
 export const IDB_NAME = 'sift';
 export const IDB_STORES = Object.freeze(['handles', 'backup']);
@@ -81,7 +82,7 @@ function permErr(e, what) {
 
 async function dirAt(root, relDir) {
   let d = root;
-  for (const part of String(relDir || '').split('/').filter(Boolean)) d = await d.getDirectoryHandle(part);
+  for (const part of String(relDir || '').split('/').filter(Boolean)) d = await childHandle(d, part, 'directory');
   return d;
 }
 
@@ -310,7 +311,7 @@ export function createFs(o) {
     const i = rel.lastIndexOf('/');
     try {
       const dir = await dirAt(h, i >= 0 ? rel.slice(0, i) : '');
-      const fh = await dir.getFileHandle(i >= 0 ? rel.slice(i + 1) : rel);
+      const fh = await childHandle(dir, i >= 0 ? rel.slice(i + 1) : rel, 'file');
       return await fh.getFile();
     } catch (e) { throw permErr(e, row.name || 'This file'); }
   }

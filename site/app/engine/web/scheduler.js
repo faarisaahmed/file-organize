@@ -90,10 +90,14 @@ export function createScheduler(o) {
       if (!swControlled) return false;
       if (heavyBlockedReason()) return false;
       if (MODEL_HEAVY.includes(lane.name)) {
+        // Only a RUNNING task of the other model-heavy lane blocks this one. A claim in flight does not: tick() claims
+        // for every lane in one pass, so an idle lane that claims first on every tick (and finds nothing) would starve
+        // the other forever (speech never ran while the ml lane had no work). Two claims that both return rows are
+        // sorted out when they resolve: claim() re-checks laneMayRun() before starting and requeues what cannot run.
         for (const other of MODEL_HEAVY) {
           if (other === lane.name) continue;
           const l = lanes.get(other);
-          if (l && (l.running.size || l.claiming)) return false;
+          if (l && l.running.size) return false;
         }
       }
     }

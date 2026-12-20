@@ -7,6 +7,34 @@ export const SR = 16000;
 export const WINDOW_S = 30;
 const SILENCE_PEAK = 0.004;          // a window this quiet is skipped (Whisper invents words in silence)
 
+const FRAME = 320;                   // 20 ms analysis frames for the leading-quiet check
+const QUIET_RMS_MIN = 0.002;         // frames below this RMS are never speech
+const QUIET_REL = 0.1;               // ... nor frames below 10% of the window's loudest frame
+const LEAD_TRIM_S = 1.0;             // a window starting with more quiet than this is moved to the speech onset
+const LEAD_PAD_S = 0.4;              // kept before the onset (soft consonants)
+
+/**
+ * Seconds of quiet (silence or a noise floor) at the start of a window: the first 20 ms frame whose RMS reaches
+ * max(QUIET_RMS_MIN, 10% of the loudest frame). Whisper stamps the first segment of a window at 0 s whatever
+ * silence precedes it (the screen recording's "deploy the staging server" said at 5 s came back at 0 s, the
+ * lecture's second sentence at 54.8 s came back at 30 s, the start of its window), so windows start at the speech.
+ */
+export function leadingQuiet(pcm) {
+  const n = Math.floor(pcm.length / FRAME);
+  if (!n) return 0;
+  const rms = new Float32Array(n);
+  let ref = 0;
+  for (let f = 0; f < n; f++) {
+    let sum = 0;
+    for (let i = f * FRAME, e = i + FRAME; i < e; i++) sum += pcm[i] * pcm[i];
+    rms[f] = Math.sqrt(sum / FRAME);
+    if (rms[f] > ref) ref = rms[f];
+  }
+  const thr = Math.max(QUIET_RMS_MIN, ref * QUIET_REL);
+  for (let f = 0; f < n; f++) if (rms[f] >= thr) return (f * FRAME) / SR;
+  return (n * FRAME) / SR;
+}
+
 /** Peak absolute sample value. */
 export function peak(pcm) {
   let p = 0;
@@ -58,7 +86,17 @@ export function createTranscriber(asr, o = {}) {
     const winS = n / SR;
     let segments = [];
     let advance = winS;
-    if (peak(win) >= SILENCE_PEAK) {
+    const loud = peak(win) >= SILENCE_PEAK;
+    const lead = loud ? leadingQuiet(win) : 0;
+    if (lead > LEAD_TRIM_S) {
+      // move the window to the speech onset; it refills from the stream before the model runs
+      const drop = Math.round((lead - LEAD_PAD_S) * SR);
+      buf.copyWithin(0, drop, len);
+      len -= drop;
+      offset += drop / SR;
+      return;
+    }
+    if (loud) {
       const out = await asr(win.slice());
       const chunks = out && Array.isArray(out.chunks) ? out.chunks : (out && out.text ? [{ timestamp: [0, winS], text: out.text }] : []);
       ({ segments, advance } = settleWindow(chunks, { offset, winS, isLast }));

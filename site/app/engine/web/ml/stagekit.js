@@ -39,3 +39,23 @@ export function keepLine(l, minConf = 30) {
   if ((l.conf ?? 100) < minConf) return false;
   return /[\p{L}\p{N}]{2,}/u.test(l.text);
 }
+
+// raster formats the browser engine decodes (natively, or with the vendored libheif / UTIF fallbacks)
+export const RASTER_EXTS = new Set(['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'apng', 'gif', 'webp', 'bmp', 'ico', 'heic', 'heif',
+  'avif', 'tif', 'tiff']);
+
+/**
+ * extract.decodeImage() answered null: say why, as the Mac's ocr/labels stages do (Vision load_image errors).
+ *   - over limits.webImageMaxPixels (by header)   -> skip E_TOO_LARGE
+ *   - a raster format without a readable header    -> E_CORRUPT, no retry (a JPEG header followed by noise)
+ *   - a readable header that failed to decode      -> E_CORRUPT, retried (a fallback decoder could have failed to load)
+ *   - anything else                                -> skip E_UNSUPPORTED_FORMAT
+ * Before this, every null was "E_TOO_LARGE", a skip: a damaged photo was never reported as unreadable (P13 e2e).
+ */
+export async function undecodedResult(ctx, blob, f, maxPixels, producer) {
+  let size = null;
+  try { size = await ctx.extract.imageSize(blob, infoOf(f)); } catch { size = null; }
+  if (size && size.width * size.height > maxPixels) return { skip: 'E_TOO_LARGE', producer };
+  if (!RASTER_EXTS.has(extOf(f))) return { skip: 'E_UNSUPPORTED_FORMAT', producer };
+  return { error: { code: ERR.CORRUPT, message: size ? 'image could not be decoded' : 'damaged image (no readable header)', retry: Boolean(size) }, producer };
+}

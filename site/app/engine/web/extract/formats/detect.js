@@ -72,7 +72,9 @@ async function zipSubtype(blob, head, ext) {
     if (m && ODF[m[1]]) return { ext: ODF[m[1]][0], kind: ODF[m[1]][1], mime: mt };
   }
   let names;
-  try { names = (await readZipDirectory(blob, { maxEntries: 5000, maxDirectoryBytes: 4 << 20 })).entries.map((e) => e.name); } catch { return null; }
+  // a damaged zip (no readable central directory) named .docx/.pages/… keeps the kind of its extension below, as the
+  // Mac detect does: it is a broken document (E_CORRUPT in the text stage), not a generic archive
+  try { names = (await readZipDirectory(blob, { maxEntries: 5000, maxDirectoryBytes: 4 << 20 })).entries.map((e) => e.name); } catch { names = []; }
   const has = (n) => names.includes(n), any = (p) => names.some((n) => n.startsWith(p));
   const O = 'application/vnd.openxmlformats-officedocument.';
   if (has('[Content_Types].xml')) {

@@ -5,7 +5,7 @@
 // labels.minIndexConfidence are kept (at most labels.maxPerFile), source 'mobileclip'. repo.setFlags then writes
 // doc_text.labels and the categories.
 import { K } from '../ml/limits.js';
-import { eligible, isOcrImage, infoOf, checkAbort } from '../ml/stagekit.js';
+import { eligible, isOcrImage, infoOf, checkAbort, undecodedResult } from '../ml/stagekit.js';
 
 const PRODUCER = 'mobileclip-s0-fp16';
 const DECODE_SIDE = 512;            // the encoder sees a 256 px centre crop
@@ -35,7 +35,7 @@ export const stage = {
     }
     const blob = await ctx.getFile();
     const bmp = await ctx.extract.decodeImage(blob, infoOf(file), DECODE_SIDE);
-    if (!bmp) return { skip: 'E_TOO_LARGE', producer: PRODUCER };
+    if (!bmp) return undecodedResult(ctx, blob, file, K.limits.webImageMaxPixels, PRODUCER);
     if (Math.min(bmp.width, bmp.height) < MIN_SIDE) { bmp.close(); return { labels: [], producer: PRODUCER }; }
     checkAbort(ctx.signal);
     let raw;

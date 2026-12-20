@@ -347,6 +347,35 @@ test('claims only what a lane can start: state=1 means running, so a tab crash b
   release();
 });
 
+test('an idle model-heavy lane never starves the other: speech runs while the ml lane has nothing to do (P13 e2e)', async () => {
+  // The ml lane comes first in lane order and claims (finding nothing) on every tick; its claim in flight used to block
+  // the speech lane in the same tick, so speech tasks stayed queued forever once the labels work was done.
+  const live = { speech: 0, ml: 0 };
+  let overlap = 0;
+  const heavy = (lane) => async () => {
+    live[lane]++;
+    if (live.speech && live.ml) overlap++;
+    await sleep(30);
+    live[lane]--;
+    return { doc: lane === 'speech' ? { transcript: 'spoken words' } : {} };
+  };
+  const stages = [fakeStage('meta'), fakeStage('labels', { lane: 'ml', run: heavy('ml') }), fakeStage('speech', { lane: 'speech', run: heavy('speech') })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.m4a', { kind: 'audio' });
+  repo.enqueue(db, a, { meta: 1, speech: 5 });
+  scheduler.start();
+  await until(() => db.value("SELECT state FROM tasks WHERE file_id = ? AND stage = 'speech'", [a]) === 2, 6000);
+  // both lanes with work: they alternate, never together
+  const ids = ['b.jpg', 'c.jpg', 'd.jpg'].map((n) => file(n, { kind: 'image' }));
+  const sp = ['e.m4a', 'f.m4a', 'g.m4a'].map((n) => file(n, { kind: 'audio' }));
+  for (const id of ids) repo.enqueue(db, id, { labels: 3 });
+  for (const id of sp) repo.enqueue(db, id, { speech: 3 });
+  scheduler.wake();
+  await until(() => db.value("SELECT count(*) FROM tasks WHERE stage IN ('labels', 'speech') AND state = 2") === 7, 15000);
+  expect(overlap).toBe(0);
+  scheduler.stop();
+});
+
 test('a battery pause leaves no claimed rows behind: waiting heavy work stays queued, not running', async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
