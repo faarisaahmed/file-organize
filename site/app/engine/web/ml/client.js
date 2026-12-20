@@ -1,23 +1,243 @@
-// MlClient: runs in the leader; owns the ocr, ml, speech and video workers (docs/SPEC.md §6.7).
-// stub->P09: created by P00 with the exact exports of docs/SPEC.md; ownership transfers to P09 in wave 1.
-import { notImplemented } from '../../contract.js';
+// MlClient: runs in the leader; owns the ocr, ml, speech and video workers (docs/SPEC.md §6.7, §7.3, §7.5, §10.2,
+// §10.7). Owner: P09.
+//
+//   ocr(image, {lang:'eng'})            tesseract pool in this worker (1 tesseract worker, 2 when >= 8 cores)
+//   labels(image)                       ml worker (MobileCLIP-S0 fp16); E_UNSUPPORTED unless the model is ready
+//   transcribe(file, info, {signal})    speech worker (whisper-tiny.en, or whisper-base when installed). Audio up to
+//                                       limits.webAudioMaxSec (by metadata) is decoded by Web Audio in the page
+//                                       (host.call('decodeAudio')); longer audio, or what Web Audio refuses, is
+//                                       demuxed + decoded with mediabunny/WebCodecs in the speech worker in pieces.
+//                                       WebKit: opus/vorbis/webm are refused (E_CODEC) before any decode.
+//   videoText(file, info, opts)         video worker: 1 fps WebCodecs sampling + frame-difference gate; the frames it
+//                                       wants read come back here and go through the same tesseract pool
+//   frameAt(file, info, t, width)       video worker: one still frame (WebP/JPEG bytes)
+//   listModels / downloadModels / cancelDownload / removeModel / isReady / on('modelReady'|'models')
+// Memory (§7.5): only one model-heavy worker (speech, ml) is alive at a time: entering one waits for the other to
+// finish and terminates it. Speech and ml workers end after web.speechIdleKillSec idle; a cancelled transcription
+// terminates its worker at once (the model reloads from the cache in ~1-2 s). Before a worker loads a model, the
+// model's cached files are re-hashed (§10.7, §10.9).
+//
+// Options besides the §6.7 ones (all optional; used by tests): includeUnpublished, idleMs, ocrWorkers, catalog,
+// fetch, caches, storage, base, webkit.
+import { ERR, SiftError, toSiftError } from '../../contract.js';
+import { createRpc } from '../../rpc.js';
+import { createModelStore } from './models.js';
+import { createOcrPool } from './ocr.js';
+import { isWebKit, webkitUnsafe } from './audio.js';
+import { K } from './limits.js';
+
+const SPEECH_MODELS = ['whisper-base', 'whisper-tiny.en'];   // preference order when both are installed
+const LABELS_MODEL = 'mobileclip-s0';
+const VIDEO_IDLE_MS = 120000;
+
+const extOf = (name) => { const s = String(name || ''); const i = s.lastIndexOf('.'); return i > 0 ? s.slice(i + 1).toLowerCase() : ''; };
 
 /**
- * @param {{spawnWorker:Function, host:object, modelUrl:Function, settings:object}} opts
+ * @param {{spawnWorker:Function, host?:{call:Function}, modelUrl?:Function, settings?:object}} opts
  */
-export function createMlClient({ spawnWorker, host, modelUrl, settings } = {}) {
+export function createMlClient(opts = {}) {
+  const { spawnWorker, host } = opts;
+  const idleMs = opts.idleMs ?? (Number((opts.settings && opts.settings['web.speechIdleKillSec']) || K.web.speechIdleKillSec) * 1000);
+  const webkit = opts.webkit ?? isWebKit();
+  const listeners = { modelReady: new Set(), models: new Set() };
+  const fire = (type, data) => { for (const fn of [...(listeners[type] || [])]) { try { fn(data); } catch { /* listener */ } } };
+  let closed = false;
+
+  const store = createModelStore({
+    emit: fire, host, fetch: opts.fetch, caches: opts.caches, storage: opts.storage, base: opts.base,
+    catalog: opts.catalog, includeUnpublished: opts.includeUnpublished,
+  });
+
+  const cores = (globalThis.navigator && navigator.hardwareConcurrency) || 4;
+  const ocrPool = createOcrPool({ size: opts.ocrWorkers || (cores >= 8 ? 2 : 1), idleMs });
+
+  // ------------------------------------------------------------------ worker lanes
+  function makeLane(name, file, { idle, handlers = null, heavy = false }) {
+    const lane = { name, heavy, worker: null, rpc: null, busy: 0, timer: null, loaded: null, spawned: 0 };
+    lane.get = () => {
+      if (closed) throw new SiftError(ERR.CANCELLED, 'closed');
+      if (!lane.worker) {
+        if (typeof spawnWorker !== 'function') throw new SiftError(ERR.UNSUPPORTED, 'workers are not available here');
+        lane.worker = spawnWorker(new URL(file, import.meta.url).href, { name: `sift-${name}` });
+        lane.rpc = createRpc(lane.worker, handlers);
+        lane.loaded = null;
+        lane.spawned++;
+        heavyPeakCheck();
+      }
+      if (lane.timer) { clearTimeout(lane.timer); lane.timer = null; }
+      return lane.rpc;
+    };
+    lane.call = async (method, params, o) => {
+      const rpc = lane.get();
+      lane.busy++;
+      try { return await rpc.call(method, params, o); } finally {
+        lane.busy--;
+        if (!lane.busy && lane.worker && idle > 0 && !closed) {
+          if (lane.timer) clearTimeout(lane.timer);
+          lane.timer = setTimeout(() => { if (!lane.busy) lane.kill(); }, idle);
+        }
+      }
+    };
+    lane.kill = () => {
+      if (lane.timer) { clearTimeout(lane.timer); lane.timer = null; }
+      if (lane.rpc) { try { lane.rpc.close(); } catch { /* closed */ } }
+      if (lane.worker) { try { lane.worker.terminate(); } catch { /* gone */ } }
+      lane.worker = null; lane.rpc = null; lane.loaded = null;
+    };
+    return lane;
+  }
+
+  const speech = makeLane('speech', './speech-worker.js', { idle: idleMs, heavy: true });
+  const ml = makeLane('ml', './labels-worker.js', { idle: idleMs, heavy: true });
+  const video = makeLane('video', './video-worker.js', {
+    idle: Math.min(idleMs, VIDEO_IDLE_MS),
+    handlers: { ocr: async ([bitmap], meta) => ocrPool.recognize(bitmap, { signal: meta.signal }).finally(() => { try { bitmap.close(); } catch { /* closed */ } }) },
+  });
+
+  // ------------------------------------------------------------------ one model-heavy worker at a time (§7.5)
+  let heavyOwner = null;
+  let heavyCount = 0;
+  let heavyPeak = 0;
+  const heavyWaiters = [];
+  function heavyPeakCheck() {
+    const alive = [speech, ml].filter((l) => l.worker).length;
+    heavyPeak = Math.max(heavyPeak, alive);
+  }
+  async function enterHeavy(lane) {
+    while (heavyOwner && heavyOwner !== lane) await new Promise((r) => heavyWaiters.push(r));
+    heavyOwner = lane;
+    heavyCount++;
+    for (const other of [speech, ml]) if (other !== lane && other.worker && !other.busy) other.kill();
+  }
+  function exitHeavy() {
+    heavyCount--;
+    if (heavyCount <= 0) { heavyCount = 0; heavyOwner = null; for (const r of heavyWaiters.splice(0)) r(); }
+  }
+
+  async function ensureModel(lane, id) {
+    if (!store.isReady(id)) throw new SiftError(ERR.UNSUPPORTED, `${id} is not installed`, { model: id });
+    if (lane.worker && lane.loaded === id) return;
+    if (!(await store.verify(id))) throw new SiftError(ERR.UNSUPPORTED, `${id} failed verification and was removed`, { model: id });
+    await lane.call('load', [id]);
+    lane.loaded = id;
+  }
+
+  store.onRemoved((id) => {
+    if (speech.loaded === id) speech.kill();
+    if (ml.loaded === id) ml.kill();
+  });
+
+  function speechModel() {
+    for (const id of SPEECH_MODELS) if (store.isReady(id)) return id;
+    return null;
+  }
+
+  async function withAbort(lane, signal, fn) {
+    if (signal && signal.aborted) throw new SiftError(ERR.CANCELLED, 'cancelled');
+    const onAbort = () => lane.kill();           // hard cancel: instant, frees the WASM heap
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    try { return await fn(); } catch (e) {
+      if (signal && signal.aborted) throw new SiftError(ERR.CANCELLED, 'cancelled');
+      throw toSiftError(e);
+    } finally { if (signal) signal.removeEventListener('abort', onAbort); }
+  }
+
   return {
-    async ocr(image, opts) { throw notImplemented('ocr'); },
-    async labels(image) { throw notImplemented('labels'); },
-    async transcribe(file, info, opts) { throw notImplemented('transcribe'); },
-    async videoText(file, info, opts) { throw notImplemented('videoText'); },
-    async frameAt(file, info, t, width) { throw notImplemented('frameAt'); },
-    listModels() { return []; },
-    async downloadModels(ids, opts) { throw notImplemented('downloadModels'); },
-    async cancelDownload(id) { throw notImplemented('cancelDownload'); },
-    async removeModel(id) { throw notImplemented('removeModel'); },
-    isReady(id) { return false; },
-    on(type, fn) { return () => {}; },
-    close() {},
+    async ocr(image, o = {}) {
+      if (o.lang && o.lang !== 'eng') throw new SiftError(ERR.UNSUPPORTED, 'only English OCR is available in the browser');
+      if (!image) throw new SiftError(ERR.BAD_REQUEST, 'ocr needs an image');
+      return ocrPool.recognize(image, { signal: o.signal });
+    },
+
+    async labels(image, o = {}) {
+      if (!store.isReady(LABELS_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo labels helper is not installed.', { model: LABELS_MODEL });
+      await enterHeavy(ml);
+      try {
+        return await withAbort(ml, o.signal, async () => {
+          await ensureModel(ml, LABELS_MODEL);
+          return ml.call('labels', [image, { top: K.labels.maxPerFile }], { transfer: image && typeof image.close === 'function' ? [image] : [], signal: o.signal });
+        });
+      } finally { exitHeavy(); }
+    },
+
+    async transcribe(file, info = {}, o = {}) {
+      const id = speechModel();
+      if (!id) throw new SiftError(ERR.UNSUPPORTED, 'The speech helper is not installed.', { model: 'whisper-tiny.en' });
+      const name = (file && file.name) || info.name || '';
+      if (webkit && webkitUnsafe({ mime: info.mime || (file && file.type), ext: info.ext || extOf(name) })) {
+        throw new SiftError(ERR.CODEC, 'This browser can’t safely decode this audio.');
+      }
+      const maxSec = o.maxSec ?? 0;
+      const duration = Number(info.duration);
+      await enterHeavy(speech);
+      try {
+        return await withAbort(speech, o.signal, async () => {
+          await ensureModel(speech, id);
+          if (webkit) {
+            // WebKit: read the codec from the container (demux only) before anything decodes it
+            const p = await speech.call('probe', [file], { signal: o.signal });
+            if (!p.hasAudio) return { text: '', segments: [], language: /\.en$/.test(id) ? 'en' : 'und', noAudio: true };
+            if (/opus|vorbis/i.test(String(p.codec))) throw new SiftError(ERR.CODEC, 'This browser can’t safely decode this audio.');
+          }
+          let pcm = null;
+          if (host && Number.isFinite(duration) && duration > 0 && duration <= K.limits.webAudioMaxSec) {
+            try {
+              const a = await host.call('decodeAudio', { file, maxSeconds: K.limits.webAudioMaxSec });
+              if (a && a.samples instanceof Float32Array) pcm = a.samples;
+            } catch (e) {
+              pcm = null;                                   // Web Audio refused it: try mediabunny below
+            }
+          }
+          let r;
+          if (pcm) {
+            r = await speech.call('transcribePcm', [pcm, { model: id, maxSec }], { transfer: [pcm.buffer], signal: o.signal });
+          } else {
+            r = await speech.call('transcribeFile', [file, { model: id, maxSec }], { signal: o.signal });
+          }
+          return { text: r.text || '', segments: r.segments || [], language: r.language || 'und', ...(r.noAudio ? { noAudio: true } : {}) };
+        });
+      } finally { exitHeavy(); }
+    },
+
+    async videoText(file, info = {}, o = {}) {
+      return withAbort(video, o.signal, () => video.call('videoText', [file, {
+        maxSamples: o.maxSamples || K.limits.videoMaxSamples, maxOcr: o.maxOcr || K.limits.videoMaxOcr, interval: o.interval || 1,
+      }], { signal: o.signal }));
+    },
+
+    async frameAt(file, info, t, width) {
+      try { return await video.call('frameAt', [file, Number(t) || 0, Number(width) || 640]); } catch { return null; }
+    },
+
+    listModels() { return store.list(); },
+    async downloadModels(ids, o = {}) { return store.download(ids, o); },
+    /** Validate + quota-check, then download in the background: resolves {done} (handlers/models.js). */
+    async startDownload(ids, o = {}) { return store.start(ids, o); },
+    async cancelDownload(id) { return store.cancel(id); },
+    async removeModel(id) { return store.remove(id); },
+    isReady(id) { return store.isReady(id); },
+    /** Resolves once the catalogue is loaded and installed models were re-verified. */
+    ready() { return store.ready; },
+    on(type, fn) {
+      if (!listeners[type]) throw new SiftError(ERR.BAD_REQUEST, `unknown ml event ${type}`);
+      listeners[type].add(fn);
+      return () => listeners[type].delete(fn);
+    },
+    /** Test/diagnostic view of the workers (never sent over RPC). */
+    _debug() {
+      return {
+        speech: { alive: Boolean(speech.worker), loaded: speech.loaded, spawned: speech.spawned },
+        ml: { alive: Boolean(ml.worker), loaded: ml.loaded, spawned: ml.spawned },
+        video: { alive: Boolean(video.worker), spawned: video.spawned },
+        ocr: ocrPool.stats(), heavyPeak,
+      };
+    },
+    close() {
+      closed = true;
+      for (const l of [speech, ml, video]) l.kill();
+      ocrPool.close();
+      store.close();
+      for (const r of heavyWaiters.splice(0)) r();
+    },
   };
 }

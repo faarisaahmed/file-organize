@@ -1,0 +1,110 @@
+// Long-form Whisper decoding in 30 s windows (docs/SPEC.md §7.1 speech). Owner: P09.
+// Lifted from docs/spikes/web-speech/site/app/speech-worker.js (transcribeSequential), reshaped to consume PCM as
+// a stream so long files decoded piecewise by mediabunny never sit in memory whole: decode one 30 s window, keep the
+// segments that finished inside it, and start the next window where the last finished segment ended (a segment cut
+// by the window edge is decoded again in the next window). Pure: `asr(window)` is injected (Node-testable).
+export const SR = 16000;
+export const WINDOW_S = 30;
+const SILENCE_PEAK = 0.004;          // a window this quiet is skipped (Whisper invents words in silence)
+
+/** Peak absolute sample value. */
+export function peak(pcm) {
+  let p = 0;
+  for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > p) p = v; }
+  return p;
+}
+
+/**
+ * Window bookkeeping: chunks [{timestamp:[start, end|null], text}] of a window of winS seconds starting at offset.
+ * Returns {segments:[{start, end, text}], advance} (advance in seconds, > 1 unless the window is the last one).
+ */
+export function settleWindow(chunks, { offset, winS, isLast }) {
+  let list = (chunks || []).filter((c) => c && Array.isArray(c.timestamp));
+  let advance = winS;
+  if (!isLast && list.length > 1) {
+    const last = list[list.length - 1];
+    if (last.timestamp[1] == null || last.timestamp[1] >= winS - 0.5) { advance = last.timestamp[0]; list = list.slice(0, -1); } else advance = last.timestamp[1];
+  }
+  if (!(advance > 1)) advance = winS;           // never stall
+  const segments = list.map((c) => ({
+    start: Math.round((offset + Number(c.timestamp[0] || 0)) * 100) / 100,
+    end: Math.round((offset + Number(c.timestamp[1] ?? winS)) * 100) / 100,
+    text: String(c.text || '').trim(),
+  })).filter((s) => s.text);
+  return { segments, advance };
+}
+
+/**
+ * Push-style windowed transcriber over 16 kHz mono PCM pieces.
+ *   const tr = createTranscriber(asr, {signal, onWindow, maxSec}); await tr.push(pcm) …; const r = await tr.end();
+ * push() runs every full window before it resolves (back-pressure for a streaming decoder).
+ * @param {(win:Float32Array)=>Promise<{chunks?:object[], text?:string}>} asr
+ * @param {{signal?:AbortSignal, onWindow?:(segs:object[], processedSec:number)=>void, maxSec?:number}} [o]
+ */
+export function createTranscriber(asr, o = {}) {
+  const WIN = WINDOW_S * SR;
+  const buf = new Float32Array(WIN * 2);
+  let len = 0;                 // samples in buf
+  let offset = 0;              // seconds at buf[0]
+  let total = 0;               // samples received
+  let full = false;            // maxSec reached
+  const all = [];
+  const maxSamples = o.maxSec ? Math.floor(o.maxSec * SR) : Infinity;
+  const aborted = () => Boolean(o.signal && o.signal.aborted);
+
+  async function step(isLast) {
+    const n = Math.min(len, WIN);
+    const win = buf.subarray(0, n);
+    const winS = n / SR;
+    let segments = [];
+    let advance = winS;
+    if (peak(win) >= SILENCE_PEAK) {
+      const out = await asr(win.slice());
+      const chunks = out && Array.isArray(out.chunks) ? out.chunks : (out && out.text ? [{ timestamp: [0, winS], text: out.text }] : []);
+      ({ segments, advance } = settleWindow(chunks, { offset, winS, isLast }));
+    }
+    all.push(...segments);
+    const drop = Math.min(len, Math.max(1, Math.round(advance * SR)));
+    buf.copyWithin(0, drop, len);
+    len -= drop;
+    offset += drop / SR;
+    if (o.onWindow) o.onWindow(segments, offset);
+  }
+
+  return {
+    get full() { return full; },
+    async push(piece) {
+      if (full || aborted()) return;
+      let p = piece;
+      if (total + p.length >= maxSamples) { p = p.subarray(0, Math.max(0, maxSamples - total)); full = true; }
+      total += p.length;
+      let i = 0;
+      while (i < p.length) {
+        const take = Math.min(p.length - i, buf.length - len);
+        buf.set(p.subarray(i, i + take), len);
+        len += take;
+        i += take;
+        while (len >= WIN) {
+          if (aborted()) return;
+          await step(false);
+        }
+      }
+    },
+    async end() {
+      while (len > SR / 2 && !aborted()) await step(true);
+      return { segments: all, seconds: total / SR, cancelled: aborted() };
+    },
+  };
+}
+
+/** Transcribe an (async) iterable of PCM pieces. */
+export async function transcribeStream(pcmPieces, asr, o = {}) {
+  const tr = createTranscriber(asr, o);
+  for await (const p of pcmPieces) { await tr.push(p); if (tr.full || (o.signal && o.signal.aborted)) break; }
+  return tr.end();
+}
+
+/** Split one PCM buffer into window-sized pieces (no copies). */
+export function* pieces(pcm, size = WINDOW_S * SR) {
+  for (let i = 0; i < pcm.length; i += size) yield pcm.subarray(i, Math.min(pcm.length, i + size));
+}
