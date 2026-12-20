@@ -3,8 +3,10 @@ over a Unix socket in data_dir() (0600) and exits 0. The lock is released by the
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import os
 import socket
+import tempfile
 import threading
 from typing import Callable, Optional
 
@@ -19,8 +21,17 @@ def _lock_path():
     return paths.data_dir() / "sift.lock"
 
 
+SUN_PATH_MAX = 103          # macOS sockaddr_un.sun_path is 104 bytes including the terminating NUL
+
+
 def _sock_path() -> str:
-    return str(paths.data_dir() / "sift.sock")
+    """data_dir()/sift.sock; when that is longer than sun_path allows (deep custom --data-dir), a per-user
+    private temp dir (macOS: /var/folders/…/T, mode 0700) holds sift-<hash of data dir>.sock instead."""
+    p = str(paths.data_dir() / "sift.sock")
+    if len(os.fsencode(p)) <= SUN_PATH_MAX:
+        return p
+    h = hashlib.sha256(os.fsencode(str(paths.data_dir()))).hexdigest()[:16]
+    return os.path.join(tempfile.gettempdir(), f"sift-{h}.sock")
 
 
 def acquire() -> bool:

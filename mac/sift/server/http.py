@@ -19,7 +19,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from sift import __version__, log, paths
-from sift.errors import E_BAD_REQUEST, E_INTERNAL, E_NOT_FOUND, SiftError, http_status
+from sift.errors import E_BAD_REQUEST, E_INTERNAL, E_NOT_FOUND, E_TOO_LARGE, SiftError, http_status
 from sift.server import dispatch, sse
 from sift.server.security import Guard, Secrets
 
@@ -85,13 +85,15 @@ def create_app(state: Any) -> Any:
         method = request.path_params["method"]
         limit = MAX_BODY_IMPORT if method in BIG_BODY_METHODS else MAX_BODY
         clen = request.headers.get("content-length")
-        if clen is not None and (not clen.isdigit() or int(clen) > limit):
-            return _error(E_BAD_REQUEST, "request too large")
+        if clen is not None and not clen.isdigit():
+            return _error(E_BAD_REQUEST, "bad Content-Length")
+        if clen is not None and int(clen) > limit:
+            return _error(E_TOO_LARGE, "request too large")
         body = b""
         async for chunk in request.stream():
             body += chunk
             if len(body) > limit:
-                return _error(E_BAD_REQUEST, "request too large")
+                return _error(E_TOO_LARGE, "request too large")
         try:
             doc = json.loads(body or b"{}")
         except ValueError:
