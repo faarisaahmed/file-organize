@@ -220,6 +220,10 @@ bundle_id() {
   /usr/bin/plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null || true
 }
 
+register_app() {   # so Spotlight, Launchpad and `open -a Sift` find it right away (best effort)
+  if [ -x "$LSREGISTER" ]; then "$LSREGISTER" -f "$1" >/dev/null 2>&1 || true; fi
+}
+
 # Installs $LAUNCHER_SRC (building it first if absent and possible) as $APPS_DIR/Sift.app when its cdhash differs.
 install_launcher() {
   local dest="$APPS_DIR/Sift.app" new old py="${1:-}"
@@ -259,8 +263,7 @@ install_launcher() {
       ok "Sift.app installed ($dest)"
     fi
   fi
-  # So Spotlight, Launchpad and `open -a Sift` find it right away (best effort).
-  [ -x "$LSREGISTER" ] && "$LSREGISTER" -f "$dest" >/dev/null 2>&1 || true
+  register_app "$dest"
   LAUNCHER_INSTALLED=1
 }
 

@@ -186,7 +186,9 @@ def built_app(tmp_path_factory) -> Path:
 
 
 def install(root: Path, home: Path, body: str = "install_launcher") -> subprocess.CompletedProcess:
-    return bash(f'source "{root}/scripts/setup.sh"; {body}', env=env_for(home))
+    # register_app is stubbed: temporary bundles must not end up in the LaunchServices database
+    return bash(f'source "{root}/scripts/setup.sh"; register_app() {{ echo "registered $1"; }}; {body}',
+                env=env_for(home))
 
 
 @needs_clt
@@ -198,6 +200,7 @@ def test_launcher_installed_then_kept_when_unchanged(tmp_path, built_app):
     assert r.returncode == 0, r.stderr
     assert "Sift.app installed" in r.stdout
     dest = home / "Applications" / "Sift.app"
+    assert f"registered {dest}" in r.stdout
     assert cdhash(dest) == cdhash(built_app)
     assert subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(dest)]).returncode == 0
     ino = (dest / "Contents" / "MacOS" / "Sift").stat().st_ino
