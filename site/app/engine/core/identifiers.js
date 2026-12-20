@@ -28,6 +28,24 @@ const SPLIT_WS = new RegExp(`${PY_WS}+`);
 /** Code points of s (Python indexing). */
 export const cps = (s) => Array.from(s ?? '');
 
+const SURROGATE = /[\ud800-\udfff]/;
+/** A code-point view of s for Python-style slicing without copying when s has no surrogates (the common case):
+ * {length, slice(a, b)} with Python semantics (negative indexes count from the end, out of range clamps). */
+export function cpView(s) {
+  s = s ?? '';
+  let length, sub;
+  if (!SURROGATE.test(s)) {
+    length = s.length;
+    sub = (a, b) => s.slice(a, b);
+  } else {
+    const arr = Array.from(s);
+    length = arr.length;
+    sub = (a, b) => arr.slice(a, b).join('');
+  }
+  const norm = (i, d) => (i === undefined || i === null ? d : i < 0 ? Math.max(0, length + i) : Math.min(i, length));
+  return { length, slice: (a, b) => sub(norm(a, 0), norm(b, length)) };
+}
+
 /** str.isspace() for a single character (or a whole string: every character is space and it is non-empty). */
 export function pyIsSpace(c) {
   if (!c) return false;

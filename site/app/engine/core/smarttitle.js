@@ -1,7 +1,7 @@
 // Junk-name detection and smart titles (docs/SPEC.md §11.5). Owner: P01.
 // Port of mac/sift/core/smarttitle.py (vectors: tests/vectors/smarttitle.json). Dates use English month
 // abbreviations in the given IANA time zone.
-import { PY_WS, PY_WS_BODY, PY_D, pyStrip, casefold, cps, pyRoundInt } from './identifiers.js';
+import { PY_WS, PY_WS_BODY, PY_D, pyStrip, casefold, cps, cpView, pyRoundInt } from './identifiers.js';
 import { displayName } from './lang.js';
 import { comparePy } from './categories.js';
 
@@ -236,11 +236,11 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
   }
   // 4. image: OCR line with the largest box (screenshots: the top-most line) having ≥ 2 words
   if (kind === 'image') {
-    const ocr = cps(String(doc.ocr || ''));
+    const ocr = cpView(String(doc.ocr || ''));
     const lines = [];
     for (const s of segments.ocr || []) {
       if (s.box === null || s.box === undefined) continue;
-      const t = clean(pySlice(ocr, Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end))));
+      const t = clean(ocr.slice(Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end))));
       if (words(t) >= 2 && ok(t)) lines.push([s, t]);
     }
     if (lines.length) {
@@ -277,9 +277,3 @@ function cmpNum(a, b) {
   return a < b ? -1 : 1;
 }
 
-/** Python s[a:b] on a code-point array (negative indexes count from the end). */
-function pySlice(arr, a, b) {
-  const n = arr.length;
-  const norm = (i) => (i < 0 ? Math.max(0, n + i) : Math.min(i, n));
-  return arr.slice(norm(a), norm(b)).join('');
-}

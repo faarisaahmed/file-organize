@@ -2,7 +2,8 @@
 // Port of mac/sift/core/snippet.py (vectors: tests/vectors/snippet.json).
 // Markers: \x02 opens and \x03 closes a match (FTS5 highlight()/snippet() with char(2)/char(3)).
 // Output HTML only ever contains <mark>…</mark>; everything else is escaped.
-import { locate } from './segments.js';
+import { locate, cpNext, cpPrev } from './segments.js';
+import { cpLength, cpSlice } from './cp.js';
 import { casefold } from './identifiers.js';
 
 export const OPEN = '\x02';
@@ -69,25 +70,31 @@ export function trimSnippet(html, maxCp = 240) {
 
 /** Strip markers; return [text, [[start, end], …]] in code points of the stripped text. */
 export function marksOf(marked) {
-  const out = [];
+  const s = marked || '';
+  const parts = [];
   const marks = [];
   let pos = 0;
   let start = null;
-  for (const ch of marked || '') {
-    if (ch === OPEN) {
+  let last = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c !== 2 && c !== 3) continue;
+    const piece = s.slice(last, i);
+    parts.push(piece);
+    pos += cpLength(piece);
+    last = i + 1;
+    if (c === 2) {
       if (start === null) start = pos;
-    } else if (ch === CLOSE) {
-      if (start !== null) {
-        if (pos > start) marks.push([start, pos]);
-        start = null;
-      }
-    } else {
-      out.push(ch);
-      pos += 1;
+    } else if (start !== null) {
+      if (pos > start) marks.push([start, pos]);
+      start = null;
     }
   }
+  const tail = s.slice(last);
+  parts.push(tail);
+  pos += cpLength(tail);
   if (start !== null && pos > start) marks.push([start, pos]);
-  return [out.join(''), marks];
+  return [parts.join(''), marks];
 }
 
 export function firstMarkedToken(s) {
@@ -133,20 +140,23 @@ export function markedCols(row, shared) {
 
 /** For a full highlight(): a ~maxCp window of raw text around the first marker (keeps markers). Code points. */
 export function windowAround(full, maxCp) {
-  const a = Array.from(full);
-  const i = a.indexOf(OPEN);
-  if (i < 0) return a.slice(0, maxCp).join('');
-  return windowFrom(a, i, maxCp);
+  const u = full.indexOf(OPEN);
+  if (u < 0) return cpSlice(full, 0, maxCp);
+  return windowAt(full, u, maxCp);
 }
 
-/** The window of `a` (code points) starting max_cp/3 before raw index `i` (search_flow._window_at). */
-export function windowFrom(a, i, maxCp) {
-  const start = Math.max(0, i - Math.floor(maxCp / 3));
-  const end = Math.min(a.length, start + maxCp + 40);
-  let piece = a.slice(start, end).join('');
-  const before = a.slice(0, start);
+/** The window of `s` starting maxCp/3 code points before the marker at UTF-16 index `u` and running maxCp + 40
+ * code points (search_flow._window_at / snippet._window_around), with an opener re-added when the window starts
+ * inside a marked span. Walks the string instead of copying it into a code-point array. */
+export function windowAt(s, u, maxCp) {
+  let a = u;
+  for (let k = Math.floor(maxCp / 3); k > 0 && a > 0; k--) a = cpPrev(s, a);
+  let b = a;
+  for (let k = maxCp + 40; k > 0 && b < s.length; k--) b = cpNext(s, b);
+  let piece = s.slice(a, b);
+  const before = s.slice(0, a);
   if (before.lastIndexOf(OPEN) > before.lastIndexOf(CLOSE)) piece = OPEN + piece;
-  return (start > 0 ? '…' : '') + piece;
+  return (a > 0 ? '…' : '') + piece;
 }
 
 /** First column in reasonPriority with a marker -> Reason; null if no column has one. */

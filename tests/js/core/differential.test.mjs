@@ -20,6 +20,7 @@ import * as segments from '../../../site/app/engine/core/segments.js';
 import * as fuzzy from '../../../site/app/engine/core/fuzzy.js';
 import * as rank from '../../../site/app/engine/core/rank.js';
 import * as categories from '../../../site/app/engine/core/categories.js';
+import * as derive from '../../../site/app/engine/core/derive.js';
 
 const PY = path.join(ROOT, '.venv/bin/python');
 const SH = shared();
@@ -96,12 +97,27 @@ function buildCases() {
     cases.push({ fn: 'expand', tpl: pick(r, ['{yyyy}/{mm}', '{kind}/{ext}', '{dd}.{mm}.{yyyy}', '/x//{yyyy}/', '{nope}/{yyyy}']), ts: Math.floor(r() * 2e9) - 1e8, tz: pick(r, ['Europe/Lisbon', 'America/New_York', 'Asia/Kolkata', 'Pacific/Chatham', '', 'Not/AZone']) });
     cases.push({ fn: 'media_title', kind: pick(r, ['image', 'audio', 'video', 'pdf']), ts: Math.floor(r() * 2e9), dur: pick(r, [null, 0, 0.5, 2.5, 59.5, 60, 89.5, 3599.5, 3600, 7322.4]), cats: pick(r, [0, 1, 16]), forName: r() < 0.5, tz: pick(r, ['Europe/Lisbon', 'Australia/Lord_Howe', '']) });
     cases.push({ fn: 'round6', x: (r() - 0.5) * 10 ** Math.floor(r() * 12 - 4) });
+    const big = Array.from({ length: 5 + Math.floor(r() * 120) }, () => pick(r, ['a', ' ', '😀', '𠀀', '\n', 'é', '\x02', '\x03', 'word '])).join('');
+    cases.push({ fn: 'window', s: big, n: 3 + Math.floor(r() * 40) }, { fn: 'marks_of', s: big }, { fn: 'marker_offsets', s: big },
+      { fn: 'locate_code', s: big });
   }
   // exact ties at 6 dp (dyadic values) and other rounding edge cases
   for (const x of [0.0078125, -0.0078125, 2.5e-7, 0.5, 1.5, 2.5, 0.1234565, 1e-7, 123456.0000005]) cases.push({ fn: 'round6', x });
   for (let i = 0; i < 60; i++) {
     const ocr = randomQuery(r) + ' TOTAL 12,50 ' + pick(r, ['VAT', 'card', 'xtotal', 'tötal', '٣٫٥٠']);
     cases.push({ fn: 'cats', file: { kind: pick(r, ['image', 'pdf', 'audio', 'video']), ext: pick(r, ['png', 'jpg', 'm4a', 'mp4']), name: pick(r, NAME_ATOMS), width: pick(r, [2560, 1170, null]), height: pick(r, [1600, 2532, null]), camera: pick(r, [null, 'iPhone']), taken_at: null, duration: pick(r, [null, 120, 30]), audio_tags: null }, doc: { ocr_len: Math.floor(r() * 400), transcript_words: Math.floor(r() * 40), ocr_text_head: ocr, video_ocr_ratio: r(), has_text_layer: r() < 0.5, speech_done: r() < 0.5 } });
+  }
+  for (let i = 0; i < 60; i++) {
+    const words = () => Array.from({ length: Math.floor(r() * 900) }, () => pick(r, ['Invoice', 'march', '😀', '𠀀x', 'total', '12.50', '\n', 'the', 'quick', 'é', '  ', '.', 'Meeting notes'])).join(' ');
+    const kind = pick(r, ['document', 'pdf', 'image', 'audio', 'video', 'code', 'text', 'other']);
+    const content = words(), ocr = words(), transcript = words();
+    const ocrSegs = [];
+    for (let k = 0, at = 0; k < 4; k++) { const len = 5 + Math.floor(r() * 40); ocrSegs.push({ char_start: at, char_end: at + len, t_start: kind === 'video' ? k * 1.5 : null, box: r() < 0.7 ? JSON.stringify([r(), r(), r(), r()]) : null, page: null, line: null, symbol: null }); at += len + 1; }
+    cases.push({ fn: 'derive', tz: pick(r, ['Europe/Lisbon', 'Asia/Tokyo', '']),
+      file: { name: pick(r, NAME_ATOMS), ext: pick(r, ['pdf', 'png', 'm4a', 'py', '']), kind, mtime: 1.7e9 + Math.floor(r() * 1e7), ctime: r() < 0.5 ? 1.6e9 : null, taken_at: r() < 0.3 ? 1.65e9 : null, duration: pick(r, [null, 75, 1300]), camera: pick(r, [null, 'iPhone 13']), width: 2560, height: 1600, embedded_title: pick(r, [null, '', 'Lease agreement 😀', 'Untitled 3']), lang: kind === 'code' ? 'python' : null },
+      doc: { content: r() < 0.8 ? content : '', ocr: r() < 0.6 ? ocr : '', transcript: r() < 0.5 ? transcript : '' },
+      segments: { ocr: ocrSegs, symbol: kind === 'code' ? [{ char_start: 3, char_end: 9, line: 2, symbol: 'parse_invoice' }] : [] },
+      labels: r() < 0.5 ? [{ label: pick(r, ['dog', 'beach', 'receipt', 'screenshot', 'document']), confidence: r(), source: 'model', dismissed: 0 }] : [] });
   }
   return cases;
 }
@@ -137,6 +153,11 @@ for c in json.load(sys.stdin):
         elif fn == "media_title": v = smarttitle.media_title({"kind": c["kind"], "best_date": c["ts"], "duration": c["dur"], "cats": c["cats"], "camera": "Cam"}, c["tz"], c["forName"])
         elif fn == "round6": v = round(c["x"], 6)
         elif fn == "cats": v = categories.compute_cats(c["file"], [], c["doc"], SH)
+        elif fn == "window": v = snippet._window_around(c["s"], c["n"])
+        elif fn == "derive":
+            from sift.core import derive as _derive
+            v = _derive.derive(c["file"], c["doc"], c["segments"], c["labels"], SH, c["tz"])
+        elif fn == "locate_code": v = segments.locate(c["s"], "content", [], "code")
         else: v = {"unknown": fn}
     except Exception as e:
         v = {"error": type(e).__name__}
@@ -165,6 +186,9 @@ function runJs(c) {
     case 'media_title': return smarttitle.mediaTitle({ kind: c.kind, best_date: c.ts, duration: c.dur, cats: c.cats, camera: 'Cam' }, c.tz, c.forName);
     case 'round6': return identifiers.pyRound(c.x, 6);
     case 'cats': return categories.computeCats(c.file, [], c.doc, SH);
+    case 'window': return snippet.windowAround(c.s, c.n);
+    case 'derive': return derive.derive(structuredClone(c.file), c.doc, c.segments, c.labels, SH, c.tz);
+    case 'locate_code': return segments.locate(c.s, 'content', [], 'code');
     default: throw new Error(c.fn);
   }
 }

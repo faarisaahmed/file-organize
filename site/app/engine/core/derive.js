@@ -9,7 +9,8 @@
 //   optional file/doc key `speech_done` (the speech task is done; SPEC-GAP in categories.py).
 import { computeCats, catNames, comparePy } from './categories.js';
 import { isJunk, smartTitle } from './smarttitle.js';
-import { pyStrip, cps, pyRound } from './identifiers.js';
+import { pyStrip, pyRound } from './identifiers.js';
+import { cpLength, cpSlice } from './cp.js';
 
 export const HEAD = 4000;
 const WORDS = /[\p{L}\p{N}]+/gu;
@@ -47,11 +48,10 @@ export function derive(file, doc, segments, labels, shared, tz = null) {
   const hasText = pyStrip(content) ? 1 : 0;
   const hasOcr = pyStrip(ocr) ? 1 : 0;
   const hasSpeech = pyStrip(transcript) ? 1 : 0;
-  const ocrCps = cps(ocr);
   const catDoc = {
-    ocr_len: ocrCps.length,
+    ocr_len: cpLength(ocr),
     transcript_words: (transcript.match(WORDS) || []).length,
-    ocr_text_head: ocrCps.slice(0, HEAD).join(''),
+    ocr_text_head: cpSlice(ocr, 0, HEAD),
     video_ocr_ratio: videoOcrRatio(file, segments),
     has_text_layer: Boolean(hasText) && file.kind === 'pdf',
     speech_done: Boolean(truthy(file.speech_done) || truthy(doc.speech_done)),
@@ -64,7 +64,7 @@ export function derive(file, doc, segments, labels, shared, tz = null) {
   const cats = computeCats(catFile, active, catDoc, shared);
   const junk = isJunk(String(file.name || '')) ? 1 : 0;
   const stFile = { ...file, best_date: bd, cats };
-  const stDoc = { content_head: cps(content).slice(0, HEAD).join(''), ocr, transcript_head: cps(transcript).slice(0, HEAD).join('') };
+  const stDoc = { content_head: cpSlice(content, 0, HEAD), ocr, transcript_head: cpSlice(transcript, 0, HEAD) };
   const title = smartTitle(stFile, stDoc, segments, active, tz, shared);
   const docTitle = pyStrip(String(file.embedded_title || '') + ' ' + String(title || ''));
   const minIdx = Number(shared.constants.labels.minIndexConfidence);

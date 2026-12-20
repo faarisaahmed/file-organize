@@ -2,14 +2,28 @@
 // Port of mac/sift/core/segments.py (vectors: tests/vectors/segments.json). All offsets are Unicode code points.
 import { casefold } from './identifiers.js';
 
+import { cpLength } from './cp.js';
+
 export { cpLength, cpSlice, utf16ToCp, cpToUtf16 } from './cp.js';
 
 export const OPEN = '\x02';
 export const CLOSE = '\x03';
 
+// UTF-16 step helpers: a surrogate pair is one code point; a lone surrogate is one code point (like Array.from).
+const isHi = (c) => c >= 0xd800 && c <= 0xdbff;
+const isLo = (c) => c >= 0xdc00 && c <= 0xdfff;
+/** UTF-16 index after the code point starting at u. */
+export function cpNext(s, u) {
+  return isHi(s.charCodeAt(u)) && u + 1 < s.length && isLo(s.charCodeAt(u + 1)) ? u + 2 : u + 1;
+}
+/** UTF-16 index of the code point ending at u. */
+export function cpPrev(s, u) {
+  return u >= 2 && isLo(s.charCodeAt(u - 1)) && isHi(s.charCodeAt(u - 2)) ? u - 2 : u - 1;
+}
+
 /** [[code point offset in the UNMARKED text, marked token], …] for every \x02. */
 export function markerOffsets(marked) {
-  const s = Array.from(marked || '');
+  const s = marked || '';
   const out = [];
   let pos = 0;
   let i = 0;
@@ -19,14 +33,14 @@ export function markerOffsets(marked) {
     if (ch === OPEN) {
       let j = s.indexOf(CLOSE, i + 1);
       if (j < 0) j = n;
-      const tok = s.slice(i + 1, j).filter((c) => c !== OPEN);
-      out.push([pos, tok.join('')]);
-      pos += tok.length;
+      const tok = s.slice(i + 1, j).replace(/\x02/g, '');
+      out.push([pos, tok]);
+      pos += cpLength(tok);
       i = j + 1;
       continue;
     }
     if (ch !== CLOSE) pos += 1;
-    i += 1;
+    i = cpNext(s, i);
   }
   return out;
 }
@@ -78,12 +92,17 @@ export function locate(markedFullText, col, segs, kind) {
     return out;
   }
   if (col === 'content' && kind === 'code') {
-    const text = Array.from((markedFullText || '').replace(/[\x02\x03]/g, ''));
-    // prefix newline counts in code points
-    const nl = new Array(text.length + 1);
-    nl[0] = 0;
-    for (let i = 0; i < text.length; i++) nl[i + 1] = nl[i] + (text[i] === '\n' ? 1 : 0);
-    for (const [off] of hits) out.push({ charStart: off, line: 1 + nl[Math.min(off, text.length)] });
+    // line = 1 + newlines before the marker (in the unmarked text); one pass, hits are in increasing order
+    const text = (markedFullText || '').replace(/[\x02\x03]/g, '');
+    let u = 0, cp = 0, nl = 0;
+    for (const [off] of hits) {
+      while (cp < off && u < text.length) {
+        if (text.charCodeAt(u) === 10) nl++;
+        u = cpNext(text, u);
+        cp++;
+      }
+      out.push({ charStart: off, line: 1 + nl });
+    }
     return out;
   }
   let use = (segs || []).filter((s) => s.symbol === null || s.symbol === undefined);

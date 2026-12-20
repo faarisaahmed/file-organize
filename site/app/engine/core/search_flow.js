@@ -16,7 +16,8 @@ import * as plan from './plan.js';
 import { parse, compileQuery, build, CATEGORY_LABELS, IS_SQL } from './query.js';
 import { rescore } from './rank.js';
 import { markerOffsets, locate, box as segBox } from './segments.js';
-import { escapeMarked, trimSnippet, makeReason, moreReasons, marksOf, reasonKind, windowFrom } from './snippet.js';
+import { escapeMarked, trimSnippet, makeReason, moreReasons, marksOf, reasonKind, windowAt } from './snippet.js';
+import { cpLength, cpSlice } from './cp.js';
 import { casefold, collapseWs, pySplit, pyRound, cps, PY_W_BODY } from './identifiers.js';
 
 const OPEN = '\x02';
@@ -619,14 +620,13 @@ export function runMatches(db, id, q, limit = 5, now = 0.0, shared = null, home 
     if (!marked.includes(OPEN)) continue;
     const segList = segs[col === 'symbols' ? 'symbol' : col] || [];
     const locs = locate(marked, col, segList, r.kind);
-    const arr = cps(marked);
-    const rawIdx = [];
-    arr.forEach((ch, i) => { if (ch === OPEN) rawIdx.push(i); });
+    const rawIdx = [];   // UTF-16 index of every opener (Python: code point index; the window is cut in code points)
+    for (let u = marked.indexOf(OPEN); u >= 0; u = marked.indexOf(OPEN, u + 1)) rawIdx.push(u);
     const offs = markerOffsets(marked);
     for (let k = 0; k < locs.length; k++) {
       const loc = locs[k];
       if (out.length >= limit) return out;
-      const text = TEXT_COLS.includes(col) ? windowFrom(arr, rawIdx[k], maxCp) : marked;
+      const text = TEXT_COLS.includes(col) ? windowAt(marked, rawIdx[k], maxCp) : marked;
       const row = { kind: r.kind, cats: r.cats, folder: r.folder, tags };
       const m = { kind: reasonKind(col, row, loc), snippetHtml: trimSnippet(escapeMarked(text), maxCp), col };
       for (const key of ['t', 'page', 'line', 'box', 'symbol']) {
@@ -657,11 +657,10 @@ export function runGetText(db, id, col = 'content', offset = 0, limit = 200000, 
   if (!db.all('SELECT id FROM files WHERE id = ?', [int(id)]).length) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
   db.check();
   const rows = db.all(`SELECT ${col} AS t FROM doc_text WHERE file_id = ?`, [int(id)]);
-  const full = cps((rows.length ? rows[0].t : '') || '');
-  const total = full.length;
-  const textArr = full.slice(offset, offset + limit);
-  const text = textArr.join('');
-  const end = offset + textArr.length;
+  const full = (rows.length ? rows[0].t : '') || '';
+  const total = cpLength(full);
+  const text = cpSlice(full, offset, offset + limit);
+  const end = offset + cpLength(text);
   const marks = [];
   if (q) {
     const cq = build(q, { now, home, shared: sh });
