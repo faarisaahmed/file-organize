@@ -1,6 +1,7 @@
 // View 'activity' (docs/SPEC.md §3.8 Activity, §3.9): what Sift is reading, what it couldn't read, and the
 // sources. Opened by the status pill (actions.openSheet('activity')). Owner: P12.
-import { withStarting, startDownload, onStarting } from './helpers.js';
+import { withStarting, startDownload, onStarting, progressOf } from './helpers.js';
+import { blockedModelId } from '../waiting.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
 
 export const KEYS = [];
@@ -16,6 +17,8 @@ export const ROWS = [
   ['video', 'Text in videos', 'video'],
 ];
 const ML_STAGES = ['ocr', 'labels', 'speech', 'video'];
+/** Stages that can wait on a downloadable model, and how the row names it. */
+const MODEL_WORD = { speech: 'speech', labels: 'photo' };
 
 /** Pause-menu "until" timestamps (seconds). */
 export function pauseUntil(choice, now = new Date()) {
@@ -110,11 +113,11 @@ export function mount(ctx) {
       g, h('span', { class: 'act-label' }, label), h('span', { class: 'act-count' }, count), h('span', { class: 'act-extra' }, extra));
     const showBtn = (q) => h('button', { type: 'button', class: 'link-btn', onclick: () => runQuery(store, q) }, 'Show');
 
-    const modelFor = (blocked) => {
-      const key = Object.keys(blocked || {}).find((k) => k.startsWith('needs_model:'));
-      if (!key) return null;
-      const id = key.slice('needs_model:'.length);
-      return withStarting(store.get('models')).find((m) => m.id === id) || { id, label: 'speech model', downloadBytes: 0, state: 'absent' };
+    // the model THIS stage waits on: blockedByReason holds every stage's needs_model keys, in no stage order
+    const modelFor = (stage, blocked) => {
+      const id = blockedModelId(stage, blocked);
+      if (!id) return null;
+      return withStarting(store.get('models')).find((m) => m.id === id) || { id, label: `${MODEL_WORD[stage]} model`, downloadBytes: 0, state: 'absent' };
     };
     const needsReload = () => !isMac && caps.serviceWorker && typeof navigator !== 'undefined' && navigator.serviceWorker && !navigator.serviceWorker.controller;
 
@@ -176,17 +179,19 @@ export function mount(ctx) {
           const cmd = 'brew install ffmpeg';
           extra = h('span', { class: 'act-note' }, 'needs ffmpeg: ', h('code', null, cmd), ' ',
             h('button', { type: 'button', class: 'btn btn-sm', onclick: async (ev) => { const ok = await copyText(cmd); ev.target.textContent = ok ? 'Copied' : 'Copy'; } }, 'Copy'));
-        } else if (key === 'speech' && l && l.blocked && modelFor(blocked)) {
-          const m = modelFor(blocked);
+        } else if (MODEL_WORD[key] && l && l.blocked && modelFor(key, blocked)) {
+          const m = modelFor(key, blocked);
+          const word = `${MODEL_WORD[key]} model`;
           g = glyph('wait');
           count = `${F.count(done)} of ${plural(t, unit)}`;
           if (['downloading', 'verifying', 'preparing'].includes(m.state)) {
-            const bar = progressBar(h, 'Speech model download');
-            const tot = m.downloadBytes || m.bytes;
-            bar.set(m.state === 'downloading' && m.received != null && tot ? m.received / tot : null);
-            extra = h('span', { class: 'act-note' }, m.state === 'downloading' ? `downloading the speech model · ${F.bytes(m.received || 0)} of ${F.bytes(tot)}` : 'checking the speech model…', bar);
+            const bar = progressBar(h, `${word[0].toUpperCase()}${word.slice(1)} download`);
+            const p = progressOf(m);
+            bar.set(p ? p.frac : null);
+            const text = m.state !== 'downloading' ? `checking the ${word}…` : p ? `downloading the ${word} · ${F.bytes(p.received)} of ${F.bytes(p.total)}` : `downloading the ${word}…`;
+            extra = h('span', { class: 'act-note' }, text, bar);
           } else {
-            extra = h('span', { class: 'act-note' }, 'needs the speech model · ',
+            extra = h('span', { class: 'act-note' }, `needs the ${word} · `,
               h('button', { type: 'button', class: 'btn btn-sm primary', onclick: async (ev) => {
                 ev.currentTarget.disabled = true;
                 try { await startDownload(engine, store, [m.id]); } catch (e) { if (!quiet(e)) setStatus(errorText(e), 'error'); }

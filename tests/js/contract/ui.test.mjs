@@ -58,13 +58,21 @@ test('applyEvent maps every EVENTS type into the store', () => {
 
 test('Esc closes popover, then sheet, then narrow preview, then selection', () => {
   const st = createStore();
-  st.set({ popover: 'x', sheet: 'organize', previewId: 5, selection: new Set([1]) });
+  st.set({ q: 'invoice', popover: 'x', sheet: 'organize', previewId: 5, selection: new Set([1]) });
   assert.ok(escape(st, 800)); assert.equal(st.get('popover'), null);
   assert.ok(escape(st, 800)); assert.equal(st.get('sheet'), null);
-  assert.ok(escape(st, 1400)); assert.equal(st.get('previewId'), 5);   // wide: preview stays
+  assert.ok(escape(st, 1400)); assert.equal(st.get('previewId'), 5);   // wide, next to results: preview stays
   assert.equal(st.get('selection').size, 0);
   assert.ok(escape(st, 800)); assert.equal(st.get('previewId'), null);
   assert.equal(escape(st, 800), false);
+});
+
+test('Esc closes a preview opened from Home (no results) at any width (UI-7)', () => {
+  const st = createStore();
+  st.set({ previewId: 5, selection: new Set([5]) });
+  assert.ok(escape(st, 1400)); assert.equal(st.get('previewId'), null);
+  assert.equal(st.get('selection').size, 1);
+  assert.ok(escape(st, 1400)); assert.equal(st.get('selection').size, 0);
 });
 
 test('keys: normalize, duplicate refusal, scope dispatch, typing guard', () => {

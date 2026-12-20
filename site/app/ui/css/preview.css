@@ -30,7 +30,7 @@ body.preview-large .pv-img, body.preview-large .pv-page { max-height: 78vh; }
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .view-preview .pv-close { display: none; font-size: var(--fs-title); }
-body.preview-large .view-preview .pv-close { display: inline-grid; }
+body.preview-large .view-preview .pv-close, body.preview-home .view-preview .pv-close { display: inline-grid; }
 @media (max-width: 999px) { .view-preview .pv-close { display: inline-grid; } }
 
 .pv-meta { font-size: var(--fs-meta); color: var(--text-2); display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; }

@@ -140,7 +140,8 @@
 
 /* ---------------------------------------------------------------- toasts */
 .p12-toasts {
-  position: fixed; left: var(--s4); bottom: var(--s4); z-index: 70; display: flex; flex-direction: column; gap: var(--s2);
+  /* --bottom-bar-h: the selection bar's height while it shows (toasts.js), so the stack sits above its actions */
+  position: fixed; left: var(--s4); bottom: calc(var(--s4) + var(--bottom-bar-h, 0px)); z-index: 70; display: flex; flex-direction: column; gap: var(--s2);
   max-width: min(440px, calc(100vw - 32px)); pointer-events: none;
 }
 .toast {

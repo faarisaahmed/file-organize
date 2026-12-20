@@ -11,6 +11,7 @@ import { controller } from './preview/_search.js';
 import { plainWords } from './preview/_query.js';
 import { kindIcon, reasonIcon, titleOf, menu, copyText, toast, act, openFile, isNarrow, constants } from './preview/_common.js';
 import { applyCapabilities } from '../../engine/contract.js';
+import { hitNeeds } from '../waiting.js';
 
 export const KEYS = [
   { combo: 'Space', scope: 'list', label: 'Quick Look' },
@@ -49,6 +50,17 @@ function absDate(ts) {
 
 function isActivatable(t) {
   return Boolean(t && t.closest && t.closest('button, a, input, select, textarea, summary, audio, video, [contenteditable="true"]'));
+}
+
+/** Fields of a file shown by the preview's header, meta line and actions (a rename or move changes them). */
+const CHROME_FIELDS = ['name', 'relPath', 'rootId', 'path', 'size', 'mtime', 'takenAt', 'smartTitle', 'junkName', 'kind', 'available', 'unavailableReason', 'pendingDeep', 'error'];
+/** 'text' (re-render everything), 'chrome' (header, meta, notes, actions) or null (tags and star only). */
+export function previewChange(before, after) {
+  if (!before || !after) return 'text';
+  if (JSON.stringify(after.textStats) !== JSON.stringify(before.textStats) || after.status !== before.status) return 'text';
+  if (CHROME_FIELDS.some((k) => JSON.stringify(after[k]) !== JSON.stringify(before[k]))) return 'chrome';
+  if (JSON.stringify(after.duplicates || []) !== JSON.stringify(before.duplicates || [])) return 'chrome';
+  return null;
 }
 
 export function mount(ctx) {
@@ -92,6 +104,8 @@ export function mount(ctx) {
     const resultsMode = Boolean(String(store.get('q') || '').trim() || store.get('result'));
     document.body.classList.toggle('has-preview', resultsMode || id != null);
     document.body.classList.toggle('preview-open', id != null);
+    // opened outside results (a Home Recent row): the pane is not docked to a list, so it shows its × at any width
+    document.body.classList.toggle('preview-home', id != null && !resultsMode);
     if (id == null) document.body.classList.remove('preview-large');
   }
 
@@ -163,8 +177,13 @@ export function mount(ctx) {
     if (f.camera) facts.push(f.camera);
     if (f.gps) facts.push('Has location');
     const el = h('div', { class: 'pv-facts' }, facts.map((x, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '·') : null, h('span', null, x)]));
+    const need = !f.error && f.pendingDeep ? hitNeeds(f, store.get('queue')) : null;
     if (f.error) el.appendChild(h('div', { class: 'pv-err' }, icon('warning'), `Couldn't read inside: ${fmt.errorLabel(f.error)}`));
-    else if (f.pendingDeep) el.appendChild(h('div', { class: 'pv-pending muted' }, h('span', { class: 'glyph glyph-pending', 'aria-hidden': 'true' }), 'Still reading this file. More will be searchable soon.'));
+    else if (need) {
+      el.appendChild(h('div', { class: 'pv-pending muted' }, h('span', { class: 'glyph glyph-needs', 'aria-hidden': 'true' }),
+        `Needs the ${need} helper, a one-time download. `,
+        h('button', { type: 'button', class: 'link', onclick: () => act(ctx, 'openSheet', 'activity') }, 'Get it')));
+    } else if (f.pendingDeep) el.appendChild(h('div', { class: 'pv-pending muted' }, h('span', { class: 'glyph glyph-pending', 'aria-hidden': 'true' }), 'Still reading this file. More will be searchable soon.'));
     return facts.length || f.error || f.pendingDeep ? el : null;
   }
 
@@ -267,6 +286,41 @@ export function mount(ctx) {
       if (old) old.replaceWith(tagsRow(f));
       syncStar();
     } catch { /* keep what is shown */ }
+  }
+
+  /**
+   * The file changed on disk or in the index (rename, move, size) but its text did not: rebuild the header text, the
+   * meta line, the status note, facts, duplicates and the actions in place. The media area keeps playing.
+   */
+  async function refreshChrome(f) {
+    const my = token;
+    file = f;
+    const title = pane.querySelector('#pv-title');
+    if (title) title.textContent = titleOf(f);
+    const kicon = pane.querySelector('.pv-kicon');
+    if (kicon) { dom.clear(kicon); kicon.appendChild(kindIcon(f.kind)); }
+    const meta = pane.querySelector('.pv-meta');
+    if (meta) meta.replaceWith(metaLine(f));
+    const oldSt = pane.querySelector('.pv-status');
+    const st = statusNote(f);
+    if (oldSt && st) oldSt.replaceWith(st); else if (oldSt) oldSt.remove(); else if (st) { const m = pane.querySelector('.pv-mediaslot'); if (m) m.before(st); }
+    let langName = null;
+    if (f.lang) {
+      try { const { languages } = await import('./preview/code.js'); const m = await languages(); langName = m.get(f.lang) ? m.get(f.lang).name : null; } catch { /* ignore */ }
+      if (my !== token || !file || file.id !== f.id) return;
+    }
+    const tags = pane.querySelector('.pv-tags');
+    const oldFacts = pane.querySelector('.pv-facts');
+    const facts = factsLine(f, langName);
+    if (oldFacts && facts) oldFacts.replaceWith(facts); else if (oldFacts) oldFacts.remove(); else if (facts && tags) tags.before(facts);
+    if (tags) tags.replaceWith(tagsRow(f));
+    const oldDups = pane.querySelector('.pv-dups');
+    const dups = dupBlock(f);
+    const actions = pane.querySelector('.pv-actions');
+    if (oldDups && dups) oldDups.replaceWith(dups); else if (oldDups) oldDups.remove(); else if (dups && actions) actions.before(dups);
+    if (actions) actions.replaceWith(actionsRow(f));
+    applyCapabilities(pane, caps);
+    syncStar();
   }
 
   function syncStar() {
@@ -392,15 +446,19 @@ export function mount(ctx) {
     }),
     store.on('q', setBodyState),
     store.on('libraryTick', (t) => {
+      // a tick naming the previewed file, or naming none (it may be among them), re-reads it
       const id = store.get('previewId');
-      if (id != null && t && t.ids && t.ids.includes(id)) {
-        engine.getFile(id).then((f) => {
-          if (!file || file.id !== id) return;
-          const changedText = JSON.stringify(f.textStats) !== JSON.stringify(file.textStats) || f.status !== file.status;
-          if (changedText) show(id, { quiet: true });
-          else { file = f; const old = pane.querySelector('.pv-tags'); if (old) old.replaceWith(tagsRow(f)); syncStar(); }
-        }).catch(() => {});
-      }
+      if (id == null || !file || file.id !== id || !t || (t.ids && !t.ids.includes(id))) return;
+      const my = token;
+      engine.getFile(id).then((f) => {
+        if (my !== token || !file || file.id !== id) return;
+        const change = previewChange(file, f);
+        if (change === 'text') show(id, { quiet: true });
+        else if (change === 'chrome') refreshChrome(f);
+        else { file = f; const old = pane.querySelector('.pv-tags'); if (old) old.replaceWith(tagsRow(f)); syncStar(); }
+      }).catch((e) => {
+        if (my === token && e && e.code === 'E_NOT_FOUND' && store.get('previewId') === id) show(id, { quiet: true });
+      });
     }),
   ];
   setBodyState();
@@ -426,7 +484,9 @@ export function mount(ctx) {
       store.set({ previewId: id });
       return true;
     }, { scope: 'list', label: 'Open preview', owner: 'P11' }),
-    keys.register('ArrowLeft', () => {
+    keys.register('ArrowLeft', (ev) => {
+      // a focused player, slider or field uses ← itself (seek, move the caret); buttons do not
+      if (ev && isActivatable(ev.target) && ev.target.tagName !== 'BUTTON') return false;
       if (document.body.classList.contains('preview-large')) { document.body.classList.remove('preview-large'); return true; }
       if (!isNarrow() || store.get('previewId') == null) return false;
       store.set({ previewId: null });

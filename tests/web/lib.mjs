@@ -1062,6 +1062,8 @@ export class FakeEngine {
           else if (i === steps + 1) { m.state = 'verifying'; }
           else { m.state = 'ready'; delete m.received; m.downloadBytes = 0; delete m._timer; }
           const { _timer, ...pub } = m;
+          // like both engines, downloadBytes in a progress event is what is still missing (it shrinks)
+          if (pub.state === 'downloading') pub.downloadBytes = Math.max(0, m.downloadBytes - (m.received || 0));
           this.emit('models', clone(pub));
         }, (this.opts.downloadMs / (steps + 2)) * i);
       }

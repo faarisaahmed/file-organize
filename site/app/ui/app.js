@@ -62,11 +62,16 @@ export function applyEvent(st, type, data) {
   }
 }
 
-/** Esc (§3.10): close the topmost of popover -> sheet -> preview slide-over (narrow windows) -> selection. */
+/**
+ * Esc (§3.10): close the topmost of popover -> sheet -> preview -> selection. The preview closes when it is a
+ * slide-over (narrow windows) or when no results are shown (opened from Home: nothing else would give Home its
+ * width back); next to results in a wide window it stays docked.
+ */
 export function escape(st, width = globalThis.innerWidth || 1200) {
   if (st.get('popover')) { st.set({ popover: null }); return true; }
   if (st.get('sheet')) { st.set({ sheet: null }); return true; }
-  if (st.get('previewId') != null && width < NARROW_PX) { st.set({ previewId: null }); return true; }
+  const resultsMode = Boolean(String(st.get('q') || '').trim() || st.get('result'));
+  if (st.get('previewId') != null && (width < NARROW_PX || !resultsMode)) { st.set({ previewId: null }); return true; }
   const sel = st.get('selection');
   if (sel && sel.size) { st.set({ selection: new Set() }); return true; }
   return false;

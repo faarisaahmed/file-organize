@@ -363,6 +363,7 @@ function createController(ctx) {
           const have = new Map(now.hits.map((x) => [x.id, x]));
           const byId = new Map(fresh.hits.map((x) => [x.id, x]));
           const unseen = fresh.hits.filter((x) => !have.has(x.id)).map((x) => x.id);
+          const touched = base.touched;                       // null: events named no ids
           const complete = base.known.size >= base.total;
           const grew = Math.max(0, fresh.total - base.total);
           let added;
@@ -371,12 +372,18 @@ function createController(ctx) {
             const maybe = unseen.filter((id) => !base.known.has(id) && (!base.touched || base.touched.has(id)));
             added = maybe.slice(0, grew);
           }
-          // changed rows already shown update in place; new ids are not inserted
-          const hits = now.hits.map((x) => byId.get(x.id) || x);
+          // changed rows already shown update in place; new ids are not inserted. A shown row the re-run no longer
+          // returns is gone (trashed, deleted, moved or renamed out of the query) when the re-run is the whole result
+          // or a library event named it (or named nothing); otherwise it may only have been ranked past the depth.
+          const freshAll = fresh.hits.length >= fresh.total;
+          const goneIds = now.hits.filter((x) => !byId.has(x.id) && (freshAll || !touched || touched.has(x.id))).map((x) => x.id);
+          const gone = new Set(goneIds);
+          const hits = now.hits.filter((x) => !gone.has(x.id)).map((x) => byId.get(x.id) || x);
           const patched = { ...now, hits, pending: fresh.pending, __derived: true };
+          for (const id of gone) base.known.delete(id);
           if (added.length) {
             pendingLive = fresh;
-            store.set({ result: patched, newMatches: added.length });
+            store.set({ result: { ...patched, total: Math.max(hits.length, now.total - gone.size) }, newMatches: added.length });
           } else {
             // nothing new: what the re-run showed is now part of the baseline
             pendingLive = null;
@@ -385,11 +392,38 @@ function createController(ctx) {
             base.touched = new Set();
             store.set({ result: { ...patched, total: Math.max(fresh.total, hits.length) }, newMatches: 0 });
           }
+          if (gone.size) dropFromSelection(gone);
           emit('live', { added });
         } catch (e) {
           if (!isSuperseded(e)) emit('error', e);
         }
       }, wait);
+    },
+
+    /**
+     * Files that no longer exist where the result says (trashed by a finished batch): drop them from the result, the
+     * selection and the preview at once, without waiting for the next live refresh.
+     */
+    removeIds(ids) {
+      const gone = new Set([].concat(ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0));
+      if (!gone.size) return 0;
+      const res = store.get('result');
+      let n = 0;
+      if (res) {
+        const hits = res.hits.filter((x) => !gone.has(x.id));
+        n = res.hits.length - hits.length;
+        if (n) {
+          for (const id of gone) base.known.delete(id);
+          base.total = Math.max(0, base.total - n);
+          store.set({ result: { ...res, hits, total: Math.max(hits.length, (res.total || 0) - n), __derived: true } });
+        }
+      }
+      if (pendingLive) {
+        const hits = pendingLive.hits.filter((x) => !gone.has(x.id));
+        pendingLive = { ...pendingLive, hits, total: Math.max(hits.length, pendingLive.total - (pendingLive.hits.length - hits.length)) };
+      }
+      dropFromSelection(gone);
+      return n;
     },
 
     /** Apply the waiting live result ("N new matches ↑" clicked, or scrolled to top). */
@@ -426,6 +460,15 @@ function createController(ctx) {
       if (r.hits.length < limit || offset >= r.total) break;
     }
     return { ...first, hits, offset: 0, limit: hits.length || first.limit };
+  }
+
+  /** Unselect removed files; a preview of one of them closes (its file is gone from the list). */
+  function dropFromSelection(gone) {
+    const sel = store.get('selection');
+    const patch = {};
+    if (sel && [...sel].some((id) => gone.has(id))) patch.selection = new Set([...sel].filter((id) => !gone.has(id)));
+    if (gone.has(store.get('previewId'))) patch.previewId = null;
+    if (Object.keys(patch).length) store.set(patch);
   }
 
   function pushBackFromCommitted() {

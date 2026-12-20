@@ -399,5 +399,24 @@ export function mount(ctx) {
   };
   const off = store.on('toasts', render);
   render();
-  return () => { off(); for (const t of timers.values()) clearTimeout(t); dom.clear(root); };
+  // The stack shares the bottom-left corner with the selection bar (.app-bottom, shown while files are selected):
+  // keep it above the bar, whatever its height (it wraps in narrow windows), so toasts never cover Tag/Star/Rename.
+  const bottom = document.querySelector('.app-bottom');
+  const lift = () => {
+    const r = bottom && bottom.isConnected ? bottom.getBoundingClientRect() : null;
+    const h = r && r.height > 0 ? Math.max(0, Math.round((globalThis.innerHeight || 0) - r.top)) : 0;
+    root.style.setProperty('--bottom-bar-h', `${h}px`);
+  };
+  // the bar shows and hides with the selection; measured after that frame's layout
+  let raf = 0;
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(lift); };
+  const offSel = store.on('selection', later);
+  globalThis.addEventListener('resize', later);
+  lift();
+  return () => {
+    off(); offSel(); cancelAnimationFrame(raf); for (const t of timers.values()) clearTimeout(t);
+    globalThis.removeEventListener('resize', later);
+    root.style.removeProperty('--bottom-bar-h');
+    dom.clear(root);
+  };
 }

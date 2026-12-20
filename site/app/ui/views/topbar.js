@@ -7,6 +7,7 @@ import { controller } from './preview/_search.js';
 import { SCOPES } from './preview/_query.js';
 import { place, filetypes, constants, act } from './preview/_common.js';
 import { isMac } from '../keys.js';
+import { waitingOnModel, helperWord } from '../waiting.js';
 
 export const KEYS = [
   { combo: 'Mod+K', scope: 'global', label: 'Focus search' },
@@ -47,8 +48,10 @@ function left(st) { return st ? (st.queued || 0) + (st.running || 0) : 0; }
 /**
  * Status pill (§3.9): {text, tone:'ok'|'busy'|'warn'|'idle', title}. ≤ 28 characters.
  * `upToDateAt` = time (ms) the queue last became idle; "Up to date" shows for 10 s, then only the lock icon.
+ * Work blocked on a model that is not downloaded is neither "reading" nor done: the pill says a download is needed
+ * (or that the helper is being fetched, when `models` shows it downloading).
  */
-export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), upToDateAt = 0) {
+export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), upToDateAt = 0, models = null) {
   const offline = (roots || []).filter((r) => r.state === 'offline').length;
   if (queue && queue.paused) return { text: 'Paused', tone: 'warn', title: PAUSE_REASONS[queue.pauseReason] || 'Paused' };
   const scanning = (queue && queue.scanning) || [];
@@ -71,6 +74,13 @@ export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), up
     return { text: txt.length > 28 ? `Reading · ${fmt.count(n)} left` : txt, tone: 'busy', title: `Sift is reading ${word}` };
   }
   if (offline) return { text: `${offline} ${offline === 1 ? 'drive' : 'drives'} not connected`, tone: 'warn', title: 'Files stay searchable; previews need the drive' };
+  const waiting = Object.entries(waitingOnModel(queue));
+  if (waiting.length) {
+    const getting = waiting.find(([, id]) => (models || []).some((m) => m && m.id === id && ['downloading', 'verifying', 'preparing'].includes(m.state)));
+    if (getting) return { text: `Getting the ${helperWord(getting[0])} helper`, tone: 'busy', title: 'Downloading an optional helper; Sift reads the waiting files after that' };
+    const words = [...new Set(waiting.map(([st]) => helperWord(st)))].join(' and ');
+    return { text: 'Up to date · download needed', tone: 'idle', title: `Some files need the ${words} helper, a one-time download. Open Activity to get it.` };
+  }
   const failed = (queue && queue.failed) || 0;
   if (failed) return { text: `Up to date · ${fmt.count(failed)} couldn't be read`, tone: 'idle', title: 'Open Activity to see why' };
   if (nowMs - upToDateAt < 10000) return { text: 'Up to date', tone: 'ok', title: 'Everything is searchable' };
@@ -188,7 +198,11 @@ export function mount(ctx) {
       if (r && !r.dispatchEvent(e)) ev.preventDefault();
       return;
     }
-    if (ev.key === 'Tab' && !ev.shiftKey && (input.value.trim() || (store.get('pills') || []).length)) {
+    // → with the caret at the end of the text accepts the first chip (an inline completion, shown on the chip as
+    // "→"). Tab is never taken: it moves focus like everywhere else, so leaving the field never adds a filter.
+    if (ev.key === 'ArrowRight' && !ev.shiftKey && !ev.altKey && !ev.metaKey && !ev.ctrlKey
+      && input.selectionStart === input.value.length && input.selectionEnd === input.value.length
+      && (input.value.trim() || (store.get('pills') || []).length)) {
       const c = document.getElementById('view-chips');
       const e = new CustomEvent('sift:accept-chip', { cancelable: true });
       if (c && !c.dispatchEvent(e)) ev.preventDefault();
@@ -268,7 +282,7 @@ export function mount(ctx) {
     const busy = queueBusy(queue);
     if (wasBusy && !busy) upToDateAt = Date.now();
     wasBusy = busy;
-    const s = statusPill(queue, store.get('roots'), kind, fmt, Date.now(), upToDateAt);
+    const s = statusPill(queue, store.get('roots'), kind, fmt, Date.now(), upToDateAt, store.get('models'));
     statusText.textContent = s.text;
     status.title = s.title;
     status.setAttribute('aria-label', s.text ? `Activity: ${s.text}` : 'Activity: up to date');
@@ -285,6 +299,7 @@ export function mount(ctx) {
     store.on('popover', renderPop),
     store.on('queue', renderStatus),
     store.on('roots', renderStatus),
+    store.on('models', renderStatus),
   ];
   renderPills();
   syncInput();

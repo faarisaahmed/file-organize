@@ -1,6 +1,7 @@
 // View 'chips' (docs/SPEC.md §3.3 suggestion chip row and "More filters…", §3.2 kind words). Owner: P11.
 // Built only from facets(q) (store.facets). A chip click appends its raw filter to q as a pill and re-runs.
-// Tab in the search field accepts the first chip (topbar dispatches 'sift:accept-chip' on this view's slot).
+// → at the end of the search field's text accepts the first chip (topbar dispatches 'sift:accept-chip' on this view's
+// slot). Tab is left to move focus (WCAG 3.2.2: leaving a field never changes the query).
 
 import { controller } from './preview/_search.js';
 import { kindWordGroup, quoteValue, SCOPES, plainWords } from './preview/_query.js';
@@ -118,7 +119,8 @@ export function mount(ctx) {
     }) : [];
     current.forEach((c, i) => {
       const b = h('button', { type: 'button', class: ['chip', c.kindWord && 'chip-kindword'], 'data-raw': c.raw,
-        title: i === 0 ? `${c.raw}  (Tab)` : c.raw, 'aria-label': `${c.label}, ${fmt.count(c.count)} files` },
+        title: i === 0 ? `${c.raw}  (→ in the search field)` : c.raw, 'aria-label': `${c.label}, ${fmt.count(c.count)} files`,
+        'aria-keyshortcuts': i === 0 ? 'ArrowRight' : null },
       h('span', { class: 'chip-label' }, c.label), h('span', { class: 'chip-count' }, c.kindWord ? `(${fmt.count(c.count)})` : fmt.count(c.count)));
       b.addEventListener('click', () => take(c));
       row.appendChild(b);

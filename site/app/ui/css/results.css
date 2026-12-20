@@ -78,6 +78,9 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .view-results .hit-star.on .icon, .view-preview .pv-star.on .icon { fill: currentColor; }
 .glyph { display: inline-grid; place-items: center; color: var(--text-2); }
 .glyph-pending { width: 10px; height: 10px; border-radius: 50%; border: 1.5px dotted var(--text-2); }
+/* waiting on a helper download (not being read): a solid ring with a down tick */
+.glyph-needs { position: relative; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text-2); }
+.glyph-needs::after { content: ''; position: absolute; left: 50%; top: 1.5px; width: 1.5px; height: 3.5px; background: var(--text-2); transform: translateX(-50%); }
 .glyph-warn { color: var(--warn); }
 
 /* grid tiles: 160 px */

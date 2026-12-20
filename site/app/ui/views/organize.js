@@ -5,6 +5,7 @@
 // so the sheet can re-plan (edited names, the date-subfolder checkbox, PLAN_STALE). Two pre-plan steps use
 // plan:null: {move:{ids}} (browser folder tree, listFolders) and {dedupe:{}} ("Keep one of each…").
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
+import { controller } from './preview/_search.js';
 
 export const KEYS = [{ combo: 'Mod+Z', scope: 'global', label: 'Undo last organize' }];
 
@@ -117,8 +118,18 @@ export async function previewUndo(ctx, batchId) {
 }
 
 /** After a batch: clear the selection, toast with Undo (Redo for an undo). */
+/** Ids a finished batch moved to the Trash (all of its trash items when every one was applied), else []. */
+export function trashedIds(plan, b) {
+  if (!plan || !b || b.state !== 'done' || (b.failed || 0) > 0) return [];
+  if (plan.op !== 'trash' && plan.op !== 'dedupe') return [];
+  return (plan.items || []).filter((i) => i.status !== 'skip' && i.kind === 'trash' && i.id != null).map((i) => i.id);
+}
+
 export function reportDone(ctx, plan, b) {
   const caps = ctx.engine.capabilities || {};
+  // trashed files leave the result and the preview now, not at the next live refresh (which also drops them)
+  const gone = trashedIds(plan, b);
+  if (gone.length) { try { controller(ctx).removeIds(gone); } catch (e) { console.error(e); } }
   ctx.store.set({ selection: new Set() });
   const canUndo = caps.organize && b.state !== 'failed' && (b.done || 0) > 0;
   const action = canUndo ? { label: plan.op === 'undo' ? 'Redo' : 'Undo', run: () => previewUndo(ctx, b.batchId) } : undefined;

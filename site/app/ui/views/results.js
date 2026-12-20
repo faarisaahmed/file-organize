@@ -10,6 +10,7 @@ import {
   openFile, isNarrow,
 } from './preview/_common.js';
 import { applyCapabilities } from '../../engine/contract.js';
+import { hitNeeds, waitingOnModel } from '../waiting.js';
 
 export const KEYS = [
   { combo: 'ArrowDown', scope: 'list', label: 'Next result' },
@@ -44,6 +45,22 @@ export function windowRange(scrollTop, viewH, count, layout, cols = 1) {
 
 function isActivatable(t) {
   return Boolean(t && t.closest && t.closest('button, a, input, select, textarea, audio, video, summary, [contenteditable="true"]'));
+}
+
+/** A focused control that uses the arrow keys itself (media players, sliders, fields): list arrows leave it alone. */
+export function ownsArrows(t) {
+  return Boolean(t && t.id !== 'results-list' && isActivatable(t) && t.tagName !== 'BUTTON');
+}
+
+/**
+ * The status glyph of a row that is not fully read (§3.5 right edge): null when nothing is pending or the file could
+ * not be read (⚠ says it all), else {cls, label}: still reading (◌), or waiting on a helper download.
+ */
+export function pendingGlyph(hit, queue) {
+  if (!hit || !hit.pendingDeep || hit.error) return null;
+  const need = hitNeeds(hit, queue);
+  if (need) return { cls: 'glyph-needs', label: `Needs the ${need} helper` };
+  return { cls: 'glyph-pending', label: 'Still reading this file' };
 }
 
 export function mount(ctx) {
@@ -91,6 +108,7 @@ export function mount(ctx) {
   let lastResult = null;
   let lastScroll = 0;
   let announceTimer = null;
+  let waitingKey = Object.keys(waitingOnModel(store.get('queue'))).sort().join(',');
 
   const hits = () => { const r = store.get('result'); return r ? r.hits : []; };
   const layout = () => store.get('layout') || 'list';
@@ -133,7 +151,8 @@ export function mount(ctx) {
       'aria-label': hit.favorite ? 'Remove star' : 'Star', 'aria-pressed': String(Boolean(hit.favorite)), title: hit.favorite ? 'Starred' : 'Star (S)' }, icon('star'));
     star.addEventListener('click', (ev) => { ev.stopPropagation(); setStar([hit.id], !hit.favorite); });
     out.push(star);
-    if (hit.pendingDeep) out.push(h('span', { class: 'glyph glyph-pending', role: 'img', 'aria-label': 'Still reading this file', title: 'Still reading this file' }));
+    const pend = pendingGlyph(hit, store.get('queue'));
+    if (pend) out.push(h('span', { class: ['glyph', pend.cls], role: 'img', 'aria-label': pend.label, title: pend.label }));
     if (hit.error) {
       const label = `Couldn't read: ${fmt.errorLabel(hit.error)}`;
       out.push(h('span', { class: 'glyph glyph-warn', role: 'img', 'aria-label': label, title: label }, icon('warning')));
@@ -499,6 +518,11 @@ export function mount(ctx) {
     store.on('result', render), store.on('q', render), store.on('layout', () => { clearRows(); render(); }),
     store.on('selection', () => renderWindow()), store.on('newMatches', renderNewPill), store.on('facets', () => { const r = store.get('result'); if (r && r.total === 0) renderEmpty(r); }),
     store.on('sort', () => renderHead(store.get('result'))),
+    store.on('queue', (q) => {
+      // a model download finishing (or a stage starting again) changes which rows wait on a helper
+      const key = Object.keys(waitingOnModel(q)).sort().join(',');
+      if (key !== waitingKey) { waitingKey = key; if (visible()) { clearRows(); renderWindow(); } }
+    }),
     store.on('previewId', (id) => {
       const i = hits().findIndex((x) => x.id === id);
       if (i >= 0 && i !== active) { active = i; renderWindow(); }
@@ -521,8 +545,8 @@ export function mount(ctx) {
 
   // ------------------------------------------------------------------ keys (list scope, §3.10)
   const off = [
-    keys.register('ArrowDown', () => { setActive(active + 1); list.focus({ preventScroll: true }); return true; }, { scope: 'list', label: 'Next result', owner: 'P11' }),
-    keys.register('ArrowUp', () => { if (active <= 0) { const inp = document.getElementById('search-input'); if (inp && active <= 0) { inp.focus(); return true; } } setActive(active - 1); return true; }, { scope: 'list', label: 'Previous result', owner: 'P11' }),
+    keys.register('ArrowDown', (ev) => { if (ev && ownsArrows(ev.target)) return false; setActive(active + 1); list.focus({ preventScroll: true }); return true; }, { scope: 'list', label: 'Next result', owner: 'P11' }),
+    keys.register('ArrowUp', (ev) => { if (ev && ownsArrows(ev.target)) return false; if (active <= 0) { const inp = document.getElementById('search-input'); if (inp && active <= 0) { inp.focus(); return true; } } setActive(active - 1); return true; }, { scope: 'list', label: 'Previous result', owner: 'P11' }),
     keys.register('Enter', (ev) => { if (ev && ev.target !== list && isActivatable(ev.target)) return false; openActive(); return true; }, { scope: 'list', label: 'Open', owner: 'P11' }),
     keys.register('Mod+Enter', () => {
       if (!caps.revealInFileManager) return false;
