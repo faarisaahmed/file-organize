@@ -300,7 +300,10 @@ export async function buildPlan(env, req, extra = {}) {
       const r = this.ops.filter((o) => o.status !== 'skip');
       return { planId: this.planId, planHash: this.planHash, op: this.op, title: this.title, items: this.ops.map(item),
         totals: { count: r.length, bytes: r.reduce((s, o) => s + (Number(o.size) || 0), 0), skipped: this.ops.length - r.length },
-        warnings: this.warnings.map((w) => ({ ...w })), expiresAt: this.expiresAt };
+        warnings: this.warnings.map((w) => ({ ...w })), expiresAt: this.expiresAt,
+        // SPEC-GAP (P10): not in the §6.1 Plan shape. The plan's single root, so the page can ask for readwrite on
+        // it inside the Apply click even when no item has a file id (restores after browser eviction).
+        rootId: this.rootId };
     },
   };
 }

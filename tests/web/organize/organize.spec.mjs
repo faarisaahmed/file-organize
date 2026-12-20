@@ -24,6 +24,8 @@ test('rename: plan, journal JSON before any file op, final name journaled before
     { seq: 2, id: b, kind: 'rename', src: 'notes/b.txt', dst: null, displaySrc: 'Docs/notes/b.txt', displayDst: 'Docs/notes/b.txt', status: 'skip', reason: 'already named that' },
   ]);
   expect(plan.totals).toEqual({ count: 1, bytes: 5, skipped: 1 });
+  expect(plan.rootId).toBe(W.rootId);
+  expect(plan.expiresAt - Date.now() / 1000).toBeGreaterThan(1790);
   const seen = [];
   W.fs.beforeMove = async (from, to) => {
     if (from.includes('.sift-probe')) return;              // the R2 probe (Sift's own files)
