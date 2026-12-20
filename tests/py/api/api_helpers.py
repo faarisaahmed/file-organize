@@ -41,6 +41,26 @@ def load_corpus_into(conn: Any) -> None:
     conn.execute("COMMIT")
 
 
+_TEMPLATE: Optional[Path] = None
+
+
+def _corpus_template() -> Path:
+    """corpus.json loaded once per test session into a database file that each test copies."""
+    global _TEMPLATE
+    if _TEMPLATE is None:
+        import sqlite3
+        import tempfile
+        from sift.core import shared as sh
+        from sift.db import migrate
+        p = Path(tempfile.mkdtemp(prefix="sift-api-corpus-")) / "index.sqlite3"
+        conn = sqlite3.connect(str(p), isolation_level=None)
+        migrate.migrate(conn, sh.shared_dir() / "schema.sql", sh.shared_dir() / "migrations")
+        load_corpus_into(conn)
+        conn.close()
+        _TEMPLATE = p
+    return _TEMPLATE
+
+
 class ApiState:
     def __init__(self, state: Any, index_conn: Any) -> None:
         from sift.server import dispatch
@@ -116,10 +136,11 @@ def make_state(corpus: bool = True, readonly: bool = False) -> ApiState:
     paths.ensure_private_dir(paths.data_dir())
     journal = connection.open_journal(paths.journal_db())
     migrate.migrate(journal, paths.shared_dir() / "journal.sql", None)
+    if corpus and not paths.index_db().exists():
+        import shutil
+        shutil.copyfile(_corpus_template(), paths.index_db())
     conn = connection.open_writer(paths.index_db())
     migrate.migrate(conn, paths.shared_dir() / "schema.sql", paths.shared_dir() / "migrations")
-    if corpus:
-        load_corpus_into(conn)
     repo.set_timezone("Europe/Lisbon")
     bus = EventBus()
     writer = Writer(conn)
@@ -212,3 +233,52 @@ def run_in_thread(fn: Any) -> tuple[threading.Thread, dict]:
     t = threading.Thread(target=go, daemon=True)
     t.start()
     return t, box
+
+
+def render_in_child(out_path: str, variant: str, label: str) -> int:
+    """Stand-in for the render worker's job (runs in a separate spawned process): writes a small webp and returns
+    the pid that did the decoding work."""
+    from PIL import Image
+    im = Image.new("RGB", (60, 80), (len(label) * 40 % 255, 120, 200))
+    tmp = out_path + ".tmp"
+    im.save(tmp, "WEBP")
+    os.replace(tmp, out_path)
+    return os.getpid()
+
+
+class FakeScheduler:
+    """`services['scheduler']` stand-in: render(file_id, variant, timeout_s) -> Path | None (§6.6). By default it
+    renders in a spawned child process (never in the server process); `barrier` makes concurrent calls meet."""
+
+    def __init__(self, *, barrier: Optional[threading.Barrier] = None, result: Any = "render") -> None:
+        from concurrent.futures import ProcessPoolExecutor
+        import multiprocessing
+        self.calls: list[tuple[int, str, float]] = []
+        self.pids: list[int] = []
+        self.barrier = barrier
+        self.result = result
+        self._pool: Optional[ProcessPoolExecutor] = None
+        self._mp = multiprocessing.get_context("spawn")
+        self._lock = threading.Lock()
+
+    def render(self, file_id: int, variant: str, timeout_s: float) -> Any:
+        from sift import paths
+        with self._lock:
+            self.calls.append((file_id, variant, timeout_s))
+        if self.barrier is not None:
+            self.barrier.wait(30)
+        if self.result != "render":
+            return self.result
+        from concurrent.futures import ProcessPoolExecutor
+        with self._lock:
+            if self._pool is None:
+                self._pool = ProcessPoolExecutor(max_workers=2, mp_context=self._mp)
+        out = paths.thumb_path(file_id, variant)
+        pid = self._pool.submit(render_in_child, str(out), variant, f"{file_id}:{variant}").result(60)
+        with self._lock:
+            self.pids.append(pid)
+        return out
+
+    def close(self) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=True)
