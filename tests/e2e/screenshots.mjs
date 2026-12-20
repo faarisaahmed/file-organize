@@ -115,9 +115,10 @@ try {
       await page.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => report.errors.push(`${q}: preview still loading after 30 s`));
       await page.waitForTimeout(1500);
     }
-    // thumbnails in view: wait until each has arrived (at most 20 s: a file that has none keeps its kind icon)
+    // thumbnails in view: wait until each has arrived (at most 30 s: render.waitSec, the UI's one retry 5 s later; a
+    // file that has none keeps its kind icon)
     await page.waitForFunction(() => [...document.querySelectorAll('#results-list .thumb[data-thumb-id]')]
-      .every((t) => t.classList.contains('has-img')), null, { timeout: 20000 }).catch(() => {});
+      .every((t) => t.classList.contains('has-img')), null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1500);
     await shoot(FINAL ? scene : `${String(n++).padStart(2, '0')}-${scene}`);
   }
