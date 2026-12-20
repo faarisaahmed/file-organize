@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Sift design system sheet</title>
+<!-- Design-system sheet for the `shell` screenshot set (tests/e2e/shots/shell.mjs, owner W1-SHELL). The set fills
+     the placeholders with ui/tokens.css, ui/base.css, css/components.css, the icon sprite, the app mark and the
+     generated rows, then loads it with page.setContent (no server, no network). -->
+<style>/*{{CSS}}*/</style>
+<style>
+  body { padding: 28px 32px; background: var(--bg); min-height: 100vh; }
+  h1 { font-family: var(--font-display); font-size: var(--fs-title1); letter-spacing: var(--track-display); margin-bottom: 4px; }
+  h2 { font-size: var(--fs-headline); margin: 26px 0 10px; }
+  .lede { color: var(--text-2); font-size: var(--fs-small); }
+  .head { display: flex; align-items: center; gap: 14px; }
+  .head img { width: 56px; height: 56px; }
+  .marks { display: flex; align-items: flex-end; gap: 18px; margin-top: 4px; }
+  .marks figure { margin: 0; display: grid; justify-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-micro); }
+  .glyphs { display: grid; grid-template-columns: repeat(13, 1fr); gap: 6px; }
+  .glyph { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: var(--r); background: var(--bg-sunk); }
+  .glyph .icon { width: 20px; height: 20px; color: var(--text); }
+  .glyph .big { width: 32px; height: 32px; color: var(--accent); }
+  .glyph span { font-size: 10px; color: var(--text-2); font-family: var(--mono); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; align-items: start; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .tiles figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 10px; color: var(--text-3); }
+  .menu.demo { position: static; animation: none; width: 220px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw { width: 64px; height: 40px; border-radius: var(--r-s); box-shadow: inset 0 0 0 .5px var(--line-strong); display: grid; place-items: end start; padding: 3px 5px; font-size: 9px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="sprite">{{SPRITE}}</div>
+{{BODY}}
+</body>
+</html>
