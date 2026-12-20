@@ -1,1 +1,21 @@
-/* selection view styles (P12). */
+/* Selection bar and its popovers (docs/SPEC.md §3.7). Owner: P12. */
+/* the footer only holds the selection bar: hide the empty strip when nothing is selected (SPEC-GAP, base.css) */
+.app-bottom:has(.selbar[hidden]) { display: none; }
+.selbar { display: flex; align-items: center; gap: var(--s1); min-height: 36px; flex-wrap: wrap; animation: p12-rise 120ms ease-out; }
+.selbar-count { font-weight: 600; padding: 0 var(--s2) 0 0; white-space: nowrap; }
+.selbar-sep { width: 1px; height: 18px; background: var(--line); margin: 0 var(--s2) 0 0; }
+.selbar-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 var(--s3); border: 1px solid transparent;
+  background: transparent; border-radius: var(--r); color: var(--text); cursor: pointer; white-space: nowrap; }
+.selbar-btn .icon { color: var(--text-2); }
+.selbar-btn:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.selbar-btn[aria-pressed="true"] .icon { color: var(--accent); fill: var(--accent); }
+.selbar-btn.is-danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.selbar-btn.is-danger:hover .icon { color: var(--danger); }
+.selbar-fill { flex: 1; }
+.trash-names { list-style: none; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--bg-sunk); display: grid; gap: 2px; max-height: 220px; overflow: auto; }
+.trash-names li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trash-skipped { font-size: var(--fs-meta); }
+.trash-skipped ul { margin: var(--s1) 0 0; padding-left: var(--s4); }
+.skip-head { color: var(--warn); font-weight: 600; }
+.pop-trash .pop-title { color: var(--text); }
+.pop-rename .name-input { font-family: var(--font); }

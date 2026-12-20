@@ -1,1 +1,12 @@
-/* shortcuts view styles (P12). */
+/* Shortcuts sheet (docs/SPEC.md §3.8, §3.10). Owner: P12. */
+.shortcut-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s4) var(--s6); }
+.shortcut-group .section-title, .tips .section-title { margin-bottom: var(--s2); }
+.shortcut-list, .tip-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--s4); margin: 0; align-items: baseline; }
+.shortcut-list dd, .tip-list dd { margin: 0; color: var(--text-2); }
+.combo { display: inline-flex; gap: 3px; }
+.shortcut-list kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid var(--line);
+  border-bottom-width: 2px; border-radius: var(--r-s); background: var(--bg); font-size: var(--fs-meta); color: var(--text); }
+.or { color: var(--text-2); font-size: var(--fs-meta); }
+.tips { margin-top: var(--s5) !important; padding-top: var(--s4); border-top: 1px solid var(--line); }
+.tip-list code { font-size: var(--fs-meta); padding: 1px 6px; border-radius: var(--r-s); background: var(--bg-sunk); color: var(--text); white-space: pre; }
+.shortcuts-lede { font-size: var(--fs-meta); }

@@ -1,1 +1,46 @@
-/* organize view styles (P12). */
+/* Organize preview sheet, move/dedupe steps, recovery dialog (docs/SPEC.md §3.7). Owner: P12. */
+.plan-totals { font-weight: 600; }
+.plan-totals.is-danger { color: var(--danger); }
+.plan-warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.plan-warning { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s2) var(--s3); border-radius: var(--r);
+  background: color-mix(in srgb, var(--warn) 9%, transparent); color: var(--text); font-size: var(--fs-meta); }
+.warn-glyph { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--warn); color: var(--bg); font-weight: 600; font-size: 11px; }
+.plan-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.plan-row { padding: var(--s2) var(--s3); }
+.plan-row + .plan-row { border-top: 1px solid var(--line); }
+.plan-main { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; flex-wrap: wrap; }
+.plan-src { min-width: 0; overflow-wrap: anywhere; }
+.plan-dst { color: var(--text-2); overflow-wrap: anywhere; }
+.plan-dst.is-trash { color: var(--danger); }
+.plan-row.is-skip .plan-src { color: var(--text-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-2) 50%, transparent); }
+.plan-meta { display: flex; gap: var(--s2); align-items: center; margin-top: 2px; flex-wrap: wrap; }
+.plan-note { font-size: var(--fs-meta); color: var(--text-2); }
+.plan-list.is-editable .plan-main { flex-wrap: nowrap; align-items: center; }
+.plan-list.is-editable .plan-src { flex: 0 1 38%; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-list.is-editable .arrow { color: var(--text-2); flex: none; }
+.plan-list.is-editable .name-input { flex: 1; min-width: 0; min-height: 28px; padding: 3px var(--s2); }
+.plan-more { padding: var(--s2) var(--s3); }
+.move-options { display: grid; gap: var(--s2); }
+.move-dest { color: var(--text-2); overflow-wrap: anywhere; }
+.apply-progress { display: grid; gap: var(--s2); padding: var(--s5) 0; }
+.apply-label { font-weight: 600; }
+.tree-box { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); max-height: 300px; overflow: auto; padding: var(--s1); }
+.folder-tree, .folder-kids { list-style: none; margin: 0; padding: 0; }
+.folder-kids { padding-left: var(--s4); }
+.folder-line { display: flex; align-items: center; gap: 2px; }
+.twisty { width: 20px; height: 24px; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 0; transition: transform 120ms ease-out; flex: none; }
+.twisty[aria-expanded="true"] { transform: rotate(90deg); }
+.twisty.is-leaf { visibility: hidden; }
+.folder-btn { display: flex; align-items: center; gap: var(--s2); flex: 1; min-width: 0; border: 0; background: none; padding: 4px var(--s2); border-radius: var(--r-s); cursor: pointer; text-align: left; }
+.folder-btn .icon { color: var(--text-2); }
+.folder-btn:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.folder-btn[aria-selected="true"] { background: var(--accent-weak); }
+.folder-btn[aria-selected="true"] .icon { color: var(--accent); }
+.choices { display: grid; gap: var(--s2); }
+.choice { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
+.choice input { margin-top: 2px !important; }
+.choice-text { display: grid; gap: 2px; }
+.choice-hint { color: var(--text-2); font-size: var(--fs-meta); }
+.recovery-dialog .sheet-foot { border-top: 0; padding-top: 0; }

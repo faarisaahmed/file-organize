@@ -1,1 +1,39 @@
-/* welcome view styles (P12). */
+/* Welcome sheet (docs/SPEC.md §3.8). Owner: P12. */
+.welcome-sheet .sheet-head { padding-top: var(--s6); }
+.welcome-sheet .sheet-heading::before {
+  content: "◆"; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-bottom: var(--s3);
+  border-radius: var(--r); background: var(--accent-weak); color: var(--accent); font-size: 18px;
+}
+.welcome-sheet .sheet-title { font-size: var(--fs-title); }
+.welcome-sheet .sheet-body > * + * { margin-top: var(--s4); }
+.welcome-sheet .sheet-foot { border-top: 0; padding-bottom: var(--s5); }
+.welcome-sheet.is-dragging { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
+.folder-tile { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s2) var(--s3); border: 1px solid var(--line);
+  border-radius: var(--r); background: var(--bg); cursor: pointer; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
+.folder-tile .icon { color: var(--text-2); }
+.folder-tile:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-weak); }
+.folder-tile:has(input:checked) .icon { color: var(--accent); }
+.folder-tile.is-added { opacity: .8; }
+.folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-badge { font-size: var(--fs-pill); color: var(--text-2); }
+.folder-add { border-style: dashed; color: var(--text-2); font-size: var(--fs-body); justify-content: flex-start; }
+.folder-add:hover { color: var(--text); border-color: var(--text-2); }
+.folder-add .plus { display: inline-grid; place-items: center; width: 16px; font-size: 16px; }
+.welcome-drop-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.drop-zone { padding: var(--s2) var(--s3); border: 1px dashed var(--line); border-radius: var(--r); color: var(--text-2); font-size: var(--fs-meta); }
+.welcome-sheet.is-dragging .drop-zone { border-color: var(--accent); color: var(--accent); background: var(--accent-weak); }
+.welcome-choose { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; padding: var(--s2) 0; }
+.welcome-choose .drop-zone { flex: 1; min-width: 200px; text-align: center; padding: var(--s3); }
+.welcome-speech { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r); background: var(--bg-sunk); cursor: pointer; }
+.welcome-speech input { margin-top: 2px !important; }
+.welcome-speech > .icon { margin-top: 1px; color: var(--accent); }
+.check-text { display: grid; gap: 2px; }
+.check-label { font-weight: 600; }
+.check-hint { color: var(--text-2); font-size: var(--fs-meta); }
+.welcome-tip { color: var(--text-2); font-size: var(--fs-meta); }
+.welcome-tip strong { color: var(--text); font-weight: 600; }
+.welcome-note { font-size: var(--fs-meta); padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--bg-sunk); color: var(--text); }
+.welcome-note.is-warn { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.welcome-status { min-height: 1.35em; }
+.welcome-status strong { font-weight: 600; color: var(--text); }

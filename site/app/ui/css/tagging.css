@@ -1,1 +1,15 @@
-/* tagging view styles (P12). */
+/* Tag popover (docs/SPEC.md §3.7): no colours, no hierarchy; dashed chips = only some files have the tag. Owner: P12. */
+.tag-chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.tag-chips:empty { display: none; }
+.tag-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--bg-sunk); border-radius: var(--r-pill); font-size: var(--fs-meta); overflow: hidden; }
+.tag-chip.is-partial { border-style: dashed; border-color: color-mix(in srgb, var(--text-2) 70%, transparent); background: transparent; }
+.tag-chip-name { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 2px 2px var(--s2); color: var(--text); cursor: pointer; font-size: inherit; }
+.tag-chip-name:disabled { cursor: default; opacity: 1; }
+.tag-chip-name .icon { width: 12px; height: 12px; color: var(--text-2); }
+.tag-chip-x { border: 0; background: none; color: var(--text-2); padding: 0 var(--s2) 0 4px; cursor: pointer; font-size: 14px; line-height: 1; min-height: 22px; }
+.tag-chip-x:hover, .tag-chip-x:focus-visible { color: var(--danger); }
+.tag-input-wrap { position: relative; }
+.tag-suggest { list-style: none; margin: var(--s1) 0 0; padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.tag-opt { display: flex; justify-content: space-between; gap: var(--s2); padding: 5px var(--s2); border-radius: var(--r-s); cursor: pointer; }
+.tag-opt.is-active, .tag-opt:hover { background: var(--accent-weak); }
+.tag-opt.is-create { color: var(--accent); }

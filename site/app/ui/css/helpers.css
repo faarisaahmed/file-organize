@@ -1,1 +1,25 @@
-/* helpers view styles (P12). */
+/* Helpers card on Home, helpers sheet and model rows (docs/SPEC.md §3.8, §3.9). Owner: P12. */
+.helpers-card { max-width: 920px; width: 100%; margin: 0 auto var(--s2); box-sizing: border-box; display: flex; align-items: center; gap: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--bg-raised); box-shadow: 0 1px 0 var(--line); }
+.card-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r); background: var(--accent-weak); color: var(--accent); }
+.card-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.card-title { font-weight: 600; }
+.card-text { color: var(--text-2); font-size: var(--fs-meta); }
+.card-text.is-error { color: var(--danger); }
+.card-actions { display: flex; gap: var(--s2); flex: none; }
+.helpers-card .bar { margin: 2px 0; }
+.model-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.model-row { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.model-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--bg-sunk); color: var(--text-2); }
+.model-row.is-ready .model-icon { background: var(--accent-weak); color: var(--accent); }
+.model-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.model-label { font-weight: 600; }
+.model-purpose { color: var(--text); }
+.model-facts { color: var(--text-2); font-size: var(--fs-meta); }
+.model-state { font-size: var(--fs-meta); color: var(--text-2); }
+.model-state.is-ready { color: var(--text); }
+.model-state.is-failed { color: var(--danger); }
+.model-main .bar { margin-top: 4px; }
+.model-actions { flex: none; align-self: center; }
+.helpers-note { font-size: var(--fs-meta); }
+@media (max-width: 640px) { .helpers-card { flex-wrap: wrap; } .card-actions { width: 100%; justify-content: flex-end; } }

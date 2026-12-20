@@ -1,13 +1,167 @@
-// Cross-view actions (docs/SPEC.md §3.14). stub->P12: created by P00 with the exact exports; every function returns a
-// Promise and (once implemented) handles its own errors with a toast. Wave 0: they reject with E_NOT_IMPLEMENTED.
-import { notImplemented } from '../engine/contract.js';
+// Cross-view actions (docs/SPEC.md §3.14, §3.7). Owner: P12.
+// P11 (results, preview, home, topbar) calls these; every function returns a Promise and handles its own errors with
+// a toast (it never rejects). Exact exports: tag, rename, move, trash, dedupe, undoLast, saveSearch, toast,
+// openSheet. The views that render the popovers and sheets are P12's selection/tagging/organize views; this module
+// only decides what to open and computes plans.
+import { getCtx, whenCtx, pushToast, errorText, quiet } from './views/toasts.js';
 
-export async function tag(ids, anchorEl) { throw notImplemented('actions.tag'); }
-export async function rename(ids) { throw notImplemented('actions.rename'); }
-export async function move(ids) { throw notImplemented('actions.move'); }
-export async function trash(ids, anchorEl) { throw notImplemented('actions.trash'); }
-export async function dedupe(req) { throw notImplemented('actions.dedupe'); }
-export async function undoLast() { throw notImplemented('actions.undoLast'); }
-export async function saveSearch() { throw notImplemented('actions.saveSearch'); }
-export async function toast(message, action) { throw notImplemented('actions.toast'); }
-export async function openSheet(name, args) { throw notImplemented('actions.openSheet'); }
+const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers'];
+const TOAST_MS = 10000;          // constants.json ui.toastMs
+
+async function ctxOrWait() { return getCtx() || whenCtx(); }
+
+function ids(list) {
+  const out = [];
+  for (const v of list instanceof Set ? [...list] : [].concat(list ?? [])) {
+    const n = Number(v);
+    if (Number.isInteger(n) && n > 0 && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+function rectOf(anchorEl) {
+  if (!anchorEl) return null;
+  if (typeof anchorEl.getBoundingClientRect === 'function') return anchorEl.getBoundingClientRect();
+  if (Number.isFinite(anchorEl.left)) return anchorEl;
+  return null;
+}
+
+/** Run fn; on failure show the error as a toast and resolve undefined. */
+async function guarded(fn) {
+  let ctx;
+  try {
+    ctx = await ctxOrWait();
+    return await fn(ctx);
+  } catch (e) {
+    if (!quiet(e)) {
+      console.error(e);
+      if (ctx) pushToast(ctx.store, errorText(e));
+    }
+    return undefined;
+  }
+}
+
+/** Open a plan in the Organize preview sheet. `req` lets the sheet re-plan (edited names, template, strategy). */
+function openPlan(ctx, plan, req) {
+  ctx.store.set({ popover: null, sheet: 'organize', sheetArgs: { plan, req } });
+  return plan;
+}
+
+/**
+ * Show a toast. action = {label, run}. Resolves with the toast id.
+ * @param {string} message @param {{label:string, run:Function}} [action]
+ */
+export async function toast(message, action) {
+  return guarded(async (ctx) => pushToast(ctx.store, message, action, TOAST_MS));
+}
+
+/** Open a sheet by name with its args (§3.14 sheetArgs shapes). */
+export async function openSheet(name, args) {
+  return guarded(async (ctx) => {
+    if (!SHEETS.includes(name)) throw Object.assign(new Error(`unknown sheet ${name}`), { code: 'E_BAD_REQUEST' });
+    ctx.store.set({ popover: null });
+    ctx.store.set({ sheet: name, sheetArgs: args || {} });
+    return name;
+  });
+}
+
+/** Tag popover for the given files, anchored at anchorEl (or centred). */
+export async function tag(fileIds, anchorEl) {
+  return guarded(async (ctx) => {
+    const list = ids(fileIds);
+    if (!list.length) return;
+    ctx.store.set({ popover: { kind: 'tag', anchor: rectOf(anchorEl), args: { ids: list } } });
+  });
+}
+
+/**
+ * Rename: one file → the rename popover (one field, prefilled with the suggestion; Enter = plan + apply);
+ * several → suggestNames → planOrganize → Organize preview sheet with editable rows.
+ */
+export async function rename(fileIds, anchorEl) {
+  return guarded(async (ctx) => {
+    const list = ids(fileIds);
+    if (!list.length) return;
+    if (!ctx.engine.capabilities || !ctx.engine.capabilities.renameFiles) throw Object.assign(new Error('rename'), { code: 'E_UNSUPPORTED' });
+    if (list.length === 1) {
+      ctx.store.set({ popover: { kind: 'rename', anchor: rectOf(anchorEl), args: { ids: list } } });
+      return;
+    }
+    const sugg = await ctx.engine.suggestNames(list);
+    const items = sugg.map((s) => ({ id: s.id, newName: s.suggested || s.current }));
+    const req = { op: 'rename', items };
+    const plan = await ctx.engine.planOrganize(req);
+    return openPlan(ctx, plan, { ...req, suggestions: sugg });
+  });
+}
+
+/**
+ * Move: Mac → native folder dialog (pickDestination) → plan → preview. Browser → the Organize sheet opens on its
+ * folder-tree step (listFolders of the files' root); the plan follows from there.
+ */
+export async function move(fileIds) {
+  return guarded(async (ctx) => {
+    const list = ids(fileIds);
+    if (!list.length) return;
+    const caps = ctx.engine.capabilities || {};
+    if (!caps.moveFiles) throw Object.assign(new Error('move'), { code: 'E_UNSUPPORTED' });
+    if (caps.nativeFolderDialog) {
+      const dest = await ctx.engine.pickDestination();
+      if (!dest || !dest.path) return;
+      const req = { op: 'move', ids: list, dest: { path: dest.path }, template: null };
+      const plan = await ctx.engine.planOrganize(req);
+      return openPlan(ctx, plan, req);
+    }
+    ctx.store.set({ popover: null, sheet: 'organize', sheetArgs: { plan: null, move: { ids: list } } });
+  });
+}
+
+/** Trash confirmation popover; its plan is computed when it opens (skipped items listed with reasons). */
+export async function trash(fileIds, anchorEl) {
+  return guarded(async (ctx) => {
+    const list = ids(fileIds);
+    if (!list.length) return;
+    if (!ctx.engine.capabilities || !ctx.engine.capabilities.organize) throw Object.assign(new Error('trash'), { code: 'E_UNSUPPORTED' });
+    ctx.store.set({ popover: { kind: 'trash', anchor: rectOf(anchorEl), args: { ids: list } } });
+  });
+}
+
+/**
+ * Duplicates: {keepId} ("Keep this one, trash the others") or {strategy:'oldest'|'newest'|'notDownloads'}
+ * ("Keep one of each…") → one plan → preview. Without either, the sheet opens on the "Keep one of each…" choice.
+ */
+export async function dedupe(req = {}) {
+  return guarded(async (ctx) => {
+    if (!ctx.engine.capabilities || !ctx.engine.capabilities.organize) throw Object.assign(new Error('dedupe'), { code: 'E_UNSUPPORTED' });
+    const r = req || {};
+    if (r.keepId == null && !r.strategy) {
+      ctx.store.set({ popover: null, sheet: 'organize', sheetArgs: { plan: null, dedupe: {} } });
+      return;
+    }
+    const want = r.keepId != null ? { op: 'dedupe', keepId: Number(r.keepId) } : { op: 'dedupe', strategy: r.strategy };
+    const plan = await ctx.engine.planOrganize(want);
+    return openPlan(ctx, plan, want);
+  });
+}
+
+/** ⌘Z: preview the undo of the most recent undoable batch (one click to apply). */
+export async function undoLast() {
+  return guarded(async (ctx) => {
+    if (!ctx.engine.capabilities || !ctx.engine.capabilities.organize) return;
+    const batches = await ctx.engine.listBatches({ limit: 20 });
+    const last = (batches || []).find((b) => b.canUndo);
+    if (!last) { pushToast(ctx.store, 'Nothing to undo.'); return; }
+    const req = { op: 'undo', batchId: last.id };
+    const plan = await ctx.engine.planOrganize(req);
+    return openPlan(ctx, plan, req);
+  });
+}
+
+/** ☆ Save search: the save popover for the current query (named after it). */
+export async function saveSearch(anchorEl) {
+  return guarded(async (ctx) => {
+    const q = String(ctx.store.get('q') || '').trim();
+    if (!q) { pushToast(ctx.store, 'Type a search first, then save it.'); return; }
+    ctx.store.set({ popover: { kind: 'save', anchor: rectOf(anchorEl), args: { query: q } } });
+  });
+}

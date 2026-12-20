@@ -1,1 +1,41 @@
-/* activity view styles (P12). */
+/* Activity sheet (docs/SPEC.md §3.8). Owner: P12. */
+.activity-sheet { max-width: 700px; }
+.activity-pause { display: flex; align-items: center; gap: var(--s2); margin-top: -2px; }
+.pause-reason { font-size: var(--fs-meta); color: var(--warn); font-weight: 600; }
+.pause-reason.is-soft { color: var(--text-2); font-weight: 400; }
+.caret { font-size: 10px; color: var(--text-2); }
+.activity-rows, .activity-sources { list-style: none; margin: 0; padding: 0; }
+.act-row { display: grid; grid-template-columns: 20px 168px 150px minmax(0, 1fr); align-items: center; column-gap: var(--s3);
+  padding: 10px 0; border-bottom: 1px solid var(--line); }
+.act-row:last-child { border-bottom: 0; }
+.act-label { font-weight: 600; }
+.act-count { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act-extra { min-width: 0; font-size: var(--fs-meta); color: var(--text-2); }
+.act-note { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.act-note code { font-size: var(--fs-meta); padding: 1px 6px; border-radius: var(--r-s); background: var(--bg-sunk); color: var(--text); }
+.act-note .bar { flex-basis: 100%; }
+.act-eta { color: var(--text); }
+.act-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-glyph { display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.act-glyph.is-done { color: var(--accent); }
+.act-glyph.is-warn { color: var(--warn); }
+.act-glyph.is-lock, .act-glyph.is-cloud { color: var(--text-2); }
+.act-glyph.is-wait { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text-2) 70%, transparent); }
+.act-glyph.is-run { width: 14px; height: 14px; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--accent) 20%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 52%, #000 56%); mask: radial-gradient(farthest-side, transparent 52%, #000 56%); }
+.act-row.is-warn .act-label { color: var(--text); }
+.activity-sheet .section-title { margin-top: var(--s5); }
+.src-row { display: grid; grid-template-columns: 200px 150px minmax(0, 1fr); align-items: center; column-gap: var(--s3);
+  padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.src-row:last-child { border-bottom: 0; }
+.src-name { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.src-name .icon { color: var(--text-2); }
+.src-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-state { font-size: var(--fs-meta); color: var(--text-2); }
+.src-row.is-needs_permission .src-state, .src-row.is-needs_attention .src-state { color: var(--warn); font-weight: 600; }
+.src-count { font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .act-row { grid-template-columns: 20px 1fr auto; row-gap: 2px; }
+  .act-extra { grid-column: 2 / -1; }
+}
