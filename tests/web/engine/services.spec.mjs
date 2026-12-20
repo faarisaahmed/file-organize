@@ -419,6 +419,96 @@ test('notices: a dismissed notice stays quiet while its condition lasts and retu
   expect(events).toEqual(['storage_full', 'storage_full']);
 });
 
+test('pending entries are user data: export, the journal row and a second index loss keep them (§5.4, §5.6)', async () => {
+  const db = dbs.index;
+  let ud;
+  const repo = W.createRepo({ deps, shared, onUserData: () => ud && ud.touched() });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const constants = { ...shared.constants, userdata: { snapshotDebounceSec: 0.05 } };
+  let t = 1000;
+  ud = U.createUserData({ db, journal: dbs.journal, writer, repo, constants, now: () => t });
+  const root = addRoot(db);
+  const a = repo.upsertFile(db, { root_id: root, rel_path: 'a.txt', path: '/Docs/a.txt', name: 'a.txt', kind: 'text', size: 5, mtime: 1, quick_hash: 'qa' });
+  await writer.submit((d) => repo.tagFiles(d, [a], ['kept']));
+  // an organize move outside every root parks the file's data in import.pending (origin organize, never expires)
+  await writer.submit((d) => repo.setSetting(d, 'import.pending', [{ relPath: 'Out/b.pdf', rootName: 'Elsewhere', size: 9, quickHash: 'qb',
+    contentHash: null, tags: ['moved'], favorite: true, dismissedLabels: [], origin: 'organize', at: 10 }]));
+  const exported = ud.buildDoc();
+  expect(exported.files).toHaveLength(2);
+  expect(exported.files[1]).toEqual({ relPath: 'Out/b.pdf', rootName: 'Elsewhere', size: 9, quickHash: 'qb', tags: ['moved'],
+    favorite: true, dismissedLabels: [], origin: 'organize', at: 10 });
+  // the pending write alone rewrites the journal row
+  await until(() => { const r = dbs.journal.get('SELECT doc FROM userdata WHERE id = 1'); return r && JSON.parse(r.doc).files.length === 2; }, 2000);
+
+  // index lost: everything waits in import.pending (no roots yet); waiting entries keep their origin and date on restore
+  const fresh = await memoryDbs();
+  let ud2;
+  const repo2 = W.createRepo({ deps, shared, onUserData: () => ud2 && ud2.touched() });
+  const writer2 = W.createWriter({ db: fresh.index, constants: shared.constants });
+  t = 5000;
+  ud2 = U.createUserData({ db: fresh.index, journal: dbs.journal, writer: writer2, repo: repo2, constants, now: () => t });
+  expect(await ud2.restoreAfterRebuild()).toEqual({ matched: 0, pending: 2 });
+  const pend = JSON.parse(fresh.index.value("SELECT value FROM settings WHERE key = 'import.pending'"));
+  expect(pend.map((p) => [p.relPath, p.origin, p.at])).toEqual([['a.txt', 'import', 5000], ['Out/b.pdf', 'organize', 10]]);
+  // a tag change on the near-empty index rewrites the journal row: the waiting entries must still be in it
+  const other = repo2.upsertFile(fresh.index, { root_id: addRoot(fresh.index, 'New'), rel_path: 'n.txt', path: '/New/n.txt', name: 'n.txt', kind: 'text', size: 1, mtime: 1 });
+  await writer2.submit((d) => repo2.tagFiles(d, [other], ['fresh']));
+  await sleep(200);
+  await ud2.flushSnapshot();
+  const row = JSON.parse(dbs.journal.value('SELECT doc FROM userdata WHERE id = 1'));
+  expect(row.files.map((f) => f.relPath).sort()).toEqual(['Out/b.pdf', 'a.txt', 'n.txt']);
+  // a second index loss still restores all three
+  const third = await memoryDbs();
+  const repo3 = W.createRepo({ deps, shared });
+  const ud3 = U.createUserData({ db: third.index, journal: dbs.journal, writer: W.createWriter({ db: third.index, constants: shared.constants }), repo: repo3, constants });
+  expect(await ud3.restoreAfterRebuild()).toEqual({ matched: 0, pending: 3 });
+  // the organize entry never expires; the import entry expires 30 days after it started waiting
+  t = 1000 + 31 * 86400;
+  const r3 = await ud2.retryPending();
+  expect(r3.pending).toBe(1);
+  expect(JSON.parse(fresh.index.value("SELECT value FROM settings WHERE key = 'import.pending'")).map((p) => p.origin)).toEqual(['organize']);
+  fresh.close();
+  third.close();
+});
+
+test('import applies backup settings only where still default; export carries every user setting (§5.6, Mac parity)', async () => {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const seen = [];
+  const ud = U.createUserData({ db, journal: dbs.journal, writer, repo, constants: shared.constants, onSettings: (s) => seen.push(s) });
+  repo.setSetting(db, 'history.keepDays', 30);            // the user changed this one: an import must not overwrite it
+  const doc = { format: 'sift-userdata', version: 1, engine: 'mac', tags: [], savedSearches: [], files: [],
+    settings: { 'ui.sort': 'newest', 'history.keepDays': 365, 'reading.videoTextAuto': false, 'reading.ocrLanguages': ['ja-JP', 'en-US'],
+      'backup.autoExport': true, 'reading.pauseOnBattery': true, 'privacy.sensitiveDefaults': 'yes', 'log.level': 'debug' } };
+  expect(await ud.importDoc(doc)).toEqual({ matched: 0, pending: 0 });
+  const s = U.readSettings(db);
+  expect(s['ui.sort']).toBe('newest');
+  expect(s['reading.videoTextAuto']).toBe(false);
+  expect(s['history.keepDays']).toBe(30);
+  expect(s['reading.ocrLanguages']).toEqual(['eng']);
+  expect(s['backup.autoExport']).toBe(false);
+  expect(s['reading.pauseOnBattery']).toBe(false);
+  expect(s['privacy.sensitiveDefaults']).toBe(true);       // invalid value ignored
+  expect(s['log.level']).toBe('info');                     // not a user setting
+  expect(seen).toHaveLength(1);
+  expect(seen[0]['ui.sort']).toBe('newest');
+  // nothing left to apply: no settings callback
+  await ud.importDoc(doc);
+  expect(seen).toHaveLength(1);
+  const out = ud.buildDoc();
+  expect(Object.keys(out.settings).sort()).toEqual([...U.EXPORT_SETTINGS].sort());
+  expect(out.settings['reading.ocrLanguages']).toEqual(['eng']);
+  expect(out.settings['backup.autoExport']).toBe(false);
+  // junk entries are dropped, not parked
+  const r = await ud.importDoc({ format: 'sift-userdata', version: 1, files: [{ relPath: 'x', rootName: 'R', tags: [] }, { tags: ['t'] }, 'junk',
+    { relPath: 'y', rootName: 'R', tags: ['t'], evil: { big: 1 } }] });
+  expect(r).toEqual({ matched: 0, pending: 1 });
+  const pend = JSON.parse(db.value("SELECT value FROM settings WHERE key = 'import.pending'"));
+  expect(pend).toHaveLength(1);
+  expect('evil' in pend[0]).toBe(false);
+});
+
 test('engine capabilities from the worker follow §6.5 (Chromium column)', async () => {
   const { workerCaps } = await mod('engine/web/leader.js');
   const c = workerCaps();

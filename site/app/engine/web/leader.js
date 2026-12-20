@@ -273,7 +273,9 @@ export function startLeader({ port }) {
     searchSvc = createSearch({ db, flow, shared, writer, now, settings: () => settingsCache, categories: { suggestTags, catNames } });
     render = createRender({ thumbs: dbs.thumbs, db, fs, extract, ml, waitSec: K.render.waitSec, now });
     userdata = createUserData({ db, journal: dbs.journal, writer, repo, constants: K, now, emit,
-      notice: (n) => notices.raise(n) });
+      notice: (n) => notices.raise(n),
+      // settings applied from an imported or restored document (still-default keys only)
+      onSettings: (s) => { settingsCache = s; emit('settings', s); } });
 
     ml.on && ml.on('modelReady', (id) => { scheduler.modelReady(id).catch(() => {}); });
     ml.on && ml.on('models', (s) => emit('models', s));

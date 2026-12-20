@@ -69,7 +69,43 @@ export function readSettings(db) {
   return out;
 }
 
+/** The internal import.pending list (entries waiting for their file, §5.6). */
+function readPending(db) {
+  let v = null;
+  try { const r = db.get("SELECT value FROM settings WHERE key = 'import.pending'"); v = r ? JSON.parse(r.value) : null; } catch { v = null; }
+  return Array.isArray(v) ? v.filter((e) => e && typeof e === 'object') : [];
+}
+
 const PENDING_DAYS = 30;
+const MAX_PENDING = 100000;
+// settings that describe the user's choices: exported in every document (same list as mac/sift/search/userdata.py)
+export const EXPORT_SETTINGS = Object.freeze(['ui.sort', 'home.examplesDismissed', 'reading.ocrLanguages', 'reading.pauseOnBattery',
+  'reading.videoTextAuto', 'privacy.sensitiveDefaults', 'helpers.cardDismissed', 'history.keepDays', 'backup.autoExport']);
+// applied on import where the current value is still the default (as on the Mac), except: reading.ocrLanguages (the
+// browser reads English only, fixed ["eng"]; Mac values are Vision codes), reading.pauseOnBattery (Mac only) and
+// backup.autoExport (needs a backup file picked inside a click, §10.8)
+export const IMPORT_SETTINGS = Object.freeze(EXPORT_SETTINGS.filter((k) => !['reading.ocrLanguages', 'reading.pauseOnBattery', 'backup.autoExport'].includes(k)));
+const ENTRY_STRINGS = ['relPath', 'rootName', 'path', 'quickHash', 'contentHash'];
+
+/** A clean import/pending entry (the §5.6 file entry fields plus origin/at), or null when it carries no user data or
+ * no identity. Same rules as mac/sift/search/userdata.py _clean_entry. */
+export function cleanEntry(e) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
+  const out = {};
+  for (const k of ENTRY_STRINGS) {
+    const v = e[k];
+    if (typeof v === 'string' && v.length > 0 && v.length <= 4096) out[k] = v.normalize('NFC');
+  }
+  if (isNum(e.size) && e.size >= 0) out.size = Math.trunc(e.size);
+  out.tags = Array.isArray(e.tags) ? e.tags.filter((t) => typeof t === 'string').map((t) => t.normalize('NFC')).slice(0, 200) : [];
+  out.favorite = e.favorite === true;
+  out.dismissedLabels = Array.isArray(e.dismissedLabels) ? e.dismissedLabels.filter((d) => typeof d === 'string' && d.length > 0 && d.length <= 100).slice(0, 200) : [];
+  if (e.origin === 'import' || e.origin === 'organize') out.origin = e.origin;
+  if (isNum(e.at)) out.at = e.at;
+  if (!(out.tags.length || out.favorite || out.dismissedLabels.length)) return null;
+  if (!(out.path || (out.rootName && out.relPath) || (out.size && out.quickHash) || (out.size && out.contentHash))) return null;
+  return out;
+}
 
 /**
  * @param {{db:object, journal:object, writer:object, repo:object, constants:object, now?:()=>number,
@@ -105,9 +141,16 @@ export function createUserData(o) {
       relPath: f.rel_path, rootName: f.root_name, size: f.size, quickHash: f.quick_hash ?? null, contentHash: f.content_hash ?? null,
       tags: tagsOf.get(f.id) || [], favorite: Boolean(f.favorite), dismissedLabels: dism.get(f.id) || [],
     }));
+    // entries waiting for their file (import / organize, §5.6) are user data too: every export, the journal userdata
+    // row and the backup file keep them (an organize entry never expires; after an index rebuild every entry waits
+    // here until the next scan)
+    for (const e of readPending(db)) {
+      const c = cleanEntry(e);
+      if (c) files.push(c);
+    }
     const s = readSettings(db);
     const settings = {};
-    for (const k of ['ui.sort', 'home.examplesDismissed', 'reading.videoTextAuto', 'privacy.sensitiveDefaults', 'history.keepDays', 'helpers.cardDismissed']) settings[k] = s[k];
+    for (const k of EXPORT_SETTINGS) settings[k] = s[k];
     return { format: 'sift-userdata', version: 1, exportedAt: new Date(now() * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z'),
       engine: 'web', tags, savedSearches: saved, files, settings };
   }
@@ -120,13 +163,31 @@ export function createUserData(o) {
     return doc;
   }
 
-  /** Find the file row for one entry: rootName + relPath, then size + quickHash. Returns an id or null. */
-  /** Identity of a pending import entry (the fields matchEntry uses). */
+  /** Identity of a pending entry (same keys as the Mac merge_pending). */
   function pendingKey(e) {
     const rel = e.relPath == null ? '' : String(e.relPath).normalize('NFC');
-    return JSON.stringify([e.rootName ?? '', rel, e.size ?? null, e.quickHash ?? '', e.contentHash ?? '']);
+    return JSON.stringify([e.path ?? '', e.rootName ?? '', rel, e.size ?? null, e.quickHash ?? '', e.contentHash ?? '']);
   }
 
+  /** Add entries to import.pending; an entry for the same file is merged (tags and dismissed labels unioned,
+   * favorite OR-ed, 'organize' wins, newest `at`), so importing a document twice keeps one entry per file. */
+  function mergePending(old, add) {
+    const out = old.map((e) => ({ ...e }));
+    const index = new Map(out.map((e, i) => [pendingKey(e), i]));
+    for (const e of add) {
+      const k = pendingKey(e);
+      if (!index.has(k)) { index.set(k, out.length); out.push({ ...e }); continue; }
+      const cur = out[index.get(k)];
+      cur.tags = [...new Set([...(cur.tags || []), ...(e.tags || [])])];
+      cur.dismissedLabels = [...new Set([...(cur.dismissedLabels || []), ...(e.dismissedLabels || [])])];
+      cur.favorite = Boolean(cur.favorite) || Boolean(e.favorite);
+      if (e.origin === 'organize') cur.origin = 'organize';
+      cur.at = Math.max(Number(cur.at) || 0, Number(e.at) || 0);
+    }
+    return out.slice(-MAX_PENDING);
+  }
+
+  /** Find the file row for one entry: rootName + relPath, then size + quickHash / contentHash. Returns an id or null. */
   function matchEntry(d, e) {
     if (e.rootName && e.relPath) {
       const r = d.get("SELECT f.id FROM files f JOIN roots r ON r.id = f.root_id WHERE r.name = ? AND f.rel_path = ? AND f.status <> 'trashed'",
@@ -158,8 +219,14 @@ export function createUserData(o) {
     repo.setFlags(d, id);
   }
 
-  /** Synchronous import inside a writer transaction. */
-  function importSync(d, doc, origin = 'import') {
+  /**
+   * Synchronous import inside a writer transaction. mode 'import' (a user's file): unmatched import entries get
+   * origin 'import' and at = now, organize entries keep their date; mode 'restore' (the journal copy after an index
+   * rebuild): every entry keeps its origin and date, so the 30-day expiry does not restart. Settings are applied
+   * where the current value is still the default (IMPORT_SETTINGS). Returns {matched, pending (this document's
+   * unmatched entries), settings (true when a setting changed)}.
+   */
+  function importSync(d, doc, mode = 'import') {
     const t = now();
     for (const tg of Array.isArray(doc.tags) ? doc.tags : []) {
       if (!tg || typeof tg.name !== 'string') continue;
@@ -174,47 +241,70 @@ export function createUserData(o) {
       d.run('INSERT OR IGNORE INTO saved_searches(name, query, pinned, created_at) VALUES (?, ?, ?, ?)', [name, s.query, s.pinned === false ? 0 : 1, t]);
     }
     let matched = 0;
-    // pending entries keyed by file identity: importing the same document again replaces its entries (newest data
-    // and date) instead of appending duplicates
-    const pending = repo.getSetting(d, 'import.pending', []) || [];
-    const index = new Map(pending.map((p, i) => [pendingKey(p), i]));
-    for (const e of Array.isArray(doc.files) ? doc.files : []) {
-      if (!e || typeof e !== 'object') continue;
+    const unmatched = [];
+    for (const raw of Array.isArray(doc.files) ? doc.files : []) {
+      const e = cleanEntry(raw);
+      if (!e) continue;
       const id = matchEntry(d, e);
       if (id != null) { applyEntry(d, id, e, t); matched++; continue; }
-      const entry = { ...e, origin: e.origin || origin, at: t };
-      const k = pendingKey(entry);
-      if (index.has(k)) pending[index.get(k)] = entry;
-      else { index.set(k, pending.length); pending.push(entry); }
+      e.origin = e.origin || 'import';
+      if (mode !== 'restore' && e.origin === 'import') e.at = t;
+      else if (!isNum(e.at)) e.at = t;
+      unmatched.push(e);
     }
-    repo.setSetting(d, 'import.pending', pending);
-    return { matched, pending: pending.length };
+    if (unmatched.length) repo.setSetting(d, 'import.pending', mergePending(readPending(d), unmatched));
+    const settings = applySettings(d, doc.settings);
+    return { matched, pending: unmatched.length, settings };
+  }
+
+  /** Backup settings where the current value is still the default (as mac UserData._apply_settings). */
+  function applySettings(d, incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return false;
+    const cur = readSettings(d);
+    let changed = false;
+    for (const k of IMPORT_SETTINGS) {
+      if (!(k in incoming)) continue;
+      const v = incoming[k];
+      if (JSON.stringify(cur[k]) !== JSON.stringify(SETTINGS_DEFAULTS[k]) || JSON.stringify(v) === JSON.stringify(cur[k])) continue;
+      if (!VALIDATORS[k](v)) continue;
+      repo.setSetting(d, k, v);
+      changed = true;
+    }
+    return changed;
+  }
+
+  function settingsChanged(out) {
+    if (out && out.settings && o.onSettings) { try { o.onSettings(readSettings(db)); } catch { /* listener */ } }
+    if (out) delete out.settings;
+    return out;
   }
 
   async function importDoc(input) {
     const doc = checkDoc(input);
-    const out = await writer.submit((d) => importSync(d, doc), { urgent: true, weight: 50 });
+    const out = await writer.submit((d) => importSync(d, doc, 'import'), { urgent: true, weight: 50 });
     touched();
-    return out;
+    return settingsChanged(out);
   }
 
   /** After each scan (§5.6): retry pending entries; import entries expire after 30 days, organize ones never. */
   async function retryPending() {
-    const pending = repo.getSetting(db, 'import.pending', []) || [];
-    if (!pending.length) return { matched: 0, pending: 0 };
+    if (!readPending(db).length) return { matched: 0, pending: 0 };
     const out = await writer.submit((d) => {
       const t = now();
       const keep = [];
       let matched = 0;
-      for (const e of repo.getSetting(d, 'import.pending', []) || []) {
+      const all = readPending(d);
+      const before = all.length;
+      for (const e of all) {
         if (e.origin !== 'organize' && isNum(e.at) && t - e.at > PENDING_DAYS * 86400) continue;
         const id = matchEntry(d, e);
         if (id != null) { applyEntry(d, id, e, t); matched++; } else keep.push(e);
       }
-      repo.setSetting(d, 'import.pending', keep);
-      return { matched, pending: keep.length };
+      if (matched || keep.length !== before) repo.setSetting(d, 'import.pending', keep);
+      return { matched, pending: keep.length, dropped: before - keep.length - matched };
     });
-    if (out.matched) touched();
+    if (out.matched || out.dropped) touched();
+    delete out.dropped;
     return out;
   }
 
@@ -251,7 +341,8 @@ export function createUserData(o) {
   async function restoreAfterRebuild() {
     const doc = readSnapshot();
     if (!doc) return null;
-    return writer.submit((d) => importSync(d, doc, 'import'), { urgent: true, weight: 50 });
+    const out = await writer.submit((d) => importSync(d, doc, 'restore'), { urgent: true, weight: 50 });
+    return settingsChanged(out);
   }
 
   // ------------------------------------------------------------------ auto backup file (Chromium, §10.8)

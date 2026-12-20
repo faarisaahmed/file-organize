@@ -583,6 +583,8 @@ export function createRepo(env) {
   }
   function setSetting(db, key, value) {
     db.run('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, JSON.stringify(value)]);
+    // entries waiting for their file are user data (§5.6): organize parks them here too, so the journal copy follows
+    if (key === 'import.pending') userData();
   }
   function addActivity(db, kind, fileId, data, at) {
     return db.run('INSERT INTO activity(at, kind, file_id, data) VALUES (?, ?, ?, ?)', [at ?? now(), kind, fileId ?? null, JSON.stringify(data || {})]).lastId;
