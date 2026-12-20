@@ -21,7 +21,7 @@
 // Mac, §14.5, plus at_temp: inside a two-step move, with the file at its temp name) to close the page between steps.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { nameKey, resolveConflict } from '../../core/naming.js';
-import { sha256Blob } from '../../core/sha256.js';
+import { hashBlob } from '../stages/hash.js';
 import { ulid } from './journal.js';
 import { splitRel, joinRel, statAt, fileAt, listKeysAt, sameIdentity, moveNoOverwrite, tempName, trashRel, journalRel,
   writeJson } from './fsa-ops.js';
@@ -30,14 +30,10 @@ const MAX_SUFFIX = 99;
 const EMIT_MS = 250;
 const JSON_EVERY_MS = 2000;
 
-/** Full SHA-256 of a File (crypto.subtle when present, else the streaming pure-JS hash). */
-export async function fullHash(file) {
-  const subtle = globalThis.crypto && globalThis.crypto.subtle;
-  if (subtle && typeof subtle.digest === 'function' && file.size <= 512 * 1024 * 1024) {
-    const d = new Uint8Array(await subtle.digest('SHA-256', await file.arrayBuffer()));
-    return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
-  }
-  return sha256Blob(file);
+/** Full SHA-256 of a File with bounded memory (stages/hash.js hashBlob: small files via crypto.subtle, larger ones
+ *  streamed in 4 MiB slices through the incremental hash; a file is never read whole into memory). */
+export async function fullHash(file, opts = {}) {
+  return (await hashBlob(file, opts)).hex;
 }
 
 /**
@@ -185,9 +181,9 @@ async function runOps(env, plan, batchId, root, handle, run) {
     const resultRel = joinRel(folder, res.name);
     taken.add(nameKey(res.name));
     await hit(o.seq, 'after_op');
-    // d. what Sift left at result_path (undo checks it)
-    const post = await statAt(handle, resultRel);
-    journal.setDone(batchId, o.seq, resultRel, post ? { size: post.size, lastModified: post.lastModified } : { size: o.pre.size, lastModified: null });
+    // d. what Sift left at result_path (undo checks it). The move already happened: a failed stat must not fail the
+    // op. Retried once; then post_json is marked unknown and undo verifies the file by name + size when it plans.
+    journal.setDone(batchId, o.seq, resultRel, await postStat(handle, resultRel, o.pre));
     await hit(o.seq, 'after_done');
     // e. index
     try { await indexUpdate(o, resultRel); } catch { needRescan = true; }
@@ -213,6 +209,21 @@ async function runOps(env, plan, batchId, root, handle, run) {
     }
   }
   return finishBatch(env, plan, batchId, root, handle, { needRescan });
+}
+
+/**
+ * post_json for an op that just moved its file to `rel`: {size, lastModified}; when the file cannot be stat'ed (twice)
+ * {size: <planned size>, lastModified: null, unknown: true}: undo then accepts the file at `rel` by name + size
+ * instead of treating it as changed forever (planner.js).
+ */
+export async function postStat(handle, rel, pre) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const st = await statAt(handle, rel);
+      if (st) return { size: st.size, lastModified: st.lastModified };
+    } catch { /* retry once, then unknown */ }
+  }
+  return { size: Number(pre && pre.size) || 0, lastModified: null, unknown: true };
 }
 
 /** Batch end: state, undo bookkeeping, journal file, final event, rescan when rows were missing. */
@@ -282,9 +293,12 @@ export async function verifyDuplicate(env, handle, rootId, srcRel, keep) {
     const kf = await fileAt(kh, loc.rel);
     const cf = await fileAt(handle, srcRel);
     if (!kf || !cf) return false;
-    const [a, b] = await Promise.all([kf.getFile(), cf.getFile()]);
+    const a = await kf.getFile();
+    const b = await cf.getFile();
     if (a.size !== b.size) return false;
-    const [ha, hb] = await Promise.all([fullHash(a), fullHash(b)]);
+    // one file after the other (never both in memory at once), each streamed
+    const ha = await fullHash(a);
+    const hb = await fullHash(b);
     return ha === hb;
   } catch {
     return false;

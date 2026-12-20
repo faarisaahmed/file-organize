@@ -20,6 +20,13 @@ export const TEMPLATES = Object.freeze(['{yyyy}/{mm}', '{yyyy}']);
 export const STRATEGIES = Object.freeze(['oldest', 'newest', 'notDownloads']);
 export const R_CHANGED = 'changed since, will not be undone';
 export const R_OTHER_ROOT = 'in another folder: organize one folder at a time';
+export const R_UNREADABLE = 'could not be read';
+
+/** post_json the executor could not capture (stat failed right after the move; old journals stored lastModified
+ *  null): undo verifies such a file by name + size instead (executor.postStat). */
+export function postUnknown(pre) {
+  return Boolean(pre) && (pre.unknown === true || (pre.lastModified === null && pre.mtime == null));
+}
 export const MSG = Object.freeze({
   outside_root: "These files will leave Sift's search until you add that folder; their tags are kept and come back when you do.",
   large: 'This changes more than 1,000 files.',
@@ -256,8 +263,10 @@ export async function buildPlan(env, req, extra = {}) {
     await pool(runnable(), 16, async (o) => {
       let st;
       try { st = await statAt(handle, o.src); } catch (e) {
-        if (e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
-        throw e;
+        if (e && e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
+        // one unreadable file (locked, I/O error) skips that item only, never the whole plan
+        o.status = 'skip'; o.reason = R_UNREADABLE;
+        return;
       }
       if (o.keep) {
         // §11.4 / Mac parity: the file to keep must be there when planning (the executor re-hashes both later)
@@ -269,6 +278,12 @@ export async function buildPlan(env, req, extra = {}) {
         if (!kst) { o.status = 'skip'; o.reason = 'the file to keep is missing'; return; }
       }
       if (o.checkIdentity) {
+        if (postUnknown(o.pre) && st && Number(st.size) === Number(o.pre.size)) {
+          // the executor could not stat the file right after moving it (post_json unknown): the file Sift left at
+          // that name with the size it had is accepted, and its live identity becomes the undo's pre
+          o.pre = { size: st.size, lastModified: st.lastModified };
+          return;
+        }
         if (!sameIdentity(st, o.pre)) {
           o.status = 'skip';
           o.reason = op === 'undo' ? R_CHANGED : 'changed since planning';

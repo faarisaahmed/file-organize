@@ -5,8 +5,10 @@
 // size + lastModified, createWritable(), and FileSystemFileHandle.move(dir?, name) that keeps lastModified.
 // Options: caseInsensitive (APFS default: true), moveOverwrites (R2: move() replaces an existing destination),
 // noMove (no FileSystemFileHandle.move), perm {read, readwrite}. Hooks: beforeMove(srcPath, dstPath) runs inside
-// move() before it changes anything (tests use it to check the journal and to inject races). `log` records every
-// mutation in order: {op: 'write'|'move'|'remove'|'mkdir', path, to?}.
+// move() before it changes anything (tests use it to check the journal and to inject races); onGetFile(path) runs in
+// getFile() and may throw (unreadable / locked files); beforeWrite(path) is awaited in createWritable().close()
+// before the bytes land (tests hold a write open with it). `log` records every mutation in order:
+// {op: 'write'|'move'|'remove'|'mkdir', path, to?}.
 const enc = new TextEncoder();
 const keyOf = (fs, name) => (fs.caseInsensitive ? String(name).normalize('NFC').toLowerCase() : String(name));
 const err = (name, msg) => new DOMException(msg || name, name);
@@ -20,6 +22,8 @@ export class FakeFs {
     this.perm = { read: 'granted', readwrite: 'granted' };
     this.log = [];
     this.beforeMove = null;
+    this.onGetFile = null;
+    this.beforeWrite = null;
     this.top = { type: 'dir', name: '', children: new Map(), parent: null };
   }
 
@@ -163,6 +167,7 @@ export class FakeFileHandle {
 
   async getFile() {
     if (!this._node.parent) throw err('NotFoundError', 'file removed');
+    if (this.fs.onGetFile) this.fs.onGetFile(this.fs.pathOf(this._node));
     return new File([this._node.bytes], this._node.name, { lastModified: this._node.lastModified });
   }
 
@@ -174,6 +179,7 @@ export class FakeFileHandle {
     return {
       async write(data) { chunks.push(typeof data === 'string' ? enc.encode(data) : new Uint8Array(data)); },
       async close() {
+        if (fs.beforeWrite) await fs.beforeWrite(fs.pathOf(node));
         const len = chunks.reduce((s, c) => s + c.length, 0);
         const out = new Uint8Array(len);
         let off = 0;

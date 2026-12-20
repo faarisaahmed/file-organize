@@ -15,7 +15,8 @@ import { createJournal, ulid } from './journal.js';
 import { buildPlan, validateRequest } from './planner.js';
 import { startBatch } from './executor.js';
 import { resolveBatch, leaveBatch, importRootJournals, fixIndex } from './recovery.js';
-import { probeMoveOverwrites, trashFolders, removeTrashFolders, removeJournalFile, writeJson, journalRel, TRASH_DIR } from './fsa-ops.js';
+import { probeMoveOverwrites, trashFolders, removeTrashFolders, removeJournalFile, writeJson, journalRel, journalFileIds,
+  TRASH_DIR } from './fsa-ops.js';
 
 const ACTIONS = ['undo', 'finish', 'leave'];
 const POLL_MS = 3000;
@@ -45,6 +46,10 @@ export function createOrganizer(ctx, opts = {}) {
   const checked = new Set();                    // roots checked for _Sift Trash/journal this session
   const tz = opts.tz || localTz();
   let applying = null;                          // batch id (or 'starting') while a batch runs
+  const STARTING = 'starting';
+  // batch-level work (resolve, undo/finish plans, recover) must leave a batch alone while it runs, and EVERY batch
+  // alone while one is starting (its id is not known yet: a new batch's journal row appears before startBatch returns)
+  const busyWith = (id) => applying != null && (applying === id || applying === STARTING);
   let timer = null;
   let closed = false;
   let ticking = null;
@@ -89,7 +94,7 @@ export function createOrganizer(ctx, opts = {}) {
     cancelFiles: (ids) => { try { if (ctx.scheduler && ctx.scheduler.cancelFiles) ctx.scheduler.cancelFiles(ids); } catch { /* best effort */ } },
     maxOps: Number(C('limits.organizeMaxOps', 5000)), ttlSec: Number(C('limits.planTtlSec', 1800)),
     sensitive: settings()['privacy.sensitiveDefaults'] !== false,
-    isApplying: (id) => applying === id,
+    isApplying: (id) => busyWith(id),
   });
 
   function writable() {
@@ -168,7 +173,7 @@ export function createOrganizer(ctx, opts = {}) {
         const imported = await importRootJournals(env(), r.id, { keepDays: keepDays() }).catch(() => null);
         if (imported && imported.length) foundNotice(r.id, imported);
         for (const b of journal.applying()) {
-          if (b.root_id === r.id && applying !== b.id) await resolveInterrupted(b).catch(() => {});
+          if (b.root_id === r.id && !busyWith(b.id)) await resolveInterrupted(b).catch(() => {});
         }
       }
     })();
@@ -237,7 +242,8 @@ export function createOrganizer(ctx, opts = {}) {
         // an interrupted batch: its 'intent' ops are resolved by identity first, so a file that was moved but not yet
         // marked done is undone too (the same path as recoverBatch(id, 'undo'))
         const b = journal.batchRow(req.batchId);
-        if (b && b.state === 'applying' && applying !== b.id) {
+        if (b && busyWith(b.id)) throw new SiftError(ERR.CONFLICT, 'Sift is still changing these files', { reason: 'batch_running' });
+        if (b && b.state === 'applying') {
           const r = await resolveBatch(env(), b.id);
           if (!r.resolved) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId: b.root_id });
         }
@@ -257,7 +263,9 @@ export function createOrganizer(ctx, opts = {}) {
       if (!(await granted(h, 'readwrite'))) {
         throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId: p.rootId });
       }
-      applying = 'starting';
+      // the busy marker is the batch id from the start when it is known (a finish continues its batch); a new batch's
+      // id exists only once startBatch has journaled it, so until then every batch counts as busy (busyWith)
+      applying = p.continueBatch || STARTING;
       try {
         if (ctx.fs && ctx.fs.idle) await Promise.race([ctx.fs.idle(), new Promise((r) => setTimeout(r, 5000))]);
         const { batchId, done } = await startBatch(env(), p);
@@ -288,7 +296,7 @@ export function createOrganizer(ctx, opts = {}) {
       let b = journal.batchRow(batchId);
       if (!b) { await tick().catch(() => {}); b = journal.batchRow(batchId); }
       if (!b) throw new SiftError(ERR.NOT_FOUND, 'no such batch', { batchId });
-      if (applying === batchId) throw new SiftError(ERR.CONFLICT, 'Sift is still changing these files', { reason: 'batch_running' });
+      if (busyWith(batchId)) throw new SiftError(ERR.CONFLICT, 'Sift is still changing these files', { reason: 'batch_running' });
       if (b.state === 'applying') {
         const r = await resolveBatch(env(), batchId);
         if (!r.resolved) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId: b.root_id });
@@ -320,7 +328,10 @@ export function createOrganizer(ctx, opts = {}) {
       if (!(await granted(h, 'readwrite'))) {
         throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId });
       }
-      const folders = await trashFolders(h);
+      // §11.7: only `_Sift Trash/<batch>` folders Sift made: a batch-id name AND a batch this journal or the root's
+      // journal files know. A folder the user made or dropped in there is left alone.
+      const onDisk = await journalFileIds(h).catch(() => new Set());
+      const folders = await trashFolders(h, { known: (id) => Boolean(journal.batchRow(id)) || onDisk.has(id) });
       const removed = await removeTrashFolders(h, [...folders.keys()]);
       let files = 0;
       let bytes = 0;

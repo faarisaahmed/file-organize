@@ -15,6 +15,9 @@ import { nameKey } from '../../core/naming.js';
 export const TRASH_DIR = '_Sift Trash';
 export const JOURNAL_DIR = 'journal';
 const PROBE_PREFIX = '.sift-probe-';
+/** A batch id: a ULID (26 Crockford base32 characters, the form journal.ulid() writes). */
+export const BATCH_ID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+export const isBatchId = (name) => typeof name === 'string' && BATCH_ID_RE.test(name);
 
 const nfc = (s) => String(s).normalize('NFC');
 
@@ -247,24 +250,43 @@ async function sizeOf(dir) {
   return { files, bytes };
 }
 
-/** {batchId: {files, bytes}} of the batch folders in `_Sift Trash` (journal and probe folders excluded). */
-export async function trashFolders(root) {
+/**
+ * {batchId: {files, bytes}} of the batch folders in `_Sift Trash`: folders named like a batch id (ULID) only, and,
+ * when `known(id)` is given, only those it accepts. Anything else in there (the journal, probe folders, a folder the
+ * user made or put there) is never listed, so it is never removed (§11.7).
+ */
+export async function trashFolders(root, { known = null } = {}) {
   const trash = await maybeDir(root, TRASH_DIR);
   const out = new Map();
   if (!trash) return out;
   for await (const [name, h] of trash.entries()) {
-    if (h.kind !== 'directory' || name === JOURNAL_DIR || name.startsWith(PROBE_PREFIX)) continue;
+    if (h.kind !== 'directory' || !isBatchId(name)) continue;
+    if (known && !known(name)) continue;
     out.set(name, await sizeOf(h));
   }
   return out;
 }
 
-/** Permanently remove `_Sift Trash/<batch>` folders (only after the typed confirmation, §11.7). */
+/** Batch ids that have a journal file in `_Sift Trash/journal/` (names only; nothing is parsed). */
+export async function journalFileIds(root) {
+  const out = new Set();
+  const dir = await maybeDir(root, joinRel(TRASH_DIR, JOURNAL_DIR));
+  if (!dir) return out;
+  for await (const [name, h] of dir.entries()) {
+    const m = h.kind === 'file' && /^(.+)\.json$/i.exec(name);
+    if (m && isBatchId(m[1])) out.add(m[1]);
+  }
+  return out;
+}
+
+/** Permanently remove `_Sift Trash/<batch>` folders (only after the typed confirmation, §11.7). Names that are not
+ *  batch ids are refused (never removed), whoever asks. */
 export async function removeTrashFolders(root, batchIds) {
   const trash = await maybeDir(root, TRASH_DIR);
   if (!trash) return [];
   const removed = [];
   for (const id of batchIds) {
+    if (!isBatchId(id)) continue;
     try { await trash.removeEntry(id, { recursive: true }); removed.push(id); } catch (e) {
       if (e && e.name === 'NotFoundError') continue;
       throw fsErr(e, 'Sift Trash');

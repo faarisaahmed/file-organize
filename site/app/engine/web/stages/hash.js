@@ -1,13 +1,30 @@
 // Browser stage 'hash': full SHA-256 content_hash for files whose size collides with another file
 // (docs/SPEC.md §6.7, §7.1, §11.4). Owner: P07.
 // Enqueued by the writer (repo.enqueueHashes after an upsert that sets size), never by applies(): applies() is false
-// so the generic rule (§6.7 rule 2) never picks it. Files up to constants limits.hashMaxBytesWeb (256 MiB) are hashed
-// with crypto.subtle (core/sha256.js where subtle is missing); larger files are skipped with E_TOO_LARGE (they keep
-// size + quick_hash for duplicate hints). Budget: 10 s per GB (§7.5), min 10 s.
+// so the generic rule (§6.7 rule 2) never picks it. Files up to constants limits.hashMaxBytesWeb (256 MiB) are hashed;
+// larger files are skipped with E_TOO_LARGE (they keep size + quick_hash for duplicate hints). Budget: 10 s per GB
+// (§7.5), min 10 s.
+// Memory (§7.5): the io lane runs two of these at once in the tab's renderer process, so a file is never read whole:
+// up to HASH_WHOLE_MAX bytes go through crypto.subtle in one read (fast, small), anything larger is streamed through
+// the incremental core/sha256.js in HASH_CHUNK slices (crypto.subtle has no streaming API).
 import { sha256Blob, toHex } from '../../core/sha256.js';
 
 /** Fallback only; the leader passes constants limits.hashMaxBytesWeb as ctx.limits (tests check they match). */
 export const HASH_MAX_BYTES = 268435456;
+export const HASH_CHUNK = 4 * 1024 * 1024;
+export const HASH_WHOLE_MAX = 8 * 1024 * 1024;
+
+/**
+ * Full SHA-256 of a Blob/File with bounded memory: at most max(wholeMax, chunk) bytes are held at once.
+ * @returns {Promise<{hex:string, producer:'subtle-sha256'|'js-sha256'}>}
+ */
+export async function hashBlob(blob, { signal, chunk = HASH_CHUNK, wholeMax = HASH_WHOLE_MAX } = {}) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (subtle && typeof subtle.digest === 'function' && blob.size <= wholeMax) {
+    return { hex: toHex(new Uint8Array(await subtle.digest('SHA-256', await blob.arrayBuffer()))), producer: 'subtle-sha256' };
+  }
+  return { hex: await sha256Blob(blob, { signal, chunk }), producer: 'js-sha256' };
+}
 
 export const stage = {
   name: 'hash', lane: 'io', version: 1, priority: 3,
@@ -26,11 +43,11 @@ export const stage = {
     const blob = await ctx.getFile();
     if (blob.size > max) return { skip: 'E_TOO_LARGE' };
     if (ctx.signal && ctx.signal.aborted) return { error: { code: 'E_CANCELLED', message: 'cancelled', retry: true } };
-    const subtle = globalThis.crypto && globalThis.crypto.subtle;
-    if (subtle) {
-      const hex = toHex(new Uint8Array(await subtle.digest('SHA-256', await blob.arrayBuffer())));
-      return { files: { content_hash: hex }, producer: 'subtle-sha256' };
+    let h;
+    try { h = await hashBlob(blob, { signal: ctx.signal }); } catch (e) {
+      if (e && e.code === 'E_CANCELLED') return { error: { code: 'E_CANCELLED', message: 'cancelled', retry: true } };
+      throw e;
     }
-    return { files: { content_hash: await sha256Blob(blob, { signal: ctx.signal }) }, producer: 'js-sha256' };
+    return { files: { content_hash: h.hex }, producer: h.producer };
   },
 };
