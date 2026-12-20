@@ -70,7 +70,10 @@ export async function toOcrImage(image) {
 }
 
 /**
- * @param {{size?:number, idleMs?:number, lang?:string, createWorker?:Function}} o
+ * Errors: a picture that cannot be drawn/encoded for OCR is the file's fault (E_CORRUPT, never retried). Anything that
+ * goes wrong inside tesseract (worker died, WASM out of memory, runtime error) is not: E_INTERNAL, retried later.
+ * @param {{size?:number, idleMs?:number, lang?:string, createWorker?:Function, prepare?:Function}} o
+ *   prepare: image -> {blob, width, height} (default toOcrImage; tests inject a fake)
  */
 export function createOcrPool(o = {}) {
   const size = Math.max(1, o.size || 1);
@@ -130,7 +133,11 @@ export function createOcrPool(o = {}) {
     /** @returns {Promise<{text:string, lines:{text:string, box:number[], conf:number}[]}>} */
     async recognize(image, { signal } = {}) {
       if (signal && signal.aborted) throw new SiftError(ERR.CANCELLED, 'cancelled');
-      const prepared = await toOcrImage(image);
+      let prepared;
+      try { prepared = await (o.prepare || toOcrImage)(image); } catch (e) {
+        if (e instanceof SiftError) throw e;
+        throw new SiftError(ERR.CORRUPT, `the picture could not be read for OCR: ${String((e && e.message) || e).slice(0, 200)}`);
+      }
       const w = await acquire();
       let onAbort = null;
       try {
@@ -146,7 +153,8 @@ export function createOcrPool(o = {}) {
       } catch (e) {
         if (e instanceof SiftError) throw e;
         kill(w);                                       // a worker that threw is not reused
-        throw new SiftError(ERR.CORRUPT, `OCR failed: ${String((e && e.message) || e).slice(0, 200)}`);
+        // the input is a PNG this pool encoded itself: a failure here is tesseract's (worker/WASM), not the file's
+        throw new SiftError(ERR.INTERNAL, `OCR failed: ${String((e && e.message) || e).slice(0, 200)}`);
       } finally {
         if (signal && onAbort) signal.removeEventListener('abort', onAbort);
         release(w);

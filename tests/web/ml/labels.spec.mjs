@@ -1,18 +1,18 @@
 // P09 photo labels (docs/SPEC.md §7.1 labels, §10.7, §14.1 P09): the optional MobileCLIP-S0 (publish:false, listed
 // only because this local build serves it) downloads in-app, labels test pictures through transformers.js on the
-// shared ORT wasm, the labels stage keeps canonical labels >= minIndexConfidence; and only one model-heavy worker
-// (speech, ml) is alive at a time.
+// shared ORT wasm, the labels stage keeps canonical labels >= minIndexConfidence. The §14.1 "only one model-heavy
+// worker (speech, ml) alive at a time" check lives in tests/web/ml/units.test.mjs (fake workers behind the real
+// MlClient), so it runs in CI without MobileCLIP, which only tools/gen_clip_labels.mjs --with-model produces.
 import { test, expect } from 'playwright/test';
 import { setup, openHarness, call, callWithFile, modelAvailable } from './_setup.mjs';
 
 const CLIP = 'mobileclip-s0';
-const WHISPER = 'whisper-tiny.en';
 let env; let context; let page; let log;
 test.describe.configure({ mode: 'serial' });
-test.skip(!modelAvailable(CLIP) || !modelAvailable(WHISPER), 'models not in the model cache (node tools/build-site.mjs --models; node tools/gen_clip_labels.mjs)');
+test.skip(!modelAvailable(CLIP), 'MobileCLIP-S0 is not in the model cache (node tools/gen_clip_labels.mjs --with-model)');
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120000);
-  env = await setup({ models: [CLIP, WHISPER] });
+  env = await setup({ models: [CLIP] });
   context = await browser.newContext();
   page = await context.newPage();
   log = await openHarness(page, env);
@@ -59,29 +59,4 @@ test('MobileCLIP-S0 labels synthetic pictures sensibly; the labels stage output'
   for (const l of st.result.labels) { expect(l.source).toBe('mobileclip'); expect(l.confidence).toBeGreaterThanOrEqual(0.3); }
   expect(st.result.labels[0].label).toBe('chart');
   expect(log.requests.external()).toEqual([]);
-});
-
-test('one model-heavy lane at a time: speech and ml workers never coexist', async () => {
-  test.setTimeout(240000);
-  await call(page, 'configure', {});
-  await call(page, 'ready');
-  await call(page, 'download', [WHISPER]);
-  const r = await page.evaluate(async () => {
-    const p = window.__p09;
-    const audio = await p.file('audio/voice note.webm');
-    const pic = await p.file('chart.png');
-    const jobs = [
-      p.call('transcribe', audio, { duration: 4 }),
-      p.call('labelsFile', pic),
-      p.call('transcribe', audio, { duration: 4 }),
-      p.call('labelsFile', pic),
-    ];
-    const out = await Promise.all(jobs);
-    return { out, dbg: await p.call('debug') };
-  });
-  expect(r.out[0].text.toLowerCase()).toContain('passport');
-  expect(r.out[1][0].label).toBe('chart');
-  expect(r.dbg.heavyPeak).toBe(1);
-  expect(r.dbg.speech.spawned + r.dbg.ml.spawned).toBeGreaterThanOrEqual(2);
-  expect(r.dbg.speech.alive && r.dbg.ml.alive).toBe(false);
 });

@@ -388,3 +388,192 @@ test('catalog: models-web.json parses, every file pinned (sha256 + bytes), commi
   const text = JSON.stringify(doc);
   assert.ok(!/resolve\/main/.test(text), 'model URLs must be pinned to a commit');
 });
+
+// ------------------------------------------------------------------ OCR error codes
+test('ocr pool: tesseract/WASM failures are E_INTERNAL (retried), only an unreadable picture is E_CORRUPT', async () => {
+  const { createOcrPool } = await mod('engine/web/ml/ocr.js');
+  const { ERR } = await mod('engine/contract.js');
+  const prepare = async (img) => ({ blob: new Blob(['png']), width: img.width, height: img.height });
+  const made = [];
+  const fakeWorker = (behaviour) => async () => {
+    const w = { terminated: false, terminate() { this.terminated = true; },
+      async recognize() { return behaviour(); } };
+    made.push(w);
+    return w;
+  };
+  const img = { width: 100, height: 50 };
+  // the worker / WASM blows up: not the file's fault
+  const crashing = createOcrPool({ idleMs: 0, prepare, createWorker: fakeWorker(() => { throw new Error('RuntimeError: memory access out of bounds'); }) });
+  await assert.rejects(crashing.recognize(img), (e) => e.code === ERR.INTERNAL && /memory access/.test(e.message));
+  assert.equal(made[0].terminated, true);                             // a worker that threw is never reused
+  const rejecting = createOcrPool({ idleMs: 0, prepare, createWorker: fakeWorker(() => Promise.reject('worker terminated')) });
+  await assert.rejects(rejecting.recognize(img), (e) => e.code === ERR.INTERNAL);
+  // the writer retries E_INTERNAL; E_CORRUPT is final (NO_RETRY)
+  assert.notEqual(ERR.INTERNAL, ERR.CORRUPT);
+  // a picture that cannot be prepared (drawn / encoded) is the file's fault
+  const badPicture = createOcrPool({ idleMs: 0, prepare: async () => { throw new Error('The source image could not be decoded.'); },
+    createWorker: fakeWorker(() => ({ data: { blocks: [] } })) });
+  await assert.rejects(badPicture.recognize(img), (e) => e.code === ERR.CORRUPT);
+  // and the happy path still works with the injected fakes
+  const ok = createOcrPool({ idleMs: 0, prepare, createWorker: fakeWorker(() => ({ data: { blocks: [{ paragraphs: [{ lines: [
+    { text: ' Total  9.99 ', bbox: { x0: 10, y0: 5, x1: 60, y1: 15 }, confidence: 88 }] }] }] } })) });
+  const r = await ok.recognize(img);
+  assert.equal(r.text, 'Total 9.99');
+  for (const p of [crashing, rejecting, badPicture, ok]) p.close();
+});
+
+// ------------------------------------------------------------------ audio streaming stops at maxSec
+/** A fake mediabunny module: `seconds` one-second samples; counts what the decoder produced and whether it was closed. */
+function fakeMediabunny(seconds, rate = 16000) {
+  const stats = { produced: 0, returned: false, finished: false };
+  class Input { async getPrimaryAudioTrack() { return { codec: 'aac', sampleRate: rate, canDecode: async () => true }; } async computeDuration() { return null; } }
+  class BlobSource {}
+  class AudioSampleSink {
+    async *samples() {
+      try {
+        for (let i = 0; i < seconds; i++) {
+          stats.produced++;
+          yield { numberOfFrames: rate, numberOfChannels: 1, timestamp: i, duration: 1,
+            copyTo(dst) { dst.fill(0.25); }, close() {} };
+        }
+        stats.finished = true;
+      } finally { stats.returned = !stats.finished; }
+    }
+  }
+  return { mb: { Input, BlobSource, AudioSampleSink, ALL_FORMATS: [] }, stats };
+}
+
+test('streamAudio: stops decoding at maxSec (decoder closed), or when onPcm returns false; no metadata needed', async () => {
+  const { streamAudio, SR } = await mod('engine/web/ml/audio.js');
+  const hadDecoder = 'AudioDecoder' in globalThis;
+  if (!hadDecoder) globalThis.AudioDecoder = class {};
+  try {
+    // 1 hour of audio, no duration metadata, maxSec 10: only ~10 s are ever decoded
+    let a = fakeMediabunny(3600);
+    let got = 0;
+    let r = await streamAudio(new Blob(['x']), async (pcm) => { got += pcm.length; }, { webkit: false, maxSec: 10, mb: a.mb });
+    assert.equal(a.stats.produced, 10);
+    assert.equal(a.stats.returned, true);                       // the iterator was returned: mediabunny closes its decoder
+    assert.equal(r.duration, null);
+    assert.equal(r.stoppedAt, 10);
+    assert.ok(Math.abs(got - 10 * SR) <= 2, String(got));
+    // the consumer says "enough" (the transcriber is full)
+    a = fakeMediabunny(3600);
+    let calls = 0;
+    r = await streamAudio(new Blob(['x']), async () => ++calls < 3, { webkit: false, mb: a.mb });
+    assert.equal(a.stats.produced, 3);
+    assert.equal(a.stats.returned, true);
+    // no cap: the whole (short) file
+    a = fakeMediabunny(5);
+    r = await streamAudio(new Blob(['x']), async () => {}, { webkit: false, mb: a.mb });
+    assert.equal(a.stats.produced, 5);
+    assert.equal(a.stats.finished, true);
+    assert.equal(r.stoppedAt, null);
+    // the speech worker's consumer: a transcriber with maxSec stops the decoder through onPcm
+    const { createTranscriber } = await mod('engine/web/ml/whisper.js');
+    a = fakeMediabunny(3600);
+    const tr = createTranscriber(async () => ({ chunks: [] }), { maxSec: 45 });
+    await streamAudio(new Blob(['x']), async (pcm) => { if (!tr.full) await tr.push(pcm); return !tr.full; }, { webkit: false, mb: a.mb });
+    assert.ok(a.stats.produced <= 46, String(a.stats.produced));
+    assert.equal((await tr.end()).seconds, 45);
+  } finally { if (!hadDecoder) delete globalThis.AudioDecoder; }
+});
+
+// ------------------------------------------------------------------ MlClient (fake workers, in-memory model store)
+/**
+ * spawnWorker stand-in: every "worker" is a MessageChannel whose far end serves `handlers(name)` through the real
+ * rpc.js. Tracks how many are alive per lane and the peak of model-heavy (speech + ml) workers alive together.
+ */
+async function fakeWorkers(handlers) {
+  const { createRpc } = await mod('engine/rpc.js');
+  const alive = new Map();
+  const st = { spawned: [], heavyPeak: 0, alive };
+  const heavyAlive = () => (alive.get('speech') || 0) + (alive.get('ml') || 0);
+  const spawnWorker = (url, opts) => {
+    const name = String(opts && opts.name).replace(/^sift-/, '');
+    const { port1, port2 } = new MessageChannel();
+    const far = createRpc(port2, handlers(name));
+    alive.set(name, (alive.get(name) || 0) + 1);
+    st.spawned.push(name);
+    st.heavyPeak = Math.max(st.heavyPeak, heavyAlive());
+    port1.terminate = () => {
+      if (port1.dead) return;
+      port1.dead = true;
+      alive.set(name, alive.get(name) - 1);
+      try { far.close(); } catch { /* closed */ }
+      port1.close(); port2.close();
+    };
+    return port1;
+  };
+  return { spawnWorker, st };
+}
+
+async function readyMlClient(spawnWorker, ids) {
+  const { createMlClient } = await mod('engine/web/ml/client.js');
+  const bodies = new Map(ids.map((id) => [id, Buffer.from(`model ${id}`)]));
+  const catalog = ids.map((id) => fixtureModel(id, [['model.bin', bodies.get(id)]]));
+  const fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (u.endsWith('vendor/manifest.json')) return new Response(JSON.stringify({ files: [] }));
+    const id = ids.find((m) => u.endsWith(`/models/${m}/model.bin`));
+    if (init.method === 'HEAD') return new Response(null, { status: id ? 200 : 404 });
+    return id ? new Response(bodies.get(id)) : new Response('', { status: 200 });
+  };
+  const ml = createMlClient({ spawnWorker, fetch, caches: memCaches(), base: BASE, catalog, webkit: false, idleMs: 0, ocrWorkers: 1,
+    storage: { estimate: async () => ({ quota: 1e12, usage: 0 }) } });
+  await ml.ready();
+  await ml.downloadModels(ids);
+  for (const id of ids) assert.equal(ml.isReady(id), true, id);
+  return ml;
+}
+
+test('MlClient contract: createMlClient returns every §6.7 method', async () => {
+  const { createMlClient } = await mod('engine/web/ml/client.js');
+  const ml = createMlClient({ spawnWorker: () => { throw new Error('no workers in this test'); }, catalog: [], webkit: false,
+    fetch: async () => new Response('{}'), caches: memCaches(), base: BASE, idleMs: 0 });
+  const methods = ['ocr', 'labels', 'transcribe', 'videoText', 'frameAt', 'listModels', 'downloadModels', 'cancelDownload',
+    'removeModel', 'isReady', 'on', 'close'];
+  for (const m of methods) assert.equal(typeof ml[m], 'function', `MlClient.${m}`);
+  await ml.ready();
+  assert.ok(Array.isArray(ml.listModels()));
+  assert.equal(ml.isReady('whisper-tiny.en'), false);
+  const off = ml.on('modelReady', () => {});
+  assert.equal(typeof off, 'function');
+  assert.throws(() => ml.on('nope', () => {}), (e) => e.code === 'E_BAD_REQUEST');
+  // labels / transcribe without the model: E_UNSUPPORTED with details.model (the stages turn it into needs_model)
+  await assert.rejects(ml.labels({ width: 1, height: 1 }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'mobileclip-s0');
+  await assert.rejects(ml.transcribe(new Blob(['x']), { name: 'a.m4a' }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'whisper-tiny.en');
+  await assert.rejects(ml.ocr(null), (e) => e.code === 'E_BAD_REQUEST');
+  assert.equal(await ml.frameAt(new Blob(['x']), {}, 0, 320), null);           // never rejects
+  ml.close();
+});
+
+// §14.1 "only one model-heavy lane at a time", runnable without MobileCLIP or Whisper: fake speech/ml workers behind
+// the real MlClient and model store. (labels.spec.mjs keeps the real-model checks, which need both models cached.)
+test('MlClient: only one model-heavy worker (speech, ml) is alive at a time; jobs interleave without overlap', async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const running = { speech: 0, ml: 0, overlap: 0 };
+  const enter = (lane) => { running[lane]++; if (running.speech && running.ml) running.overlap++; };
+  const { spawnWorker, st } = await fakeWorkers((name) => ({
+    load: async ([id]) => ({ model: id }),
+    transcribeFile: async () => { enter('speech'); await sleep(15); running.speech--; return { segments: [{ start: 0, end: 1, text: 'the passport' }], text: 'the passport', language: 'en' }; },
+    labels: async () => { enter('ml'); await sleep(15); running.ml--; return [{ label: 'chart', confidence: 0.9 }]; },
+  }));
+  const ml = await readyMlClient(spawnWorker, ['whisper-tiny.en', 'mobileclip-s0']);
+  const audio = new Blob(['audio']);
+  const pic = { width: 8, height: 8 };
+  const out = await Promise.all([
+    ml.transcribe(audio, { name: 'a.webm', duration: 4000 }), ml.labels(pic),
+    ml.transcribe(audio, { name: 'a.webm', duration: 4000 }), ml.labels(pic),
+  ]);
+  assert.equal(out[0].text, 'the passport');
+  assert.equal(out[1][0].label, 'chart');
+  assert.equal(running.overlap, 0);
+  assert.equal(st.heavyPeak, 1);                                           // never two heavy workers alive together
+  assert.equal(ml._debug().heavyPeak, 1);
+  assert.ok(st.spawned.filter((n) => n === 'speech' || n === 'ml').length >= 2);
+  const dbg = ml._debug();
+  assert.equal(dbg.speech.alive && dbg.ml.alive, false);
+  ml.close();
+  assert.equal((st.alive.get('speech') || 0) + (st.alive.get('ml') || 0), 0);
+});

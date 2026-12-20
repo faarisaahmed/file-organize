@@ -54,7 +54,11 @@ const handlers = {
   async transcribeFile([file, opts = {}], meta) {
     await load(opts.model);
     const tr = createTranscriber(runner(meta.signal), { signal: meta.signal, maxSec: opts.maxSec || 0 });
-    const info = await streamAudio(file, async (pcm) => { if (!tr.full) await tr.push(pcm); }, { signal: meta.signal });
+    // stop decoding as soon as maxSec of audio is in (tr.full): the rest of a long file is never decoded
+    const info = await streamAudio(file, async (pcm) => {
+      if (!tr.full) await tr.push(pcm);
+      return !tr.full && !meta.signal.aborted;
+    }, { signal: meta.signal, maxSec: opts.maxSec || 0 });
     if (!info) return { segments: [], text: '', language: englishOnly(loadedId) ? 'en' : 'und', seconds: 0, noAudio: true };
     const r = await tr.end();
     if (r.cancelled) throw new SiftError(ERR.CANCELLED, 'cancelled');

@@ -50,9 +50,10 @@ export class Resampler16k {
   }
 }
 
-/** Open the primary audio track of a Blob with mediabunny: {input, track, codec, duration}. Demux only, no decode. */
-export async function probeAudio(blob) {
-  const { Input, BlobSource, ALL_FORMATS } = await mediabunny();
+/** Open the primary audio track of a Blob with mediabunny: {input, track, codec, duration}. Demux only, no decode.
+ *  `mb` replaces the mediabunny module (tests). */
+export async function probeAudio(blob, mb = null) {
+  const { Input, BlobSource, ALL_FORMATS } = mb || await mediabunny();
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
   let track = null;
   try { track = await input.getPrimaryAudioTrack(); } catch (e) { throw new SiftError(ERR.UNSUPPORTED_FORMAT, 'unreadable container'); }
@@ -64,11 +65,15 @@ export async function probeAudio(blob) {
 
 /**
  * Decode the primary audio track to 16 kHz mono PCM in pieces: `onPcm(Float32Array, endSec)` is awaited
- * (back-pressure). Returns {duration, codec} or null when the file has no audio track.
+ * (back-pressure). Decoding STOPS (the sample iterator is returned, which closes mediabunny's decoder) as soon as
+ * onPcm returns false or `maxSec` seconds of audio were delivered: nothing past what the caller wants is decoded.
+ * Returns {duration, codec, stoppedAt} (stoppedAt: seconds decoded when stopped early, else null) or null when the
+ * file has no audio track. `mb` replaces the mediabunny module (tests).
  */
-export async function streamAudio(blob, onPcm, { signal, webkit = isWebKit() } = {}) {
-  const { AudioSampleSink } = await mediabunny();
-  const { track, codec, duration } = await probeAudio(blob);
+export async function streamAudio(blob, onPcm, { signal, webkit = isWebKit(), maxSec = 0, mb = null } = {}) {
+  const lib = mb || await mediabunny();
+  const { AudioSampleSink } = lib;
+  const { track, codec, duration } = await probeAudio(blob, lib);
   if (!track) return null;
   if (webkit && OPUS_VORBIS.test(String(codec))) throw new SiftError(ERR.CODEC, `codec ${codec} is not safely decodable in this browser`);
   if (typeof AudioDecoder === 'undefined' || !(await track.canDecode())) {
@@ -76,6 +81,8 @@ export async function streamAudio(blob, onPcm, { signal, webkit = isWebKit() } =
   }
   const rs = new Resampler16k(track.sampleRate);
   const sink = new AudioSampleSink(track);
+  const cap = Number(maxSec) > 0 ? Number(maxSec) : Infinity;
+  let stoppedAt = null;
   for await (const sample of sink.samples()) {
     if (signal && signal.aborted) { sample.close(); throw new SiftError(ERR.CANCELLED, 'cancelled'); }
     const frames = sample.numberOfFrames;
@@ -88,7 +95,8 @@ export async function streamAudio(blob, onPcm, { signal, webkit = isWebKit() } =
     }
     const end = sample.timestamp + sample.duration;
     sample.close();
-    await onPcm(rs.push(mono), end);
+    const more = await onPcm(rs.push(mono), end);
+    if (more === false || end >= cap) { stoppedAt = end; break; }     // break -> iterator.return(): decoder closed
   }
-  return { duration, codec };
+  return { duration, codec, stoppedAt };
 }
