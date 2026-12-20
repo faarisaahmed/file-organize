@@ -106,7 +106,8 @@ try {
   for (const hit of (await runQuery(page, 'type:video')).hits) {
     const d = await page.evaluate(async (id) => {
       const e = globalThis.__sift.engine;
-      const size = async (u) => (u ? (await (await fetch(u)).blob()).size : null);
+      // decoded size of the render (the app's CSP allows blob: images, not fetch of blob: URLs)
+      const size = (u) => (u ? new Promise((r) => { const im = new Image(); im.onload = () => r(`${im.naturalWidth}x${im.naturalHeight}`); im.onerror = () => r('undecodable'); im.src = u; }) : null);
       const t0 = performance.now();
       const thumb = await size(await e.thumbnailUrl(id, { size: 256 }));
       const t1 = performance.now();
