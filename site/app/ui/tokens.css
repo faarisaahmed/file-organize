@@ -1,48 +1,143 @@
-/* Design tokens (docs/SPEC.md §3.11). Owner: P00. Components use only these custom properties. */
+/* Design tokens (docs/V2-PLAN.md §3.2, final values). Owner: W1-SHELL (W3-SHEETS later).
+   Components use only these custom properties. System font only: CSP font-src 'self' is unchanged, no web fonts.
+   Deprecated v1 names are kept as aliases at the end of each block until W3-SHEETS removes them. */
 :root {
-  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --fs-title: 20px;
-  --fs-input: 15px;
-  --fs-body: 14px;
-  --fs-meta: 12px;
-  --fs-pill: 11px;
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --r: 8px;
-  --r-pill: 999px;
-  --r-s: 4px;
-  --bg: #FFFFFF;
-  --bg-sunk: #F5F5F7;
-  --bg-raised: #FFFFFF;
-  --line: #E5E5EA;
-  --text: #1D1D1F;
-  --text-2: #6E6E73;
-  --accent: #3A5BD9;
-  --accent-weak: rgba(58,91,217,.12);
-  --mark: #FFE38A;
-  --warn: #B25000;
-  --danger: #C62828;
-  --ok: #1F883D;
-  --shadow: 0 8px 24px rgba(0,0,0,.18);
+  /* type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-display: 28px;   /* Welcome headline, empty library */
+  --fs-title1: 22px;    /* Quick Look title, first-run card headline */
+  --fs-title: 17px;     /* preview title, sheet titles */
+  --fs-headline: 15px;  /* Home section headings, toolbar brand */
+  --fs-input: 15px;     /* search field */
+  --fs-body: 14px;      /* row titles, reading text, transcript */
+  --fs-small: 13px;     /* chrome: sidebar, menus, buttons, chips, snippets, why-it-matched */
+  --fs-meta: 12px;      /* meta lines, counts, timestamps */
+  --fs-micro: 11px;     /* badges, kbd, sidebar section labels */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.2; --lh: 1.4; --lh-read: 1.6;
+  --track-title: -0.012em;   /* >= 17 px */
+  --track-display: -0.022em; /* >= 22 px */
+
+  /* space: 4 px grid with two half steps */
+  --s05: 2px; --s1: 4px; --s15: 6px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+
+  /* sizes */
+  --sidebar-w: 232px;
+  --h-toolbar: 52px;
+  --h-search: 36px;
+  --h-bar: 44px;            /* filter bar, selection capsule */
+  --h-control: 28px; --h-control-sm: 22px; --h-control-lg: 36px;
+  --h-chip: 26px;
+  --h-row: 64px;            /* result row (one density) */
+  --h-side-row: 28px;       /* sidebar row */
+  --thumb-row: 44px;
+  --tile-min: 176px;        /* fluid grid minimum */
+  --pane-w: clamp(340px, 34vw, 480px);
+
+  /* radii (continuous corners where supported, see components.css .cont) */
+  --r-xs: 4px; --r-s: 6px; --r: 8px; --r-l: 12px; --r-xl: 16px; --r-pill: 999px;
+
+  /* colour: light */
+  --bg-window: #ECECEF;                         /* app backdrop behind the sidebar */
+  --bg-window-grad: radial-gradient(120% 80% at 0% 0%, rgba(11,103,220,.06), transparent 60%),
+                    linear-gradient(180deg, #F2F2F5, #E9E9EE);
+  --bg-sidebar: rgba(240,240,244,.66);          /* with --blur; fallback --bg-sidebar-solid */
+  --bg-sidebar-solid: #EFEFF2;
+  --material: rgba(255,255,255,.80);            /* menus, popovers, palette, capsule, Quick Look chrome */
+  --material-solid: #FFFFFF;
+  --blur: blur(28px) saturate(180%);
+  --bg: #FFFFFF;                                /* content */
+  --bg-pane: #FBFBFC;                           /* inspector */
+  --bg-sunk: #F4F4F6;                           /* wells: search field, code, thumb placeholder */
+  --bg-raised: #FFFFFF;                         /* cards, sheets */
+  --bg-hover: rgba(0,0,0,.045);
+  --bg-active: rgba(0,0,0,.075);                /* pressed */
+  --bg-selected: rgba(11,103,220,.12);          /* selected rows, current why-item */
+  --side-selected: rgba(0,0,0,.08);             /* sidebar selection (macOS grey pill) */
+  --line: rgba(0,0,0,.09);
+  --line-strong: rgba(0,0,0,.15);
+  --text: #1D1D1F;      /* 16.8:1 on --bg */
+  --text-2: #616167;    /* 6.2:1 on --bg, 5.4:1 on --bg-sidebar-solid */
+  --text-3: #8A8A91;    /* 3.4:1: placeholders, tertiary meta only, never essential text */
+  --accent: #0058BF;    /* accent text, links, active icons: 6.7:1 */
+  --accent-fill: #0B67DC; /* primary button, switches, progress, OCR box, focus: white text 5.3:1 */
+  --on-accent: #FFFFFF;
+  --accent-weak: rgba(11,103,220,.10);
+  --focus: 0 0 0 3px rgba(11,103,220,.35);
+  --mark: #FFE38A; --mark-text: #1D1D1F;      /* 13.3:1 */
+  --warn: #B4530A; --danger: #C62828; --ok: #1F883D;
+  --shadow-1: 0 .5px 1px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-2: 0 0 0 .5px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.08);
+  --shadow-3: 0 0 0 .5px rgba(0,0,0,.10), 0 12px 32px rgba(0,0,0,.14), 0 32px 80px rgba(0,0,0,.18);
+  --hi: inset 0 .5px 0 rgba(255,255,255,.6);  /* top highlight on materials */
+  --scrim: rgba(0,0,0,.22);
+  --overlay: rgba(0,0,0,.55);                 /* text over media */
+
+  /* kind tints: icon colour + 12 % tile tint only, never text */
+  --k-photo: #0E9384; --k-video: #7A5AF8; --k-audio: #DD2590; --k-doc: #2E90FA; --k-pdf: #D92D20;
+  --k-sheet: #099250; --k-slides: #E04F16; --k-code: #475467; --k-archive: #93702A; --k-email: #1570EF;
+
+  /* syntax */
+  --syn-keyword: #A626A4; --syn-string: #2F7D32; --syn-fn: #0058BF; --syn-number: #B4530A;
+  --syn-type: #0E7490; --syn-comment: #8A8A91;
+
+  /* motion */
+  --dur-1: 120ms;   /* hover, press */
+  --dur-2: 220ms;   /* popovers, menus, crossfades, palette */
+  --dur-3: 340ms;   /* sheets, Quick Look zoom, sidebar slide */
+  --ease-out: cubic-bezier(.22,1,.36,1);
+  --ease-spring: cubic-bezier(.2,.9,.25,1.04);  /* fallback; see @supports below */
+
+  /* deprecated v1 aliases (removed by W3-SHEETS) */
+  --fs-pill: var(--fs-micro);
+  --shadow: var(--shadow-2);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { /* gentle spring, ~4 % overshoot */
+    --ease-spring: linear(0, .07 3.4%, .27 7.6%, .56 13.1%, .84 20.1%, .98 26.6%, 1.03 32.6%, 1.04 38.2%,
+                          1.02 47.7%, 1 60.4%, 1);
+  }
 }
 @media (prefers-color-scheme: dark) {
   :root {
+    --bg-window: #161618;
+    --bg-window-grad: radial-gradient(120% 80% at 0% 0%, rgba(90,169,255,.07), transparent 60%),
+                      linear-gradient(180deg, #1B1B1E, #141416);
+    --bg-sidebar: rgba(40,40,44,.62);
+    --bg-sidebar-solid: #252527;
+    --material: rgba(44,44,48,.80);
+    --material-solid: #2A2A2D;
     --bg: #1C1C1E;
-    --bg-sunk: #141416;
-    --bg-raised: #2C2C2E;
-    --line: #2C2C2E;
-    --text: #F2F2F7;
-    --text-2: #A1A1A6;
-    --accent: #7C93FF;
-    --accent-weak: rgba(124,147,255,.18);
-    --mark: rgba(255,214,10,.32);
-    --warn: #FF9F0A;
-    --danger: #FF6961;
-    --ok: #32D74B;
+    --bg-pane: #202023;           /* raised above --bg, never below */
+    --bg-sunk: #26262A;           /* wells are LIGHTER than --bg in dark */
+    --bg-raised: #2A2A2D;
+    --bg-hover: rgba(255,255,255,.06);
+    --bg-active: rgba(255,255,255,.10);
+    --bg-selected: rgba(90,169,255,.18);
+    --side-selected: rgba(255,255,255,.10);
+    --line: rgba(255,255,255,.09);
+    --line-strong: rgba(255,255,255,.16);
+    --text: #F5F5F7;      /* 15.6:1 */
+    --text-2: #A6A6AE;    /* 7.0:1 on --bg, 5.9:1 on --bg-raised */
+    --text-3: #76767E;
+    --accent: #5AA9FF;    /* 6.9:1 */
+    --accent-fill: #0A6BE8; /* white text 4.9:1 */
+    --on-accent: #FFFFFF;
+    --accent-weak: rgba(90,169,255,.16);
+    --focus: 0 0 0 3px rgba(90,169,255,.45);
+    --mark: #F5C84C; --mark-text: #1C1C1E;    /* amber with dark text, 10.7:1 */
+    --warn: #FFB340; --danger: #FF6B60; --ok: #3DD68C;
+    --shadow-1: 0 0 0 .5px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.40);
+    --shadow-2: 0 0 0 .5px rgba(255,255,255,.10), 0 4px 12px rgba(0,0,0,.40), 0 12px 32px rgba(0,0,0,.35);
+    --shadow-3: 0 0 0 .5px rgba(255,255,255,.12), 0 16px 40px rgba(0,0,0,.50), 0 40px 100px rgba(0,0,0,.45);
+    --hi: inset 0 .5px 0 rgba(255,255,255,.08);
+    --scrim: rgba(0,0,0,.45);
+    --overlay: rgba(0,0,0,.60);
+    --k-photo: #2ED3B7; --k-video: #9B8AFB; --k-audio: #F670C7; --k-doc: #53B1FD; --k-pdf: #F97066;
+    --k-sheet: #3CCB7F; --k-slides: #FF9C66; --k-code: #98A2B3; --k-archive: #D6B36A; --k-email: #528BFF;
+    --syn-keyword: #D183E8; --syn-string: #7BD88F; --syn-fn: #5AA9FF; --syn-number: #FFB340;
+    --syn-type: #5EEAD4; --syn-comment: #76767E;
   }
 }

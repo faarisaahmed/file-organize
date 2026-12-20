@@ -1,7 +1,8 @@
-// Formatting helpers (docs/SPEC.md §3.14). Owner: P11.
+// Formatting helpers (docs/SPEC.md §3.14, docs/V2-PLAN.md §7.8). Owner: P11; v2 additions W1-SHELL.
 // Pure functions: no DOM, no globals except the clock default, so they run in Node, workers and the page.
 // Exact exports of §3.14: bytes, duration, relDate, eta, count, reasonLabel, errorLabel. Extra exports below them
-// (plural, pendingLine, folderLabel) are shared by the P11 views.
+// (plural, pendingLine, folderLabel) are shared by the P11 views. v2: stageLabel, the 'meaning' and 'looks' reason
+// labels, plural() keeps working without a `many` form ("1 duplicate" / "3 duplicates", D5).
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -73,9 +74,24 @@ export function eta(sec) {
   return `≈ ${Math.round(s / 3600)} h`;
 }
 
-/** '1 photo' / '3 photos' (plural = singular + 's' unless given). */
+/** '1 photo' / '3 photos' / '1,204 files' (plural = singular + 's' unless given; 'y' after a consonant → 'ies'). */
 export function plural(n, one, many) {
-  return `${count(n)} ${Number(n) === 1 ? one : (many || one + 's')}`;
+  const v = Number(n);
+  const word = String(one ?? '');
+  const other = many || (/[^aeiou]y$/i.test(word) ? word.slice(0, -1) + 'ies' : /(s|x|z|ch|sh)$/i.test(word) ? word + 'es' : word + 's');
+  return `${count(v)} ${v === 1 ? word : other}`;
+}
+
+/** Plain-language name of a pipeline stage (Activity, first-run card, Welcome step 3). */
+const STAGE_LABELS = {
+  scan: 'Finding files', hash: 'Checking for duplicates', meta: 'Reading details', text: 'Reading documents',
+  ocr: 'Reading text in photos', labels: 'Recognising photos', video: 'Reading text in videos',
+  speech: 'Listening to recordings', thumb: 'Making previews', embed: 'Understanding meaning',
+};
+export function stageLabel(stage) {
+  const k = String(stage || '');
+  if (STAGE_LABELS[k]) return STAGE_LABELS[k];
+  return k ? k[0].toUpperCase() + k.slice(1) : '';
 }
 
 /** Last `parts` path components of a folder path ('/Users/u/Taxes/2023' → 'Taxes/2023'). */
@@ -106,6 +122,8 @@ export function reasonLabel(reason) {
     case 'scan_page': return r.page != null ? `Page ${r.page} (scanned)` : 'Scanned page';
     case 'video_text': return r.t != null ? `On screen at ${duration(r.t)}` : 'On screen';
     case 'speech': return r.t != null ? `Said at ${duration(r.t)}` : 'Said in a recording';
+    case 'meaning': return 'Similar meaning';
+    case 'looks': return 'Looks like';
     default: return String(r.kind);
   }
 }

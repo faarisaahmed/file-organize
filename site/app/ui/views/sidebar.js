@@ -1,0 +1,532 @@
+// View 'sidebar' (docs/V2-PLAN.md §3.5.10). Owner: W1-SHELL (W3-SHEETS later).
+// Header (app mark, "Sift", hide button) · Home, Recents · Library (Photos, Videos, Audio, Documents, Code with a
+// languages disclosure) · Collections (Starred + the automatic collections that exist) · Tags (top 8, Show all) ·
+// Saved searches (count, "N new") · footer: Add folder and the privacy line. Every row runs its query through the
+// search controller and the row whose query equals q is marked aria-current="page". Tags and saved searches have a
+// ⋯ / right-click menu with Rename… (inline field) and Delete… (confirm), fixing dead end D3.
+// Sets store `sidebar` ('shown'|'hidden'): wide windows follow settings ui.sidebar ('auto'|'shown'|'hidden', the
+// toolbar button and ⌘⌥S / Ctrl+Alt+S toggle and persist it); under 1,000 px the sidebar is a drawer, closed by
+// default, closed again by a row click, Esc (ui/app.js) or the scrim. Section collapse persists in
+// ui.sidebarCollapsed (section ids; 'langs' = the Code languages disclosure is OPEN).
+import { applyCapabilities } from '../../engine/contract.js';
+import { controller } from './preview/_search.js';
+import { sourcesFromInput } from './welcome.js';
+import { refreshHome } from '../homedata.js';
+
+export const KEYS = [{ combo: 'Mod+Alt+S', scope: 'global', label: 'Show or hide the sidebar' }];
+
+export const NARROW_PX = 1000;
+const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
+const TAGS_SHOWN = 8;
+
+/** Library rows: [id, label, icon, query]. Groups from filetypes.json. */
+export const LIBRARY = Object.freeze([
+  ['photos', 'Photos', 'photo', 'type:photos'], ['videos', 'Videos', 'video', 'type:videos'],
+  ['audio', 'Audio', 'audio', 'type:audio'], ['documents', 'Documents', 'doc', 'type:documents'],
+  ['code', 'Code', 'code', 'type:code'],
+]);
+/** Automatic collections Sift builds from categories (home.shelves `is:<cat>`), in display order. */
+export const AUTO_COLLECTIONS = Object.freeze([
+  ['screenshot', 'Screenshots', 'photo'], ['receipt', 'Receipts', 'doc'], ['scan', 'Scans', 'pdf'],
+  ['recording', 'Recordings', 'waveform'], ['screen-recording', 'Screen recordings', 'video'], ['music', 'Music', 'audio'],
+]);
+
+/** Comparable form of a query: trimmed, single spaces, lower case. */
+export function normQ(q) { return String(q || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+/** `tag:"name"` for a tag. */
+export function tagQuery(name) { return `tag:"${String(name || '').replace(/"/g, '')}"`; }
+
+/**
+ * The key of the current row: 'home' (no query, no result), 'recents' (no query but a result: Show all / Recents),
+ * else the normalised query.
+ */
+export function currentKey(q, result) {
+  const n = normQ(q);
+  if (n) return n;
+  return result ? 'recents' : 'home';
+}
+
+/** Effective sidebar state for a width and the ui.sidebar setting (drawer = narrow, closed unless opened). */
+export function effectiveState(width, setting, drawerOpen = false) {
+  if (width < NARROW_PX) return drawerOpen ? 'shown' : 'hidden';
+  return setting === 'hidden' ? 'hidden' : 'shown';
+}
+
+/**
+ * The model the sidebar renders, from Home (tolerates the v1 Home without kinds/langs/saved counts) and the tag
+ * list. Pure, for tests: {library:[{key,label,icon,query,count}], langs:[…], collections:[…], tags:[…], saved:[…]}.
+ */
+export function model(home, tagList = null) {
+  const hm = home || {};
+  const kinds = Array.isArray(hm.kinds) ? hm.kinds : null;
+  const kindCount = (group) => {
+    if (!kinds) return null;
+    const f = kinds.find((k) => k && (k.value === group || normQ(k.raw) === `type:${group}`));
+    return f ? Number(f.count) || 0 : 0;
+  };
+  const library = LIBRARY.map(([id, label, icon, query]) => ({ key: normQ(query), id, label, icon, query, count: kindCount(id) }));
+  const shelves = Array.isArray(hm.shelves) ? hm.shelves : [];
+  let langs = [];
+  if (Array.isArray(hm.langs)) {
+    langs = hm.langs.filter((l) => l && l.raw && Number(l.count) > 0)
+      .map((l) => ({ key: normQ(l.raw), label: l.label || l.value, query: l.raw, count: Number(l.count) }));
+  } else {
+    const code = shelves.find((s) => s && normQ(s.query) === 'type:code');
+    langs = ((code && code.sub) || []).filter((s) => s && /^lang:/i.test(s.query))
+      .map((s) => ({ key: normQ(s.query), label: s.label, query: s.query, count: Number(s.count) || null }));
+  }
+  const shelfCount = (q) => { const s = shelves.find((x) => x && normQ(x.query) === q); return s ? Number(s.count) || 0 : null; };
+  const collections = [{ key: 'is:favorite', id: 'favorite', label: 'Starred', icon: 'star', query: 'is:favorite', count: shelfCount('is:favorite') }];
+  for (const [cat, label, icon] of AUTO_COLLECTIONS) {
+    const n = shelfCount(`is:${cat}`);
+    if (n) collections.push({ key: `is:${cat}`, id: cat, label, icon, query: `is:${cat}`, count: n });
+  }
+  const src = Array.isArray(tagList) && tagList.length ? tagList : (Array.isArray(hm.tags) ? hm.tags : []);
+  const tags = src.filter((t) => t && t.name).map((t) => {
+    const query = t.query || tagQuery(t.name);
+    return { key: normQ(query), name: t.name, label: t.name, query, count: t.count != null ? Number(t.count) : null };
+  });
+  const saved = (Array.isArray(hm.saved) ? hm.saved : []).filter((s) => s && s.query != null).map((s) => ({
+    key: normQ(s.query), id: s.id, name: s.name, label: s.name, query: s.query,
+    count: s.count != null ? Number(s.count) : null, newCount: s.newCount != null ? Number(s.newCount) : 0,
+  }));
+  return { library, langs, collections, tags, saved };
+}
+
+export function mount(ctx) {
+  const { dom, store, engine, keys, fmt, actions } = ctx;
+  const h = dom.h;
+  const root = dom.slot('sidebar');
+  if (!root) return () => {};
+  dom.clear(root);
+  const ctl = controller(ctx);
+  const caps = () => engine.capabilities || {};
+  const isMac = () => (engine.info && engine.info.engine) === 'mac';
+  const width = () => globalThis.innerWidth || 1200;
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  const scrim = document.getElementById('sidebar-scrim');
+  const popHost = h('div', { class: 'sb-pophost' });
+  document.body.appendChild(popHost);
+
+  let tagList = null;          // engine.listTags() (all tags with counts), refreshed with Home
+  let showAllTags = false;
+  let renaming = null;         // {type, key} while an inline rename field is open
+  let pendingRender = false;
+  let collapsedLocal = null;   // section ids, until the settings echo arrives
+  let settingLocal = null;     // ui.sidebar written by this tab, until the settings echo arrives
+  let drawerOpen = false;
+  let wasNarrow = width() < NARROW_PX;
+
+  // ---------------------------------------------------------------- state
+  const settings = () => store.get('settings') || {};
+  const collapsed = () => new Set(collapsedLocal || (Array.isArray(settings()['ui.sidebarCollapsed']) ? settings()['ui.sidebarCollapsed'] : []));
+  const sidebarSetting = () => settingLocal || settings()['ui.sidebar'] || 'auto';
+  const save = (patch) => Promise.resolve().then(() => engine.setSettings(patch)).catch(() => { /* older engines: keep it for this session */ });
+
+  function applyState() {
+    const st = effectiveState(width(), sidebarSetting(), drawerOpen);
+    if (store.get('sidebar') !== st) store.set({ sidebar: st });
+    reflect();
+  }
+  function reflect() {
+    const shown = store.get('sidebar') === 'shown';
+    const narrow = width() < NARROW_PX;
+    root.toggleAttribute('inert', !shown);
+    root.setAttribute('aria-hidden', shown ? 'false' : 'true');
+    if (narrow) { root.setAttribute('role', shown ? 'dialog' : 'navigation'); if (shown) root.setAttribute('aria-modal', 'true'); else root.removeAttribute('aria-modal'); }
+    else { root.removeAttribute('role'); root.removeAttribute('aria-modal'); }
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(shown));
+      const label = shown ? 'Hide sidebar' : 'Show sidebar';
+      toggleBtn.setAttribute('aria-label', label);
+      toggleBtn.title = `${label} (${keyHint()})`;
+    }
+  }
+  function keyHint() { return /mac|iphone|ipad/i.test((globalThis.navigator && (navigator.userAgentData?.platform || navigator.platform)) || '') ? '⌥⌘S' : 'Ctrl+Alt+S'; }
+
+  /** Toolbar button, sidebar header button, ⌘⌥S. */
+  function toggle() {
+    const narrow = width() < NARROW_PX;
+    if (narrow) {
+      drawerOpen = store.get('sidebar') !== 'shown';
+      applyState();
+      if (drawerOpen) focusCurrent();
+      else if (toggleBtn) toggleBtn.focus({ preventScroll: true });
+      return;
+    }
+    const next = store.get('sidebar') === 'shown' ? 'hidden' : 'shown';
+    settingLocal = next;
+    applyState();
+    save({ 'ui.sidebar': next });
+    if (next === 'hidden' && root.contains(document.activeElement) && toggleBtn) toggleBtn.focus({ preventScroll: true });
+  }
+  function closeDrawer() {
+    if (width() >= NARROW_PX || !drawerOpen) return;
+    drawerOpen = false;
+    applyState();
+  }
+
+  // ---------------------------------------------------------------- navigation
+  function go(item) {
+    store.set({ popover: null });
+    if (item.key === 'home') ctl.goHome();
+    else if (item.key === 'recents') ctl.setQuery('', { showAll: true, sort: 'newest' });
+    else ctl.setQuery(item.query);
+    if (item.savedId != null) markSeen(item.savedId);
+    closeDrawer();
+  }
+  function markSeen(id) {
+    const seen = { ...(settings()['saved.seenAt'] || {}) };
+    seen[String(id)] = Math.floor(Date.now() / 1000);
+    save({ 'saved.seenAt': seen });
+  }
+  function focusCurrent() {
+    requestAnimationFrame(() => {
+      const el = root.querySelector('.sb-row[aria-current="page"]') || root.querySelector('.sb-row');
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+
+  // ---------------------------------------------------------------- render
+  const head = h('header', { class: 'sb-head' },
+    h('img', { class: 'sb-mark app-mark cont', src: MARK_URL, alt: '', width: '20', height: '20', draggable: 'false' }),
+    h('span', { class: 'sb-brand' }, 'Sift'),
+    h('button', { type: 'button', class: 'icon-btn sb-toggle', 'aria-label': 'Hide sidebar', title: `Hide sidebar (${keyHint()})`, onclick: toggle }, dom.icon('sidebar')));
+  const scroll = h('div', { class: 'sb-scroll' });
+  const dirInput = h('input', { type: 'file', class: 'sr-only', webkitdirectory: '', multiple: '', tabindex: '-1', 'aria-hidden': 'true' });
+  const addBtn = h('button', { type: 'button', class: 'sb-foot-row sb-add', 'data-sb': 'add-folder' }, dom.icon('folder-plus'), h('span', null, 'Add folder'));
+  const lockBtn = h('button', { type: 'button', class: 'sb-foot-row sb-lock', 'data-sb': 'privacy', title: 'Privacy settings' }, dom.icon('lock'), h('span', { class: 'sb-lock-text' }));
+  const foot = h('footer', { class: 'sb-foot' }, addBtn, lockBtn, dirInput);
+  const wrap = h('div', { class: 'sb' }, head, scroll, foot);
+  root.appendChild(wrap);
+
+  function row(item, { icon, count, badge, indent, extra, more } = {}) {
+    const current = item.key === currentKey(store.get('q'), store.get('result'));
+    const btn = h('button', {
+      type: 'button', class: ['sb-row', indent && 'is-sub'], 'data-key': item.key, 'data-sb-type': item.type || null,
+      'aria-current': current ? 'page' : null, title: item.title || null,
+    },
+    icon ? dom.icon(icon) : null,
+    h('span', { class: 'sb-name' }, item.label),
+    badge ? h('span', { class: 'badge accent sb-new', title: `${badge} new since you last looked` }, `${fmt.count(badge)} new`) : null,
+    !badge && count != null && count > 0 ? h('span', { class: 'sb-count' }, fmt.count(count)) : null);
+    btn.addEventListener('click', () => go(item));
+    if (!more && !extra) return btn;
+    const box = h('div', { class: ['sb-item', more && 'has-more'], 'data-key': item.key }, btn, extra || null);
+    if (more) {
+      const mb = h('button', { type: 'button', class: 'icon-btn sm sb-more', 'aria-label': `More for ${item.label}`, title: 'Rename or delete', 'aria-haspopup': 'menu' }, dom.icon('more'));
+      mb.addEventListener('click', (ev) => { ev.stopPropagation(); openMenu(item, mb.getBoundingClientRect()); });
+      btn.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(item, { left: ev.clientX, top: ev.clientY, right: ev.clientX, bottom: ev.clientY, width: 0, height: 0 }); });
+      box.appendChild(mb);
+    }
+    return box;
+  }
+
+  function section(id, label, items, opts = {}) {
+    const isCollapsed = collapsed().has(id);
+    const list = h('div', { class: 'sb-list', id: `sb-list-${id}`, role: 'list', hidden: isCollapsed });
+    for (const el of items) list.appendChild(h('div', { role: 'listitem', class: 'sb-li' }, el));
+    if (opts.after) list.appendChild(opts.after);
+    const lab = h('button', { type: 'button', class: 'sb-label side-label', 'aria-expanded': String(!isCollapsed), 'aria-controls': `sb-list-${id}`, 'data-sec': id },
+      h('span', null, label), dom.icon(isCollapsed ? 'chevron-right' : 'chevron-down', { class: 'sb-chev' }));
+    lab.addEventListener('click', () => toggleSection(id));
+    return h('section', { class: 'sb-sec', 'data-sec': id, 'aria-label': label }, lab, list);
+  }
+
+  function toggleSection(id) {
+    const c = collapsed();
+    if (c.has(id)) c.delete(id); else c.add(id);
+    collapsedLocal = [...c];
+    save({ 'ui.sidebarCollapsed': collapsedLocal });
+    render();
+    const lab = root.querySelector(`.sb-label[data-sec="${id}"]`);
+    if (lab) lab.focus({ preventScroll: true });
+  }
+
+  function render() {
+    if (renaming) { pendingRender = true; return; }
+    pendingRender = false;
+    const focusKey = root.contains(document.activeElement) && document.activeElement.dataset ? (document.activeElement.dataset.key || null) : null;
+    const top = scroll.scrollTop;
+    const m = model(store.get('home'), tagList);
+    dom.clear(scroll);
+
+    scroll.appendChild(h('div', { class: 'sb-sec sb-top', role: 'list' },
+      h('div', { role: 'listitem', class: 'sb-li' }, row({ key: 'home', label: 'Home' }, { icon: 'home' })),
+      h('div', { role: 'listitem', class: 'sb-li' }, row({ key: 'recents', label: 'Recents' }, { icon: 'clock' }))));
+
+    // Library (+ languages disclosure under Code)
+    const libItems = [];
+    const langsOpen = collapsed().has('langs');
+    for (const it of m.library) {
+      if (it.id === 'code' && m.langs.length) {
+        const disc = h('button', { type: 'button', class: 'sb-disclose', 'aria-expanded': String(langsOpen), 'aria-controls': 'sb-langs',
+          'aria-label': langsOpen ? 'Hide languages' : 'Show languages', title: langsOpen ? 'Hide languages' : 'Show languages' },
+        dom.icon(langsOpen ? 'chevron-down' : 'chevron-right'));
+        disc.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSection('langs'); });
+        libItems.push(row(it, { icon: it.icon, count: it.count, extra: disc }));
+        if (langsOpen) {
+          libItems.push(h('div', { class: 'sb-langs', id: 'sb-langs' }, m.langs.map((l) => row({ ...l, type: 'lang' }, { count: l.count, indent: true }))));
+        }
+      } else {
+        libItems.push(row(it, { icon: it.icon, count: it.count }));
+      }
+    }
+    scroll.appendChild(section('library', 'Library', libItems));
+
+    scroll.appendChild(section('collections', 'Collections', m.collections.map((c) => row(c, { icon: c.icon, count: c.count }))));
+
+    if (m.tags.length) {
+      const shown = showAllTags ? m.tags : m.tags.slice(0, TAGS_SHOWN);
+      const more = m.tags.length > TAGS_SHOWN
+        ? h('button', { type: 'button', class: 'sb-showall', 'aria-expanded': String(showAllTags) }, showAllTags ? 'Show fewer' : `Show all ${fmt.count(m.tags.length)}`)
+        : null;
+      if (more) more.addEventListener('click', () => { showAllTags = !showAllTags; render(); const b = root.querySelector('.sb-showall'); if (b) b.focus({ preventScroll: true }); });
+      scroll.appendChild(section('tags', 'Tags', shown.map((t) => row({ ...t, type: 'tag', title: t.name }, { icon: 'tag', count: t.count, more: true })), { after: more }));
+    }
+
+    if (m.saved.length) {
+      scroll.appendChild(section('saved', 'Saved searches', m.saved.map((s) => row({ ...s, type: 'saved', savedId: s.id, title: `${s.name}: ${s.query}` },
+        { icon: 'bookmark', count: s.count, badge: s.newCount > 0 ? s.newCount : 0, more: true }))));
+    }
+
+    // footer
+    const c = caps();
+    addBtn.hidden = !(c.nativeFolderDialog || c.directoryPicker || c.fileInput);
+    lockBtn.querySelector('.sb-lock-text').textContent = isMac() ? 'Private · on this Mac' : 'Private · in this browser';
+    applyCapabilities(wrap, c);
+    scroll.scrollTop = top;
+    if (focusKey) {
+      const el = scroll.querySelector(`.sb-row[data-key="${CSS.escape(focusKey)}"]`);
+      if (el) el.focus({ preventScroll: true });
+    }
+  }
+
+  // ---------------------------------------------------------------- tag / saved menu, rename, delete
+  let popEl = null;
+  let popRestore = null;
+  function openMenu(item, anchor) {
+    store.set({ popover: { kind: 'sidebar', anchor, args: { type: item.type, key: item.key, name: item.name, id: item.id ?? null, count: item.count, step: 'menu' } } });
+  }
+  function closePop() {
+    if (!popEl) return;
+    popEl.remove();
+    popEl = null;
+    document.removeEventListener('mousedown', onDocDown, true);
+    const r = popRestore; popRestore = null;
+    if (r && r.isConnected && !renaming) { try { r.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  }
+  function onDocDown(ev) { if (popEl && !popEl.contains(ev.target)) { const p = store.get('popover'); if (p && p.kind === 'sidebar') store.set({ popover: null }); } }
+  function placePop(el, a) {
+    const vw = globalThis.innerWidth || 1200, vh = globalThis.innerHeight || 800;
+    const r = el.getBoundingClientRect();
+    let x = a ? a.left : 16, y = a ? a.bottom + 4 : 16;
+    if (x + r.width > vw - 8) x = Math.max(8, vw - 8 - r.width);
+    if (y + r.height > vh - 8) y = Math.max(8, (a ? a.top - 4 : vh) - r.height);
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+  }
+  function syncPop() {
+    const p = store.get('popover');
+    const keepFocus = popRestore;
+    closePop();
+    if (!p || p.kind !== 'sidebar') return;
+    const a = p.args || {};
+    popRestore = keepFocus || document.activeElement;
+    const isTag = a.type === 'tag';
+    if (a.step === 'confirm') {
+      const what = isTag ? `the tag “${a.name}”` : `the saved search “${a.name}”`;
+      const note = isTag
+        ? (a.count ? `It is removed from ${fmt.plural(a.count, 'file')}. The files stay where they are.` : 'The files stay where they are.')
+        : 'Only the saved search goes; no file is touched.';
+      const status = h('p', { class: 'sb-confirm-status', role: 'status' });
+      const del = h('button', { type: 'button', class: 'btn sm danger', 'data-autofocus': '' }, 'Delete');
+      const cancel = h('button', { type: 'button', class: 'btn sm', onclick: () => store.set({ popover: null }) }, 'Cancel');
+      popEl = h('div', { class: 'popover menu-confirm sb-confirm', role: 'alertdialog', 'aria-label': `Delete ${what}?`, tabindex: '-1' },
+        h('p', { class: 'sb-confirm-title' }, `Delete ${what}?`), h('p', { class: 'sb-confirm-note' }, note), status,
+        h('div', { class: 'sb-confirm-actions' }, cancel, del));
+      del.addEventListener('click', async () => {
+        del.disabled = true; cancel.disabled = true;
+        try {
+          if (isTag) await engine.deleteTag(a.name); else await engine.deleteSaved(a.id);
+          store.set({ popover: null });
+          afterChange();
+          if (normQ(store.get('q')) === a.key) ctl.goHome();
+        } catch (e) {
+          del.disabled = false; cancel.disabled = false;
+          status.textContent = errText(e);
+        }
+      });
+      popEl.addEventListener('keydown', (ev) => trapTab(ev, popEl));
+    } else {
+      popEl = h('div', { class: 'menu sb-menu', role: 'menu', 'aria-label': isTag ? `Tag ${a.name}` : `Saved search ${a.name}`, tabindex: '-1' },
+        h('button', { type: 'button', role: 'menuitem', class: 'menu-item', 'data-act': 'rename', tabindex: '-1', onclick: () => { store.set({ popover: null }); startRename(a); } },
+          dom.icon('text'), h('span', null, 'Rename…')),
+        h('div', { class: 'menu-sep', role: 'separator' }),
+        h('button', { type: 'button', role: 'menuitem', class: 'menu-item danger', 'data-act': 'delete', tabindex: '-1', onclick: () => {
+          store.set({ popover: { ...p, args: { ...a, step: 'confirm' } } });
+        } }, dom.icon('trash'), h('span', null, 'Delete…')));
+      popEl.addEventListener('keydown', (ev) => {
+        const list = [...popEl.querySelectorAll('.menu-item')];
+        const i = list.indexOf(document.activeElement);
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); list[(i + (ev.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus(); }
+        if (ev.key === 'Tab') { ev.preventDefault(); store.set({ popover: null }); }
+      });
+    }
+    popHost.appendChild(popEl);
+    placePop(popEl, p.anchor);
+    document.addEventListener('mousedown', onDocDown, true);
+    const f = popEl.querySelector('[data-autofocus]') || popEl.querySelector('.menu-item') || popEl;
+    f.focus({ preventScroll: true });
+  }
+  function trapTab(ev, box) {
+    if (ev.key !== 'Tab') return;
+    const f = [...box.querySelectorAll('button:not([disabled])')];
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    ev.preventDefault();
+    f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+  function errText(e) {
+    if (e && e.code === 'E_CONFLICT') return 'That name is taken. Pick another one.';
+    if (e && e.code === 'E_BAD_REQUEST' && e.message) return e.message;
+    return `Couldn't do that: ${fmt.errorLabel(e && e.code)}.`;
+  }
+
+  function startRename(a) {
+    const box = scroll.querySelector(`.sb-item[data-key="${CSS.escape(a.key)}"]`);
+    if (!box) return;
+    renaming = { type: a.type, key: a.key };
+    const old = a.name;
+    const input = h('input', { type: 'text', class: 'field sb-rename', value: old, 'aria-label': a.type === 'tag' ? 'Tag name' : 'Saved search name',
+      maxlength: a.type === 'tag' ? '40' : '80', spellcheck: 'false', autocomplete: 'off' });
+    input.value = old;
+    const err = h('p', { class: 'sb-rename-error', role: 'status' });
+    const form = h('form', { class: 'sb-rename-form' }, dom.icon(a.type === 'tag' ? 'tag' : 'bookmark'), input);
+    dom.clear(box);
+    box.append(form, err);
+    let done = false;
+    const finish = (refocus = true) => {
+      if (done) return;
+      done = true;
+      renaming = null;
+      render();
+      if (refocus) { const el = scroll.querySelector(`.sb-row[data-key="${CSS.escape(a.key)}"]`) || scroll.querySelector('.sb-row'); if (el) el.focus({ preventScroll: true }); }
+    };
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const name = input.value.trim();
+      if (!name || name === old) { finish(); return; }
+      input.disabled = true;
+      try {
+        if (a.type === 'tag') await engine.renameTag(old, name); else await engine.renameSaved(a.id, name);
+        const wasCurrent = normQ(store.get('q')) === a.key;
+        done = true; renaming = null;
+        if (a.type === 'tag') {
+          tagList = (tagList || []).map((t) => (t.name === old ? { ...t, name } : t));
+          const home = store.get('home');
+          if (home && Array.isArray(home.tags)) store.set({ home: { ...home, tags: home.tags.map((t) => (t.name === old ? { ...t, name, query: tagQuery(name) } : t)) } });
+          if (wasCurrent) ctl.setQuery(tagQuery(name));
+        } else {
+          const home = store.get('home');
+          if (home && Array.isArray(home.saved)) store.set({ home: { ...home, saved: home.saved.map((s) => (s.id === a.id ? { ...s, name } : s)) } });
+        }
+        afterChange();
+        render();
+        const k = a.type === 'tag' ? normQ(tagQuery(name)) : a.key;
+        const el = scroll.querySelector(`.sb-row[data-key="${CSS.escape(k)}"]`);
+        if (el) el.focus({ preventScroll: true });
+      } catch (e) {
+        input.disabled = false;
+        err.textContent = errText(e);
+        input.focus(); input.select();
+      }
+    });
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(); }
+    });
+    input.addEventListener('blur', () => { setTimeout(() => { if (!done && !input.disabled && document.activeElement !== input) finish(false); }, 0); });
+    input.focus();
+    input.select();
+  }
+
+  function afterChange() {
+    refreshHome({ now: true }).then(() => refreshTags());
+  }
+
+  async function refreshTags() {
+    if (typeof engine.listTags !== 'function') return;
+    try {
+      const list = await engine.listTags();
+      tagList = Array.isArray(list) ? list.map((t) => ({ name: t.name, count: t.count, query: tagQuery(t.name) })) : null;
+    } catch { tagList = null; }
+    render();
+  }
+
+  // ---------------------------------------------------------------- footer actions
+  async function addSources(p) {
+    try {
+      const sources = await p;
+      for (const s of sources || []) {
+        try { await engine.addRoot(s); } catch (e) {
+          if (e && e.code === 'E_CANCELLED') continue;
+          actions.toast(e && e.code === 'E_CONFLICT' ? 'That folder is already in Sift.' : `Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
+        }
+      }
+    } catch (e) {
+      if (e && (e.code === 'E_CANCELLED' || e.name === 'AbortError')) return;
+      actions.toast(`Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
+    }
+  }
+  addBtn.addEventListener('click', () => {
+    const c = caps();
+    if (c.nativeFolderDialog || c.directoryPicker) { addSources(engine.pickFolders()); return; }   // inside the click (user activation)
+    if (c.fileInput) dirInput.click();
+  });
+  dirInput.addEventListener('change', () => { const files = dirInput.files; addSources(Promise.resolve(sourcesFromInput(files))); dirInput.value = ''; });
+  lockBtn.addEventListener('click', () => { closeDrawer(); actions.openSheet('settings', { section: 'privacy' }); });
+
+  // ---------------------------------------------------------------- wiring
+  const onToolbar = () => toggle();
+  if (toggleBtn) toggleBtn.addEventListener('click', onToolbar);
+  const onScrim = () => closeDrawer();
+  if (scrim) scrim.addEventListener('click', onScrim);
+  const onResize = () => {
+    const narrow = width() < NARROW_PX;
+    if (narrow !== wasNarrow) { wasNarrow = narrow; drawerOpen = false; applyState(); }
+    else reflect();
+  };
+  globalThis.addEventListener('resize', onResize);
+  const offKey = keys.register('Mod+Alt+S', () => { toggle(); return true; }, { scope: 'global', label: 'Show or hide the sidebar', owner: 'W1-SHELL' });
+
+  let lastHome = null;
+  const offs = [
+    store.on('home', (v) => { if (v !== lastHome) { lastHome = v; render(); refreshTags(); } }),
+    store.on('q', () => render()),
+    store.on('result', (v, old) => { if (Boolean(v) !== Boolean(old) || !normQ(store.get('q'))) render(); }),
+    store.on('settings', (v, old) => {
+      const s = v || {}, o = old || {};
+      if (JSON.stringify(s['ui.sidebarCollapsed']) !== JSON.stringify(o['ui.sidebarCollapsed'])) { collapsedLocal = null; render(); }
+      if (s['ui.sidebar'] !== o['ui.sidebar']) { settingLocal = null; applyState(); }
+    }),
+    store.on('sidebar', (v) => {
+      if (width() < NARROW_PX) drawerOpen = v === 'shown';   // Esc (app.js) closes the drawer through the store
+      reflect();
+      if (v === 'hidden' && width() < NARROW_PX && root.contains(document.activeElement) && toggleBtn) toggleBtn.focus({ preventScroll: true });
+    }),
+    store.on('popover', syncPop),
+    store.on('roots', () => render()),
+  ];
+  applyState();
+  render();
+  if (store.get('home')) { lastHome = store.get('home'); refreshTags(); }
+
+  return () => {
+    offs.forEach((f) => f()); offKey();
+    globalThis.removeEventListener('resize', onResize);
+    if (toggleBtn) toggleBtn.removeEventListener('click', onToolbar);
+    if (scrim) scrim.removeEventListener('click', onScrim);
+    closePop(); popHost.remove(); dom.clear(root);
+  };
+}

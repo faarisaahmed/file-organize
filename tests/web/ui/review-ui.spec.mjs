@@ -57,7 +57,8 @@ test('UI-2 trash from results: the trashed row, its count and its preview go awa
   const id = Number(await first.getAttribute('data-id'));
   await first.click();
   await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).toBe(id);
-  await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Trash' }).click();
+  // one file: no selection bar (B11, V2-PLAN §4.1); trash it the way the preview / context menu does
+  await page.evaluate((x) => __p12.actions.trash([x]), id);
   await page.locator('.popover').getByRole('button', { name: /Move 1 to/ }).click();
   await expect(page.locator('.toast').last()).toContainText('Moved 1 file to Trash', { timeout: 5000 });
   await expect(options(page)).toHaveCount(1, { timeout: 1500 });
@@ -237,6 +238,8 @@ test('UI-9 toasts sit above the selection bar instead of covering its actions', 
   await open(page, srv, { kind: 'mac' });
   await search(page, 'invoice');
   await options(page).first().click();
+  // the bar shows for 2+ files (B11): select both hits
+  await page.evaluate(() => __sift.store.set({ selection: new Set(__sift.store.get('result').hits.slice(0, 2).map((x) => x.id)) }));
   const tagBtn = page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Tag' });
   await expect(tagBtn).toBeVisible();
   await page.evaluate(() => __p12.actions.toast('Finding files in Documents… this is a long message that takes room'));

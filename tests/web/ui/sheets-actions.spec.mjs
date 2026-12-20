@@ -1,4 +1,4 @@
-// P12 (docs/SPEC.md §14.1): actions.js used by a fake P11 caller, the selection bar per capability,
+// P12 (docs/SPEC.md §14.1): actions.js used by a fake P11 caller, the selection bar per capability (2+ files, B11),
 // Tag / Trash / Rename / Save popovers, organize preview → apply → undo toast, dedupe "Keep one of each…", ⌘Z.
 import { test, expect } from 'playwright/test';
 import { startServer, open, calls, planReqs } from './sheets-util.mjs';
@@ -39,6 +39,19 @@ test('actions.js exports exactly the §4.3 API and every call is safe for a P11 
   expect(app.errors).toEqual([]);
 });
 
+test('B11: one selected file never raises the bar; it shows from 2 files and hides again at 1', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'mac' });
+  const bar = page.getByRole('toolbar', { name: 'Selected files' });
+  await sel(page, [1]);
+  await expect(bar).toBeHidden();
+  await sel(page, [1, 2]);
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('2 files selected');
+  await sel(page, [2]);
+  await expect(bar).toBeHidden();
+  expect(app.errors).toEqual([]);
+});
+
 // one page per test: three app pages in one 60 s test timed out under full-suite load
 test('selection bar per capability: Mac', async ({ page }) => {
   await open(page, srv, { kind: 'mac' });
@@ -61,9 +74,9 @@ test('selection bar per capability: browser with live folders', async ({ page })
 
 test('selection bar per capability: browser snapshot (no organize)', async ({ page }) => {
   await open(page, srv, { kind: 'web', caps: { organize: false, renameFiles: false, moveFiles: false, directoryPicker: false, snapshotRoots: true } });
-  await sel(page, [1]);
+  await sel(page, [1, 2]);
   const bar = page.getByRole('toolbar', { name: 'Selected files' });
-  await expect(bar).toContainText('1 file selected');
+  await expect(bar).toContainText('2 files selected');
   await expect(bar.getByRole('button', { name: 'Tag' })).toBeVisible();
   for (const n of ['Rename…', 'Move…', 'Trash']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeHidden();
 });
@@ -133,7 +146,8 @@ test('trash popover lists the files and the skipped ones, then applies with an U
 test('single rename popover suggests a name, selects the stem, plans and applies', async ({ page }) => {
   await open(page, srv, { kind: 'mac' });
   await sel(page, [1]);
-  await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Rename…' }).click();
+  // one file: no selection bar (B11); Rename comes from the preview, the context menu or R
+  await page.evaluate(() => __p12.actions.rename([1]));
   const input = page.locator('.popover input.pop-input');
   await expect(input).toBeFocused();
   const v = await input.inputValue();

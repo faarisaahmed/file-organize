@@ -9,7 +9,9 @@ test.beforeAll(async () => { srv = await startServer(); });
 test.afterAll(async () => { if (srv) await srv.close(); });
 
 const VIEW_NAMES = ['topbar', 'chips', 'home', 'results', 'preview', 'selection', 'tagging', 'organize', 'welcome',
-  'activity', 'settings', 'helpers', 'banners', 'toasts', 'shortcuts'];
+  'activity', 'settings', 'helpers', 'banners', 'toasts', 'shortcuts',
+  // v2 views (docs/V2-PLAN.md §7.8)
+  'sidebar', 'suggest', 'quicklook', 'dropzone', 'contextmenu'];
 
 /** Every view of app.js VIEWS has its #view-<name> root and mounted without an error; the shell is visible. */
 async function expectViewsMounted(page) {

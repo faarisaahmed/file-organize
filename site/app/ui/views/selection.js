@@ -68,7 +68,9 @@ export function mount(ctx) {
   const renderBar = () => {
     const sel = selected();
     dom.clear(bar);
-    if (!sel.length) { bar.hidden = true; return; }
+    // B11 (V2-PLAN §4.1): a single click selects a row without raising the bar; the bar (capsule) is for 2+ files.
+    // One file is acted on from the preview, the context menu and the keys T / R / M / ⌘⌫.
+    if (sel.length < 2) { bar.hidden = true; return; }
     bar.hidden = false;
     const hits = hitsById();
     const known = sel.map((id) => hits.get(id)).filter(Boolean);
