@@ -294,6 +294,7 @@ export const PROVIDERS = [{
     if (mode === 'slow') await new Promise((r) => setTimeout(r, 2500));
     if (mode === 'throw') throw new Error('boom');
     if (mode === 'warm' && !warmed) return [];
+    if (!/rental|contract/.test(info && info.text || '')) return [];       // only "meaning" queries match
     if (mode === 'library') return [...seen].filter((id) => leaseIds().includes(id)).map((id) => ({ id, score: 0.9 }));
     return leaseIds().map((id) => ({ id, score: 0.9, col: 'content', charStart: 0, charEnd: 30 }));
   },
@@ -347,6 +348,9 @@ test.describe('browser: providers through the real leader', () => {
     'plumber.txt': 'Invoice for fixing the kitchen pipe leak.',
   };
 
+  const search = (page, q, opts) => page.evaluate(([q2, o]) => window.__p07.engine.search(q2, o), [q, opts]);
+  const leaseHit = (r) => r.hits.find((h) => /Lease/.test(h.name));
+
   async function boot(page, mode, extra = {}) {
     await openHarness(page, srv);
     const info = await startEngine(page, { providers: `__w1e__/providers.js?mode=${mode}`, ...extra });
@@ -355,11 +359,13 @@ test.describe('browser: providers through the real leader', () => {
       await window.__p07.engine.addRoot({ source: 'handle', handle: dir });
       await window.__p07.flush();
     }, TREE);
-    await page.waitForFunction(async () => (await window.__p07.q("SELECT count(*) AS n FROM doc_text WHERE content LIKE '%landlord%'"))[0].n === 1);
+    // both files read and searchable by keyword (the text stage of the fixtures, then the FTS row)
+    await expect.poll(async () => {
+      const [a, b] = [await search(page, 'landlord', { mode: 'typing' }), await search(page, 'kitchen pipe', { mode: 'typing' })];
+      return Boolean(leaseHit(a)) && b.hits.some((h) => h.name === 'plumber.txt');
+    }, { timeout: 20000 }).toBe(true);
     return info;
   }
-  const search = (page, q, opts) => page.evaluate(([q2, o]) => window.__p07.engine.search(q2, o), [q, opts]);
-  const leaseHit = (r) => r.hits.find((h) => /Lease/.test(h.name));
 
   test('fusion: candidates surface as "meaning" hits on submit; typing never asks; capability merged', async ({ page }) => {
     const info = await boot(page, 'basic');
