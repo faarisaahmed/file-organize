@@ -404,6 +404,9 @@ class RootsService:
             self._scanning.pop(rid, None)
             self._running = None
         self.passes += 1
+        inval = getattr(self.scheduler, "_invalidate", None)
+        if inval is not None:
+            inval()
         if stats is None:
             self._publish_roots()
             return None

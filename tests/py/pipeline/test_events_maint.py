@@ -8,6 +8,7 @@ import pipeline_fakes as F
 from pl_helpers import add_and_scan, drain, make_pipeline, q, q1, write
 from sift.events import EventBus
 from sift.pipeline.notify import Notifier
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 
 def collect(sub, wait=1.5):

@@ -1,7 +1,6 @@
 """Roots service (§6.2 roots methods, §7.6 overlapping roots) and the rpc/roots.py + rpc/queue.py handlers."""
 from __future__ import annotations
 
-import os
 
 import pytest
 
@@ -10,6 +9,7 @@ from pl_helpers import add_and_scan, drain, make_pipeline, q, q1, write
 from sift.errors import SiftError
 from sift.rpc import queue as rq
 from sift.rpc import roots as rr
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 
 def stages():

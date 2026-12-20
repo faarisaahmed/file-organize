@@ -5,6 +5,7 @@ from __future__ import annotations
 import pipeline_fakes as F
 from pl_helpers import add_and_scan, drain, make_pipeline, q, write
 from sift.pipeline import power as P
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 AC = """Now drawing from 'AC Power'
  -InternalBattery-0 (id=1234567)	100%; charged; 0:00 remaining present: true

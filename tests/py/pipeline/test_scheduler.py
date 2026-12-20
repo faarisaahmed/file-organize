@@ -11,6 +11,7 @@ from sift.db import repo
 from sift.pipeline import apply as A
 from sift.stages.base import StageResult
 from sift.stages.hash import STAGE as HASH
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 
 class Clock:

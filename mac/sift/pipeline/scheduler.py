@@ -226,6 +226,8 @@ class Scheduler:
     def stop(self, timeout: float = 4.0) -> None:
         """Orderly stop (§9.10 step 7): kill running workers, requeue running tasks without attempts+1, then
         session.clean = 1."""
+        if not self._started:
+            return                              # never started (read-only index): nothing to requeue
         self._stopping = True
         self._cancel.set()
         with self._cv:

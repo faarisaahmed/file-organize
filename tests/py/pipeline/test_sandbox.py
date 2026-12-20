@@ -15,6 +15,7 @@ import pytest
 
 from sift.pipeline import sandbox_exec
 from sift.pipeline import workers as W
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin" or not sandbox_exec.available(),
                                 reason="sandbox-exec is macOS only")

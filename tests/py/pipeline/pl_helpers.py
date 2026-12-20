@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
+import pytest
+
 from sift import settings as settings_mod
 from sift.core import shared as sh
 from sift.db import connection, migrate
@@ -199,3 +201,22 @@ def close_state(st: FakeState) -> None:
     st.writer.stop()
     st.readers.close()
     st.conn.close()
+
+
+# ------------------------------------------------------------------------------------------------ fixtures
+# (Not in a conftest.py: the server tests do `from conftest import Engine`, which a second conftest module on
+# sys.path would shadow. Test modules import these fixtures by name.)
+
+@pytest.fixture
+def pstate(data_dir):
+    st = new_state(data_dir)
+    yield st
+    close_state(st)
+
+
+@pytest.fixture
+def lib(tmp_path):
+    """A real folder to index (realpath: /private/var/... on macOS)."""
+    d = tmp_path / "Library Folder"
+    d.mkdir()
+    return Path(os.path.realpath(d))

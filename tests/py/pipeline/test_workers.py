@@ -10,6 +10,7 @@ import pytest
 from pl_helpers import add_and_scan, make_pipeline, q1, write
 from sift.pipeline import workers as W
 from sift.pipeline.render import RenderService, file_row_loader
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
 
 @pytest.fixture
