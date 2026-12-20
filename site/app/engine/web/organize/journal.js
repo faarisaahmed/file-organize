@@ -55,6 +55,17 @@ export const ULID_RX = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const parse = (s, dflt = null) => { if (s == null) return dflt; try { return JSON.parse(s); } catch { return dflt; } };
 const FINAL_OK = new Set(['done', 'partial', 'abandoned']);
 
+/**
+ * pre_json of an imported op. A dedupe op's kept file (`pre.keep`) loses its file id (it belonged to the lost index);
+ * its path stays usable only when it was in the same root as the copies (root ids are not portable either).
+ */
+function importPre(pre, rootId) {
+  if (!pre || typeof pre !== 'object' || Array.isArray(pre)) return {};
+  if (!pre.keep || typeof pre.keep !== 'object') return pre;
+  const k = pre.keep;
+  return { ...pre, keep: { ...k, id: null, rootId: k.sameRoot === true ? rootId : null } };
+}
+
 /** @param {{all:Function, get:Function, run:Function, tx:Function}} jdb journal.db wrapper (db.js Db). */
 export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
   function opRow(r) {
@@ -75,7 +86,7 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
       jdb.run('INSERT INTO batches(id, op, state, plan_hash, title, undo_of, root_id, created_at, applied_at, counts) ' +
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [b.id, b.op, b.state || 'applying', b.planHash, b.title, b.undoOf || null, b.rootId ?? null, b.createdAt ?? now(),
-        b.appliedAt ?? now(), JSON.stringify({ total: opList.length, done: 0, skipped: 0, failed: 0, planSkipped: b.planSkipped || 0 })]);
+        b.appliedAt === undefined ? now() : b.appliedAt, JSON.stringify({ total: opList.length, done: 0, skipped: 0, failed: 0, planSkipped: b.planSkipped || 0 })]);
       for (const o of opList) {
         jdb.run('INSERT INTO ops(batch_id, seq, kind, file_id, src, dst, result_path, temp_path, pre_json, post_json, state, error, at) ' +
           'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -188,13 +199,13 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
     const opList = (Array.isArray(doc.ops) ? doc.ops : []).filter((o) => o && KINDS.has(o.kind) && typeof o.src === 'string' && Number.isInteger(o.seq))
       .map((o) => ({ seq: o.seq, kind: o.kind, fileId: null, src: o.src, dst: typeof o.dst === 'string' ? o.dst : null,
         resultPath: typeof o.resultPath === 'string' ? o.resultPath : null, tempPath: typeof o.tempPath === 'string' ? o.tempPath : null,
-        pre: o.pre && typeof o.pre === 'object' ? o.pre : {}, post: o.post && typeof o.post === 'object' ? o.post : null,
+        pre: importPre(o.pre, rootId), post: o.post && typeof o.post === 'object' ? o.post : null,
         state: STATES.has(o.state) ? o.state : 'failed', error: typeof o.error === 'string' ? o.error : null }));
     const STATE_OK = new Set(['applying', 'done', 'partial', 'failed', 'undone', 'abandoned']);
     const undoOf = typeof b.undoOf === 'string' && batchRow(b.undoOf) ? b.undoOf : null;
     insertBatch({ id: b.id, op: String(b.op || 'move'), state: STATE_OK.has(b.state) ? b.state : 'partial', planHash: String(b.planHash || ''),
       title: String(b.title || 'Earlier change'), undoOf, rootId, createdAt: Number(b.createdAt) || now(),
-      appliedAt: Number(b.appliedAt) || null, planSkipped: Number(b.counts && b.counts.planSkipped) || 0 }, opList);
+      appliedAt: b.appliedAt == null ? null : (Number(b.appliedAt) || null), planSkipped: Number(b.counts && b.counts.planSkipped) || 0 }, opList);
     if (b.counts && b.counts.purged) setCountsFlag(b.id, 'purged', true);
     recount(b.id);
     return true;

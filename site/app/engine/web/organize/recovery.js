@@ -8,11 +8,12 @@
 //   - it sits at the two-step temp name → stays 'intent' with error 'at_temp' (finish moves temp → result, undo moves
 //     temp → src, leave moves it back to src);
 //   - none of these → 'failed' (E_FILE_CHANGED; listed for the user).
-// Done ops whose index update did not happen are fixed in the index (idempotent).
+// Done ops whose index update did not happen are fixed in the index (idempotent), incl. the dedupe tag/star union.
 // Browser eviction (§11.8): `_Sift Trash/journal/*.json` of a root are imported into an empty journal, so the
 // batches show in History and can be undone ("Restore from _Sift Trash").
 import { ERR, SiftError } from '../../contract.js';
 import { statAt, sameIdentity, readJournalFiles, moveNoOverwrite, splitRel, journalRel, writeJson } from './fsa-ops.js';
+import { applyUnion } from './executor.js';
 
 async function granted(handle, mode) {
   if (!handle) return false;
@@ -68,6 +69,8 @@ export async function fixIndex(env, b) {
       const stale = d.all('SELECT id FROM files WHERE root_id = ? AND rel_path = ? AND id <> ?', [b.root_id, o.resultPath, o.fileId]).map((r) => r.id);
       if (stale.length) env.repo.deleteFiles(d, stale);
       env.repo.moveFileRow(d, o.fileId, b.root_id, o.resultPath, `/${root.name}/${o.resultPath}`, status);
+      // a dedupe copy trashed just before the crash: its group's tag/star union may not be written yet (idempotent)
+      if (o.kind === 'trash' && o.pre && o.pre.keep) applyUnion(env, d, o.pre.keep);
     }
   }, { urgent: true });
 }

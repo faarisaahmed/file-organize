@@ -268,6 +268,70 @@ test('dedupe: strategies, keepId, tag/star union onto the kept file, re-hash bef
   expect(W.tagsOf(keepId)).toEqual(['home', 'work']);
 });
 
+test('E_PLAN_TOO_BIG counts the built plan: dedupe over > 5,000 copies, undo and finish plans over the limit', async () => {
+  W = await world({ files: { 'a.txt': TXT('a'), 'b.txt': TXT('b'), 'c.txt': TXT('c'), 'd.txt': TXT('d') } });
+  const H = 'd'.repeat(64);
+  // 5,002 rows sharing one content hash (index rows only: the limit is checked before any disk access)
+  await W.writer.submit((d) => {
+    for (let i = 0; i < 5002; i++) {
+      W.repo.upsertFile(d, { root_id: W.rootId, rel_path: `dups/${i}.bin`, path: `/Docs/dups/${i}.bin`, name: `${i}.bin`, ext: 'bin',
+        kind: 'other', size: 4, mtime: 1700000000, status: 'ok', content_hash: H });
+    }
+  }, { urgent: true });
+  const org = W.organizer();
+  for (const req of [{ op: 'dedupe', strategy: 'oldest' }, { op: 'dedupe', strategy: 'notDownloads' }, { op: 'dedupe', keepId: W.ids('dups/7.bin') }]) {
+    await expect(org.plan(req)).rejects.toMatchObject({ code: 'E_PLAN_TOO_BIG', details: { count: 5001, max: 5000 } });
+  }
+  expect(W.fs.log).toEqual([]);                                            // nothing touched the disk
+  // exactly at the limit is fine (5,000 copies)
+  await W.writer.submit((d) => W.repo.deleteFiles(d, [W.ids('dups/5001.bin')]), { urgent: true });
+  const ok = await org.plan({ op: 'dedupe', keepId: W.ids('dups/7.bin') });
+  expect(ok.totals.count + ok.totals.skipped).toBe(5000);
+  await W.writer.submit((d) => W.repo.deleteFiles(d, W.db.all("SELECT id FROM files WHERE rel_path LIKE 'dups/%'").map((r) => r.id)), { urgent: true });
+  // undo and finish plans: the same check on what was built (limit lowered for the test)
+  const four = ['a.txt', 'b.txt', 'c.txt', 'd.txt'].map(W.ids);
+  const { batchId } = await planApply(org, { op: 'move', ids: four, dest: { rootId: W.rootId, rel: 'm' } });
+  const sh = W.ctx.shared;
+  W.ctx.shared = { ...sh, constants: { ...sh.constants, limits: { ...sh.constants.limits, organizeMaxOps: 3 } } };
+  await expect(org.plan({ op: 'undo', batchId })).rejects.toMatchObject({ code: 'E_PLAN_TOO_BIG', details: { count: 4, max: 3 } });
+  W.ctx.shared = sh;
+  let reached;
+  const hit = new Promise((r) => { reached = r; });
+  const crash = W.organizer({ fault: async (s, ph) => { if (s === 1 && ph === 'before_intent') { reached(); await new Promise(() => {}); } } });
+  const p2 = await crash.plan({ op: 'move', ids: four.map((id) => id), dest: { rootId: W.rootId, rel: 'n' } });
+  const r2 = await crash.apply(p2.planId, p2.planHash);
+  await hit;
+  crash.close();
+  const again = W.organizer();
+  W.ctx.shared = { ...sh, constants: { ...sh.constants, limits: { ...sh.constants.limits, organizeMaxOps: 3 } } };
+  await expect(again.recover(r2.batchId, 'finish')).rejects.toMatchObject({ code: 'E_PLAN_TOO_BIG', details: { count: 4, max: 3 } });
+  W.ctx.shared = sh;
+  const fin = await again.recover(r2.batchId, 'finish');
+  expect(fin.items).toHaveLength(4);
+});
+
+test('move to dest {path}: a root name shared by two roots picks the root of the files, or is refused', async () => {
+  W = await world({ files: { 'a.txt': TXT('a') } });
+  const { addRoot } = await import('../engine/_node.mjs');
+  const twin = addRoot(W.db, 'Docs', 'handle');               // another root with the same name
+  const org = W.organizer();
+  const p = await org.plan({ op: 'move', ids: [W.ids('a.txt')], dest: { path: '/Docs/sorted' } });
+  expect(p.rootId).toBe(W.rootId);
+  expect(p.items[0]).toMatchObject({ dst: 'sorted/a.txt', status: 'ok' });
+  // the twin holds the files → the twin is the destination (and the source root's files are "in another folder")
+  await W.writer.submit((d) => W.repo.upsertFile(d, { root_id: twin, rel_path: 'z.txt', path: '/Docs/z.txt', name: 'z.txt', ext: 'txt',
+    kind: 'text', size: 1, mtime: 1, status: 'ok' }), { urgent: true });
+  const z = W.db.get('SELECT id FROM files WHERE root_id = ? AND rel_path = ?', [twin, 'z.txt']).id;
+  await expect(org.plan({ op: 'move', ids: [z], dest: { path: '/Docs/sorted' } })).rejects.toMatchObject({ code: 'E_PERMISSION' });
+  // one file in each: no way to tell → refused, never an arbitrary root
+  await expect(org.plan({ op: 'move', ids: [W.ids('a.txt'), z], dest: { path: '/Docs/sorted' } }))
+    .rejects.toMatchObject({ code: 'E_BAD_REQUEST', details: { reason: 'ambiguous_root' } });
+  await expect(org.plan({ op: 'move', ids: [987654], dest: { path: '/Docs' } })).rejects.toMatchObject({ code: 'E_BAD_REQUEST', details: { reason: 'ambiguous_root' } });
+  // a removed root does not count
+  W.db.run("UPDATE roots SET state = 'removed' WHERE id = ?", [twin]);
+  expect((await org.plan({ op: 'move', ids: [W.ids('a.txt'), z], dest: { path: '/Docs/s' } })).rootId).toBe(W.rootId);
+});
+
 test('R2: move() that overwrites is detected and never used directly; a name taken between probe and move gets the next suffix', async () => {
   W = await world({ files: { 'a.txt': TXT('mine'), 'dest/other.txt': TXT('o') }, fsOpts: { moveOverwrites: true } });
   const F = await mod('engine/web/organize/fsa-ops.js');

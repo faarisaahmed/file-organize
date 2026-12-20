@@ -233,6 +233,15 @@ export function createOrganizer(ctx, opts = {}) {
     async plan(req) {
       writable();
       validateRequest(req);
+      if (req.op === 'undo') {
+        // an interrupted batch: its 'intent' ops are resolved by identity first, so a file that was moved but not yet
+        // marked done is undone too (the same path as recoverBatch(id, 'undo'))
+        const b = journal.batchRow(req.batchId);
+        if (b && b.state === 'applying' && applying !== b.id) {
+          const r = await resolveBatch(env(), b.id);
+          if (!r.resolved) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId: b.root_id });
+        }
+      }
       return store(await buildPlan(env(), req));
     },
 

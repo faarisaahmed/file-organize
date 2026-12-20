@@ -156,10 +156,10 @@ async function moveHandle(fh, srcDir, destDir, name) {
  * `overwrites` (R2): true when this file system's move() replaces an existing destination; then the file goes to
  * `temp` first, `name` is probed again, and the final move runs. `onConflict(name)` is called when the final name
  * turned out to be taken (by a file that appeared after the decision); it returns the next name to try (the caller
- * journals it first) or null to give up.
+ * journals it first) or null to give up. `onTemp(tempName)` (test builds) runs while the file sits at the temp name.
  * Returns {name} (the final basename).
  */
-export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites = true, temp = null, onConflict = null } = {}) {
+export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites = true, temp = null, onConflict = null, onTemp = null } = {}) {
   const [srcDirRel, srcName] = splitRel(srcRel);
   const srcDir = await dirAt(root, srcDirRel);
   let fh;
@@ -194,6 +194,7 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
     if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
     try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
   }
+  if (onTemp) await onTemp(t);                       // test builds: fault point with the file at its temp name
   let th;
   try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
   for (let i = 0; i < 100; i++) {

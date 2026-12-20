@@ -14,9 +14,11 @@
 //         rel_path '_Sift Trash/<batchId>/<orig rel_path>'; restore → back to 'ok' with tags and text;
 //         moves out of the indexed part of the root → user data copied to import.pending (origin 'organize'), row
 //         deleted. Dedupe: the union of tags/star goes onto the kept file after the first copy of a group is trashed.
+//      The kept file (id, path, content hash) and the union are part of each dedupe op's pre_json (`pre.keep`), so a
+//      finish after a crash runs the same re-hash and union as the first run.
 //   3. batch done / partial (an op skipped or failed during execution) / failed (nothing done, something failed).
 // Test builds can pause at `fault(seq, phase)` (phases before_intent | after_intent | after_op | after_done, as on the
-// Mac, §14.5) to close the page between steps.
+// Mac, §14.5, plus at_temp: inside a two-step move, with the file at its temp name) to close the page between steps.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { nameKey, resolveConflict } from '../../core/naming.js';
 import { sha256Blob } from '../../core/sha256.js';
@@ -82,7 +84,11 @@ export async function startBatch(env, plan) {
 async function runOps(env, plan, batchId, root, handle, run) {
   const { journal } = env;
   const fault = env.fault || null;
-  const hit = async (seq, phase) => { if (fault) await fault(seq, phase, { batchId }); };
+  // test builds only: the hook also gets the op's journal row at that moment (real-folder specs check the order of
+  // journal writes and file operations through it)
+  const hit = async (seq, phase) => {
+    if (fault) await fault(seq, phase, { batchId, op: () => journal.ops(batchId).find((x) => x.seq === seq) || null });
+  };
   const overwrites = await env.overwrites(plan.rootId);
   const keys = new Map();                              // folder key -> Set of name keys (this batch's view)
   const keysOf = async (folder) => {
@@ -105,11 +111,22 @@ async function runOps(env, plan, batchId, root, handle, run) {
   };
 
   async function indexUpdate(o, resultRel) {
-    if (o.fileId == null) { needRescan = true; return; }
+    const keep = o.pre && o.pre.keep;
+    const union = (d) => {
+      const g = keep && (keep.contentHash || `id:${keep.id}`);
+      if (!keep || unionDone.has(g)) return;
+      unionDone.add(g);
+      applyUnion(env, d, keep);
+    };
+    if (o.fileId == null) {
+      needRescan = true;
+      if (keep) await env.writer.submit(union, { urgent: true });
+      return;
+    }
     const path = `/${root.name}/${resultRel}`;
     await env.writer.submit((d) => {
       const row = d.get('SELECT id, status FROM files WHERE id = ?', [o.fileId]);
-      if (!row) { needRescan = true; return; }
+      if (!row) { needRescan = true; union(d); return; }
       // a stale row at the destination path (the disk said the name was free) must not block the unique path
       const stale = d.all('SELECT id FROM files WHERE root_id = ? AND rel_path = ? AND id <> ?', [plan.rootId, resultRel, o.fileId]).map((r) => r.id);
       if (stale.length) env.repo.deleteFiles(d, stale);
@@ -121,14 +138,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
       } else {
         env.repo.moveFileRow(d, o.fileId, plan.rootId, resultRel, path, 'ok');
       }
-      if (o.keepId != null && o.union && !unionDone.has(o.group)) {
-        unionDone.add(o.group);
-        const keep = d.get("SELECT id FROM files WHERE id = ? AND status = 'ok'", [o.keepId]);
-        if (keep) {
-          if (o.union.tags.length) env.repo.tagFiles(d, [o.keepId], o.union.tags);
-          if (o.union.favorite) env.repo.setFavorite(d, [o.keepId], true);
-        }
-      }
+      union(d);
     }, { urgent: true });
     if (o.kind === 'trash' && env.cancelFiles) env.cancelFiles([o.fileId]);
   }
@@ -137,8 +147,8 @@ async function runOps(env, plan, batchId, root, handle, run) {
     // a. preflight
     const st = await statAt(handle, o.src);
     if (!sameIdentity(st, o.pre)) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
-    if (o.keepId != null) {
-      const ok = await verifyDuplicate(env, handle, o);
+    if (o.pre && o.pre.keep) {
+      const ok = await verifyDuplicate(env, handle, plan.rootId, o.src, o.pre.keep);
       if (!ok) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
     }
     await hit(o.seq, 'before_intent');
@@ -163,6 +173,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
     // c. move, never over an existing entry; a name that got taken meanwhile → next suffix, journaled first
     const res = await moveNoOverwrite(handle, o.src, folder, name, {
       overwrites: overwrites !== false, temp,
+      onTemp: fault ? () => hit(o.seq, 'at_temp') : null,
       onConflict: async (busy) => {
         taken.add(nameKey(busy));
         if (++tries > MAX_SUFFIX) return null;
@@ -242,15 +253,34 @@ export function markUndone(journal, origId, undoOps, now) {
   else if (orig.state === 'applying') journal.setBatchState(origId, 'partial', { finishedAt: now() });
 }
 
-/** §11.4: before trashing a copy, the kept file and the copy must still hash the same (full SHA-256). */
-async function verifyDuplicate(env, handle, o) {
+/**
+ * Where the kept file of a dedupe op is now: its index row when the journal's file id is still valid (it may have
+ * been renamed since), else the path recorded at plan time. null when it cannot be located (e.g. a batch imported
+ * from `_Sift Trash` whose kept file lives in another root).
+ */
+export function keptLocation(db, keep) {
+  if (!keep) return null;
+  if (keep.id != null) {
+    const r = db.get('SELECT root_id, rel_path, status FROM files WHERE id = ?', [keep.id]);
+    if (r) return r.status === 'ok' ? { rootId: r.root_id, rel: r.rel_path } : null;
+  }
+  if (keep.rootId != null && keep.rel) return { rootId: keep.rootId, rel: keep.rel };
+  return null;
+}
+
+/**
+ * §11.4: before trashing a copy, the kept file and the copy must still hash the same (full SHA-256). A missing kept
+ * file, a "kept file" that is the copy itself, or any read error → false (the op is skipped with E_FILE_CHANGED).
+ */
+export async function verifyDuplicate(env, handle, rootId, srcRel, keep) {
   try {
-    const keep = env.db.get("SELECT root_id, rel_path, status FROM files WHERE id = ?", [o.keepId]);
-    if (!keep || keep.status !== 'ok') return false;
-    const kh = keep.root_id === o.rootId ? handle : await env.roots.handle(keep.root_id);
+    const loc = keptLocation(env.db, keep);
+    if (!loc) return false;
+    if (loc.rootId === rootId && nameKey(loc.rel) === nameKey(srcRel)) return false;
+    const kh = loc.rootId === rootId ? handle : await env.roots.handle(loc.rootId);
     if (!kh) return false;
-    const kf = await fileAt(kh, keep.rel_path);
-    const cf = await fileAt(handle, o.src);
+    const kf = await fileAt(kh, loc.rel);
+    const cf = await fileAt(handle, srcRel);
     if (!kf || !cf) return false;
     const [a, b] = await Promise.all([kf.getFile(), cf.getFile()]);
     if (a.size !== b.size) return false;
@@ -259,6 +289,17 @@ async function verifyDuplicate(env, handle, o) {
   } catch {
     return false;
   }
+}
+
+/** §11.4: the union of the trashed copies' tags and star onto the kept file (index writes only; idempotent). */
+export function applyUnion(env, d, keep) {
+  const u = keep && keep.union;
+  if (!u || (!(u.tags && u.tags.length) && !u.favorite)) return;
+  let k = keep.id != null ? d.get("SELECT id FROM files WHERE id = ? AND status = 'ok'", [keep.id]) : null;
+  if (!k && keep.rootId != null && keep.rel) k = d.get("SELECT id FROM files WHERE root_id = ? AND rel_path = ? AND status = 'ok'", [keep.rootId, keep.rel]);
+  if (!k) return;
+  if (u.tags && u.tags.length) env.repo.tagFiles(d, [k.id], u.tags);
+  if (u.favorite) env.repo.setFavorite(d, [k.id], true);
 }
 
 /** §5.6: a move out of the indexed part of the root keeps the file's user data in import.pending (never expires). */

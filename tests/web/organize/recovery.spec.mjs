@@ -201,6 +201,102 @@ test('an interrupted batch on a root without read permission waits for the recon
   expect(W.notices.get(`organize_interrupted:${batchId}`).data).toEqual({ batchId, done: 2, total: 3 });
 });
 
+const H = 'e'.repeat(64);
+const DUPES = {
+  'keep/a.pdf': { body: 'same', contentHash: H, lastModified: 1500000000000 },
+  'c1/a.pdf': { body: 'same', contentHash: H, lastModified: 1600000000000, tags: ['one'] },
+  'c2/a.pdf': { body: 'same', contentHash: H, lastModified: 1600000001000, tags: ['two'] },
+  'c3/a.pdf': { body: 'same', contentHash: H, lastModified: 1600000002000, favorite: true },
+  'other/bystander.txt': 'stay',
+};
+const removeFromDisk = (rel) => {
+  const n = W.fs.node(rel);
+  for (const [k, v] of n.parent.children) if (v === n) n.parent.children.delete(k);
+};
+
+test('crash in a dedupe batch, then finish: the remaining copies are re-hashed against the kept file; union written', async () => {
+  W = await world({ files: DUPES });
+  const keepId = W.ids('keep/a.pdf');
+  const { batchId } = await crashRun({ op: 'dedupe', keepId }, { seq: 1, phase: 'after_done' });
+  const org = await restart();
+  const ops = org.journal.ops(batchId);
+  expect(ops.map((o) => o.state)).toEqual(['done', 'pending', 'pending']);
+  // the kept file and the union are in the journal, so a finish does not depend on the lost plan
+  for (const o of ops) expect(o.pre.keep).toMatchObject({ id: keepId, rel: 'keep/a.pdf', contentHash: H, union: { tags: ['one', 'two'], favorite: true } });
+  // crash between "done" and the index update: recovery fixed the row and wrote the union
+  expect(W.row(ops[0].fileId).status).toBe('trashed');
+  expect(W.tagsOf(keepId)).toEqual(['one', 'two']);
+  expect(W.row(keepId).favorite).toBe(1);
+  // the last copy's bytes change behind Sift's back (same size and lastModified): only a re-hash can see it
+  const last = ops[2].src;
+  W.fs.node(`Docs/${last}`).bytes = new TextEncoder().encode('SAME');
+  const fin = await org.recover(batchId, 'finish');
+  expect(fin.items.map((i) => [i.seq, i.status])).toEqual([[2, 'ok'], [3, 'ok']]);
+  const fr = await org.apply(fin.planId, fin.planHash);
+  expect((await fr._done).state).toBe('partial');
+  expect(org.journal.ops(batchId).map((o) => [o.state, o.error])).toEqual([['done', null], ['done', null], ['skipped', 'E_FILE_CHANGED']]);
+  expect(W.fs.read(`Docs/${last}`)).toBe('SAME');                     // the changed "copy" was not trashed
+  expect(W.fs.read('Docs/keep/a.pdf')).toBe('same');
+  expect(W.fs.exists(`Docs/_Sift Trash/${batchId}/${ops[1].src}`)).toBe(true);
+  expect(W.tagsOf(keepId)).toEqual(['one', 'two']);
+});
+
+test('crash in a dedupe batch, kept file gone before finish: every remaining copy is skipped, nothing trashed', async () => {
+  W = await world({ files: DUPES });
+  const keepId = W.ids('keep/a.pdf');
+  const { batchId } = await crashRun({ op: 'dedupe', keepId }, { seq: 2, phase: 'before_intent' });
+  const org = await restart();
+  expect(org.journal.ops(batchId).map((o) => o.state)).toEqual(['done', 'pending', 'pending']);
+  removeFromDisk('Docs/keep/a.pdf');                                    // the user deleted the file Sift was keeping
+  const fin = await org.recover(batchId, 'finish');
+  const fr = await org.apply(fin.planId, fin.planHash);
+  await fr._done;
+  const ops = org.journal.ops(batchId);
+  expect(ops.map((o) => [o.state, o.error])).toEqual([['done', null], ['skipped', 'E_FILE_CHANGED'], ['skipped', 'E_FILE_CHANGED']]);
+  for (const o of ops.slice(1)) expect(W.fs.read(`Docs/${o.src}`)).toBe('same');
+});
+
+test('undo of a batch still "applying" resolves its intents first: a moved-but-not-done file is undone too', async () => {
+  W = await world({ files: FILES });
+  const { batchId } = await crashRun(reqFor('move', W), { seq: 2, phase: 'after_op' });
+  // a new leader, before its 3 s tick resolved anything
+  const org = W.organizer();
+  expect(org.journal.ops(batchId).map((o) => o.state)).toEqual(['done', 'intent', 'pending']);
+  const u = await org.plan({ op: 'undo', batchId });
+  expect(u.items.map((i) => [i.src, i.dst, i.status])).toEqual([['dest/two.txt', 'in/two.txt', 'ok'], ['dest/one.txt', 'in/one.txt', 'ok']]);
+  const ur = await org.apply(u.planId, u.planHash);
+  await ur._done;
+  for (const [rel, c] of Object.entries(FILES)) expect(W.fs.read(`Docs/${rel}`)).toBe(c);
+  expect(org.journal.batchRow(batchId).state).toBe('undone');
+  expect(org.journal.ops(batchId).map((o) => o.state)).toEqual(['undone', 'undone', 'skipped']);
+  // no readable root: refused instead of planning without the resolution
+  const { batchId: b2 } = await crashRun(reqFor('trash', W), { seq: 2, phase: 'after_op' });
+  W.fs.perm.read = 'prompt';
+  await expect(W.organizer().plan({ op: 'undo', batchId: b2 })).rejects.toMatchObject({ code: 'E_PERMISSION' });
+});
+
+test('import from _Sift Trash: appliedAt kept as written (null stays null); dedupe keep ids dropped, same-root path kept', async () => {
+  W = await world({ files: DUPES });
+  const org = W.organizer();
+  const { batchId } = await planApply(org, { op: 'dedupe', keepId: W.ids('keep/a.pdf') });
+  const doc = JSON.parse(W.fs.read(`Docs/_Sift Trash/journal/${batchId}.json`));
+  expect(doc.ops[0].pre.keep).toMatchObject({ rel: 'keep/a.pdf', sameRoot: true });
+  const fs = W.fs;
+  W.close();
+  W = await world({ fs, files: {}, index: false });
+  const J = W.organizer().journal;
+  expect(J.importDoc(doc, W.rootId)).toBe(true);
+  expect(J.ops(batchId).map((o) => o.pre.keep)).toEqual(doc.ops.map((o) => ({ ...o.pre.keep, id: null, rootId: W.rootId })));
+  expect(J.batchRow(batchId).applied_at).toBe(doc.batch.appliedAt);
+  const ULID = '01HZZZZZZZZZZZZZZZZZZZZZZZ';
+  const other = { ...doc, batch: { ...doc.batch, id: ULID, appliedAt: null },
+    ops: doc.ops.map((o) => ({ ...o, pre: { ...o.pre, keep: { ...o.pre.keep, sameRoot: false } } })) };
+  expect(J.importDoc(other, W.rootId)).toBe(true);
+  expect(J.batchRow(ULID).applied_at).toBeNull();
+  expect(J.toBatch(J.batchRow(ULID)).appliedAt).toBeNull();
+  expect(J.ops(ULID)[0].pre.keep).toMatchObject({ id: null, rootId: null });
+});
+
 test('Restore from _Sift Trash with an empty journal and index (eviction): import, notice, undo by path', async () => {
   W = await world({ files: { 'a.txt': 'apple', 'sub/b.txt': 'banana', 'c.txt': 'cherry' } });
   const org = W.organizer();

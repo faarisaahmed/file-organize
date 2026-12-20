@@ -159,9 +159,7 @@ export async function buildPlan(env, req, extra = {}) {
       const p = nfc(req.dest.path).replace(/^\/+/, '');
       const i = p.indexOf('/');
       const rootName = i < 0 ? p : p.slice(0, i);
-      const r = db.get('SELECT id FROM roots WHERE name = ?', [rootName]);
-      if (!r) throw bad('the destination is not inside a folder Sift knows', { path: req.dest.path });
-      destRoot = r.id;
+      destRoot = rootByName(db, rootName, req.ids, req.dest.path);
       destRel = cleanRel(i < 0 ? '' : p.slice(i + 1));
     } else {
       destRoot = req.dest.rootId;
@@ -231,6 +229,12 @@ export async function buildPlan(env, req, extra = {}) {
     }
   }
 
+  // §11.6 step 1 / §6.4: the BUILT plan must stay within the limit too (dedupe groups, undo and finish plans have
+  // no request size to check up front; the Mac planner counts its built ops the same way)
+  if (ops.length > env.maxOps) {
+    throw new SiftError(ERR.PLAN_TOO_BIG, `Sift can change at most ${env.maxOps.toLocaleString('en-US')} files at once`, { count: ops.length, max: env.maxOps });
+  }
+
   // one root per plan: the root with the most runnable items (ties: lowest id)
   if (rootId == null) {
     const count = new Map();
@@ -255,6 +259,15 @@ export async function buildPlan(env, req, extra = {}) {
         if (e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
         throw e;
       }
+      if (o.keep) {
+        // §11.4 / Mac parity: the file to keep must be there when planning (the executor re-hashes both later)
+        let kst = null;
+        try {
+          const kh = o.keep.rootId === rootId ? handle : await env.roots.handle(o.keep.rootId);
+          kst = kh ? await statAt(kh, o.keep.rel) : null;
+        } catch { kst = null; }
+        if (!kst) { o.status = 'skip'; o.reason = 'the file to keep is missing'; return; }
+      }
       if (o.checkIdentity) {
         if (!sameIdentity(st, o.pre)) {
           o.status = 'skip';
@@ -267,6 +280,9 @@ export async function buildPlan(env, req, extra = {}) {
       if (!st) { o.status = 'skip'; o.reason = 'missing'; return; }
       o.size = st.size;
       o.pre = { size: st.size, mtime: st.lastModified / 1000, quickHash: (o.row && o.row.quick_hash) || null };
+      // dedupe: the kept file and the union travel in pre_json, so a finish after a crash (ops rebuilt from the
+      // journal) still re-hashes against the kept file and writes the union (same place as the Mac's pre.keep)
+      if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
     await resolveDestinations(handle, ops, op);
   }
@@ -314,6 +330,27 @@ function item(o) {
   if (o.reason) d.reason = o.reason;
   if (o.note) d.note = o.note;
   return d;
+}
+
+/**
+ * The destination root of a move with dest {path:'/<root name>/<rel>'}. Root names are unique in the browser (§5.1),
+ * but removed roots or older indexes can repeat one: removed roots are ignored, then the root that holds the files
+ * being moved wins; a name that still matches several roots is refused instead of picking one at random.
+ */
+function rootByName(db, rootName, fileIds, path) {
+  let cands = db.all('SELECT id, state FROM roots WHERE name = ? ORDER BY id', [rootName]);
+  if (cands.length > 1) cands = cands.filter((r) => r.state !== 'removed');
+  if (!cands.length) throw bad('the destination is not inside a folder Sift knows', { path });
+  if (cands.length === 1) return cands[0].id;
+  const want = new Set(cands.map((r) => r.id));
+  const count = new Map();
+  for (const id of fileIds) {
+    const f = db.get('SELECT root_id FROM files WHERE id = ?', [id]);
+    if (f && want.has(f.root_id)) count.set(f.root_id, (count.get(f.root_id) || 0) + 1);
+  }
+  const ranked = [...count.entries()].sort((a, b) => b[1] - a[1]);
+  if (ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1])) return ranked[0][0];
+  throw bad(`More than one folder is called \u201c${rootName}\u201d; choose the destination folder from the list.`, { path, reason: 'ambiguous_root' });
 }
 
 /** §11.6 step 3: destination name keys from disk + names claimed by earlier items → ' (2)', ' (3)' suffixes. */
@@ -394,17 +431,14 @@ function dedupeOps(env, req, fileRow, fromRow) {
     }
     for (const c of copies) {
       const o = fromRow(fileRow(c.id), 'trash', c.id);
-      o.keepId = keep.id;
-      o.group = keep.content_hash;
-      o.union = { tags: unionTags, favorite: star };
+      o.keep = { id: keep.id, rootId: keep.root_id, rel: keep.rel_path, contentHash: keep.content_hash,
+        union: { tags: unionTags, favorite: star } };
       const own = tagsOf(c.id).filter((t) => !keepTags.has(nameKey(t)));
       const parts = [];
       if (own.length) parts.push(`tag${own.length === 1 ? '' : 's'} ${own.join(', ')}`);
       if (c.favorite && !keep.favorite) parts.push('\u2606');
       o.note = parts.length ? `${parts.join(' and ')} move${parts.length === 1 && own.length <= 1 ? 's' : ''} to the kept file`
         : `same as ${joinRel(keep.root_name, keep.rel_path)}`;
-      o.keepRel = keep.rel_path;
-      o.keepRoot = keep.root_id;
       out.push(o);
     }
   }
