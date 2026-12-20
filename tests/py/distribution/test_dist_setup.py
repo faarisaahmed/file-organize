@@ -288,9 +288,15 @@ def test_full_setup_into_a_fresh_clone(tmp_path):
     home.mkdir()
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{ROOT}", str(clone)], check=True)
-    r = subprocess.run([str(clone / "scripts" / "setup.sh")], env=env_for(home), capture_output=True, text=True,
-                       timeout=3600)
+    try:
+        r = subprocess.run([str(clone / "scripts" / "setup.sh")], env=env_for(home), capture_output=True, text=True,
+                           timeout=3600)
+    finally:   # setup registered the temporary bundle with LaunchServices; take it out again
+        lsr = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/"
+               "lsregister")
+        subprocess.run([lsr, "-u", str(home / "Applications" / "Sift.app")], capture_output=True)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    assert (home / "Applications" / "Sift.app" / "Contents" / "MacOS" / "Sift").is_file()
     assert "Sift is ready." in r.stdout
     assert (home / SUPPORT_REL / "launch-target").read_text().strip() == f"{clone.resolve()}/scripts/run.sh"
     h = subprocess.run([str(clone / "scripts" / "run.sh"), "--help"], env=env_for(home), capture_output=True,
