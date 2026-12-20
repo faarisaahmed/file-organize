@@ -205,7 +205,14 @@ export async function waitIdle(page, { timeoutMs = 15 * 60000, log = () => {} } 
   for (;;) {
     const s = await engineState(page);
     const moving = s.models.some((m) => ['downloading', 'verifying', 'preparing'].includes(m.state));
-    const idle = s.queued === 0 && s.running === 0 && s.blocked === 0 && s.scanning === 0 && !moving && s.roots.length > 0
+    // tasks blocked on a model this site does not serve (not listed, or absent and not moving: e.g. MobileCLIP-S0 is
+    // publish:false and only cached on machines that ran tools/gen_clip_labels.mjs) wait forever by design
+    const live = new Set(s.models.filter((m) => m.state !== 'absent').map((m) => m.id));
+    const forever = Object.entries(s.blockedByReason || {})
+      .filter(([reason]) => reason.startsWith('needs_model:') && !live.has(reason.slice('needs_model:'.length)))
+      .reduce((n, [, c]) => n + c, 0);
+    const waiting = s.blocked - forever;
+    const idle = s.queued === 0 && s.running === 0 && waiting === 0 && s.scanning === 0 && !moving && s.roots.length > 0
       && s.roots.every((r) => r.state === 'ok');
     const line = `queued ${s.queued} running ${s.running} blocked ${s.blocked} failed ${s.failed} done ${s.done} `
       + `models ${s.models.map((m) => `${m.id}:${m.state}`).join(',')} ${JSON.stringify(s.blockedByReason)}`;
