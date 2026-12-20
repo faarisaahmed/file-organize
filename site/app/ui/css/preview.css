@@ -102,6 +102,9 @@ body.preview-large .view-preview .pv-close { display: inline-grid; }
 .pv-video .pv-player { max-height: 48vh; background: var(--bg-sunk); border-radius: var(--r-s); }
 .pv-audio { padding: var(--s3); }
 .pv-media.no-media { display: none; }
+.pv-video { gap: var(--s2); }
+.pv-still { display: block; max-width: 100%; max-height: 40vh; border-radius: var(--r-s); }
+.pv-still + .pv-cantplay { padding: var(--s1) 0 0; }
 .pv-cantplay { padding: var(--s3); text-align: center; font-size: var(--fs-meta); color: var(--text-2); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: center; }
 .pv-subhead { font-size: var(--fs-meta); font-weight: 600; color: var(--text-2); margin-top: var(--s2); }
 .pv-timeline { display: grid; gap: 2px; max-height: 40vh; overflow: auto; margin-top: var(--s1); }

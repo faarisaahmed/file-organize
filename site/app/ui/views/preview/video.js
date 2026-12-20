@@ -67,6 +67,16 @@ export async function render(api) {
   } else if (!playable) {
     box.appendChild(cantPlay(api, 'file'));
   } else box.classList.add('no-media');
+  if (!video && caps.frameExtraction) {
+    // no player: still show the frame at the first hit (or the start) as a still
+    try {
+      const p = await engine.frameUrl(file.id, t0 ?? 0);
+      if (p && !api.dead()) {
+        box.classList.remove('no-media');
+        box.prepend(h('img', { class: 'pv-still', alt: '', src: api.track(p), draggable: 'false' }));
+      }
+    } catch { /* no still */ }
+  }
   parts.push(box);
 
   let tl = null;

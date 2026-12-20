@@ -156,7 +156,7 @@ export function mount(ctx) {
     const facts = [];
     const labels = (f.labels || []).filter((l) => l.confidence >= minShow).map((l) => l.label);
     if (labels.length) facts.push(`Looks like ${labels.slice(0, 4).join(', ')}`);
-    if (f.lang && f.group === 'code') facts.push(langName || f.lang);
+    if (f.lang && f.group === 'code' && moduleFor(f) !== 'code') facts.push(langName || f.lang);
     if (f.pages) facts.push(`${fmt.count(f.pages)} ${f.pages === 1 ? 'page' : 'pages'}`);
     if (f.duration) facts.push(fmt.duration(f.duration));
     if (f.width && f.height) facts.push(`${f.width} × ${f.height}`);
