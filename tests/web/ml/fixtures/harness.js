@@ -63,4 +63,35 @@ api.longWav = async (rel, offsets, totalSec) => {
   return f.size;
 };
 api.withFile = async (method, rel, ...args) => rpc.call(method, [await api.file(rel), ...args]);
+/** Synthetic test pictures (no real photos can be committed): 'chart' (bar chart), 'barcode', 'sunset'. */
+api.picture = async (kind) => {
+  const c = new OffscreenCanvas(640, 480);
+  const g = c.getContext('2d');
+  if (kind === 'chart') {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 480);
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 20); g.lineTo(60, 420); g.lineTo(620, 420); g.stroke();
+    const vals = [120, 260, 180, 340, 220, 300];
+    const cols = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+    vals.forEach((v, i) => { g.fillStyle = cols[i]; g.fillRect(90 + i * 88, 420 - v, 60, v); });
+    g.fillStyle = '#000'; g.font = '20px sans-serif';
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].forEach((m, i) => g.fillText(m, 100 + i * 88, 450));
+    g.font = 'bold 24px sans-serif'; g.fillText('Monthly sales', 240, 40);
+  } else if (kind === 'barcode') {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 480);
+    let x = 60; let seed = 7;
+    while (x < 580) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; const w = 2 + (seed % 4) * 2; if ((seed >> 4) & 1) { g.fillStyle = '#000'; g.fillRect(x, 120, w, 220); } x += w; }
+    g.fillStyle = '#000'; g.font = '28px monospace'; g.fillText('5 901234 123457', 170, 380);
+  } else {
+    const sky = g.createLinearGradient(0, 0, 0, 480);
+    sky.addColorStop(0, '#2b1055'); sky.addColorStop(0.45, '#d4418e'); sky.addColorStop(0.7, '#ff8c42'); sky.addColorStop(1, '#ffd166');
+    g.fillStyle = sky; g.fillRect(0, 0, 640, 480);
+    g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(320, 330, 70, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b1b3a'; g.fillRect(0, 350, 640, 130);
+    g.fillStyle = 'rgba(255,200,120,0.5)'; for (let i = 0; i < 8; i++) g.fillRect(250 + i * 3, 360 + i * 14, 140 - i * 6, 4);
+  }
+  const b = await c.convertToBlob({ type: 'image/png' });
+  const f = new File([b], `${kind}.png`, { type: 'image/png' });
+  blobs.set(`${kind}.png`, f);
+  return f.size;
+};
 api.ready = true;
