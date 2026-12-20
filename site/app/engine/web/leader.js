@@ -7,12 +7,26 @@
 //   4. organize recovery hook (handlers/organize.js `start(ctx)` when P10 exports one), maintenance loop.
 // The merged handler table (core + organize + models; duplicates throw) answers the page; methods prefixed `_` are
 // internal page <-> leader calls of WebEngine (not part of the engine interface).
+//
+// v2 (W1-ENGINE, docs/V2-PLAN.md §5.2, §7.5, §7.6):
+//   - search providers (providers/index.js): init(ctx) after boot (a failing one stays off), warm() 2 s after boot when
+//     idle if its primary model is installed (and when that model becomes ready), onLibrary(ids) with every library
+//     change, close() on shutdown; their capabilities are merged into engineInfo().capabilities.
+//   - declared models: listModels, status().models and `models` events carry only the catalogue models a stage or
+//     provider declares (legacy ones only while installed), each with its declared role.
+//   - `auto` models (the potion meaning table) download in the background once a folder exists (after the first root,
+//     or at start when roots exist), once per session; nothing is fetched before the first folder.
+//   - once the catalogue is known, stages whose declared primary model it lacks report 'unavailable:<stage>'
+//     (scheduler.modelsOffered()).
+//   - B1: a `settings` event follows the write of ui.firstRunAt.
 import { createRpc, withTransfer } from '../rpc.js';
 import { CAPABILITY_FLAGS, ERR, NO_CAPABILITIES, SiftError, toSiftError } from '../contract.js';
 import { handlers as coreHandlers } from './handlers/core.js';
 import * as organizeModule from './handlers/organize.js';
 import { handlers as modelHandlers } from './handlers/models.js';
 import { STAGES } from './stages/index.js';
+import { PROVIDERS } from './providers/index.js';
+import { autoModelIds, declaredModels, listDeclared, primaryModelOf } from './ml/models.js';
 import { spawnWorker } from './worker-boot.js';
 import { createExtractClient } from './extract/client.js';
 import { createMlClient } from './ml/client.js';
@@ -54,7 +68,7 @@ export const HANDLERS = mergeHandlers(coreHandlers, organizeModule.handlers, mod
  * controller the ML lanes wait (§10.6) and Activity shows "reload to enable" on those rows (§3.9), so the rows must
  * stay visible. snapshotRoots is decided by the page (true only without FS Access); webgpu is never used in v1.
  */
-export function workerCaps() {
+export function workerCaps(providers = []) {
   const caps = { ...NO_CAPABILITIES };
   caps.fileInput = true;
   caps.snapshotRoots = false;
@@ -69,7 +83,22 @@ export function workerCaps() {
   caps.jobsSurviveReload = true;
   caps.exportIndex = true;
   caps.serviceWorker = true;
-  return Object.fromEntries(CAPABILITY_FLAGS.map((f) => [f, Boolean(caps[f])]));
+  const out = Object.fromEntries(CAPABILITY_FLAGS.map((f) => [f, Boolean(caps[f])]));
+  return mergeProviderCaps(out, providers);
+}
+
+/**
+ * Provider capabilities (semanticSearch, imageSearch) OR-ed into `caps`. A flag the contract does not know yet is
+ * added only when true, so the key set stays CAPABILITY_FLAGS with stub providers.
+ */
+export function mergeProviderCaps(caps, providers = []) {
+  for (const p of providers || []) {
+    for (const [k, v] of Object.entries((p && p.capabilities) || {})) {
+      if (k in caps) caps[k] = caps[k] || v === true;
+      else if (v === true) caps[k] = true;
+    }
+  }
+  return caps;
 }
 
 /**
@@ -271,7 +300,7 @@ export function startLeader({ port }) {
     // production (WebEngine passes cfg.test only when the page set window.__SIFT_TEST__).
     const t = cfg.test || {};
     const out = {};
-    for (const k of ['stages', 'extract', 'ml', 'flow', 'organize']) {
+    for (const k of ['stages', 'extract', 'ml', 'flow', 'organize', 'providers']) {
       const href = t[k] && sameOriginModule(t[k]);
       if (href) out[k] = await import(href);
     }
@@ -284,6 +313,7 @@ export function startLeader({ port }) {
     const K = shared.constants;
     const hooks = await loadTestHooks();
     const stages = hooks.stages ? hooks.stages.STAGES : STAGES;
+    const providerList = hooks.providers ? hooks.providers.PROVIDERS : PROVIDERS;
     const flow = hooks.flow || searchFlow;
     const now = () => Date.now() / 1000;
     const db = dbs.index;
@@ -302,9 +332,16 @@ export function startLeader({ port }) {
     const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings })
       : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings });
     const isModelReady = modelReadiness(ml);
+    // §7.6: the models this engine offers are the ones its stages and providers declare
+    const declared = declaredModels(stages, providerList, MODEL_SUBSTITUTES);
+    let catalogKnown = false;           // ml.ready() resolved: listModels() is the whole catalogue
+    const rawModels = () => { try { return ml.listModels() || []; } catch { return []; } };
+    const isModelOffered = (id) => (catalogKnown ? rawModels().some((m) => m.id === id) : null);
+    // what handlers (listModels, status().models) see: declared models only, with their declared role
+    const mlView = { ...ml, listModels: () => listDeclared(rawModels(), declared) };
 
     const repo = createRepo({
-      deps, shared, now, stages, isModelReady,
+      deps, shared, now, stages, isModelReady, isModelOffered,
       isRootLive: (rootId) => (fs ? fs.isSnapshotLive(rootId) : false),
       onUserData: () => { if (userdata) userdata.touched(); },
       onDeleted: (ids) => { if (render) render.invalidate(ids); },
@@ -324,6 +361,7 @@ export function startLeader({ port }) {
         const all = [...c.added, ...c.changed, ...c.removed];
         if (all.length <= 200) ev.ids = all;
         emit('library', ev);
+        providersOnLibrary(all);
       }, 1000);
     };
 
@@ -340,7 +378,7 @@ export function startLeader({ port }) {
       lastAttempt: Number((task && task.attempts) || 0) + 1 >= Number((K.retry && K.retry.maxAttempts) ?? 3),
     });
 
-    scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady,
+    scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady, isModelOffered,
       isRootLive: (id) => fs.isSnapshotLive(id), swControlled: cfg.swControlled !== false,
       scanning: () => (fs ? fs.scanning() : []), onSettings: () => { settingsCache = readSettings(db); emit('settings', settingsCache); },
       onTaskDone: (fileId, stageName, outcome) => {
@@ -356,10 +394,17 @@ export function startLeader({ port }) {
       onFirstRoot: async () => {
         // §10.8: persist() on the first root (window-only: the page does it); ui.firstRunAt once
         host.call('persist', {}).catch(() => {});
-        if (readSettings(db)['ui.firstRunAt'] == null) await writer.submit((d) => repo.setSetting(d, 'ui.firstRunAt', now()), { urgent: true });
+        if (readSettings(db)['ui.firstRunAt'] == null) {
+          await writer.submit((d) => repo.setSetting(d, 'ui.firstRunAt', now()), { urgent: true });
+          // B1: the page learns about firstRunAt at once (Home shows the first-run examples)
+          settingsCache = readSettings(db);
+          emit('settings', settingsCache);
+        }
+        autoDownload();
       } });
 
-    searchSvc = createSearch({ db, flow, shared, writer, now, settings: () => settingsCache, categories: { suggestTags, catNames } });
+    searchSvc = createSearch({ db, flow, shared, writer, now, settings: () => settingsCache, categories: { suggestTags, catNames },
+      providers: () => providerStates.filter((x) => x.ok).map((x) => x.p) });
     render = createRender({ thumbs: dbs.thumbs, db, fs, extract, ml, waitSec: K.render.waitSec, now });
     userdata = createUserData({ db, journal: dbs.journal, writer, repo, constants: K, now, emit,
       notice: (n) => notices.raise(n),
@@ -372,8 +417,46 @@ export function startLeader({ port }) {
         applySettingsChange({ fs, scheduler, writer, repo, stages, notices }, s, before).catch(() => {});
       } });
 
-    ml.on && ml.on('modelReady', (id) => { for (const m of modelsReleasedBy(id)) scheduler.modelReady(m).catch(() => {}); });
-    ml.on && ml.on('models', (s) => emit('models', s));
+    ml.on && ml.on('modelReady', (id) => {
+      for (const m of modelsReleasedBy(id)) scheduler.modelReady(m).catch(() => {});
+      for (const x of providerStates) if (x.ok && primaryModelOf(x.p) === id) warmProvider(x);
+    });
+    ml.on && ml.on('models', (s) => {
+      // only offered models reach the page; a legacy one also when it just went away (so Helpers drops it)
+      const listed = listDeclared([s], declared)[0] || ((declared.get(s.id) === 'legacy' || s.role === 'legacy') ? { ...s, role: 'legacy' } : null);
+      if (listed) emit('models', listed);
+    });
+
+    // ------------------------------------------------------------ auto models (§5.2)
+    const autoTried = new Set();
+    function autoDownload() {
+      if (!catalogKnown || dbs.readonly) return;
+      let roots = 0;
+      try { roots = db.value('SELECT count(*) FROM roots') || 0; } catch { roots = 0; }
+      if (!roots) return;                                     // nothing is fetched before the first folder
+      const ids = autoModelIds(rawModels(), declared).filter((id) => !autoTried.has(id));
+      if (!ids.length) return;
+      for (const id of ids) autoTried.add(id);
+      const start = typeof ml.startDownload === 'function' ? ml.startDownload(ids).then((r) => r.done) : ml.downloadModels(ids);
+      Promise.resolve(start).catch(() => { /* reported through models events; tried again next session */ });
+    }
+
+    // ------------------------------------------------------------ providers (§7.5)
+    const providerStates = providerList.map((p) => ({ p, ok: false, warmed: false }));
+    function providersOnLibrary(ids) {
+      if (!ids || !ids.length) return;
+      for (const x of providerStates) {
+        if (!x.ok || typeof x.p.onLibrary !== 'function') continue;
+        try { x.p.onLibrary(ids.slice()); } catch { /* a provider's problem stays its own */ }
+      }
+    }
+    function warmProvider(x) {
+      if (!x.ok || typeof x.p.warm !== 'function') return;
+      const id = primaryModelOf(x.p);
+      if (id && !isModelReady(id)) return;
+      x.warmed = true;
+      Promise.resolve().then(() => x.p.warm()).catch(() => {});
+    }
 
     // start-up notices from the database layer
     for (const n of dbs.notices) {
@@ -389,7 +472,8 @@ export function startLeader({ port }) {
     }
 
     ctx = {
-      db, journal: dbs.journal, thumbs: dbs.thumbs, writer, scheduler, fs, shared, emit, extract, ml, host, now,
+      db, journal: dbs.journal, thumbs: dbs.thumbs, writer, scheduler, fs, shared, emit, extract, ml: mlView, host, now,
+      declared: () => declared, providers: () => providerStates.filter((x) => x.ok).map((x) => x.p),
       get settings() { return settingsCache; },
       repo, search: searchSvc, render, userdata, notices, readonly: dbs.readonly, stages,
       info: () => engineInfo(),
@@ -406,7 +490,7 @@ export function startLeader({ port }) {
       // setSettings({'backup.autoExport': true}): write the backup file now (clears backup_permission on success)
       backupNow: () => userdata.writeBackup(),
     };
-    services = { stages, K };
+    services = { stages, K, providerStates };
 
     // §7.2 crash accounting, then roots, then the scheduler
     if (!dbs.readonly) {
@@ -425,12 +509,44 @@ export function startLeader({ port }) {
     every(30000, () => { maintenance(); });
     every(3000, () => { quickHashTick(); });
     storageTick();
+
+    // providers: init in the background (a failing one stays off), warm 2 s later when idle
+    const pctx = { db, repo, writer, spawnWorker, ml, settings: mlSettings, emit, constants: K,
+      models: { list: () => mlView.listModels(), isReady: (id) => isModelReady(id), url: (id) => (isModelReady(id) ? modelUrl(id) : null) } };
+    for (const x of providerStates) {
+      Promise.resolve().then(() => (typeof x.p.init === 'function' ? x.p.init(pctx) : null))
+        .then(() => { x.ok = true; }, () => { x.ok = false; });
+    }
+    let warmTries = 0;
+    const warmLater = () => {
+      const t = setTimeout(() => {
+        timers.delete(t);
+        if (state !== 'ready' || !ctx) return;
+        const busy = searchSvc.pending() > 0 || writer.pending() > 100;
+        if (busy && ++warmTries < 10) { warmLater(); return; }
+        for (const x of providerStates) if (!x.warmed) warmProvider(x);
+      }, warmTries ? 1000 : 2000);
+      timers.add(t);
+    };
+    warmLater();
+
+    // the catalogue: unavailable stages, then auto models
+    const mlReady = typeof ml.ready === 'function' ? ml.ready() : null;
+    if (mlReady && typeof mlReady.then === 'function') {
+      mlReady.then(() => {
+        if (state === 'stopped' || state === 'lost') return;
+        catalogKnown = true;
+        if (!dbs.readonly) scheduler.modelsOffered().catch(() => {});
+        autoDownload();
+      }, () => {});
+    }
   }
 
   // ------------------------------------------------------------------ helpers over ctx
   function engineInfo() {
     const K = ctx ? ctx.shared.constants : (cfg.shared && cfg.shared.constants);
-    return { engine: 'web', version: VERSION, commit: cfg.commit || '', capabilities: workerCaps(),
+    return { engine: 'web', version: VERSION, commit: cfg.commit || '',
+      capabilities: workerCaps(services ? services.providerStates.filter((x) => x.ok).map((x) => x.p) : []),
       limits: { maxFiles: (K && K.web.maxFiles) || 100000, rankCap: (K && K.search.rankCap) || 20000 } };
   }
 
@@ -456,7 +572,9 @@ export function startLeader({ port }) {
     const v = services.K.stageVersions || {};
     ctx.db.tx(() => {
       for (const [stage, ver] of Object.entries(v)) {
-        ctx.db.run('UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0 WHERE stage = ? AND state = 2 AND version < ?', [stage, Number(ver)]);
+        // done rows, and rows a stub skipped as 'not ready' (stages/embed.js until W2-MEANING), run again
+        ctx.db.run("UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0, error = NULL WHERE stage = ? " +
+          "AND (state = 2 OR (state = 4 AND error = 'not ready')) AND version < ?", [stage, Number(ver)]);
       }
     });
   }
@@ -542,12 +660,22 @@ export function startLeader({ port }) {
     try { ctx.fs.close(); } catch { /* closed */ }
     try { ctx.extract.close(); } catch { /* closed */ }
     try { ctx.ml.close(); } catch { /* closed */ }
+    closeProviders();
     for (const t of timers) clearInterval(t);
     await wipeWorkerSide({ close: () => dbs.close({ pause: false }), pool: dbs.pool });
     lock.release();
   }
 
   // ------------------------------------------------------------------ stop paths
+  function closeProviders() {
+    const list = services && services.providerStates ? services.providerStates : [];
+    for (const x of list) {
+      if (!x.ok) continue;
+      x.ok = false;
+      try { Promise.resolve(typeof x.p.close === 'function' ? x.p.close() : null).catch(() => {}); } catch { /* closed */ }
+    }
+  }
+
   function shutdown({ orderly }) {
     for (const t of timers) clearInterval(t);
     timers.clear();
@@ -561,6 +689,7 @@ export function startLeader({ port }) {
       try { ctx.fs.close(); } catch { /* closed */ }
       try { ctx.extract.close(); } catch { /* closed */ }
       try { ctx.ml.close(); } catch { /* closed */ }
+      closeProviders();
     }
     try { if (dbs) dbs.close(); } catch { /* closed */ }
     dbs = null;

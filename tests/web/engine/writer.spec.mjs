@@ -255,3 +255,138 @@ test('setLabels keeps the top labels.maxPerFile and dismissed rows survive', () 
   expect(rows.length).toBe(shared.constants.labels.maxPerFile);
   expect(rows.filter((r) => !r.dismissed).length).toBe(shared.constants.labels.maxPerFile - 1);
 });
+
+// ------------------------------------------------------------------ v2 (W1-ENGINE): embeddings, embed re-queue, D1
+const f16 = (vals) => { const u = new Uint8Array(vals.length * 2); const dv = new DataView(u.buffer); vals.forEach((v, i) => dv.setUint16(i * 2, v, true)); return u; };
+const embRows = (db, id) => db.all('SELECT col, char_start, char_end, model, vec FROM embeddings WHERE file_id = ? ORDER BY id', [id])
+  .map((r) => ({ ...r, vec: Array.from(new Uint16Array(new Uint8Array(r.vec).buffer)) }));
+
+test('embeddings: a StageResult writes rows, replaces that file + model only, embeddingModel clears, private drops', async () => {
+  const db = dbs.index;
+  const { stage: embed } = await mod('engine/web/stages/embed.js');
+  const repo = repoWith({ stages: [fakeStage('meta'), embed] });
+  const root = addRoot(db);
+  const id = newFile(repo, db, root, 'lease.txt');
+  const other = newFile(repo, db, root, 'other.txt');
+  const M = 'potion-base-8M@bf8b0566';
+  repo.enqueue(db, id, { embed: 8 });
+  run(db, id, 'embed');
+  expect(repo.applyResult(db, id, 'embed', { embeddings: [
+    { col: 'title', charStart: 0, charEnd: 5, model: M, vec: f16([0x3c00, 0x0000]) },
+    { col: 'content', charStart: 3, charEnd: 40, model: M, vec: f16([0x3800, 0xb800]).buffer },
+    { col: 'image', charStart: 0, charEnd: 0, model: 'tinyclip-39m@3db5c5bb', vec: f16([0x3c00]) },
+    { col: 'content', charStart: 0, charEnd: 1, model: M, vec: new Uint8Array(3) },          // odd length: refused
+    { col: '', charStart: 0, charEnd: 1, model: M, vec: f16([1]) },                           // no col: refused
+  ] })).toBe('done');
+  expect(embRows(db, id)).toEqual([
+    { col: 'title', char_start: 0, char_end: 5, model: M, vec: [0x3c00, 0] },
+    { col: 'content', char_start: 3, char_end: 40, model: M, vec: [0x3800, 0xb800] },
+    { col: 'image', char_start: 0, char_end: 0, model: 'tinyclip-39m@3db5c5bb', vec: [0x3c00] },
+  ]);
+  // other files are untouched by a replace
+  repo.setEmbeddings(db, other, [{ col: 'content', charStart: 0, charEnd: 2, model: M, vec: f16([7]) }]);
+  // a new result replaces every row of this file + model; the other model's rows stay
+  run(db, id, 'embed');
+  repo.applyResult(db, id, 'embed', { embeddings: [{ col: 'ocr', charStart: 1, charEnd: 9, model: M, vec: f16([0x4000]) }] });
+  expect(embRows(db, id).map((r) => [r.col, r.model])).toEqual([['image', 'tinyclip-39m@3db5c5bb'], ['ocr', M]]);
+  // embeddingModel with an empty list: the file's text went away, its vectors go too
+  run(db, id, 'embed');
+  repo.applyResult(db, id, 'embed', { embeddings: [], embeddingModel: M });
+  expect(embRows(db, id).map((r) => r.model)).toEqual(['tinyclip-39m@3db5c5bb']);
+  expect(embRows(db, other).length).toBe(1);
+  // a result without embeddings leaves them alone
+  run(db, id, 'embed');
+  repo.applyResult(db, id, 'embed', { skip: 'not ready' });
+  expect(embRows(db, id).length).toBe(1);
+  // extracted text with a private key: names-only, no vectors
+  repo.enqueue(db, other, { meta: 1 });
+  run(db, other, 'meta');
+  repo.applyResult(db, other, 'meta', { doc: { content: '-----BEGIN RSA PRIVATE KEY-----\nabc' } });
+  expect(embRows(db, other)).toEqual([]);
+  // made private by a rule change elsewhere (fs.js): setFlags drops the vectors
+  repo.setEmbeddings(db, id, [{ col: 'content', charStart: 0, charEnd: 2, model: M, vec: f16([7]) }]);
+  db.run('UPDATE files SET sensitivity = 1 WHERE id = ?', [id]);
+  repo.setFlags(db, id);
+  expect(embRows(db, id)).toEqual([]);
+  // a deleted file takes its vectors with it (ON DELETE CASCADE)
+  repo.setEmbeddings(db, other, [{ col: 'content', charStart: 0, charEnd: 2, model: M, vec: f16([7]) }]);
+  repo.deleteFiles(db, [other]);
+  expect(db.value('SELECT count(*) FROM embeddings WHERE file_id = ?', [other])).toBe(0);
+});
+
+test('embed is re-queued when content, ocr or transcript change (never for private files, never without the stage)', async () => {
+  const db = dbs.index;
+  const { stage: embed } = await mod('engine/web/stages/embed.js');
+  const stages = [fakeStage('meta'), fakeStage('text', { requires: ['meta'] }), fakeStage('ocr', { requires: ['meta'], lane: 'ocr' }), embed];
+  const repo = repoWith({ stages });
+  const root = addRoot(db);
+  const id = newFile(repo, db, root, 'notes.txt');
+  repo.enqueue(db, id, { meta: 1 });
+  run(db, id, 'meta');
+  repo.applyResult(db, id, 'meta', {});
+  // applies() is false: the generic rule never queues embed on its own
+  expect(task(db, id, 'embed')).toBeFalsy();
+  run(db, id, 'text');
+  repo.applyResult(db, id, 'text', { doc: { content: 'the rent is due on the first' } });
+  expect(task(db, id, 'embed')).toMatchObject({ state: 0, priority: 8 });
+  // the stub skips; the same text again does not queue it again
+  run(db, id, 'embed');
+  expect(repo.applyResult(db, id, 'embed', await embed.run())).toBe('skipped');
+  expect(task(db, id, 'embed')).toMatchObject({ state: 4, error: 'not ready' });
+  run(db, id, 'text');
+  repo.applyResult(db, id, 'text', { doc: { content: 'the rent is due on the first' } });
+  expect(task(db, id, 'embed').state).toBe(4);
+  // new OCR text: queued again; a running embed is reset (its stale result is then dropped)
+  run(db, id, 'ocr');
+  repo.applyResult(db, id, 'ocr', { doc: { ocr: 'TOTAL 12.50' } });
+  expect(task(db, id, 'embed')).toMatchObject({ state: 0, error: null, attempts: 0 });
+  run(db, id, 'embed');
+  run(db, id, 'ocr');
+  repo.applyResult(db, id, 'ocr', { doc: { ocr: 'TOTAL 13.00' } });
+  expect(task(db, id, 'embed').state).toBe(0);
+  expect(repo.applyResult(db, id, 'embed', { skip: 'not ready' })).toBe('dropped');
+  // setDoc counts too
+  db.run("UPDATE tasks SET state = 2 WHERE file_id = ? AND stage = 'embed'", [id]);
+  repo.setDoc(db, id, { transcript: 'we said hello' });
+  expect(task(db, id, 'embed').state).toBe(0);
+  // a private file never gets an embed task
+  const p = newFile(repo, db, root, 'secret.txt');
+  db.run('UPDATE files SET sensitivity = 1 WHERE id = ?', [p]);
+  repo.setDoc(db, p, { content: 'anything at all here' });
+  expect(task(db, p, 'embed')).toBeFalsy();
+  // without the stage registered nothing is queued
+  const bare = repoWith({ stages: [fakeStage('meta'), fakeStage('text', { requires: ['meta'] })] });
+  const q = newFile(bare, db, root, 'plain.txt');
+  bare.enqueue(db, q, { text: 1 });
+  run(db, q, 'text');
+  bare.applyResult(db, q, 'text', { doc: { content: 'some words in here' } });
+  expect(task(db, q, 'embed')).toBeFalsy();
+});
+
+test('D1: a stage whose primary model is not offered blocks as unavailable:<stage>, never needs_model', async () => {
+  const db = dbs.index;
+  const labels = { ...fakeStage('labels', { requires: ['meta'], lane: 'ml', needsModel: 'mobileclip-s0', applies: (f) => f.kind === 'image' }) };
+  const speech = { ...fakeStage('speech', { requires: ['meta'], lane: 'speech', needsModel: 'whisper-tiny.en', applies: (f) => f.kind === 'image' }) };
+  const declared = { ...fakeStage('photos', { requires: ['meta'], lane: 'ml', applies: (f) => f.kind === 'image' }), models: [{ id: 'tinyclip-39m', role: 'primary' }] };
+  let offered = null;
+  const repo = repoWith({ stages: [fakeStage('meta'), labels, speech, declared], isModelReady: () => false,
+    isModelOffered: (id) => (offered === null ? null : offered.includes(id)) });
+  const root = addRoot(db);
+  // catalogue not known yet: v1 behaviour
+  const a = newFile(repo, db, root, 'a.jpg', { kind: 'image' });
+  repo.enqueue(db, a, { meta: 1 });
+  run(db, a, 'meta');
+  repo.applyResult(db, a, 'meta', {});
+  expect(task(db, a, 'labels').error).toBe('needs_model:mobileclip-s0');
+  expect(task(db, a, 'photos').state).toBe(0);
+  // known: whisper is offered (waits for its download), MobileCLIP and TinyCLIP are not
+  offered = ['whisper-tiny.en'];
+  const b = newFile(repo, db, root, 'b.jpg', { kind: 'image' });
+  repo.enqueue(db, b, { meta: 1 });
+  run(db, b, 'meta');
+  repo.applyResult(db, b, 'meta', {});
+  expect(task(db, b, 'labels')).toMatchObject({ state: 5, error: 'unavailable:labels' });
+  expect(task(db, b, 'speech')).toMatchObject({ state: 5, error: 'needs_model:whisper-tiny.en' });
+  expect(task(db, b, 'photos')).toMatchObject({ state: 5, error: 'unavailable:photos' });
+  expect(repo.blockFor(labels, repo.fileRow(db, b))).toBe('unavailable:labels');
+});

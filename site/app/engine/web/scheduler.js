@@ -14,11 +14,23 @@
 //   - orderly stop resets running rows WITHOUT attempts+1 and writes settings['session.clean'] = 1; recover() at
 //     start treats running rows as crash suspects when the last session was not clean (§7.2) and the page did not
 //     report that session as closed (pagehide marker, see recover()).
+//   v2 (W1-ENGINE, docs/V2-PLAN.md §5.3, §7.1, §7.6):
+//   - lane 'embed' (meaning vectors): 1 slot, CPU-light (not a heavy lane: no service worker needed, no battery
+//     pause), lowest priority: it claims last in every tick and only while the writer is not backed up.
+//   - QueueStatus.coverage.embed: files whose embed task is done.
+//   - a stage whose declared primary model is not in this engine's catalogue (o.isModelOffered(id) === false) blocks
+//     as 'unavailable:<stage>' instead of 'needs_model:<id>'; modelsOffered() re-sorts blocked rows once the catalogue
+//     is known (unavailable <-> needs_model), so nothing waits for a download that cannot exist (dead end D1). Those
+//     rows appear in blockedByReason only, not in the stage/lane `blocked` counts.
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
 import { T, errorOf } from './writer.js';
+import { primaryModelOf } from './ml/models.js';
 
 export const HEAVY_LANES = Object.freeze(['ocr', 'ml', 'speech', 'video']);
 export const MODEL_HEAVY = Object.freeze(['speech', 'ml']);
+/** Lanes that run only when the others have had their turn this tick (lowest priority). */
+export const BACKGROUND_LANES = Object.freeze(['embed']);
+const BACKGROUND_MAX_WRITES = 50;     // the embed lane waits while this many writer jobs are pending
 const CRASH_FAIL_STAGES = new Set(['speech', 'video', 'ocr', 'labels']);
 const STATE_NAMES = ['queued', 'running', 'done', 'failed', 'skipped', 'blocked'];
 const CLAIM = 20;
@@ -35,14 +47,14 @@ export function newSessionId() {
 /** Default lane concurrency (§7.3). */
 export function laneConcurrency(cores = (globalThis.navigator && navigator.hardwareConcurrency) || 4) {
   const big = cores >= 8;
-  return { io: 2, extract: big ? 2 : 1, ocr: big ? 2 : 1, ml: 1, speech: 1, video: 1 };
+  return { io: 2, extract: big ? 2 : 1, ocr: big ? 2 : 1, ml: 1, speech: 1, video: 1, embed: 1 };
 }
 
 /**
  * @param {{db:object, writer:object, repo:object, stages:object[], ctxFor:(file:object, task:object, signal:AbortSignal)=>object,
  *   emit:(type:string, data:any)=>void, now?:()=>number, constants:object, isModelReady?:(id)=>boolean,
- *   isRootLive?:(rootId)=>boolean, swControlled?:boolean, concurrency?:object, scanning?:()=>object[],
- *   onTaskDone?:(fileId:number, stage:string, outcome:string)=>void}} o
+ *   isModelOffered?:(id)=>boolean|null, isRootLive?:(rootId)=>boolean, swControlled?:boolean, concurrency?:object,
+ *   scanning?:()=>object[], onTaskDone?:(fileId:number, stage:string, outcome:string)=>void}} o
  */
 export function createScheduler(o) {
   const { db, writer, repo } = o;
@@ -91,6 +103,11 @@ export function createScheduler(o) {
   function laneMayRun(lane) {
     if (stopped || !started) return false;
     if (paused) return false;
+    if (BACKGROUND_LANES.includes(lane.name)) {
+      let backlog = 0;
+      try { backlog = Number(writer.pending()) || 0; } catch { backlog = 0; }
+      if (backlog > BACKGROUND_MAX_WRITES) return false;
+    }
     if (HEAVY_LANES.includes(lane.name)) {
       if (!swControlled) return false;
       if (heavyBlockedReason()) return false;
@@ -129,7 +146,9 @@ export function createScheduler(o) {
     timer = null;
     if (stopped) return;
     let nextDelay = 2000;
-    for (const lane of lanes.values()) {
+    // background lanes (embed) claim after every other lane
+    const order = [...lanes.values()].sort((a, b) => Number(BACKGROUND_LANES.includes(a.name)) - Number(BACKGROUND_LANES.includes(b.name)));
+    for (const lane of order) {
       if (!laneMayRun(lane)) continue;
       const free = (conc[lane.name] ?? 1) - lane.running.size;
       if (free <= 0) continue;
@@ -203,6 +222,13 @@ export function createScheduler(o) {
     });
   }
 
+  /** True when the stage's declared primary model is known not to be in this engine's catalogue. */
+  function unavailable(stage) {
+    const id = primaryModelOf(stage);
+    if (!id || !o.isModelOffered) return false;
+    try { return o.isModelOffered(id) === false; } catch { return false; }
+  }
+
   async function run(lane, task, entry) {
     const stage = byName.get(task.stage);
     let file;
@@ -212,6 +238,8 @@ export function createScheduler(o) {
       result = { skip: 'E_NOT_FOUND' };
     } else if (file.root_kind === 'snapshot' && o.isRootLive && !o.isRootLive(file.root_id)) {
       result = { blocked: 'needs_redrop' };
+    } else if (unavailable(stage)) {
+      result = { blocked: `unavailable:${stage.name}` };
     } else if (stage.needsModel && !(o.isModelReady && o.isModelReady(stage.needsModel))) {
       result = { blocked: `needs_model:${stage.needsModel}` };
     } else {
@@ -313,8 +341,11 @@ export function createScheduler(o) {
     // queued / running / blocked count only files that are there (status ok), as on the Mac; queued rows of a
     // snapshot root without its File objects count as blocked (needs_redrop): nothing can run them until a re-drop
     const dead = deadSnapshotRoots();
+    // rows blocked 'unavailable:<stage>' wait for nothing (this engine cannot run the stage): they are listed in
+    // blockedByReason only, never counted as blocked work of a stage or lane (so nothing looks pending for ever)
     const rows = db.all(`SELECT t.stage, t.state, (f.root_id IN (${inList(dead)})) AS redrop, count(*) AS n FROM tasks t ` +
-      `JOIN files f ON f.id = t.file_id WHERE t.state IN (2, 3, 4) OR f.status = 'ok' GROUP BY t.stage, t.state, redrop`, dead);
+      `JOIN files f ON f.id = t.file_id WHERE (t.state IN (2, 3, 4) OR f.status = 'ok') ` +
+      `AND NOT (t.state = 5 AND t.error LIKE 'unavailable:%') GROUP BY t.stage, t.state, redrop`, dead);
     for (const s of stages) st.stages[s.name] = blankLane();
     for (const l of lanes.keys()) st.lanes[l] = blankLane();
     const keyOf = { 0: 'queued', 1: 'running', 2: 'done', 3: 'failed', 4: 'done', 5: 'blocked' };
@@ -342,6 +373,8 @@ export function createScheduler(o) {
     st.coverage.speech = cov.speech;
     st.coverage.video = db.value("SELECT count(*) FROM tasks WHERE stage = 'video' AND state = 2") || 0;
     st.coverage.labels = db.value("SELECT count(*) FROM tasks WHERE stage = 'labels' AND state = 2") || 0;
+    st.coverage.embed = db.value("SELECT count(*) FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'embed' AND t.state = 2 " +
+      "AND f.status IN ('ok', 'offline')") || 0;
     st.keptPrivate = cov.private;
     let failed = 0;
     for (const r of db.all("SELECT coalesce(error, 'E_INTERNAL') AS code, count(DISTINCT file_id) AS n FROM tasks WHERE state = 3 GROUP BY code")) {
@@ -455,6 +488,42 @@ export function createScheduler(o) {
     wake(0);
   }
 
+  /**
+   * The catalogue is known (o.isModelOffered answers true/false): rows blocked 'unavailable:<stage>' whose primary
+   * model is offered after all go back to queued (run() then blocks them on needs_model if it is not installed), and
+   * rows blocked 'needs_model:<id>' of a stage whose primary model is not offered become 'unavailable:<stage>'.
+   * @returns {Promise<{released:number, unavailable:number}>}
+   */
+  async function modelsOffered() {
+    const plan = [];
+    for (const s of stages) {
+      const id = primaryModelOf(s);
+      if (!id || !o.isModelOffered) continue;
+      let offered = null;
+      try { offered = o.isModelOffered(id); } catch { offered = null; }
+      if (offered === true || offered === false) plan.push({ stage: s.name, offered });
+    }
+    if (!plan.length) return { released: 0, unavailable: 0 };
+    const out = await writer.submit((d) => {
+      const t = now();
+      let released = 0;
+      let gone = 0;
+      for (const p of plan) {
+        if (p.offered) {
+          released += d.run('UPDATE tasks SET state = 0, error = NULL, updated_at = ? WHERE stage = ? AND state = 5 AND error = ?',
+            [t, p.stage, `unavailable:${p.stage}`]).changes;
+        } else {
+          gone += d.run("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE stage = ? AND ((state = 5 AND error LIKE 'needs_model:%') OR state = 0)",
+            [`unavailable:${p.stage}`, t, p.stage]).changes;
+        }
+      }
+      return { released, unavailable: gone };
+    }, { urgent: true });
+    changed();
+    wake(0);
+    return out;
+  }
+
   async function requeueRedrop(rootId) {
     const n = await writer.submit((d) => d.run("UPDATE tasks SET state = 0, error = NULL, updated_at = ? WHERE state = 5 AND error = 'needs_redrop' " +
       'AND file_id IN (SELECT id FROM files WHERE root_id = ?)', [now(), rootId]).changes, { urgent: true });
@@ -545,7 +614,7 @@ export function createScheduler(o) {
   }
 
   return {
-    status, changed, wake, pause, resume, prioritize, retry, enqueue, modelReady, requeueRedrop, cancelFiles, recover,
+    status, changed, wake, pause, resume, prioritize, retry, enqueue, modelReady, modelsOffered, requeueRedrop, cancelFiles, recover,
     start: startLoop, stop,
     setBattery(b) { battery = { charging: b && b.charging !== false, level: b && b.level != null ? Number(b.level) : 1 }; changed(); wake(0); },
     setSwControlled(v) { swControlled = Boolean(v); wake(0); },
