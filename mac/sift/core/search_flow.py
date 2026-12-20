@@ -1,0 +1,678 @@
+"""Search orchestration shared by both engines (docs/SPEC.md §8.2–§8.8, §6.8). Twin: engine/core/search_flow.js
+(vectors: search.json, facets.json, home.json, matches.json, gettext.json over tests/vectors/corpus.json).
+
+The database is reached only through a synchronous adapter `db`:
+    db.all(sql, params) -> list[dict]
+    db.check()          -> raises SiftError('E_SUPERSEDED') when a newer call on the channel exists
+`shared` = {"constants", "filetypes", "languages", "labels"} (sift.core.shared.load()).
+"""
+from __future__ import annotations
+
+import re
+import time
+from typing import Any, Optional
+
+from sift.core import categories as _cats
+from sift.core import dates as _dates
+from sift.core import fuzzy as _fuzzy
+from sift.core import lang as _lang
+from sift.core import plan as _plan
+from sift.core import query_parser as _qp
+from sift.core import rank as _rank
+from sift.core import segments as _segments
+from sift.core import shared as _shared
+from sift.core import snippet as _snippet
+from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, SiftError
+
+OPEN, CLOSE = "\x02", "\x03"
+THUMB_KINDS = ("image", "video", "pdf", "presentation", "design")
+TEXT_COLS = ("content", "ocr", "transcript")
+STOPWORDS = frozenset("""
+about above after again against also among another anything because been before being below between both
+cannot could does doing done down during each either else even ever every from further have having here hers
+herself himself into itself just least less like made make many more most much must myself never next none
+only other ours ourselves over same shall should since some such than that their theirs them themselves then
+there these they thing this those though through thus under until upon very want well were what whatever when
+where whether which while whom whose will with within without would your yours yourself yourselves okay yeah
+""".split())
+SHELVES = (("favorite", "Starred", "is:favorite"), ("screenshot", "Screenshots", "is:screenshot"),
+           ("photo", "Photos", "is:photo"), ("scan", "Scans & documents", "is:scan"),
+           ("receipt", "Receipts", "is:receipt"), ("recording", "Recordings", "is:recording"),
+           ("screen-recording", "Screen recordings", "is:screen-recording"), ("music", "Music", "is:music"),
+           ("code", "Code", "type:code"))
+DATE_FACETS = (("today", "Today", "date:today"), ("week", "This week", "date:this-week"),
+               ("month", "This month", "date:this-month"), ("year", "This year", "date:this-year"))
+EXAMPLE_LABELS = {"screenshot_text": "Text in a screenshot", "photo_text": "Text in a photo",
+                  "speech": "Said in a recording", "code": "Code", "video_text": "On screen in a video"}
+_ALPHA = re.compile(r"^[^\W\d_]+$", re.U)
+
+
+def _C(shared: dict, key: str, default: Any = None) -> Any:
+    return _shared.C(shared, key, default)
+
+
+def _all(db: Any, stmt: Optional[tuple]) -> list[dict]:
+    if stmt is None:
+        return []
+    return db.all(stmt[0], stmt[1])
+
+
+def _group_of(kind: str, shared: dict) -> str:
+    for g, info in shared["filetypes"]["groups"].items():
+        if kind in info["kinds"]:
+            return g
+    return "other"
+
+
+def _clamp(opts: dict, shared: dict) -> tuple[int, int]:
+    max_rows = int(_C(shared, "search.maxRows", 1000))
+    limit = max(1, min(200, int(opts.get("limit") or _C(shared, "search.pageSize", 50))))
+    offset = max(0, int(opts.get("offset") or 0))
+    if offset + limit > max_rows:
+        limit = max(0, max_rows - offset)
+    return limit, offset
+
+# --------------------------------------------------------------------------- names in reasons
+
+
+def mark_name(name: str, marked: Optional[str]) -> Optional[str]:
+    """Re-mark the plain file name with the tokens marked in a doc_text.name highlight (which also contains the
+    split pieces): each marked token is marked at its first case-insensitive occurrence in `name`. Falls back to
+    the first len(name) characters of the highlight when no token occurs in the name."""
+    if not marked or OPEN not in marked:
+        return None
+    toks = [t for _, t in _segments.marker_offsets(marked) if t]
+    low = name.casefold()
+    spans: list[tuple[int, int]] = []
+    for t in toks:
+        i = low.find(t.casefold())
+        if i >= 0 and len(t.casefold()) == len(t):
+            spans.append((i, i + len(t)))
+    if not spans:
+        return None
+    spans.sort()
+    merged: list[list[int]] = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    out, pos = [], 0
+    for a, b in merged:
+        out.append(name[pos:a] + OPEN + name[a:b] + CLOSE)
+        pos = b
+    out.append(name[pos:])
+    return "".join(out)
+
+
+def _filename_reason(name: str, marked: Optional[str]) -> Optional[dict]:
+    m = mark_name(name, marked)
+    if m is None:
+        return None
+    return {"kind": "filename", "snippetHtml": _snippet.escape_marked(m), "col": "name"}
+
+# --------------------------------------------------------------------------- hits
+
+
+def _hit(row: dict, shared: dict, reason: Optional[dict] = None, more: int = 0, score: float = 0.0) -> dict:
+    kind = row["kind"]
+    return {
+        "id": int(row["id"]), "rootId": int(row["root_id"]), "name": row["name"], "smartTitle": row.get("smart_title"),
+        "junkName": bool(row.get("junk_name")), "kind": kind, "group": _group_of(kind, shared), "ext": row.get("ext") or "",
+        "lang": row.get("lang"), "folder": row.get("folder") or "", "relPath": row.get("rel_path") or "",
+        "size": int(row.get("size") or 0), "date": float(row.get("best_date") or 0.0),
+        "mtime": float(row.get("mtime") or 0.0), "duration": row.get("duration"), "width": row.get("width"),
+        "height": row.get("height"), "favorite": bool(row.get("favorite")), "status": row.get("status") or "ok",
+        "error": row.get("error"), "pendingDeep": bool(row.get("pending_deep")),
+        "hasThumb": kind in THUMB_KINDS and not row.get("sensitivity"),
+        "reason": reason, "moreReasons": int(more), "score": round(float(score), 6),
+    }
+
+
+def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, names_hl: bool) -> list[dict]:
+    if not ids:
+        return []
+    db.check()
+    seg_cols: dict[int, set] = {}
+    if cq.match:
+        for r in _all(db, _plan.plan_seg_cols(ids)):
+            seg_cols.setdefault(int(r["file_id"]), set()).add(r["col"])
+        db.check()
+    rows = {int(r["id"]): r for r in _all(db, _plan.plan_decorate(cq, ids, seg_cols, shared))}
+    missing = [i for i in ids if i not in rows]
+    plain: dict[int, dict] = {}
+    if missing:
+        db.check()
+        plain = {int(r["id"]): r for r in _all(db, _plan.plan_files(missing))}
+    db.check()
+    tags: dict[int, list[str]] = {}
+    for r in _all(db, _plan.plan_tags(ids)):
+        tags.setdefault(int(r["file_id"]), []).append(r["name"])
+    # segments needed for located reasons
+    need_cols: set = set()
+    need_ids: list[int] = []
+    for i, r in rows.items():
+        want = False
+        for c in TEXT_COLS:
+            if OPEN in (r.get("full_" + c) or ""):
+                need_cols.add(c)
+                want = True
+        if OPEN in (r.get("hl_symbols") or ""):
+            need_cols.add("symbol")
+            want = True
+        if want:
+            need_ids.append(i)
+    segs: dict[int, dict[str, list]] = {}
+    if need_ids and need_cols:
+        db.check()
+        for s in _all(db, _plan.plan_segments(sorted(need_ids), sorted(need_cols))):
+            segs.setdefault(int(s["file_id"]), {}).setdefault(s["col"], []).append(s)
+    nhl: dict[int, str] = {}
+    want_names = [i for i in ids if i not in rows] if not names_hl else list(ids)
+    if cq.names_match and want_names:
+        db.check()
+        nhl = {int(r["id"]): r["hl"] for r in _all(db, _plan.plan_names_hl(cq, want_names))}
+    out = []
+    for i in ids:
+        if i in rows:
+            r = rows[i]
+            hl: dict[str, str] = {}
+            full: set = set()
+            for c in _plan.FTS_COLUMNS:
+                v = r.get("full_" + c) if c in TEXT_COLS else None
+                if v is not None and OPEN in v:
+                    hl[c] = v
+                    full.add(c)
+                    continue
+                v = r.get("hl_" + c)
+                if v and OPEN in v:
+                    hl[c] = v
+            if "name" in hl:
+                m = mark_name(r["name"], hl["name"])
+                if m is not None:
+                    hl["name"] = m
+                else:
+                    del hl["name"]
+            srow = {"id": i, "kind": r["kind"], "ext": r.get("ext"), "cats": r.get("cats"), "folder": r.get("folder"),
+                    "rel_path": r.get("rel_path"), "tags": tags.get(i, []), "hl": hl, "full": full,
+                    "segments": segs.get(i, {})}
+            reason = _snippet.make_reason(srow, cq, shared)
+            more = _snippet.more_reasons(srow, shared)
+            if reason is None and i in nhl:
+                reason = _filename_reason(r["name"], nhl[i])
+            out.append(_hit(r, shared, reason, more, scores.get(i, 0.0)))
+        elif i in plain:
+            r = plain[i]
+            reason = _filename_reason(r["name"], nhl.get(i)) if i in nhl else None
+            out.append(_hit(r, shared, reason, 0, scores.get(i, 0.0)))
+    return out
+
+
+def _pending(db: Any) -> dict:
+    out = {"text": 0, "ocr": 0, "speech": 0, "video": 0}
+    for r in _all(db, _plan.plan_pending()):
+        if r["stage"] in out:
+            out[r["stage"]] = int(r["n"])
+    return out
+
+# --------------------------------------------------------------------------- core execution
+
+
+def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
+    limit, offset = _clamp(opts, shared)
+    typing = opts.get("mode") == "typing"
+    sort = opts.get("sort") or "relevance"
+    if (typing and cq.names_prefix) or (not cq.match and (cq.names_match or cq.names_prefix)):
+        total = int(_all(db, _plan.plan_names(cq, {"count": True}))[0]["n"])
+        db.check()
+        ids = [int(r["id"]) for r in _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset}))] if limit else []
+        return {"tier": "names", "total": total, "ids": ids, "scores": {}, "names_hl": True}
+    total = int(_all(db, _plan.plan_count(cq))[0]["n"])
+    db.check()
+    if limit == 0:
+        return {"tier": "recent" if not cq.match else "ranked", "total": total, "ids": [], "scores": {},
+                "names_hl": False}
+    sql, params, tier = _plan.plan_page(cq, total, {"limit": limit, "offset": offset, "sort": sort}, shared)
+    rows = db.all(sql, params)
+    scores: dict[int, float] = {}
+    if cq.match and tier == "ranked" and sort != "newest":
+        ranked = _rank.rescore(rows, cq, now, shared)
+        page = ranked[offset:offset + limit]
+        ids = [int(r["id"]) for r in page]
+        scores = {int(r["id"]): r["score"] for r in page}
+        if cq.names_match and offset == 0:
+            db.check()
+            nm = _C(shared, "search.namesMerge", {"limit": 20, "scoreFactor": 0.9})
+            got = _all(db, _plan.plan_names(cq, {"limit": int(nm["limit"]), "offset": 0}))
+            have = set(ids)
+            low = min(scores.values()) if scores else 1.0
+            extra = [int(r["id"]) for r in got if int(r["id"]) not in have]
+            for i in extra:
+                ids.append(i)
+                scores[i] = round(low * float(nm["scoreFactor"]), 6)
+            total += len(extra)
+    else:
+        ids = [int(r["id"]) for r in rows]
+    return {"tier": tier, "total": total, "ids": ids, "scores": scores, "names_hl": False}
+
+
+def _fuzzy_terms(cq: Any, shared: dict) -> list[str]:
+    min_letters = int(_C(shared, "search.fuzzy.minLetters", 4))
+    out = []
+    for t in cq.plain_terms:
+        if len(t) >= min_letters and _ALPHA.match(t) and " " not in t:
+            out.append(t)
+    return out
+
+
+def _stems(db: Any, terms: list[str]) -> list[Optional[str]]:
+    rows: list[dict] = []
+    for sql, params in _fuzzy.stem_sql(terms):
+        rows = db.all(sql, params)
+    out: list[Optional[str]] = [None] * len(terms)
+    for r in rows:
+        d = int(r["doc"])
+        if 0 <= d < len(terms) and out[d] is None:
+            out[d] = r["term"]
+    return out
+
+
+def _replace_word(q: str, word: str, repl: str) -> str:
+    rx = re.compile(r"(?<![\w])" + re.escape(word) + r"(?![\w])", re.I | re.U)
+    return rx.sub(lambda _m: repl, q, count=1)
+
+
+def _surface(db: Any, stem: str) -> Optional[str]:
+    rows = _all(db, _fuzzy.surface_sql(stem))
+    return _fuzzy.surface_of(rows[0]["s"]) if rows else None
+
+
+def _correct(db: Any, q: str, cq: Any, total: int, shared: dict) -> tuple[Optional[str], Optional[str]]:
+    """-> (corrected query or None, didYouMean or None)."""
+    F = _C(shared, "search.fuzzy", {})
+    terms = _fuzzy_terms(cq, shared)
+    if not terms:
+        return None, None
+    max_c = int(F.get("maxCandidates", 200))
+    if total < int(F.get("minResultsBeforeCorrect", 1)):
+        unknown = []
+        for t in terms:
+            db.check()
+            if not _all(db, _fuzzy.known_sql(t)):
+                unknown.append(t)
+        if not unknown:
+            return None, None
+        db.check()
+        stems = _stems(db, unknown)
+        new_q = q
+        for t, st in zip(unknown, stems):
+            if not st:
+                return None, None
+            c = _fuzzy.candidates_sql(st, max_c)
+            db.check()
+            picked = _fuzzy.pick(st, _all(db, c)) if c else None
+            if not picked:
+                return None, None
+            db.check()
+            word = _surface(db, picked)
+            if not word:
+                return None, None
+            new_q = _replace_word(new_q, t, word)
+        return (new_q if new_q != q else None), None
+    if 0 < total < int(F.get("didYouMeanBelow", 3)):
+        db.check()
+        stems = _stems(db, terms)
+        new_q, changed = q, False
+        ratio = float(F.get("didYouMeanRatio", 10))
+        for t, st in zip(terms, stems):
+            if not st:
+                continue
+            own_rows = _all(db, _fuzzy.doc_count_sql(st))
+            own = int(own_rows[0]["docs"]) if own_rows else 0
+            c = _fuzzy.candidates_sql(st, max_c)
+            db.check()
+            rows = _all(db, c) if c else []
+            picked = _fuzzy.pick(st, rows)
+            if not picked:
+                continue
+            docs = next((int(r["docs"]) for r in rows if r["term"] == picked), 0)
+            if docs >= ratio * own and docs > 0:
+                word = _surface(db, picked)
+                if word and word.casefold() != t.casefold():
+                    new_q = _replace_word(new_q, t, word)
+                    changed = True
+        return None, (new_q if changed else None)
+    return None, None
+
+
+def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Optional[dict] = None) -> dict:
+    sh = _shared.get(shared)
+    opts = dict(opts or {})
+    t0 = time.perf_counter()
+    typing = opts.get("mode") == "typing"
+    home = opts.get("home")
+    q = q or ""
+
+    def compile_(text: str):
+        return _qp.compile_query(_qp.parse(text, now=now, home=home, prefix_last=typing, shared=sh))
+
+    cq = compile_(q)
+    ex = _execute(db, cq, opts, now, sh)
+    corrected = did = None
+    if cq.match and ex["tier"] != "names" and not opts.get("noCorrect"):
+        db.check()
+        corrected, did = _correct(db, q, cq, ex["total"], sh)
+        if corrected:
+            cq2 = compile_(corrected)
+            db.check()
+            ex2 = _execute(db, cq2, opts, now, sh)
+            if ex2["total"] > 0:
+                cq, ex = cq2, ex2
+            else:
+                corrected = None
+    hits = _decorate(db, cq, ex["ids"], ex["scores"], sh, ex["names_hl"])
+    db.check()
+    pending = _pending(db)
+    limit, offset = _clamp(opts, sh)
+    return {"q": q, "total": ex["total"], "tier": ex["tier"], "hits": hits, "offset": offset, "limit": limit,
+            "chips": [dict(c) for c in cq.chips], "scope": cq.scope, "warnings": list(cq.warnings),
+            "terms": list(cq.terms), "corrected": corrected, "didYouMean": did, "pending": pending,
+            "tookMs": round((time.perf_counter() - t0) * 1000.0, 1)}
+
+# --------------------------------------------------------------------------- facets
+
+
+def _strip_span(q: str, span: list) -> str:
+    out = q[:span[0]] + " " + q[span[1]:]
+    return re.sub(r"\s+", " ", out).strip()
+
+
+def _count(db: Any, cq: Any) -> int:
+    return int(_all(db, _plan.plan_count(cq))[0]["n"])
+
+
+def _folder_raw(folder: str) -> tuple[str, str]:
+    parts = [p for p in folder.split("/") if p]
+    if not parts:
+        return "/", 'in:"/"'
+    last = parts[-1]
+    tail = "/".join(parts[-2:]) if len(parts) >= 2 else last
+    return last, 'in:"' + tail.replace('"', "") + '"'
+
+
+def run_facets(db: Any, q: str, now: float, shared: Optional[dict] = None, opts: Optional[dict] = None) -> dict:
+    sh = _shared.get(shared)
+    opts = opts or {}
+    cq = _qp.build(q or "", now=now, home=opts.get("home"), shared=sh)
+    total = _count(db, cq)
+    kinds_only = total > int(_C(sh, "search.rankCap", 20000))
+    res: dict[str, Any] = {"total": total, "kinds": [], "dates": [], "folders": [], "langs": [], "tags": [],
+                           "cats": [], "withoutChip": []}
+    groups = sh["filetypes"]["groups"]
+    order = list(groups)
+    for name, sql, params in _plan.plan_facets(cq, now, sh, kinds_only=kinds_only):
+        db.check()
+        rows = db.all(sql, params)
+        if name == "kinds":
+            agg: dict[str, int] = {}
+            for r in rows:
+                g = _group_of(r["value"], sh)
+                agg[g] = agg.get(g, 0) + int(r["n"])
+            res["kinds"] = [{"value": g, "label": groups[g]["label"], "count": n, "raw": "type:" + g}
+                            for g, n in sorted(agg.items(), key=lambda kv: (-kv[1], order.index(kv[0])))]
+        elif name == "dates":
+            got = {r["value"]: int(r["n"]) for r in rows}
+            for key, label, raw in DATE_FACETS:
+                if got.get(key):
+                    res["dates"].append({"value": key, "label": label, "count": got[key], "raw": raw})
+            if got.get("older"):
+                year = _dates.ymd(_dates.bucket_starts(now)["year"])[:4]
+                res["dates"].append({"value": "older", "label": "Older", "count": got["older"],
+                                     "raw": "before:" + year})
+        elif name == "folders":
+            for r in rows:
+                label, raw = _folder_raw(r["value"])
+                res["folders"].append({"value": r["value"], "label": label, "count": int(r["n"]), "raw": raw})
+        elif name == "langs":
+            res["langs"] = [{"value": r["value"], "label": _lang.display_name(r["value"], sh) or r["value"],
+                             "count": int(r["n"]), "raw": "lang:" + r["value"]} for r in rows]
+        elif name == "tags":
+            res["tags"] = [{"value": r["value"], "label": r["value"], "count": int(r["n"]),
+                            "raw": 'tag:"' + r["value"] + '"'} for r in rows]
+        elif name == "cats":
+            r = rows[0] if rows else {}
+            for cat in _cats.CAT_ORDER:
+                n = int(r.get(f"c{_cats.BITS[cat]}") or 0)
+                if n:
+                    res["cats"].append({"value": cat, "label": _qp.CATEGORY_LABELS[cat], "count": n,
+                                        "raw": "is:" + cat})
+    for chip in cq.chips:
+        db.check()
+        q2 = _strip_span(q, chip["span"])
+        cq2 = _qp.build(q2, now=now, home=opts.get("home"), shared=sh)
+        res["withoutChip"].append({"raw": chip["raw"], "count": _count(db, cq2)})
+    return res
+
+# --------------------------------------------------------------------------- home
+
+
+def _example_words(text: str) -> Optional[str]:
+    words = (text or "")[:2000].split()
+    for a, b in zip(words, words[1:]):
+        if (_ALPHA.match(a) and _ALPHA.match(b) and len(a) >= 4 and len(b) >= 4
+                and a.casefold() not in STOPWORDS and b.casefold() not in STOPWORDS):
+            return f"{a} {b}"
+    return None
+
+
+def _example_symbol(symbols: str) -> Optional[str]:
+    for w in (symbols or "").split():
+        if sum(1 for ch in w if ch.isalpha()) >= 6 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", w):
+            return w
+    return None
+
+
+def _examples(db: Any, now: float, sh: dict) -> list[dict]:
+    max_n = int(_C(sh, "home.examplesMax", 4))
+    scan = int(_C(sh, "home.examplesScanFiles", 20))
+    specs = (("image_ocr", "ocr", "f.kind = 'image'"), ("speech", "transcript", "1 = 1"),
+             ("code", "symbols", "f.kind = 'code'"), ("video_text", "ocr", "f.kind = 'video'"))
+    out: list[dict] = []
+    for kind, col, cond in specs:
+        if len(out) >= max_n:
+            break
+        db.check()
+        rows = db.all(f"SELECT f.id, f.cats, d.{col} AS txt FROM files f JOIN doc_text d ON d.file_id = f.id "
+                      f"WHERE {cond} AND d.{col} <> '' AND f.status = 'ok' ORDER BY f.best_date DESC, f.id DESC "
+                      f"LIMIT ?", [scan])
+        for r in rows:
+            if kind == "code":
+                sym = _example_symbol(r["txt"])
+                query = sym
+            else:
+                pair = _example_words(r["txt"])
+                query = f'"{pair}"' if pair else None
+            if not query:
+                continue
+            res = run_search(db, query, {"limit": 5, "noCorrect": True}, now, sh)
+            if any(h["id"] == int(r["id"]) for h in res["hits"][:5]):
+                k = kind
+                if kind == "image_ocr":
+                    k = "screenshot_text" if int(r["cats"] or 0) & 1 else "photo_text"
+                out.append({"kind": k, "label": EXAMPLE_LABELS[k], "query": query})
+                break
+    return out[:max_n]
+
+
+def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optional[dict] = None) -> dict:
+    sh = _shared.get(shared)
+    settings = settings or {}
+    n_recent = int(_C(sh, "home.recentCount", 8))
+    ids = [int(r["id"]) for r in db.all("SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') "
+                                        "ORDER BY f.best_date DESC, f.id DESC LIMIT ?", [n_recent])]
+    recent = []
+    if ids:
+        db.check()
+        rows = {int(r["id"]): r for r in _all(db, _plan.plan_files(ids))}
+        recent = [_hit(rows[i], sh) for i in ids if i in rows]
+    db.check()
+    live = "f.status IN ('ok', 'offline')"
+    bits = ", ".join(f"coalesce(sum((f.cats & {_cats.BITS[c]}) <> 0), 0) AS \"{c}\"" for c in _cats.CAT_ORDER)
+    code_kinds = sh["filetypes"]["groups"]["code"]["kinds"]
+    r = db.all(f"SELECT coalesce(sum(f.favorite = 1), 0) AS favorite, {bits}, "
+               f"coalesce(sum(f.kind IN ({', '.join('?' * len(code_kinds))})), 0) AS code, "
+               f"coalesce(sum(f.junk_name = 1), 0) AS unnamed FROM files f WHERE {live}", list(code_kinds))[0]
+    shelves = []
+    for sid, label, query in SHELVES:
+        n = int(r.get(sid) or 0)
+        if not n:
+            continue
+        item: dict[str, Any] = {"id": sid, "label": label, "query": query, "count": n}
+        if sid == "code":
+            db.check()
+            langs = db.all(f"SELECT f.lang AS lang, count(*) AS n FROM files f WHERE {live} AND f.lang IS NOT NULL "
+                           f"AND f.kind IN ({', '.join('?' * len(code_kinds))}) GROUP BY f.lang "
+                           f"ORDER BY n DESC, f.lang LIMIT 3", list(code_kinds))
+            item["sub"] = [{"label": _lang.display_name(x["lang"], sh) or x["lang"], "query": "lang:" + x["lang"],
+                            "count": int(x["n"])} for x in langs]
+        shelves.append(item)
+    db.check()
+    tags = [{"name": t["name"], "count": int(t["n"]), "query": 'tag:"' + t["name"] + '"'} for t in db.all(
+        "SELECT t.name AS name, count(*) AS n FROM tags t JOIN file_tags ft ON ft.tag_id = t.id "
+        "JOIN files f ON f.id = ft.file_id WHERE f.status IN ('ok', 'offline') GROUP BY t.id "
+        "ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?", [int(_C(sh, "home.tagsShown", 5))])]
+    db.check()
+    saved = [{"id": int(s["id"]), "name": s["name"], "query": s["query"]} for s in db.all(
+        "SELECT id, name, query FROM saved_searches WHERE pinned = 1 ORDER BY created_at, id", [])]
+    db.check()
+    dsql, dparams = _qp.IS_SQL["duplicate"], []
+    d = db.all(f"SELECT count(*) AS n, count(DISTINCT f.content_hash) AS g, coalesce(sum(f.size), 0) AS b, "
+               f"coalesce((SELECT sum(mx) FROM (SELECT max(size) AS mx FROM files f WHERE {dsql} AND f.status = 'ok' "
+               f"GROUP BY content_hash)), 0) AS keep FROM files f WHERE {dsql} AND f.status = 'ok'", dparams)[0]
+    dup_files = int(d["n"]) - int(d["g"])
+    dup_bytes = int(d["b"]) - int(d["keep"])
+    examples = [] if settings.get("home.examplesDismissed") else _examples(db, now, sh)
+    return {"recent": recent, "examples": examples, "shelves": shelves, "tags": tags, "saved": saved,
+            "duplicates": {"files": max(0, dup_files), "bytes": max(0, dup_bytes), "query": "is:duplicate"},
+            "unnamed": {"files": int(r.get("unnamed") or 0), "query": "is:unnamed"}}
+
+# --------------------------------------------------------------------------- matches / getText
+
+
+def _window_at(marked: str, raw_index: int, max_cp: int) -> str:
+    start = max(0, raw_index - max_cp // 3)
+    end = min(len(marked), start + max_cp + 40)
+    piece = marked[start:end]
+    before = marked[:start]
+    if before.rfind(OPEN) > before.rfind(CLOSE):
+        piece = OPEN + piece
+    return ("\u2026" if start > 0 else "") + piece
+
+
+def run_matches(db: Any, id: int, q: str, limit: int = 5, now: float = 0.0, shared: Optional[dict] = None,
+                home: Optional[str] = None) -> list[dict]:
+    sh = _shared.get(shared)
+    cq = _qp.build(q or "", now=now, home=home, shared=sh)
+    if not cq.match:
+        return []
+    cols = _plan.FTS_COLUMNS
+    sel = ", ".join(f"highlight(fts_docs, {i}, char(2), char(3)) AS h_{c}" for i, c in enumerate(cols))
+    rows = db.all(f"SELECT f.kind, f.cats, f.folder, f.name, {sel} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+                  f"WHERE fts_docs MATCH ? AND fts_docs.rowid = ?", [cq.match, int(id)])
+    if not rows:
+        return []
+    r = rows[0]
+    db.check()
+    segs: dict[str, list] = {}
+    for s in db.all("SELECT file_id, col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments "
+                    "WHERE file_id = ? ORDER BY col, char_start", [int(id)]):
+        segs.setdefault(s["col"], []).append(s)
+    db.check()
+    tags = [t["name"] for t in db.all("SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
+                                      "WHERE ft.file_id = ? ORDER BY t.name COLLATE NOCASE", [int(id)])]
+    max_cp = int(_C(sh, "search.snippetMaxChars", 240))
+    out: list[dict] = []
+    for col in _C(sh, "search.reasonPriority", list(cols)):
+        marked = r.get("h_" + col) or ""
+        if OPEN not in marked:
+            continue
+        seg_list = segs.get("symbol" if col == "symbols" else col) or []
+        locs = _segments.locate(marked, col, seg_list, r["kind"])
+        raw_idx = [i for i, ch in enumerate(marked) if ch == OPEN]
+        for k, loc in enumerate(locs):
+            if len(out) >= limit:
+                return out
+            text = _window_at(marked, raw_idx[k], max_cp) if col in TEXT_COLS else marked
+            row = {"kind": r["kind"], "cats": r["cats"], "folder": r["folder"], "tags": tags}
+            m: dict[str, Any] = {"kind": _snippet._reason_kind(col, row, loc),
+                                 "snippetHtml": _snippet.trim_snippet(_snippet.escape_marked(text), max_cp),
+                                 "col": col}
+            for key in ("t", "page", "line", "box", "symbol"):
+                if loc.get(key) is not None:
+                    m[key] = loc[key]
+            if col == "tags":
+                tok = _segments.marker_offsets(marked)[k][1]
+                m["tag"] = next((t for t in tags if tok.casefold() in t.casefold()), tok)
+            elif col == "labels":
+                m["label"] = _segments.marker_offsets(marked)[k][1]
+            elif col == "path":
+                m["folder"] = r["folder"]
+            m["charStart"] = int(loc["charStart"])
+            out.append(m)
+            if col not in TEXT_COLS and col != "symbols":
+                break
+    return out
+
+
+def run_get_text(db: Any, id: int, col: str = "content", offset: int = 0, limit: int = 200000,
+                 q: Optional[str] = None, now: float = 0.0, shared: Optional[dict] = None,
+                 home: Optional[str] = None) -> dict:
+    sh = _shared.get(shared)
+    if col not in TEXT_COLS:
+        raise SiftError(E_BAD_REQUEST, "col must be content, ocr or transcript", {"col": col})
+    offset = max(0, int(offset or 0))
+    limit = max(0, min(200000, int(limit if limit is not None else 200000)))
+    if not db.all("SELECT id FROM files WHERE id = ?", [int(id)]):
+        raise SiftError(E_NOT_FOUND, "no such file", {"id": id})
+    db.check()
+    rows = db.all(f"SELECT {col} AS t FROM doc_text WHERE file_id = ?", [int(id)])
+    full = rows[0]["t"] if rows else ""
+    full = full or ""
+    total = len(full)
+    text = full[offset:offset + limit]
+    end = offset + len(text)
+    marks: list[list[int]] = []
+    if q:
+        cq = _qp.build(q, now=now, home=home, shared=sh)
+        if cq.match:
+            db.check()
+            i = _plan.FTS_COLUMNS.index(col)
+            h = db.all(f"SELECT highlight(fts_docs, {i}, char(2), char(3)) AS h FROM fts_docs "
+                       f"WHERE fts_docs MATCH ? AND rowid = ?", [cq.match, int(id)])
+            if h:
+                _, all_marks = _snippet.marks_of(h[0]["h"] or "")
+                for a, b in all_marks:
+                    if b <= offset or a >= end:
+                        continue
+                    marks.append([max(a, offset) - offset, min(b, end) - offset])
+    db.check()
+    segs = []
+    for s in db.all("SELECT char_start, char_end, t_start, t_end, page, line, box FROM segments "
+                    "WHERE file_id = ? AND col = ? AND char_end > ? AND char_start < ? ORDER BY char_start",
+                    [int(id), col, offset, end]):
+        seg: dict[str, Any] = {"charStart": max(int(s["char_start"]), offset) - offset,
+                               "charEnd": min(int(s["char_end"]), end) - offset}
+        if s["t_start"] is not None:
+            seg["t"] = float(s["t_start"])
+        if s["t_end"] is not None:
+            seg["tEnd"] = float(s["t_end"])
+        if s["page"] is not None:
+            seg["page"] = int(s["page"])
+        if s["line"] is not None:
+            seg["line"] = int(s["line"])
+        b = _segments._box(s["box"])
+        if b is not None:
+            seg["box"] = b
+        segs.append(seg)
+    return {"text": text, "marks": marks, "segments": segs, "offset": offset, "truncated": end < total,
+            "total": total}

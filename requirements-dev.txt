@@ -1,0 +1,4 @@
+# Test-only tools (docs/SPEC.md §4, §13.1). Not installed for users.
+pytest==8.4.2
+pytest-timeout==2.4.0
+httpx==0.28.1

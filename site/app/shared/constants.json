@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "search": {
+    "bm25Weights": [10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6],
+    "rankCap": 20000, "minPrefix": 3, "rescoreTopN": 200, "pageSize": 50, "maxRows": 1000,
+    "snippetTokens": 24, "symbolSnippetTokens": 12, "snippetMaxChars": 240, "matchesLimit": 5,
+    "recency": {"boost": 0.3, "halfLifeDays": 60}, "favorite": 1.3, "openedRecently": {"factor": 1.15, "days": 30},
+    "exactName": 1.5, "unavailable": 0.7, "namesMerge": {"limit": 20, "scoreFactor": 0.9},
+    "fuzzy": {"minResultsBeforeCorrect": 1, "didYouMeanBelow": 3, "didYouMeanRatio": 10, "maxCandidates": 200, "minLetters": 4},
+    "facets": {"top": 5, "folderShare": 0.3},
+    "reasonPriority": ["symbols", "content", "ocr", "transcript", "labels", "tags", "title", "meta", "path", "name"]
+  },
+  "home": {"recentCount": 8, "examplesMax": 4, "examplesDays": 7, "examplesScanFiles": 20, "tagsShown": 5},
+  "labels": {"minIndexConfidence": 0.3, "minShowConfidence": 0.6, "minSuggestConfidence": 0.6, "maxPerFile": 8,
+             "maxSuggestions": 3, "folderTagShare": 0.5, "folderTagMinFiles": 2},
+  "vocab": {"minLen": 3, "minDocs": 2, "noDigits": true, "rebuildAfterChanges": 2000},
+  "limits": {
+    "maxChars": 2000000, "plainReadBytes": 33554432, "pdfPagesMac": 3000, "pdfPagesWeb": 1000,
+    "archiveMembers": 20000, "mboxMessages": 2000, "zipMemberBytes": 67108864,
+    "ocrMinPixels": 40000, "ocrMaxPagesPerPdf": 200,
+    "speechMaxSecMac": 10800, "speechMaxSecWeb": 7200, "videoTextMaxSecWeb": 1200, "videoMaxSamples": 1800, "videoMaxOcr": 600,
+    "hashMaxBytesWeb": 268435456, "organizeMaxOps": 5000, "planTtlSec": 1800,
+    "webAudioMaxSec": 1200, "webImageMaxPixels": 100000000
+  },
+  "timeouts": {"textSec": 30, "ocrSecMac": 30, "ocrSecWeb": 60, "labelsSec": 30, "hashSecPerGB": 10,
+               "mediaBaseSec": 120, "mediaPerSecMac": 1.0, "mediaPerSecWeb": 4.0},
+  "render": {"waitSec": 10, "idleKillSec": 300},
+  "stageVersions": {"hash": 1, "meta": 1, "text": 1, "ocr": 1, "labels": 1, "video": 1, "speech": 1},
+  "priorities": {"user": 0, "metaText": 1, "ocrScreens": 2, "hashLabels": 3, "ocrPhotos": 4, "speech": 5, "video": 6, "polish": 7},
+  "retry": {"maxAttempts": 3, "backoffBaseSec": 30, "backoffFactor": 4},
+  "missing": {"purgeDays": 30, "massShare": 0.2, "massMin": 50},
+  "typing": {"debounceMs": 120, "settleMs": 600, "liveRefreshMs": 5000},
+  "mac": {"readers": 4, "writer": {"batchFiles": 200, "batchMs": 250}, "reconcileEveryMin": 15,
+          "fsevents": {"quietMs": 750, "maxMs": 5000}, "speechIdleKillSec": 300, "minFreeBytes": 5000000000,
+          "battery": {"pauseBelowPercent": 20, "pollSec": 60}},
+  "web": {"writer": {"idleRows": 1000, "activeRows": 100, "activeMs": 150, "userIdleMs": 5000},
+          "rescanMinIntervalSec": 600, "designFiles": 25000, "warnFiles": 50000, "maxFiles": 100000,
+          "exportReminderDays": 7, "exportReminderDaysSafari": 3, "speechIdleKillSec": 300,
+          "batteryPauseBelow": 0.2, "lockStealRetrySec": 10, "autoBackupDebounceSec": 60},
+  "userdata": {"snapshotDebounceSec": 5, "dailyKeep": 14},
+  "ui": {"chipsMax": 6, "historyDays": 90, "toastMs": 10000, "gridShare": 0.8}
+}

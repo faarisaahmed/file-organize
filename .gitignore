@@ -30,3 +30,10 @@ tests/_generated/
 # Secrets
 .env
 .claude/settings.local.json
+
+# Sift build outputs (vendored at build time, never committed; §13.2, §13.6)
+site/app/vendor/
+site/app/models/
+test-results/
+playwright-report/
+.playwright/

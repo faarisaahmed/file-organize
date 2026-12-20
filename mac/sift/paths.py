@@ -1,0 +1,129 @@
+"""App-data locations and private-permission helpers (docs/SPEC.md §5.5; lifted from the shell spike).
+
+Everything is overridable with SIFT_DATA_DIR (tests never touch $HOME): data = $SIFT_DATA_DIR,
+cache = $SIFT_DATA_DIR/cache, logs = $SIFT_DATA_DIR/logs. Directories are 0700, files 0600.
+"""
+from __future__ import annotations
+
+import os
+import stat
+from pathlib import Path
+
+APP_NAME = "Sift"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def harden_process() -> None:
+    """First thing in main(): every file created from now on is owner-only by default."""
+    os.umask(0o077)
+
+
+def _override() -> Path | None:
+    v = os.environ.get("SIFT_DATA_DIR")
+    return Path(v) if v else None
+
+
+def data_dir() -> Path:
+    o = _override()
+    return ensure_private_dir(o if o else Path.home() / "Library" / "Application Support" / APP_NAME)
+
+
+def cache_dir() -> Path:
+    o = _override()
+    return ensure_private_dir(o / "cache" if o else Path.home() / "Library" / "Caches" / APP_NAME)
+
+
+def log_dir() -> Path:
+    o = _override()
+    return ensure_private_dir(o / "logs" if o else Path.home() / "Library" / "Logs" / APP_NAME)
+
+
+def models_dir() -> Path:
+    return ensure_private_dir(data_dir() / "models")
+
+
+def tmp_dir() -> Path:
+    return ensure_private_dir(cache_dir() / "tmp")
+
+
+def userdata_dir() -> Path:
+    return ensure_private_dir(data_dir() / "userdata")
+
+
+def thumb_path(file_id: int, variant: str) -> Path:
+    """cache_dir()/thumbs/<id % 256 as 2 hex>/<id>-<variant>.webp (variants: s96 s256 s1024 f<ms> p<n>w<width>)."""
+    if not _valid_variant(variant):
+        raise ValueError(f"bad thumbnail variant {variant!r}")
+    d = ensure_private_dir(cache_dir() / "thumbs" / f"{int(file_id) % 256:02x}")
+    return d / f"{int(file_id)}-{variant}.webp"
+
+
+def _valid_variant(v: str) -> bool:
+    import re
+    return bool(re.fullmatch(r"s(96|256|1024)|f\d{1,9}|p\d{1,5}w\d{2,5}", v))
+
+
+def index_db() -> Path:
+    return data_dir() / "index.sqlite3"
+
+
+def journal_db() -> Path:
+    return data_dir() / "journal.sqlite3"
+
+
+def settings_json() -> Path:
+    return data_dir() / "settings.json"
+
+
+def static_dir() -> Path:
+    return REPO_ROOT / "site" / "app"
+
+
+def shared_dir() -> Path:
+    return REPO_ROOT / "site" / "app" / "shared"
+
+
+def vendor_dir() -> Path:
+    return REPO_ROOT / "mac" / "vendor"
+
+
+def ensure_private_dir(p: Path | str) -> Path:
+    """mkdir -p with 0700, repairing the mode of an existing directory."""
+    p = Path(p)
+    p.mkdir(parents=True, exist_ok=True)
+    if stat.S_IMODE(p.stat().st_mode) != 0o700:
+        os.chmod(p, 0o700)
+    return p
+
+
+def ensure_private_file(p: Path | str) -> Path:
+    """Create the file 0600 before any library opens it, and repair an existing one."""
+    p = Path(p)
+    ensure_private_dir(p.parent)
+    try:
+        fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+    except FileExistsError:
+        pass
+    if stat.S_IMODE(p.stat().st_mode) != 0o600:
+        os.chmod(p, 0o600)
+    return p
+
+
+def exclude_from_backup(p: Path | str) -> None:
+    """Set the Time Machine exclusion xattr (§5.5). Best effort; never raises."""
+    try:
+        import plistlib
+        val = plistlib.dumps("com.apple.backupd", fmt=plistlib.FMT_BINARY)
+        os.setxattr(str(p), "com.apple.metadata:com_apple_backup_excludeItem", val)  # type: ignore[attr-defined]
+    except (AttributeError, OSError):
+        try:
+            import subprocess
+            subprocess.run(["/usr/bin/xattr", "-w", "com.apple.metadata:com_apple_backup_excludeItem",
+                            "com.apple.backupd", str(p)], capture_output=True, timeout=5)
+        except Exception:
+            pass
+
+
+def mode_of(p: Path | str) -> int:
+    return stat.S_IMODE(os.stat(p).st_mode)

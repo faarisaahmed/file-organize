@@ -1,0 +1,227 @@
+"""Junk-name detection and smart titles (docs/SPEC.md §11.5). Twin: engine/core/smarttitle.js
+(vectors: smarttitle.json). Dates use English month abbreviations in the given IANA time zone."""
+from __future__ import annotations
+
+import datetime as dt
+import math
+import re
+from typing import Any, Optional
+
+JUNK_PATTERNS = [re.compile(p, re.I) for p in (
+    r"^(?:IMG|DSC|DSCN|DSCF|PXL|MVIMG|VID|MOV|GOPR|DJI|P\d{3,})[_-]?\d{3,}",
+    r"^(?:Screen ?Shot|Screenshot|Screen Recording) \d{4}-\d{2}-\d{2}",
+    r"^Screenshot_\d{8}[-_]\d{6}",
+    r"^CleanShot \d{4}-\d{2}-\d{2}",
+    r"^WhatsApp (?:Image|Video|Audio) \d{4}-\d{2}-\d{2} at ",
+    r"^(?:PHOTO|VIDEO|AUDIO)-\d{4}-\d{2}-\d{2}-",
+    r"^GMT\d{8}-\d{6}_Recording",
+    r"^(?:Untitled|untitled|Document|Unbenannt|Sans titre)(?: ?\d+)?$",
+    r"^(?:New Recording|Recording)(?: \d+)?$",
+    r"^(?:scan|Scan)[_ -]?\d*$",
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-",
+    r"^\d{6,}$",
+    r"^(?:download|file|image|photo|video|audio|doc|document)\d*(?: ?\(\d+\))?$",
+    r"^(?:final|draft|copy|new)(?:[ _-]?(?:v?\d+|final|copy))*$",
+)]
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+DOC_KINDS = ("document", "pdf", "text", "ebook", "email", "spreadsheet", "presentation")
+_TRAIL = re.compile(r"[\s.,;:!?\-\u2013\u2014_·•|/\\]+$")
+_LEAD = re.compile(r"^[\s\-\u2013\u2014_·•|#*>]+")
+_WORD = re.compile(r"[^\W_]+(?:['\u2019][^\W_]+)*", re.U)
+
+
+def stem_of(name: str) -> str:
+    i = (name or "").rfind(".")
+    return name[:i] if i > 0 else (name or "")
+
+
+def is_junk(name: str) -> bool:
+    stem = stem_of(name or "").strip()
+    return any(p.search(stem) for p in JUNK_PATTERNS)
+
+
+def local_dt(ts: float, tz: Optional[str] = None) -> dt.datetime:
+    if tz:
+        try:
+            from zoneinfo import ZoneInfo
+            return dt.datetime.fromtimestamp(ts, ZoneInfo(tz))
+        except Exception:
+            pass
+    return dt.datetime.fromtimestamp(ts)
+
+
+def fmt_ymd(ts: float, tz: Optional[str] = None) -> str:
+    d = local_dt(ts, tz)
+    return f"{d.year:04d}-{d.month:02d}-{d.day:02d}"
+
+
+def fmt_day(ts: float, tz: Optional[str] = None) -> str:
+    d = local_dt(ts, tz)
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def fmt_clock(sec: float) -> str:
+    s = int(round(sec))
+    h, rem = divmod(s, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def fmt_minutes(sec: float) -> str:
+    if sec < 60:
+        return f"{int(round(sec))} s"
+    return f"{max(1, int(round(sec / 60)))} min"
+
+
+def clean(s: Optional[str]) -> str:
+    if not s:
+        return ""
+    s = re.sub(r"\s+", " ", s.replace("\x02", "").replace("\x03", "")).strip()
+    s = _LEAD.sub("", s)
+    s = _TRAIL.sub("", s)
+    return s.strip()
+
+
+def _ok(s: str) -> bool:
+    return 3 <= len(s) <= 80
+
+
+def _words(s: str) -> int:
+    return len(_WORD.findall(s or ""))
+
+
+def media_title(file: dict, tz: Optional[str] = None, for_name: bool = False) -> Optional[str]:
+    """§11.5 rule 7. for_name=True drops the date and uses '.' in clock times (used by naming.suggest_name)."""
+    kind = file.get("kind")
+    ts = float(file.get("best_date") or 0)
+    sep = " " if for_name else " \u00b7 "
+    if kind == "image":
+        head = "Screenshot" if int(file.get("cats") or 0) & 1 else "Photo"
+        d = local_dt(ts, tz)
+        clock = f"{d.hour:02d}:{d.minute:02d}"
+        parts = [head, clock.replace(":", ".") if for_name else f"{fmt_day(ts, tz)}, {clock}"]
+        if file.get("camera"):
+            parts.append(str(file["camera"]))
+        return sep.join(parts)
+    if kind == "audio":
+        head = "Recording" if int(file.get("cats") or 0) & 16 else "Audio"
+        parts = [head]
+        if file.get("duration"):
+            parts.append(fmt_minutes(float(file["duration"])))
+        if not for_name:
+            parts.append(fmt_day(ts, tz))
+        return sep.join(parts)
+    if kind == "video":
+        parts = ["Video"]
+        if file.get("duration"):
+            c = fmt_clock(float(file["duration"]))
+            parts.append(c.replace(":", ".") if for_name else c)
+        if not for_name:
+            parts.append(fmt_day(ts, tz))
+        return sep.join(parts)
+    return None
+
+
+def _first_sentence(text: str, min_words: int = 4, cut: int = 60) -> Optional[str]:
+    for sent in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
+        s = clean(sent)
+        if _words(s) >= min_words:
+            if len(s) > cut:
+                piece = s[:cut]
+                sp = piece.rfind(" ")
+                if sp > 10:
+                    piece = piece[:sp]
+                s = clean(piece) + "\u2026"
+            return s
+    return None
+
+
+def _box_area(b: Any) -> float:
+    if isinstance(b, str):
+        import json
+        try:
+            b = json.loads(b)
+        except ValueError:
+            return 0.0
+    if not isinstance(b, (list, tuple)) or len(b) < 4:
+        return 0.0
+    return float(b[2]) * float(b[3])
+
+
+def _box_top(b: Any) -> float:
+    if isinstance(b, str):
+        import json
+        try:
+            b = json.loads(b)
+        except ValueError:
+            return math.inf
+    if not isinstance(b, (list, tuple)) or len(b) < 4:
+        return math.inf
+    return float(b[1])
+
+
+def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optional[str] = None,
+                shared: Optional[dict] = None) -> Optional[str]:
+    """First rule of §11.5 that yields 3–80 characters. SPEC-GAP: rule 2 needs the language display name;
+    it is taken from optional `file.lang` (languages.json id), else the symbol alone."""
+    doc = doc or {}
+    segments = segments or {}
+    kind = file.get("kind")
+    name = str(file.get("name") or "")
+    # 1. embedded title
+    et = clean(file.get("embedded_title"))
+    if et and not is_junk(et) and et.casefold() != stem_of(name).casefold() and _ok(et):
+        return et
+    # 2. code: first symbol in line order
+    if kind == "code":
+        syms = sorted([s for s in segments.get("symbol") or [] if s.get("symbol")],
+                      key=lambda s: (s.get("line") or 0, s.get("char_start") or 0))
+        if syms:
+            sym = str(syms[0]["symbol"])
+            lang_name = None
+            if file.get("lang"):
+                from sift.core import lang as _lang
+                lang_name = _lang.display_name(str(file["lang"]), shared)
+            t = clean(f"{sym} ({lang_name})" if lang_name else sym)
+            if _ok(t):
+                return t
+    # 3. document: first non-empty line with ≥ 3 words
+    if kind in DOC_KINDS:
+        for line in str(doc.get("content_head") or "").split("\n"):
+            t = clean(line)
+            if t and _words(t) >= 3:
+                if _ok(t):
+                    return t
+                break
+    # 4. image: OCR line with the largest box (screenshots: the top-most line) having ≥ 2 words
+    if kind == "image":
+        ocr = str(doc.get("ocr") or "")
+        lines = []
+        for s in segments.get("ocr") or []:
+            if s.get("box") is None:
+                continue
+            t = clean(ocr[int(s["char_start"]):int(s["char_end"])])
+            if _words(t) >= 2 and _ok(t):
+                lines.append((s, t))
+        if lines:
+            if int(file.get("cats") or 0) & 1:
+                lines.sort(key=lambda st: (_box_top(st[0].get("box")), st[0]["char_start"]))
+            else:
+                lines.sort(key=lambda st: (-_box_area(st[0].get("box")), st[0]["char_start"]))
+            return lines[0][1]
+    # 5. audio/video: first transcript sentence with ≥ 4 words
+    if kind in ("audio", "video"):
+        t = _first_sentence(str(doc.get("transcript_head") or ""))
+        if t and _ok(t):
+            return t
+    # 6. labels
+    from sift.core import shared as _shared
+    min_c = float(_shared.C(shared, "labels.minShowConfidence", 0.6))
+    top = sorted([l for l in labels or [] if float(l.get("confidence") or 0) >= min_c and not l.get("dismissed")],
+                 key=lambda l: (-float(l["confidence"]), str(l["label"])))[:2]
+    if top:
+        t = clean(", ".join(str(l["label"]).replace("_", " ") for l in top))
+        if _ok(t):
+            return t
+    # 7. media metadata
+    return media_title(file, tz)
