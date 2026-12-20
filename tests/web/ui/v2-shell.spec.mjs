@@ -277,6 +277,8 @@ test('Esc order: context menu → palette → Quick Look → sheet → preview �
     { popover: false, palette: false, quicklook: null, sheet: null, previewId: null, selection: 0 },
   ];
   for (const want of steps) {
+    // the search field has its own Esc (clear, then blur): press from outside it
+    await page.evaluate(() => { const a = document.activeElement; if (a && a.id === 'search-input') a.blur(); });
     await page.keyboard.press('Escape');
     await expect.poll(state).toEqual(want);
   }

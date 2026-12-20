@@ -79,6 +79,8 @@ body.mode-results #app .app-main { overflow: hidden; padding: 0; display: flex; 
   body[data-pane="open"] #app .app-body { grid-template-columns: minmax(0, 1fr) var(--pane-w); }
   body:not([data-pane="open"]) #view-preview.app-inspector { display: none; }
   body.preview-large #view-preview.app-inspector { display: block; }
+  /* toasts start right of the sidebar column so they never cover its footer (Add folder, privacy line) */
+  body[data-sidebar="shown"] .p12-toasts { left: calc(var(--sidebar-w) + var(--s4)); }
 }
 
 /* capsule anchor: floats 16 px above the bottom, centred over the content */
