@@ -37,6 +37,7 @@ CHUNK_SECONDS = 28.0         # max speech per Whisper call (Whisper's window is 
 MIN_SPEECH_SECONDS = 0.4     # a chunk with less speech than this is ignored
 SILENCE_PEAK = 10 ** (-60 / 20)   # blocks peaking below -60 dBFS skip even the VAD
 ENGINE = "whisper.cpp"
+GGML_MAGIC = b"lmgg"          # 0x67676d6c little-endian: the first 4 bytes of every whisper.cpp ggml model
 
 ProgressFn = Callable[[float, Optional[float]], None]
 CancelFn = Callable[[], bool]
@@ -47,6 +48,16 @@ class ModelNotInstalled(SiftError):
 
     def __init__(self, message: str = "speech model not installed") -> None:
         super().__init__(E_IO, message, {"reason": "model_missing"})
+
+
+class ModelLoadFailed(SiftError):
+    """The model file is there but whisper.cpp could not load it (damaged or wrong file, missing engine wheel).
+    The model is at fault, not the user's file: E_IO, which the stage reports as retryable (never E_CORRUPT, which
+    would mark the file failed without retry); the models service re-blocks the speech tasks once its hash check
+    fails."""
+
+    def __init__(self, message: str = "speech model could not be loaded") -> None:
+        super().__init__(E_IO, message, {"reason": "model_load"})
 
 
 def _cancel_check(cancelled: Optional[CancelFn]) -> None:
@@ -128,15 +139,33 @@ def _load_model(model_path: str, threads: int):
         return _MODELS[key]
     if not Path(model_path).is_file():
         raise ModelNotInstalled()
-    from pywhispercpp.model import Model  # type: ignore  # lazily: the app starts fine without the wheel
-    import _pywhispercpp as pw  # type: ignore
+    try:
+        with open(model_path, "rb") as fh:
+            magic = fh.read(4)
+    except OSError:
+        raise ModelNotInstalled() from None
+    if magic != GGML_MAGIC:
+        # whisper.cpp "loads" any file without an error and then crashes the process on first use (measured: a
+        # random 100 KB file -> SIGSEGV in whisper_lang_auto_detect), so a file that is not a ggml model never
+        # reaches it
+        raise ModelLoadFailed("the speech model file is not a whisper.cpp model")
+    try:
+        from pywhispercpp.model import Model  # type: ignore  # lazily: the app starts fine without the wheel
+        import _pywhispercpp as pw  # type: ignore
+    except Exception as e:  # noqa: BLE001
+        raise ModelLoadFailed(f"speech engine unavailable ({type(e).__name__})") from None
     try:
         pw.whisper_log_set(_on_native_log)
     except Exception:  # noqa: BLE001
         pass
     # A FULL PATH is passed, so pywhispercpp's own "download by model name" code path is never taken. Greedy
     # decoding (the default): beam search measured 1.3-1.9x slower with no accuracy gain.
-    model = Model(key, n_threads=threads, print_progress=False, print_realtime=False, print_timestamps=False)
+    try:
+        model = Model(key, n_threads=threads, print_progress=False, print_realtime=False, print_timestamps=False)
+    except SiftError:
+        raise
+    except Exception as e:  # noqa: BLE001 - whisper.cpp reports a bad model file as RuntimeError/ValueError/...
+        raise ModelLoadFailed(f"speech model could not be loaded ({type(e).__name__})") from None
     _MODELS.clear()                                   # at most one model in RAM
     _MODELS[key] = model
     return model

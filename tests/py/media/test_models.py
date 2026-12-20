@@ -34,9 +34,13 @@ def manifest(extra=()):
 class Sched:
     def __init__(self):
         self.ready = []
+        self.unavailable = []
 
     def model_ready(self, id):
         self.ready.append(id)
+
+    def model_unavailable(self, id):
+        self.unavailable.append(id)
 
 
 class FakeDownload:
@@ -209,25 +213,60 @@ def test_installed_at_startup_and_verification(tmp_path):
     d = tmp_path / "models" / "small"
     d.mkdir(parents=True)
     (d / "small.bin").write_bytes(BODY)
-    svc, events, _ = make(tmp_path)
-    assert svc.is_ready("small")
+    sched = Sched()
+    svc, events, _ = make(tmp_path, sched=sched)
+    # right size but never hash-checked: 'verifying', NOT ready (speech tasks stay blocked) until start() checked it
+    assert not svc.is_ready("small") and svc.list()[0]["state"] == "verifying"
+    with pytest.raises(SiftError):
+        svc.path("small")
     svc.start()
     assert svc.wait_idle(10)
-    assert svc.is_ready("small")
+    assert svc.is_ready("small") and sched.ready == ["small"] and sched.unavailable == []
     marker = json.loads((d / ".verified").read_text())
     assert marker["small.bin"]["sha256"] == SHA
+    # the next launch: the marker still vouches for the unchanged file -> ready at once, no re-hash
+    svc1, _, _ = make(tmp_path)
+    assert svc1.is_ready("small")
     # same size, different content: caught by the startup verification (marker no longer matches mtime/ino)
     (d / "small.bin").unlink()
     bad = bytearray(BODY)
     bad[0] ^= 1
     (d / "small.bin").write_bytes(bytes(bad))
-    svc2, events2, _ = make(tmp_path)
-    assert svc2.is_ready("small")
+    sched2 = Sched()
+    svc2, events2, _ = make(tmp_path, sched=sched2)
+    assert not svc2.is_ready("small") and svc2.list()[0]["state"] == "verifying"
     svc2.start()
     assert svc2.wait_idle(10)
     (st,) = svc2.list()
     assert st["state"] == "failed" and st["error"] == "E_HASH_MISMATCH"
     assert not (d / "small.bin").exists()
+    assert sched2.ready == [] and sched2.unavailable == ["small"]     # its tasks are re-blocked
+    assert states(events2) == ["failed"]                               # never 'ready' on the way
+
+
+def test_not_ready_while_the_hash_check_runs(tmp_path, monkeypatch):
+    """A right-size model never unblocks speech tasks before its SHA-256 check finished."""
+    d = tmp_path / "models" / "small"
+    d.mkdir(parents=True)
+    (d / "small.bin").write_bytes(BODY)
+    gate, entered = threading.Event(), threading.Event()
+    real = D.sha256_file
+
+    def slow(p, cancelled=None):
+        entered.set()
+        gate.wait(5)
+        return real(p, cancelled)
+    monkeypatch.setattr(D, "sha256_file", slow)
+    sched = Sched()
+    svc, _, _ = make(tmp_path, sched=sched)
+    svc.start()
+    assert entered.wait(5)
+    assert not svc.is_ready("small") and svc.list()[0]["state"] == "verifying" and sched.ready == []
+    svc.cancel("small")                                   # the hash check is not a download: nothing to cancel
+    svc.download(["small"])                               # nor is there anything to download meanwhile
+    gate.set()
+    assert svc.wait_idle(10)
+    assert svc.is_ready("small") and sched.ready == ["small"]
 
 
 def test_models_cache_is_used_and_survives_remove(tmp_path):
@@ -236,12 +275,109 @@ def test_models_cache_is_used_and_survives_remove(tmp_path):
     (cache / "small" / "small.bin").write_bytes(BODY)
     dl = FakeDownload()
     svc, _, _ = make(tmp_path, dl, cache_dir=str(cache))
+    assert not svc.is_ready("small")                      # hash-checked first
+    svc.start()
+    assert svc.wait_idle(10)
     assert svc.is_ready("small")
     assert svc.path("small") == cache / "small" / "small.bin"
     svc.download(["small"])
     assert svc.wait_idle(5) and dl.calls == []
+    svc2, _, _ = make(tmp_path, FakeDownload(), cache_dir=str(cache))
+    assert svc2.is_ready("small")                         # the marker covers the cache copy on the next launch
     svc.remove("small")
     assert svc.is_ready("small") and (cache / "small" / "small.bin").exists()
+
+
+def _bad_cache(tmp_path):
+    cache = tmp_path / "cache"
+    (cache / "small").mkdir(parents=True)
+    bad = bytearray(BODY)
+    bad[123] ^= 0xFF
+    (cache / "small" / "small.bin").write_bytes(bytes(bad))       # right size, wrong SHA-256
+    return cache
+
+
+def test_wrong_hash_cache_copy_is_never_marked_ready(tmp_path):
+    cache = _bad_cache(tmp_path)
+    dl = FakeDownload()
+    sched = Sched()
+    svc, events, _ = make(tmp_path, dl, sched=sched, cache_dir=str(cache))
+    svc.start()
+    assert svc.wait_idle(10)
+    (st,) = svc.list()
+    assert st["state"] == "failed" and st["error"] == "E_HASH_MISMATCH" and not svc.is_ready("small")
+    assert (cache / "small" / "small.bin").exists()       # read-only cache: left alone, but never used again
+    assert sched.unavailable == ["small"]
+    assert st["downloadBytes"] == len(BODY)               # the bad copy does not count as installed
+    svc.download(["small"])                               # the user's click: really downloads now
+    assert svc.wait_idle(10)
+    assert len(dl.calls) == 1 and dl.calls[0][1] == tmp_path / "models" / "small" / "small.bin"
+    assert svc.is_ready("small") and sched.ready == ["small"]
+    assert svc.path("small") == tmp_path / "models" / "small" / "small.bin"
+    assert svc.path("small").read_bytes() == BODY
+    assert states(events)[-1] == "ready" and "ready" not in states(events)[:-1]
+
+
+def test_wrong_hash_cache_copy_clicked_before_start(tmp_path):
+    """Download click with an unchecked cache copy (no startup check yet): hashed, rejected, downloaded."""
+    cache = _bad_cache(tmp_path)
+    dl = FakeDownload()
+    svc, events, _ = make(tmp_path, dl, cache_dir=str(cache))
+    with svc._lock:                                     # as if the startup check had not been scheduled
+        e = svc._entries["small"]
+        e.pending_verify, e.state = False, "absent"
+    svc.download(["small"])
+    assert svc.wait_idle(10)
+    assert len(dl.calls) == 1 and svc.is_ready("small")
+    assert svc.path("small") == tmp_path / "models" / "small" / "small.bin"
+
+
+def test_bad_download_after_bad_cache_copy_stays_failed(tmp_path):
+    cache = _bad_cache(tmp_path)
+    bad = bytearray(BODY)
+    bad[9] ^= 1
+    dl = FakeDownload(body=bytes(bad))
+    svc, _, _ = make(tmp_path, dl, cache_dir=str(cache))
+    svc.start()
+    assert svc.wait_idle(10)
+    svc.download(["small"])
+    assert svc.wait_idle(10)
+    (st,) = svc.list()
+    assert len(dl.calls) == 1 and st["state"] == "failed" and st["error"] == "E_HASH_MISMATCH"
+    assert not svc.is_ready("small")
+
+
+def test_failed_verification_reblocks_queued_speech_tasks(tmp_path):
+    """Without scheduler.model_unavailable the service applies the scheduler's own start rule
+    (apply.reblock_missing): queued needs_model rows -> blocked; running rows are left alone."""
+    import sqlite3
+    from sift.pipeline import apply as A
+    from sift.stages.speech import STAGE as SPEECH
+
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn.execute("CREATE TABLE tasks (file_id INTEGER, stage TEXT, state INTEGER, error TEXT, updated_at REAL)")
+    conn.executemany("INSERT INTO tasks VALUES (?, ?, ?, NULL, 0)", [(1, "speech", 0), (2, "speech", 0), (3, "speech", 1)])
+
+    class Writer:
+        def run(self, fn, urgent=False, timeout=120.0):
+            return fn(conn)
+
+    d = tmp_path / "models" / "small"
+    d.mkdir(parents=True)
+    bad = bytearray(BODY)
+    bad[0] ^= 1
+    (d / "small.bin").write_bytes(bytes(bad))
+    sched = SimpleNamespace(state=SimpleNamespace(writer=Writer()), woke=[])
+    sched.wake = lambda: sched.woke.append(1)
+    svc, _, state = make(tmp_path, sched=sched)
+    stage = SimpleNamespace(needs_model="small", needs_ffmpeg=False)
+    sched.env = A.Env(stages={"speech": stage}, model_ready=svc.is_ready, ffmpeg_ok=lambda: True)
+    svc.start()
+    assert svc.wait_idle(10)
+    rows = conn.execute("SELECT file_id, state, error FROM tasks ORDER BY file_id").fetchall()
+    assert rows == [(1, 5, "needs_model:small"), (2, 5, "needs_model:small"), (3, 1, None)]
+    assert sched.woke
+    assert SPEECH.needs_model == "whisper-base"
 
 
 def test_real_downloader_end_to_end_through_the_service(tmp_path):

@@ -9,13 +9,18 @@ Models come from `site/app/shared/models-mac.json` (v1: `whisper-base`, 147,951,
 State changes and progress (<= 4/s) are published as `models` events (ModelState); when a model becomes ready
 `services['scheduler'].model_ready(id)` unblocks its `needs_model:<id>` tasks.
 
-Readiness: a model is ready when every file is present with its pinned size. `start()` then re-hashes each
-installed file once in the background (a `.verified` marker remembers size/mtime/inode, so unchanged files are
-not re-hashed on every launch); a mismatch deletes the file and reports `failed` (E_HASH_MISMATCH).
+Readiness: a model is ready only when every file has passed the SHA-256 check: in this process, or earlier with a
+`.verified` marker (size/mtime/inode/path) that still matches, so unchanged files are not re-hashed on every launch.
+An installed file that is not covered by the marker reports `verifying` (NOT ready: speech tasks stay blocked)
+until `start()` has re-hashed it in the background; then the model becomes `ready` (scheduler.model_ready
+unblocks its tasks) or `failed` (E_HASH_MISMATCH: Sift's own copy is deleted, a cache copy is ignored from then
+on, and the scheduler re-blocks the model's queued tasks as needs_model:<id>).
 A partial download (`.<name>.part`) is never resumed on its own: only the next click resumes it.
 
 `SIFT_MODELS_CACHE` (tests, CI, e2e §14.4): a read-only directory holding `<id>/<name>` or `<name>`; a file there
-with the pinned size is used in place (verified like an installed one, never deleted by `remove`).
+with the pinned size is used in place once its hash checked out (never deleted by `remove`). A cache copy that
+failed the check is never used again in this process: a download click fetches the model into Sift's own models
+directory instead.
 """
 from __future__ import annotations
 
@@ -47,7 +52,7 @@ def load_manifest(path: Optional[Path] = None) -> dict:
 
 
 class _Entry:
-    __slots__ = ("spec", "state", "received", "error", "cancel", "verified_once")
+    __slots__ = ("spec", "state", "received", "error", "cancel", "verified_once", "pending_verify")
 
     def __init__(self, spec: dict) -> None:
         self.spec = spec
@@ -56,6 +61,7 @@ class _Entry:
         self.error: Optional[str] = None
         self.cancel = threading.Event()
         self.verified_once = False
+        self.pending_verify = False         # installed, waiting for start()'s hash check (state 'verifying')
 
 
 class ModelsService:
@@ -81,10 +87,13 @@ class ModelsService:
         self._queued: set[str] = set()
         self._worker: Optional[threading.Thread] = None
         self._verifier: Optional[threading.Thread] = None
+        self._verifier_active = False           # guarded by _lock: a verifier thread is (about to be) running
         self._stopping = threading.Event()
         self._last_progress: dict[str, float] = {}
+        self._good: dict[str, tuple] = {}      # str(path) -> (sig, sha256) of files whose hash matched (this process)
+        self._bad: dict[str, list] = {}        # str(path) -> sig of files whose hash did NOT match (never used again)
         for e in self._entries.values():
-            e.state = "ready" if self._installed(e.spec) else "absent"
+            self._settle(e, kick=False)
 
     # ------------------------------------------------------------------ locations
     def root(self) -> Path:
@@ -93,25 +102,88 @@ class ModelsService:
     def _own_file(self, spec: dict, f: dict) -> Path:
         return self.root() / spec["id"] / f["name"]
 
+    def _usable(self, p: Path, f: dict) -> bool:
+        """A regular file with the pinned size that has not failed the hash check in this process."""
+        try:
+            if not p.is_file() or p.stat().st_size != int(f["bytes"]):
+                return False
+            sig = self._sig(p)
+        except OSError:
+            return False
+        with self._lock:
+            return self._bad.get(str(p)) != sig
+
     def _cache_file(self, spec: dict, f: dict) -> Optional[Path]:
         if self._cache is None:
             return None
         for cand in (self._cache / spec["id"] / f["name"], self._cache / f["name"]):
-            try:
-                if cand.is_file() and cand.stat().st_size == int(f["bytes"]):
-                    return cand
-            except OSError:
-                pass
+            if self._usable(cand, f):
+                return cand
         return None
 
     def _file_path(self, spec: dict, f: dict) -> Optional[Path]:
         own = self._own_file(spec, f)
-        try:
-            if own.is_file() and own.stat().st_size == int(f["bytes"]):
-                return own
-        except OSError:
-            pass
+        if self._usable(own, f):
+            return own
         return self._cache_file(spec, f)
+
+    def _is_verified(self, f: dict, p: Path, marker: Optional[dict] = None) -> bool:
+        """`p` (the file used for `f`) passed the hash check in this process, or the `.verified` marker vouches for
+        exactly this file (path, size, mtime, inode)."""
+        try:
+            sig = self._sig(p)
+        except OSError:
+            return False
+        sha = str(f["sha256"]).lower()
+        with self._lock:
+            if self._good.get(str(p)) == (tuple(sig), sha):
+                return True
+        m = (marker or {}).get(f["name"])
+        return isinstance(m, dict) and m.get("sig") == sig and str(m.get("sha256", "")).lower() == sha
+
+    def _all_verified(self, spec: dict) -> bool:
+        marker = self._marker(spec)
+        for f in spec["files"]:
+            p = self._file_path(spec, f)
+            if p is None or not self._is_verified(f, p, marker):
+                return False
+        return True
+
+    def _check_file(self, spec: dict, f: dict, p: Path, cancelled: Callable[[], bool]) -> bool:
+        """Hash `p` now. A match is remembered; a mismatch is remembered as bad (so neither `_file_path` nor a later
+        download click trusts it again) and Sift's own copy is deleted (a cache copy is read-only: left alone)."""
+        sig = self._sig(p)
+        sha = str(f["sha256"]).lower()
+        ok = downloader.sha256_file(p, cancelled) == sha
+        with self._lock:
+            if ok:
+                self._good[str(p)] = (tuple(sig), sha)
+                self._bad.pop(str(p), None)
+            else:
+                self._bad[str(p)] = sig
+                self._good.pop(str(p), None)
+        if not ok and p == self._own_file(spec, f):
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+        return ok
+
+    def _settle(self, e: _Entry, kick: bool = True) -> None:
+        """State from what is on disk: ready (installed and verified), verifying (installed, hash check pending;
+        started in the background when `kick`), or absent."""
+        if not self._installed(e.spec):
+            state = "absent"
+        elif self._all_verified(e.spec):
+            state = "ready"
+        else:
+            state = "verifying"
+        with self._lock:
+            e.state, e.error, e.received = state, None, None
+            e.verified_once = state == "ready"
+            e.pending_verify = state == "verifying"
+        if state == "verifying" and kick:
+            self.start()
 
     def _installed(self, spec: dict) -> bool:
         return all(self._file_path(spec, f) is not None for f in spec["files"])
@@ -167,6 +239,33 @@ class ModelsService:
                 sched.model_ready(id)
             except Exception as ex:  # noqa: BLE001
                 _LOG.error("scheduler.model_ready(%s) failed: %s", id, log.exc_summary(ex))
+
+    def _notify_unavailable(self, id: str) -> None:
+        """The model is no longer usable (verification failed): queued tasks of stages that need it go back to
+        blocked (needs_model:<id>). Uses scheduler.model_unavailable(id) when the scheduler has it, else the same
+        rule the scheduler applies at start (apply.reblock_missing: queued rows of stages whose model or ffmpeg is
+        missing -> blocked), which asks this service's is_ready()."""
+        services = getattr(self.state, "services", None) or {}
+        sched = services.get("scheduler")
+        if sched is None:
+            return
+        try:
+            fn = getattr(sched, "model_unavailable", None)
+            if callable(fn):
+                fn(id)
+                return
+            env = getattr(sched, "env", None)
+            writer = getattr(getattr(sched, "state", None), "writer", None)
+            if env is None or writer is None:
+                return
+            from sift.pipeline import apply as A
+            now = time.time()
+            writer.run(lambda c: A.reblock_missing(c, env, now), urgent=True)
+            wake = getattr(sched, "wake", None)
+            if callable(wake):
+                wake()
+        except Exception as ex:  # noqa: BLE001
+            _LOG.error("re-blocking tasks of model %s failed: %s", id, log.exc_summary(ex))
 
     # ------------------------------------------------------------------ public API (§6.6)
     def _model_state(self, e: _Entry) -> dict:
@@ -234,6 +333,8 @@ class ModelsService:
     def cancel(self, id: str) -> None:
         e = self._entry(id)
         with self._lock:
+            if e.pending_verify:
+                return                                # the startup hash check is not a download: nothing to cancel
             e.cancel.set()
             was = e.state
             self._queued.discard(e.spec["id"])
@@ -265,16 +366,21 @@ class ModelsService:
         except OSError:
             pass
         with self._lock:
-            e.verified_once = False
-        self._set(e, "ready" if self._installed(e.spec) else "absent")   # a SIFT_MODELS_CACHE copy stays usable
+            for f in e.spec["files"]:
+                self._good.pop(str(self._own_file(e.spec, f)), None)
+                self._bad.pop(str(self._own_file(e.spec, f)), None)
+        self._settle(e)                               # a verified SIFT_MODELS_CACHE copy stays usable
+        self._publish(e)
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
         """Verify installed models once (background thread). Never downloads."""
-        if self._verifier is not None and self._verifier.is_alive():
-            return
-        self._stopping.clear()
-        self._verifier = threading.Thread(target=self._verify_installed, name="sift-models-verify", daemon=True)
+        with self._lock:
+            if self._verifier_active:
+                return
+            self._verifier_active = True
+            self._stopping.clear()
+            self._verifier = threading.Thread(target=self._verify_installed, name="sift-models-verify", daemon=True)
         self._verifier.start()
 
     def stop(self) -> None:
@@ -320,54 +426,72 @@ class ModelsService:
         st = p.stat()
         return [str(p), st.st_size, st.st_mtime_ns, st.st_ino]
 
-    def _verify_spec(self, spec: dict, cancelled: Callable[[], bool]) -> bool:
+    def _verify_spec(self, spec: dict, cancelled: Callable[[], bool]) -> tuple[str, list[str]]:
+        """-> ("ok" | "mismatch" | "missing", notes). Re-hashes every file the marker does not vouch for."""
         marker = self._marker(spec)
         new = dict(marker)
-        ok = True
+        status = "ok"
+        notes: list[str] = []
         for f in spec["files"]:
             p = self._file_path(spec, f)
             if p is None:
-                return False
-            sig = self._sig(p)
-            m = marker.get(f["name"])
-            if isinstance(m, dict) and m.get("sig") == sig and m.get("sha256") == f["sha256"]:
-                continue
-            if downloader.sha256_file(p, cancelled) != str(f["sha256"]).lower():
-                ok = False
-                if p == self._own_file(spec, f):
-                    try:
-                        os.unlink(p)
-                    except OSError:
-                        pass
-                continue
-            new[f["name"]] = {"sig": sig, "sha256": f["sha256"]}
-        if ok and new != marker:
+                return ("missing" if status == "ok" else status), notes
+            if not self._is_verified(f, p, marker):
+                if not self._check_file(spec, f, p, cancelled):
+                    status = "mismatch"
+                    notes.append("deleted" if p == self._own_file(spec, f) else "cache copy ignored")
+                    continue
+            try:
+                new[f["name"]] = {"sig": self._sig(p), "sha256": f["sha256"]}
+            except OSError:
+                pass
+        if status == "ok" and new != marker:
             try:
                 self._write_marker(spec, new)
             except OSError:
                 pass
-        return ok
+        return status, notes
 
     def _verify_installed(self) -> None:
-        for e in list(self._entries.values()):
-            if self._stopping.is_set():
-                return
+        try:
+            self._verify_pending()
+        finally:
             with self._lock:
-                if e.state != "ready" or e.verified_once:
-                    continue
+                if self._verifier is threading.current_thread():   # not a newer verifier's flag
+                    self._verifier_active = False
+
+    def _verify_pending(self) -> None:
+        while not self._stopping.is_set():
+            with self._lock:
+                e = next((x for x in self._entries.values() if x.pending_verify), None)
+                if e is None:
+                    self._verifier_active = False     # under the lock: a start() from now on starts a new thread
+                    return
             try:
-                ok = self._verify_spec(e.spec, self._stopping.is_set)
+                status, notes = self._verify_spec(e.spec, self._stopping.is_set)
             except SiftError:
-                return
+                return                                # stop() during the hash: verified at the next start
             except Exception as ex:  # noqa: BLE001
                 _LOG.error("model verification failed: %s", log.exc_summary(ex))
+                status, notes = "error", []
+            with self._lock:
+                if not e.pending_verify:
+                    continue
+                e.pending_verify = False
+                e.verified_once = status == "ok"
+            if status == "ok":
+                self._set(e, "ready")
+                _LOG.info("model %s verified", e.spec["id"])
+                self._notify_ready(e.spec["id"])
                 continue
-            if ok:
-                with self._lock:
-                    e.verified_once = True
-            else:
-                _LOG.warning("model %s failed verification; deleted", e.spec["id"])
+            if status == "mismatch":
+                _LOG.warning("model %s failed verification; %s", e.spec["id"], ", ".join(notes) or "not used")
                 self._set(e, "failed", error=E_HASH_MISMATCH)
+            elif status == "missing":
+                self._set(e, "absent")
+            else:
+                self._set(e, "failed", error=E_INTERNAL)
+            self._notify_unavailable(e.spec["id"])
 
     # ------------------------------------------------------------------ downloads
     def _ensure_worker(self) -> None:
@@ -406,9 +530,34 @@ class ModelsService:
         spec = e.spec
         total = sum(int(f["bytes"]) for f in spec["files"])
         done_before = 0
+
+        def verifying() -> None:
+            with self._lock:
+                if e.state == "downloading" and e.cancel is cancel:
+                    e.state = "verifying"
+            self._publish(e)
+
+        def downloading() -> None:
+            with self._lock:
+                if e.state == "verifying" and e.cancel is cancel:
+                    e.state = "downloading"
+
         try:
+            marker = self._marker(spec)
             for f in spec["files"]:
-                if self._file_path(spec, f) is not None:
+                p = self._file_path(spec, f)
+                if p is not None and not self._is_verified(f, p, marker):
+                    # a copy with the right size that was never hash-checked (or a cache copy): check it now; one
+                    # that fails is never trusted again and the model is downloaded into Sift's own directory
+                    verifying()
+                    if not self._check_file(spec, f, p, cancel.is_set):
+                        _LOG.warning("model %s: a local copy failed verification; downloading", spec["id"])
+                        p = self._file_path(spec, f)
+                        if p is not None and not self._is_verified(f, p, marker) \
+                                and not self._check_file(spec, f, p, cancel.is_set):
+                            p = None
+                    downloading()
+                if p is not None:
                     done_before += int(f["bytes"])
                     continue
                 base = done_before
@@ -419,28 +568,30 @@ class ModelsService:
                             e.received = base + have
                     self._publish(e, force=False)
 
-                def verifying() -> None:
-                    with self._lock:
-                        if e.state == "downloading" and e.cancel is cancel:
-                            e.state = "verifying"
-                    self._publish(e)
-
-                self._download_file(f["url"], self._own_file(spec, f), expected_bytes=int(f["bytes"]),
+                own = self._own_file(spec, f)
+                self._download_file(f["url"], own, expected_bytes=int(f["bytes"]),
                                     sha256=str(f["sha256"]), rule=self.rule, on_progress=progress,
                                     on_verify=verifying, cancelled=cancel.is_set)
-                done_before += int(f["bytes"])
+                # the downloader renamed the file into place only after its own size + SHA-256 check
                 with self._lock:
-                    if e.state == "verifying" and e.cancel is cancel:
-                        e.state = "downloading"
+                    self._bad.pop(str(own), None)
+                    self._good[str(own)] = (tuple(self._sig(own)), str(f["sha256"]).lower())
+                done_before += int(f["bytes"])
+                downloading()
             # every file is in place and verified: ready even if a cancel arrived during the final rename
-            marker = {f["name"]: {"sig": self._sig(self._own_file(spec, f)), "sha256": f["sha256"]}
-                      for f in spec["files"] if self._own_file(spec, f).is_file()}
+            new_marker = {}
+            for f in spec["files"]:
+                p = self._file_path(spec, f)
+                if p is None or not self._is_verified(f, p, marker):
+                    raise SiftError(E_HASH_MISMATCH, "a model file is missing after download")
+                new_marker[f["name"]] = {"sig": self._sig(p), "sha256": f["sha256"]}
             try:
-                self._write_marker(spec, marker)
+                self._write_marker(spec, new_marker)
             except OSError:
                 pass
             with self._lock:
                 e.verified_once = True
+                e.pending_verify = False
             self._set(e, "ready", received=total)
             _LOG.info("model %s ready", spec["id"])
             self._notify_ready(spec["id"])

@@ -108,6 +108,32 @@ def test_missing_model_fails_before_decoding(tmp_path, fixtures_tree):
         S.transcribe(str(fx / "audio" / "song.mp3"), str(tmp_path / "nope.bin"))
 
 
+def test_unloadable_model_is_a_retryable_model_error_not_a_corrupt_file(tmp_path, monkeypatch):
+    """A damaged model is the model's fault: E_IO (retryable; the models service re-blocks the tasks), never
+    E_CORRUPT on the user's file. A file that is not a ggml model never reaches whisper.cpp (it crashes on it)."""
+    from sift.media import stagekit as K
+    junk = tmp_path / "junk.bin"
+    junk.write_bytes(b"\x00" * 4096)
+    with pytest.raises(SiftError) as ei:
+        S._load_model(str(junk), 1)
+    assert ei.value.code == "E_IO" and ei.value.details.get("reason") == "model_load"
+    res = K.from_exception(ei.value, None, "p")
+    assert res.error["code"] == "E_IO" and res.error["retry"] is True
+    # right magic, but whisper.cpp refuses it
+    model = tmp_path / "bad-ggml.bin"
+    model.write_bytes(S.GGML_MAGIC + b"\x01" * 4096)
+    pywhisper = pytest.importorskip("pywhispercpp.model")
+
+    def boom(*a, **k):
+        raise RuntimeError("failed to load model")
+    monkeypatch.setattr(pywhisper, "Model", boom)
+    S._MODELS.clear()
+    with pytest.raises(SiftError) as ei:
+        S._load_model(str(model), 1)
+    assert ei.value.code == "E_IO" and ei.value.details.get("reason") == "model_load"
+    assert K.from_exception(ei.value, None, "p").error["retry"] is True
+
+
 def test_transcribe_say_fixture_with_segment_times(fixtures_tree, whisper_model, needs_ffmpeg):
     fx, _ = fixtures_tree
     path = fx / "audio" / "New Recording 12.m4a"

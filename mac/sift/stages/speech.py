@@ -9,6 +9,9 @@ whisper.cpp `base` on Metal (pywhispercpp) behind Silero VAD, independent chunks
 per file. Output: doc.transcript (one segment per line, '\\n') + segments['transcript'] rows
 {char_start, char_end, t_start, t_end} ("Said at 2:05"). Silence, music and files without audio finish `done`
 with an empty transcript. Budget: timeouts.mediaBaseSec + duration x timeouts.mediaPerSecMac.
+A missing model or one whisper.cpp cannot load is the model's fault, not the file's: retryable E_IO (never
+E_CORRUPT); the models service reports the model as not ready until its hash check passed and re-blocks these
+tasks (needs_model) when the check fails.
 """
 from __future__ import annotations
 
