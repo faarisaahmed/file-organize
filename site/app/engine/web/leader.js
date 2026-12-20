@@ -15,7 +15,8 @@
 //   - declared models: listModels, status().models and `models` events carry only the catalogue models a stage or
 //     provider declares (legacy ones only while installed), each with its declared role.
 //   - `auto` models (the potion meaning table) download in the background once a folder exists (after the first root,
-//     or at start when roots exist), once per session; nothing is fetched before the first folder.
+//     or at start when roots exist), once per session; nothing is fetched before the first folder, and nothing for a
+//     model declared only by stubs (`stub: true`: W1's semantic provider and embed stage).
 //   - once the catalogue is known, stages whose declared primary model it lacks report 'unavailable:<stage>'
 //     (scheduler.modelsOffered()).
 //   - B1: a `settings` event follows the write of ui.firstRunAt.
@@ -334,6 +335,8 @@ export function startLeader({ port }) {
     const isModelReady = modelReadiness(ml);
     // §7.6: the models this engine offers are the ones its stages and providers declare
     const declared = declaredModels(stages, providerList, MODEL_SUBSTITUTES);
+    // auto downloads only for models something real uses: a stub (`stub: true`) declares but never triggers a fetch
+    const autoDeclared = declaredModels(stages.filter((s) => s && !s.stub), providerList.filter((p) => p && !p.stub), {});
     let catalogKnown = false;           // ml.ready() resolved: listModels() is the whole catalogue
     const rawModels = () => { try { return ml.listModels() || []; } catch { return []; } };
     const isModelOffered = (id) => (catalogKnown ? rawModels().some((m) => m.id === id) : null);
@@ -434,7 +437,7 @@ export function startLeader({ port }) {
       let roots = 0;
       try { roots = db.value('SELECT count(*) FROM roots') || 0; } catch { roots = 0; }
       if (!roots) return;                                     // nothing is fetched before the first folder
-      const ids = autoModelIds(rawModels(), declared).filter((id) => !autoTried.has(id));
+      const ids = autoModelIds(rawModels(), autoDeclared).filter((id) => !autoTried.has(id));
       if (!ids.length) return;
       for (const id of ids) autoTried.add(id);
       const start = typeof ml.startDownload === 'function' ? ml.startDownload(ids).then((r) => r.done) : ml.downloadModels(ids);

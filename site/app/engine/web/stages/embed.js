@@ -11,8 +11,9 @@
 //     embeddingModel: 'potion-base-8M@bf8b0566' }
 // The writer replaces every row of that file + model (embeddingModel names it even when the list is empty, so a file
 // whose text went away loses its old vectors).
+// `stub: true`: its models are not fetched automatically (see providers/semantic.js); W2-MEANING drops the flag.
 export const stage = {
-  name: 'embed', lane: 'embed', version: 1, priority: 8,
+  name: 'embed', lane: 'embed', version: 1, priority: 8, stub: true,
   requires: ['meta'], needsModel: null,
   models: Object.freeze([Object.freeze({ id: 'potion-base-8M', role: 'primary' })]),
   applies() { return false; },

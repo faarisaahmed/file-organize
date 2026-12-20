@@ -14,7 +14,7 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   control chars, special tokens); int8 table vs fp32 reference cosine >= 0.99993; vocab.txt line order equals
   tokenizer.json ids; JS and Python give bit-identical vectors on the real table. `quantize_safetensors` on the
   potion `model.safetensors` gives a file byte-identical to W1-INFRA's pinned `embeddings.int8.bin` (same SHA-256).
-- Browser engine hooks (commit 80bef22):
+- Browser engine hooks (commits 80bef22, stub gate in the follow-up):
   - `providers/index.js` = [semantic, visual]; `semantic.js` / `visual.js` are stubs of the §7.5 shape (capabilities
     all false, candidates -> []). semantic declares potion-base-8M primary; visual declares nothing yet (TinyCLIP is
     declared by W2-PHOTOS, so Helpers does not list an 89 MB model that does nothing).
@@ -31,7 +31,10 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
     gives handlers a filtered `ctx.ml` view so `listModels`, `status().models` and `models` events carry only
     declared models (legacy only while installed) with feature/auto/role; `downloadModels` refuses undeclared ids.
     Auto models (potion) download in the background after the first folder (or at start when roots exist), once per
-    session, never before a folder exists. Table-only models (no .onnx) skip the ML runtime download.
+    session, never before a folder exists, and only when a non-stub stage or provider declares them: the W1 stubs
+    carry `stub: true`, so W1 fetches nothing (the first push fetched potion after "add folder" and failed the
+    network audit's "0 requests to /app/models/ before Download"; fixed by the stub gate). Table-only models (no
+    .onnx) skip the ML runtime download.
   - `ml/catalog.js`: feature, auto, role, needsRuntime; `serve: false` (build-only) files dropped.
   - `writer.js`: StageResult `embeddings` (+ optional `embeddingModel`) replace the rows of file + model; vectors are
     dropped when a file becomes private; embed is re-queued when content/ocr/transcript change (not for private files,
@@ -66,5 +69,10 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   has potion/tinyclip/moonshine/silero/ppocr (fails on main independently of this package).
 - W1-CORE: contract.js StageResult could document `embeddingModel` (string; replace that model's rows even when
   `embeddings` is empty). JS `runSearch` extra is the 6th argument (matches the Python signature).
+- Network-audit owner (plan §9, before W2-MEANING drops `stub: true` from providers/semantic.js and
+  stages/embed.js): `tests/audit/network-audit.mjs` must allow the potion-base-8M files (embeddings.int8.bin,
+  vocab.txt, config.json, tokenizer_config.json) after "add folder" and check they are same-origin and never fetched
+  before a folder exists; today "0 requests to /app/models/ before Download" and the no-SW "only pinned model files"
+  check would fail once the auto fetch is live.
 - P07/e2e owner: `tests/web/e2e/setup.mjs` waitIdle could treat `unavailable:*` as final (already excluded from the
   status stage counts here, so it does not hang).

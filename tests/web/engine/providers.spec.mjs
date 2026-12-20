@@ -270,6 +270,7 @@ test.describe('node: engine hooks', () => {
     for (const p of PROVIDERS) {
       for (const k of ['init', 'warm', 'candidates', 'onLibrary', 'close']) expect(typeof p[k]).toBe('function');
       expect(Object.values(p.capabilities).every((v) => v === false)).toBe(true);     // stubs: v1 behaviour
+      expect(p.stub).toBe(true);                                                         // never triggers an auto fetch
       expect(await p.candidates('x', {})).toEqual([]);
     }
     expect(workerCaps(PROVIDERS)).toEqual(base);
@@ -285,7 +286,8 @@ const leaseIds = () => ctx.db.all("SELECT id FROM files WHERE name LIKE '%Lease%
 export const PROVIDERS = [{
   name: 'semantic',
   capabilities: { semanticSearch: mode !== 'off' && mode !== 'initfail' },
-  models: mode === 'models' ? [{ id: 'potion-base-8M', role: 'primary' }] : [],
+  stub: mode === 'stubmodels',
+  models: mode === 'models' || mode === 'stubmodels' ? [{ id: 'potion-base-8M', role: 'primary' }] : [],
   async init(c) { ctx = c; if (mode === 'initfail') throw new Error('no'); },
   async warm() { warmed++; },
   async candidates(q, info) {
@@ -432,5 +434,17 @@ test.describe('browser: providers through the real leader', () => {
     // models events for undeclared models never reach the page
     const ids = await page.evaluate(() => [...new Set(window.__p07.events.filter((e) => e.type === 'models').map((e) => e.data.id))]);
     expect(ids).toEqual(['potion-base-8M']);
+  });
+
+  test('a model declared only by a stub is listed but never fetched automatically', async ({ page }) => {
+    await openHarness(page, srv);
+    await startEngine(page, { providers: '__w1e__/providers.js?mode=stubmodels', ml: '__w1e__/ml.js' });
+    await page.evaluate(async (tree) => {
+      const dir = await window.__p07.tree('W1E-stub', tree);
+      await window.__p07.engine.addRoot({ source: 'handle', handle: dir });
+    }, TREE);
+    await sleep(3000);
+    const list = await page.evaluate(async () => (await window.__p07.engine.listModels()).map((m) => `${m.id}:${m.state}`));
+    expect(list).toEqual(['potion-base-8M:absent']);
   });
 });

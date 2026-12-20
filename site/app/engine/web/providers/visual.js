@@ -5,6 +5,7 @@
 // nothing until W2-PHOTOS declares [{id: 'tinyclip-39m', role: 'primary'}] here and in stages/labels.js.
 export const provider = {
   name: 'visual',
+  stub: true,                // see providers/semantic.js; W2-PHOTOS drops it
   capabilities: { imageSearch: false },
   models: [],
   /** @param {{db:object, repo:object, writer:object, spawnWorker:Function, ml:object, models:object, settings:object,
