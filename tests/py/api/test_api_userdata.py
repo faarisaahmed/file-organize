@@ -341,3 +341,26 @@ def test_restore_after_index_rebuild(api, tmp_path):
         assert st.userdata.restore_if_needed() is None
     finally:
         st.close()
+
+
+def test_tag_changes_report_library_events(api):
+    sub = api.state.bus.subscribe()
+    api.call("tagFiles", [4, 5], ["lib-ev"])
+    ev = sub.get(2)
+    assert ev == ("library", {"added": 0, "changed": 2, "removed": 0, "ids": [4, 5]})
+    api.call("deleteTag", "lib-ev")
+    assert sub.get(2) == ("library", {"added": 0, "changed": 2, "removed": 0, "ids": [4, 5]})
+
+    class Notifier:
+        def __init__(self):
+            self.calls = []
+
+        def library(self, **kw):
+            self.calls.append(kw)
+
+    class Sched:
+        notifier = Notifier()
+    api.state.services["scheduler"] = Sched()
+    api.call("setFavorite", [6], True)
+    assert Sched.notifier.calls == [{"changed": 1, "ids": [6]}]          # the pipeline debounces it
+    sub.close()

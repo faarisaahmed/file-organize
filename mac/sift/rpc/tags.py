@@ -14,8 +14,27 @@ from sift.search import get_userdata
 from sift.search.service import check_id, check_ids, check_names
 
 
-def _changed(ctx: Any) -> None:
+def _changed(ctx: Any, ids: list[int]) -> None:
+    """After a change: schedule the user-data snapshot and report the changed files as a `library` event (§6.3,
+    debounced 1 s by the pipeline's notifier when it runs; published directly otherwise)."""
     get_userdata(ctx.state).schedule()
+    ids = sorted(set(ids))
+    if not ids:
+        return
+    notifier = getattr(ctx.services.get("scheduler"), "notifier", None)
+    if notifier is not None and hasattr(notifier, "library"):
+        notifier.library(changed=len(ids), ids=ids)
+    elif ctx.bus is not None:
+        ev: dict = {"added": 0, "changed": len(ids), "removed": 0}
+        if len(ids) <= 200:
+            ev["ids"] = ids
+        ctx.bus.publish("library", ev)
+
+
+def _tag_file_ids(c: Any, name: str) -> list[int]:
+    return [int(r["file_id"]) for r in c.execute(
+        "SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name = ? COLLATE NOCASE",
+        (name.strip(),))]
 
 
 def _tag_name(v: Any) -> str:
@@ -34,7 +53,7 @@ def tag_files(ctx: Any, ids: list, names: list) -> None:
     clean = [repo.validate_tag(n) for n in names]           # E_BAD_REQUEST before anything is written
     if ids and clean:
         ctx.write(lambda c: repo.tag_files(c, ids, clean))
-        _changed(ctx)
+        _changed(ctx, ids)
     return None
 
 
@@ -42,21 +61,29 @@ def untag_files(ctx: Any, ids: list, names: list) -> None:
     ids, names = check_ids(ids), check_names(names)
     if ids and names:
         ctx.write(lambda c: repo.untag_files(c, ids, names))
-        _changed(ctx)
+        _changed(ctx, ids)
     return None
 
 
 def rename_tag(ctx: Any, old_name: str, new_name: str) -> None:
     old, new = _tag_name(old_name), repo.validate_tag(_tag_name(new_name))
-    ctx.write(lambda c: repo.rename_tag(c, old, new))
-    _changed(ctx)
+
+    def job(c: Any) -> list[int]:
+        ids = _tag_file_ids(c, old)
+        repo.rename_tag(c, old, new)
+        return ids
+    _changed(ctx, ctx.write(job))
     return None
 
 
 def delete_tag(ctx: Any, name: str) -> None:
     n = _tag_name(name)
-    ctx.write(lambda c: repo.delete_tag(c, n))
-    _changed(ctx)
+
+    def job(c: Any) -> list[int]:
+        ids = _tag_file_ids(c, n)
+        repo.delete_tag(c, n)
+        return ids
+    _changed(ctx, ctx.write(job))
     return None
 
 
@@ -66,7 +93,7 @@ def set_favorite(ctx: Any, ids: list, on: bool) -> None:
         raise SiftError(E_BAD_REQUEST, "on must be true or false")
     if ids:
         ctx.write(lambda c: repo.set_favorite(c, ids, on))
-        _changed(ctx)
+        _changed(ctx, ids)
     return None
 
 
@@ -80,7 +107,7 @@ def dismiss_label(ctx: Any, id: int, label: str) -> None:
         repo.file_row(c, fid)                                # E_NOT_FOUND for an unknown id
         repo.dismiss_label(c, fid, lab)
     ctx.write(job)
-    _changed(ctx)
+    _changed(ctx, [fid])
     return None
 
 
