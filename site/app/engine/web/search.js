@@ -228,12 +228,14 @@ export function createSearch(o) {
     const fid = Number(id);
     const f = db.get('SELECT f.*, r.kind AS root_kind, r.name AS root_name, r.state AS root_state FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [fid]);
     if (!f) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
-    const tasks = db.all('SELECT stage, state FROM tasks WHERE file_id = ?', [fid]);
+    const tasks = db.all('SELECT stage, state, error FROM tasks WHERE file_id = ?', [fid]);
     const stages = {};
     let pendingDeep = false;
     for (const t of tasks) {
       stages[t.stage] = STATE_NAMES[t.state] || 'queued';
-      if (DEEP.has(t.stage) && (t.state === 0 || t.state === 1 || t.state === 5)) pendingDeep = true;
+      // a row blocked 'unavailable:<stage>' waits for nothing (this engine cannot run the stage): not pending
+      const unavailable = t.state === 5 && typeof t.error === 'string' && t.error.startsWith('unavailable:');
+      if (DEEP.has(t.stage) && !unavailable && (t.state === 0 || t.state === 1 || t.state === 5)) pendingDeep = true;
     }
     const tags = db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY ft.added_at, t.name COLLATE NOCASE', [fid]).map((r) => r.name);
     const labelRows = db.all('SELECT label, confidence, source, dismissed FROM file_labels WHERE file_id = ? ORDER BY confidence DESC, label', [fid]);

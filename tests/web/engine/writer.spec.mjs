@@ -316,7 +316,8 @@ test('embeddings: a StageResult writes rows, replaces that file + model only, em
 
 test('embed is re-queued when content, ocr or transcript change (never for private files, never without the stage)', async () => {
   const db = dbs.index;
-  const { stage: embed } = await mod('engine/web/stages/embed.js');
+  const { stage: stubEmbed } = await mod('engine/web/stages/embed.js');
+  const embed = { ...stubEmbed, stub: false };            // the real stage (W2-MEANING) of the same shape
   const stages = [fakeStage('meta'), fakeStage('text', { requires: ['meta'] }), fakeStage('ocr', { requires: ['meta'], lane: 'ocr' }), embed];
   const repo = repoWith({ stages });
   const root = addRoot(db);
@@ -361,6 +362,35 @@ test('embed is re-queued when content, ocr or transcript change (never for priva
   run(db, q, 'text');
   bare.applyResult(db, q, 'text', { doc: { content: 'some words in here' } });
   expect(task(db, q, 'embed')).toBeFalsy();
+  // the W1 stub (`stub: true`) is never queued: v1 work exactly, nothing counts as 'Reading'
+  expect(stubEmbed.stub).toBe(true);
+  const stubbed = repoWith({ stages: [fakeStage('meta'), fakeStage('text', { requires: ['meta'] }), stubEmbed] });
+  const r = newFile(stubbed, db, root, 'stubbed.txt');
+  stubbed.enqueue(db, r, { text: 1 });
+  run(db, r, 'text');
+  stubbed.applyResult(db, r, 'text', { doc: { content: 'words that change the text' } });
+  expect(task(db, r, 'embed')).toBeFalsy();
+  expect(stubbed.backfillEmbed(db, 100)).toBe(0);
+});
+
+test('backfillEmbed: a real embed stage gets a row for every file without one (not private, not gone), in batches', async () => {
+  const db = dbs.index;
+  const { stage: stubEmbed } = await mod('engine/web/stages/embed.js');
+  const repo = repoWith({ stages: [fakeStage('meta'), { ...stubEmbed, stub: false }] });
+  const root = addRoot(db);
+  const ids = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'].map((n) => newFile(repo, db, root, n));
+  db.run('UPDATE files SET sensitivity = 1 WHERE id = ?', [ids[1]]);
+  db.run("UPDATE files SET status = 'missing' WHERE id = ?", [ids[2]]);
+  repo.enqueue(db, ids[3], { embed: 8 });
+  db.run("UPDATE tasks SET state = 2 WHERE file_id = ? AND stage = 'embed'", [ids[3]]);
+  expect(repo.backfillEmbed(db, 1)).toBe(1);
+  expect(task(db, ids[0], 'embed')).toMatchObject({ state: 0, priority: 8 });
+  expect(repo.backfillEmbed(db, 100)).toBe(1);
+  expect(task(db, ids[4], 'embed')).toMatchObject({ state: 0 });
+  expect(repo.backfillEmbed(db, 100)).toBe(0);
+  expect(task(db, ids[1], 'embed')).toBeFalsy();
+  expect(task(db, ids[2], 'embed')).toBeFalsy();
+  expect(task(db, ids[3], 'embed').state).toBe(2);                 // an existing row is left alone
 });
 
 test('D1: a stage whose primary model is not offered blocks as unavailable:<stage>, never needs_model', async () => {

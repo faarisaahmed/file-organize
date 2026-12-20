@@ -19,7 +19,8 @@
 //     `embeddings` row of that file + model; `embeddingModel` (string) names the model to replace even when the list
 //     is empty (a file whose text went away loses its vectors). Private files never keep vectors (setFlags).
 //   - when a result (or setDoc) changes a file's content, ocr or transcript text, the 'embed' stage is queued again
-//     (when it is registered), whatever its applies() says.
+//     (when it is registered and not a stub), whatever its applies() says; backfillEmbed() queues it for files indexed
+//     before a real embed stage existed (the leader runs it at start).
 //   - a stage whose declared primary model is not in this engine's catalogue (env.isModelOffered(id) === false) is
 //     queued blocked as 'unavailable:<stage>', never 'needs_model:<id>': nothing can download it (dead end D1).
 import { ERR, SiftError } from '../contract.js';
@@ -373,12 +374,19 @@ export function createRepo(env) {
     return blocked ? { blocked } : { queued: true };
   }
 
+  /** The registered, real embed stage, or null. A stub (`stub: true`, W1) is never queued: v1 work exactly. */
+  function embedStage() {
+    const s = (env.stages || []).find((x) => x && x.name === EMBED_STAGE);
+    return s && !s.stub ? s : null;
+  }
+
   /**
-   * The file's text changed: queue the embed stage again (when registered; never for private or gone files). A
-   * finished, failed or running row is reset (a running result is then dropped as stale); a queued row stays queued.
+   * The file's text changed: queue the embed stage again (when registered and not a stub; never for private or gone
+   * files). A finished, failed or running row is reset (a running result is then dropped as stale); a queued row stays
+   * queued.
    */
   function enqueueEmbed(db, fileId) {
-    const s = (env.stages || []).find((x) => x.name === EMBED_STAGE);
+    const s = embedStage();
     if (!s) return false;
     let f;
     try { f = fileRow(db, fileId); } catch { return false; }
@@ -393,6 +401,21 @@ export function createRepo(env) {
       db.run('UPDATE tasks SET state = 5, error = ? WHERE file_id = ? AND stage = ? AND state = 0', [blocked, fileId, s.name]);
     }
     return true;
+  }
+
+  /**
+   * Backfill (files indexed before the real embed stage existed): queue embed for up to `limit` files that are there,
+   * not private and have no embed row yet. Returns how many were queued (0: done, or no real embed stage).
+   */
+  function backfillEmbed(db, limit = 500) {
+    const s = embedStage();
+    if (!s) return 0;
+    const ids = db.all("SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') AND coalesce(f.sensitivity, 0) <> 1 " +
+      'AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = ?) ORDER BY f.id LIMIT ?',
+    [s.name, Math.max(1, Math.trunc(Number(limit)) || 500)]).map((r) => r.id);
+    let n = 0;
+    for (const id of ids) if (enqueueEmbed(db, id)) n++;
+    return n;
   }
 
   /** Rule 2 of §6.7: enqueue every applicable stage that has no task row yet. Returns the stages enqueued. */
@@ -700,7 +723,7 @@ export function createRepo(env) {
     return out;
   }
 
-  return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, blockFor, deriveInputs,
+  return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, backfillEmbed, blockFor, deriveInputs,
     enqueue, enqueueHashes, enqueueApplicable,
     sizeCollisions, markMissing, deleteFiles, moveFileRow, fileRow, applyResult, validateTag, tagFiles, untagFiles,
     listTags, renameTag, deleteTag, setFavorite, dismissLabel, savedList, savedCreate, savedRename, savedDelete,

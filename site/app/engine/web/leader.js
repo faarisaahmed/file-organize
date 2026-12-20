@@ -11,14 +11,16 @@
 // v2 (W1-ENGINE, docs/V2-PLAN.md §5.2, §7.5, §7.6):
 //   - search providers (providers/index.js): init(ctx) after boot (a failing one stays off), warm() 2 s after boot when
 //     idle if its primary model is installed (and when that model becomes ready), onLibrary(ids) with every library
-//     change, close() on shutdown; their capabilities are merged into engineInfo().capabilities.
-//   - declared models: listModels, status().models and `models` events carry only the catalogue models a stage or
-//     provider declares (legacy ones only while installed), each with its declared role.
+//     change, close() on shutdown; their capabilities are merged into engineInfo().capabilities (engineInfo waits for
+//     their init, bounded; a later change goes out as a 'capabilities' event via ctx.capabilitiesChanged()).
+//   - declared models: listModels, status().models and `models` events carry only the catalogue models a real stage or
+//     provider declares (legacy ones only while installed), each with its declared role; a model declared only by
+//     stubs (`stub: true`: W1's semantic provider and embed stage) is neither listed nor fetched.
 //   - `auto` models (the potion meaning table) download in the background once a folder exists (after the first root,
-//     or at start when roots exist), once per session; nothing is fetched before the first folder, and nothing for a
-//     model declared only by stubs (`stub: true`: W1's semantic provider and embed stage).
-//   - once the catalogue is known, stages whose declared primary model it lacks report 'unavailable:<stage>'
-//     (scheduler.modelsOffered()).
+//     or at start when roots exist), once per session; nothing is fetched before the first folder.
+//   - once the catalogue has loaded (non-empty), stages whose declared primary model it lacks report
+//     'unavailable:<stage>' (scheduler.modelsOffered()).
+//   - a real embed stage is backfilled at start for files that have no embed row (repo.backfillEmbed).
 //   - B1: a `settings` event follows the write of ui.firstRunAt.
 import { createRpc, withTransfer } from '../rpc.js';
 import { CAPABILITY_FLAGS, ERR, NO_CAPABILITIES, SiftError, toSiftError } from '../contract.js';
@@ -46,7 +48,9 @@ import { classify, isBundle } from '../core/exclusions.js';
 import { suggestTags, catNames } from '../core/categories.js';
 import * as searchFlow from '../core/search_flow.js';
 
-export const VERSION = '0.1.0';                   // = package.json version (tests/web/engine/services.spec.mjs)
+export const VERSION = '0.1.0';
+/** engineInfo() waits at most this long for the providers' init() (their capabilities are part of the answer). */
+export const PROVIDER_INIT_WAIT_MS = 3000;                   // = package.json version (tests/web/engine/services.spec.mjs)
 const APP_BASE = new URL('../../', import.meta.url).href;
 
 /** Merge handler tables; a duplicate name throws (§6.7). */
@@ -249,6 +253,8 @@ export function startLeader({ port }) {
   let services = null;
   let bootError = null;
   let sessionId = null;             // §7.2: id of this leader session (null when read-only: nothing to recover)
+  let providersInit = null;         // settles when every provider's init() has (v2, W1-ENGINE)
+  let lastCaps = null;              // JSON of the worker capabilities last reported (capabilitiesChanged)
   const timers = new Set();
 
   let server = null;
@@ -333,11 +339,16 @@ export function startLeader({ port }) {
     const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings })
       : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings });
     const isModelReady = modelReadiness(ml);
-    // §7.6: the models this engine offers are the ones its stages and providers declare
-    const declared = declaredModels(stages, providerList, MODEL_SUBSTITUTES);
-    // auto downloads only for models something real uses: a stub (`stub: true`) declares but never triggers a fetch
-    const autoDeclared = declaredModels(stages.filter((s) => s && !s.stub), providerList.filter((p) => p && !p.stub), {});
-    let catalogKnown = false;           // ml.ready() resolved: listModels() is the whole catalogue
+    // §7.6: the models this engine offers are the ones its stages and providers declare. A stub (`stub: true`: W1's
+    // semantic provider and embed stage) declares a model that nothing would use yet: it is neither listed (Helpers and
+    // Welcome would offer a Download that does nothing) nor fetched automatically, until W2 drops the flag.
+    const realStages = stages.filter((s) => s && !s.stub);
+    const realProviders = providerList.filter((p) => p && !p.stub);
+    const declared = declaredModels(realStages, realProviders, MODEL_SUBSTITUTES);
+    const autoDeclared = declaredModels(realStages, realProviders, {});
+    // ml.ready() resolved with a catalogue that actually loaded (a non-empty list): only then does a model missing from
+    // listModels() mean "not offered" (a failed catalogue fetch must not mark every stage unavailable for the session)
+    let catalogKnown = false;
     const rawModels = () => { try { return ml.listModels() || []; } catch { return []; } };
     const isModelOffered = (id) => (catalogKnown ? rawModels().some((m) => m.id === id) : null);
     // what handlers (listModels, status().models) see: declared models only, with their declared role
@@ -514,12 +525,18 @@ export function startLeader({ port }) {
     storageTick();
 
     // providers: init in the background (a failing one stays off), warm 2 s later when idle
+    // Capabilities: a provider settles its `capabilities` by the time init() resolves; engineInfo() (read once by the
+    // page at start) waits for every init, at most PROVIDER_INIT_WAIT_MS. A provider whose flags change later calls
+    // ctx.capabilitiesChanged(): the leader then emits a 'capabilities' event ({capabilities}) when the merged flags
+    // differ (the page acts on it once the contract lists that event; see docs/progress/V2-W1-ENGINE.md).
     const pctx = { db, repo, writer, spawnWorker, ml, settings: mlSettings, emit, constants: K,
-      models: { list: () => mlView.listModels(), isReady: (id) => isModelReady(id), url: (id) => (isModelReady(id) ? modelUrl(id) : null) } };
-    for (const x of providerStates) {
-      Promise.resolve().then(() => (typeof x.p.init === 'function' ? x.p.init(pctx) : null))
-        .then(() => { x.ok = true; }, () => { x.ok = false; });
-    }
+      models: { list: () => mlView.listModels(), isReady: (id) => isModelReady(id), url: (id) => (isModelReady(id) ? modelUrl(id) : null) },
+      capabilitiesChanged: () => capabilitiesChanged() };
+    providersInit = Promise.all(providerStates.map((x) => Promise.resolve()
+      .then(() => (typeof x.p.init === 'function' ? x.p.init(pctx) : null))
+      .then(() => { x.ok = true; }, () => { x.ok = false; })))
+      .then(() => { lastCaps = JSON.stringify(engineCaps()); });
+    if (!dbs.readonly) backfillStages().catch(() => {});
     let warmTries = 0;
     const warmLater = () => {
       const t = setTimeout(() => {
@@ -538,6 +555,7 @@ export function startLeader({ port }) {
     if (mlReady && typeof mlReady.then === 'function') {
       mlReady.then(() => {
         if (state === 'stopped' || state === 'lost') return;
+        if (!rawModels().length) return;                  // the catalogue did not load: nothing is known missing
         catalogKnown = true;
         if (!dbs.readonly) scheduler.modelsOffered().catch(() => {});
         autoDownload();
@@ -546,11 +564,43 @@ export function startLeader({ port }) {
   }
 
   // ------------------------------------------------------------------ helpers over ctx
-  function engineInfo() {
+  const engineCaps = () => workerCaps(services ? services.providerStates.filter((x) => x.ok).map((x) => x.p) : []);
+
+  async function engineInfo() {
+    // provider capabilities are part of the answer: wait (bounded) for their init()
+    if (providersInit) {
+      let to = null;
+      await Promise.race([providersInit, new Promise((r) => { to = setTimeout(r, PROVIDER_INIT_WAIT_MS); })]);
+      clearTimeout(to);
+    }
     const K = ctx ? ctx.shared.constants : (cfg.shared && cfg.shared.constants);
     return { engine: 'web', version: VERSION, commit: cfg.commit || '',
-      capabilities: workerCaps(services ? services.providerStates.filter((x) => x.ok).map((x) => x.p) : []),
+      capabilities: engineCaps(),
       limits: { maxFiles: (K && K.web.maxFiles) || 100000, rankCap: (K && K.search.rankCap) || 20000 } };
+  }
+
+  /** A provider's flags changed after init: emit 'capabilities' when the merged worker capabilities differ. */
+  function capabilitiesChanged() {
+    if (!ctx || state === 'stopped' || state === 'lost') return;
+    const caps = engineCaps();
+    const key = JSON.stringify(caps);
+    if (key === lastCaps) return;
+    lastCaps = key;
+    emit('capabilities', { capabilities: caps });
+  }
+
+  /**
+   * v2 backfill: a real (non-stub) embed stage also covers files indexed before it existed. Every file that is there,
+   * not private and has no embed row gets one (repo.enqueueEmbed), in batches between other writer work.
+   */
+  async function backfillStages() {
+    const s = services.stages.find((x) => x && x.name === 'embed');
+    if (!s || s.stub) return;
+    for (let guard = 0; guard < 10000 && ctx && state !== 'stopped' && state !== 'lost'; guard++) {
+      const n = await ctx.writer.submit((d) => ctx.repo.backfillEmbed(d, 500));
+      if (!n) return;
+      await new Promise((r) => setTimeout(r, 50));
+    }
   }
 
   function availability(row) {

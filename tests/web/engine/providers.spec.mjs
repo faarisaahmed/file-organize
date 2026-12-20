@@ -1,10 +1,12 @@
 // W1-ENGINE: browser search providers and the v2 engine hooks (docs/V2-PLAN.md §5.2, §7.5, §7.6).
 //   Node part (sqlite-wasm in memory, no browser): search.js provider calls (submit only, timeout, throw, setting off,
-//   the `extra` handed to runSearch), scheduler (embed lane, coverage.embed, unavailable:<stage>, modelsOffered),
+//   the `extra` handed to runSearch), fileDetail with unavailable rows, scheduler (embed lane, coverage.embed,
+//   unavailable:<stage>, modelsOffered),
 //   declared models (catalogue v2 fields, listDeclared, autoModelIds, handlers), capability merge.
 //   Browser part (CI): a fake provider module through the real WebEngine + leader worker: fusion into 'meaning'
-//   reasons, timeout, settings search.meaning off, typing never calls it, capability merge, onLibrary, warm, declared
-//   models and the auto download after the first folder.
+//   reasons, timeout, settings search.meaning off, typing never calls it, capability merge (slow init, later change
+//   event), onLibrary (added and removed ids), close() on stop, warm (~2 s, once), declared models and the auto
+//   download after the first folder, B1, stub-only models neither listed nor fetched.
 import { test, expect } from 'playwright/test';
 import { memoryDbs, coreDeps, sharedData, fakeStage, mod, addRoot, until, sleep } from './_node.mjs';
 import { startServer } from '../lib.mjs';
@@ -168,6 +170,20 @@ test.describe('node: engine hooks', () => {
     scheduler.stop();
   });
 
+  test('fileDetail: a row blocked unavailable:<stage> is not pending (no "Still reading" for ever); needs_model still is', async () => {
+    const { db, repo, lease } = library();
+    const svc = Q.createSearch({ db, flow: {}, shared, now: () => 1797700000, settings: () => ({}), providers: () => [] });
+    repo.enqueue(db, lease, { labels: 3, speech: 5 });
+    db.run("UPDATE tasks SET state = 2 WHERE file_id = ? AND stage = 'speech'", [lease]);
+    db.run("UPDATE tasks SET state = 5, error = 'unavailable:labels' WHERE file_id = ? AND stage = 'labels'", [lease]);
+    let d = svc.fileDetail(lease);
+    expect(d.pendingDeep).toBe(false);
+    expect(d.stages.labels).toBe('blocked');
+    db.run("UPDATE tasks SET state = 5, error = 'needs_model:whisper-tiny.en' WHERE file_id = ? AND stage = 'speech'", [lease]);
+    d = svc.fileDetail(lease);
+    expect(d.pendingDeep).toBe(true);
+  });
+
   test('catalogue v2 fields: feature, auto, role; build-only files dropped; models without .onnx need no runtime', async () => {
     const { parseCatalog } = await mod('engine/web/ml/catalog.js');
     const sha = 'a'.repeat(64);
@@ -281,15 +297,26 @@ test.describe('node: engine hooks', () => {
 const FAKE_PROVIDERS = `
 const params = new URL(import.meta.url).searchParams;
 const mode = params.get('mode') || 'basic';
-let ctx = null; let warmed = 0; const seen = new Set();
+let ctx = null; let warmed = 0; let initAt = 0; const seen = new Set();
+// what the provider sees goes to the page on a BroadcastChannel (the leader is a worker of the same origin)
+const bc = new BroadcastChannel('w1e');
+const tell = (m) => { try { bc.postMessage(m); } catch { /* closed */ } };
 const leaseIds = () => ctx.db.all("SELECT id FROM files WHERE name LIKE '%Lease%' ORDER BY id").map((r) => r.id);
+const caps = { semanticSearch: mode !== 'off' && mode !== 'initfail' && mode !== 'later' && mode !== 'slowinit' };
 export const PROVIDERS = [{
   name: 'semantic',
-  capabilities: { semanticSearch: mode !== 'off' && mode !== 'initfail' },
+  capabilities: caps,
   stub: mode === 'stubmodels',
   models: mode === 'models' || mode === 'stubmodels' ? [{ id: 'potion-base-8M', role: 'primary' }] : [],
-  async init(c) { ctx = c; if (mode === 'initfail') throw new Error('no'); },
-  async warm() { warmed++; },
+  async init(c) {
+    ctx = c; initAt = Date.now();
+    if (mode === 'initfail') throw new Error('no');
+    // capabilities settled by a slow init: engineInfo() waits for it
+    if (mode === 'slowinit') { await new Promise((r) => setTimeout(r, 800)); caps.semanticSearch = true; }
+    // capabilities that change after init: the provider says so
+    if (mode === 'later') setTimeout(() => { caps.semanticSearch = true; c.capabilitiesChanged(); }, 1500);
+  },
+  async warm() { warmed++; tell({ ev: 'warm', since: Date.now() - initAt }); },
   async candidates(q, info) {
     if (mode === 'slow') await new Promise((r) => setTimeout(r, 2500));
     if (mode === 'throw') throw new Error('boom');
@@ -298,8 +325,8 @@ export const PROVIDERS = [{
     if (mode === 'library') return [...seen].filter((id) => leaseIds().includes(id)).map((id) => ({ id, score: 0.9 }));
     return leaseIds().map((id) => ({ id, score: 0.9, col: 'content', charStart: 0, charEnd: 30 }));
   },
-  onLibrary(ids) { for (const id of ids) seen.add(id); },
-  async close() {},
+  onLibrary(ids) { for (const id of ids) seen.add(id); tell({ ev: 'library', ids }); },
+  async close() { tell({ ev: 'close' }); },
 }, {
   name: 'visual', capabilities: { imageSearch: mode === 'visual' }, models: [],
   async init() {}, async warm() {}, async candidates() { return []; }, onLibrary() {}, async close() {},
@@ -349,10 +376,17 @@ test.describe('browser: providers through the real leader', () => {
   };
 
   const search = (page, q, opts) => page.evaluate(([q2, o]) => window.__p07.engine.search(q2, o), [q, opts]);
+  // messages of the fake provider (BroadcastChannel 'w1e'), collected by the page
+  const listen = (page) => page.evaluate(() => {
+    window.__w1e = [];
+    new BroadcastChannel('w1e').onmessage = (e) => window.__w1e.push({ ...e.data, at: Date.now() });
+  });
+  const heard = (page, ev) => page.evaluate((t) => (window.__w1e || []).filter((m) => m.ev === t), ev);
   const leaseHit = (r) => r.hits.find((h) => /Lease/.test(h.name));
 
   async function boot(page, mode, extra = {}) {
     await openHarness(page, srv);
+    await listen(page);
     const info = await startEngine(page, { providers: `__w1e__/providers.js?mode=${mode}`, ...extra });
     await page.evaluate(async (tree) => {
       const dir = await window.__p07.tree(`W1E-${Math.random().toString(36).slice(2, 8)}`, tree);
@@ -408,16 +442,61 @@ test.describe('browser: providers through the real leader', () => {
     expect(leaseHit(k).reason.kind).not.toBe('meaning');
   });
 
-  test('onLibrary gets the library ids', async ({ page }) => {
-    test.skip(!(await hasFusion()), 'core/search_flow fusion (W1-CORE) has not landed yet');
+  test('onLibrary gets the library ids, removed ones too; close() runs when the leader stops', async ({ page }) => {
     await boot(page, 'library');
-    await expect.poll(async () => Boolean(leaseHit(await search(page, 'rental contract', { mode: 'submit' }))), { timeout: 10000 }).toBe(true);
+    const lease = await page.evaluate(async () => (await window.__p07.q("SELECT id FROM files WHERE name LIKE '%Lease%'"))[0].id);
+    await expect.poll(async () => (await heard(page, 'library')).some((m) => m.ids.includes(lease)), { timeout: 10000 }).toBe(true);
+    if (await hasFusion()) {
+      await expect.poll(async () => Boolean(leaseHit(await search(page, 'rental contract', { mode: 'submit' }))), { timeout: 10000 }).toBe(true);
+    }
+    // the folder goes away: its files' ids reach onLibrary again
+    await page.evaluate(async () => {
+      window.__w1e = [];
+      const root = (await window.__p07.q('SELECT id FROM roots'))[0].id;
+      await window.__p07.engine.removeRoot(root);
+    });
+    await expect.poll(async () => (await heard(page, 'library')).some((m) => m.ids.includes(lease)), { timeout: 10000 }).toBe(true);
+    expect(await page.evaluate(async () => (await window.__p07.q('SELECT count(*) AS n FROM files'))[0].n)).toBe(0);
+    // an orderly stop (pagehide) closes the providers
+    expect(await heard(page, 'close')).toEqual([]);
+    await page.evaluate(() => window.__p07.engine._rpc.call('_pagehide', []));
+    await expect.poll(async () => (await heard(page, 'close')).length, { timeout: 5000 }).toBe(1);
   });
 
-  test('warm() runs about 2 s after boot (no primary model to wait for)', async ({ page }) => {
-    test.skip(!(await hasFusion()), 'core/search_flow fusion (W1-CORE) has not landed yet');
+  test('warm() runs about 2 s after boot, once (no primary model to wait for)', async ({ page }) => {
     await boot(page, 'warm');
-    await expect.poll(async () => Boolean(leaseHit(await search(page, 'rental contract', { mode: 'submit' }))), { timeout: 10000 }).toBe(true);
+    await expect.poll(async () => (await heard(page, 'warm')).length, { timeout: 10000 }).toBe(1);
+    const [w] = await heard(page, 'warm');
+    expect(w.since).toBeGreaterThanOrEqual(1900);           // not at boot: the 2 s timer (later when busy)
+    expect(w.since).toBeLessThan(15000);
+    if (await hasFusion()) {
+      await expect.poll(async () => Boolean(leaseHit(await search(page, 'rental contract', { mode: 'submit' }))), { timeout: 10000 }).toBe(true);
+    }
+    await sleep(1500);
+    expect((await heard(page, 'warm')).length).toBe(1);
+  });
+
+  test('capabilities: engineInfo waits for a provider whose init settles them slowly', async ({ page }) => {
+    await openHarness(page, srv);
+    const info = await startEngine(page, { providers: '__w1e__/providers.js?mode=slowinit' });
+    expect(info.capabilities.semanticSearch).toBe(true);
+  });
+
+  test('capabilities: a change after init is announced as a capabilities event', async ({ page }) => {
+    await openHarness(page, srv);
+    await page.evaluate(() => { window.__caps = []; });
+    const first = await page.evaluate(async () => {
+      await window.__p07.start({ stages: '__p07__/stages.js', extract: '__p07__/extract.js', ml: '__p07__/ml.js', swControlled: true,
+        providers: '__w1e__/providers.js?mode=later' });
+      window.__p07.engine._rpc.on('capabilities', (d) => window.__caps.push(d));
+      return window.__p07.info();
+    });
+    expect(first.capabilities.semanticSearch).toBe(false);
+    await expect.poll(() => page.evaluate(() => window.__caps.length), { timeout: 10000 }).toBe(1);
+    const ev = await page.evaluate(() => window.__caps[0]);
+    expect(ev.capabilities.semanticSearch).toBe(true);
+    expect(ev.capabilities.imageSearch).toBe(false);
+    expect((await page.evaluate(() => window.__p07.engine.engineInfo())).capabilities.semanticSearch).toBe(true);
   });
 
   test('declared models only; the auto model downloads once the first folder exists, not before', async ({ page }) => {
@@ -427,6 +506,9 @@ test.describe('browser: providers through the real leader', () => {
     await sleep(1500);
     // only potion is declared (fake stages declare nothing; the provider declares potion); no folder yet: not fetched
     expect(await list()).toEqual(['potion-base-8M:absent:primary:meaning:true']);
+    // B1: no ui.firstRunAt before the first folder
+    const firstRun = () => page.evaluate(() => window.__p07.events.filter((e) => e.type === 'settings' && e.data && e.data['ui.firstRunAt'] != null).length);
+    expect(await firstRun()).toBe(0);
     const st = await page.evaluate(async () => (await window.__p07.engine.status()).models.map((m) => m.id));
     expect(st).toEqual(['potion-base-8M']);
     await page.evaluate(async (tree) => {
@@ -434,15 +516,14 @@ test.describe('browser: providers through the real leader', () => {
       await window.__p07.engine.addRoot({ source: 'handle', handle: dir });
     }, TREE);
     await expect.poll(list, { timeout: 10000 }).toEqual(['potion-base-8M:ready:primary:meaning:true']);
-    // B1: a settings event carries ui.firstRunAt
-    const ev = await page.evaluate(() => window.__p07.events.filter((e) => e.type === 'settings' && e.data && e.data['ui.firstRunAt'] != null).length);
-    expect(ev).toBeGreaterThan(0);
+    // B1: the first folder writes ui.firstRunAt and a settings event carries it at once
+    await expect.poll(firstRun, { timeout: 5000 }).toBeGreaterThan(0);
     // models events for undeclared models never reach the page
     const ids = await page.evaluate(() => [...new Set(window.__p07.events.filter((e) => e.type === 'models').map((e) => e.data.id))]);
     expect(ids).toEqual(['potion-base-8M']);
   });
 
-  test('a model declared only by a stub is listed but never fetched automatically', async ({ page }) => {
+  test('a model declared only by a stub is neither listed nor fetched automatically', async ({ page }) => {
     await openHarness(page, srv);
     await startEngine(page, { providers: '__w1e__/providers.js?mode=stubmodels', ml: '__w1e__/ml.js' });
     await page.evaluate(async (tree) => {
@@ -451,6 +532,9 @@ test.describe('browser: providers through the real leader', () => {
     }, TREE);
     await sleep(3000);
     const list = await page.evaluate(async () => (await window.__p07.engine.listModels()).map((m) => `${m.id}:${m.state}`));
-    expect(list).toEqual(['potion-base-8M:absent']);
+    expect(list).toEqual([]);
+    // nor in status().models (Helpers and Welcome would offer a Download that does nothing)
+    const raw = await page.evaluate(async () => (await window.__p07.engine.status()).models.map((m) => m.id));
+    expect(raw).toEqual([]);
   });
 });

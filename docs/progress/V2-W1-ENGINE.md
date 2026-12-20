@@ -53,6 +53,31 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   pytest tests/py/core 560 passed, tests/audit 44 passed, Node-only Playwright specs (providers node part, writer,
   services, core-fixes, fs) 67 passed, lint_mutations clean.
 
+## Review fixes (round 2)
+- IMPORTANT (new dead end after D1): `search.js` fileDetail no longer counts rows blocked `unavailable:<stage>` as
+  pending, so a photo whose labels stage is unavailable no longer shows "Still reading this file" for ever in the
+  preview. The results glyph comes from `core/plan.js` fileSelect (W1-CORE): request below.
+- Capabilities timing: `engineInfo()` now waits (at most `PROVIDER_INIT_WAIT_MS` = 3 s) for every provider init, so
+  flags a provider settles inside init (even a slow one) reach the page's single read at start. A flag that changes
+  later: the provider calls `ctx.capabilitiesChanged()`, the leader emits a `capabilities` event `{capabilities}`
+  when the merged worker flags differ (the page acts on it once W1-CORE lists the event; request below).
+- Stub-only models are not offered: `declared` (listModels, status().models, `models` events, downloadModels) is
+  built from non-stub stages and providers only, so potion-base-8M is neither listed nor fetched while only the W1
+  stubs declare it (the live site 404s its files today).
+- The catalogue counts as known only when `ml.ready()` resolved with a non-empty list: a failed catalogue fetch no
+  longer turns whisper/embed rows into `unavailable:<stage>` for the session.
+- The stub embed stage adds no work: `repo.enqueueEmbed` ignores a stage with `stub: true` (v1 work exactly, nothing
+  counts toward 'Reading'). New `repo.backfillEmbed(db, limit)`: once the stage is real, the leader queues embed at
+  start, in batches of 500, for every file that is there, not private and has no embed row (files indexed before
+  W2-MEANING).
+- Tests: providers.spec Node part `fileDetail` unavailable vs needs_model; browser part: slow init caps, later
+  change event, onLibrary with removed ids (removeRoot), close() on an orderly stop (`_pagehide`), warm once at
+  >= 1.9 s after init, B1 zero settings-with-firstRunAt before the first folder and one after, stub-only model
+  neither listed nor in status().models. writer.spec: the stub is never queued; backfillEmbed.
+- Local (no browser, PLAYWRIGHT_BROWSERS_PATH pointed at a missing folder): writer.spec 16/16, providers.spec Node
+  part 9/9, services/core-fixes/fs 45/45, node --test 163/164 (the failure is W1-INFRA's units.test.mjs "catalog",
+  pre-existing), lint_mutations clean.
+
 ## CI
 - Pushes to main kept cancelling each other's `web` job, so a `workflow_dispatch` run (shots_only=false, sets=shell)
   checked eef67d5: run 50688622645. All 16 providers.spec tests (Node and browser parts) and the writer.spec additions
@@ -67,13 +92,36 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   q = clamp(sign(x) * floor(|x| / scale + 0.5), -127, 127) with |x| and scale widened to double.
 - embed: sums in double, tokens in order then dimensions; mean; L2 in double; one float32 rounding at the end.
 
-## For W2-MEANING
-- Replace `stages/embed.js` (bump `version`; rows skipped as 'not ready' re-run on the bump) and return
+## For W2-MEANING (and W2-PHOTOS for providers/visual.js)
+- Replace `stages/embed.js`, drop `stub: true`, and add `embed` to `constants.stageVersions` (the writer and the
+  leader's version re-runs read only `constants.stageVersions`; `stage.version` is ignored). Return
   `{embeddings: [{col, charStart, charEnd, model, vec: f16 bytes}], embeddingModel}`; `embeddingModel` with an empty
-  list clears the file's vectors. Replace `providers/semantic.js` (set `capabilities.semanticSearch` true once
-  ready); ctx.models gives `isReady(id)` / `url(id)`.
+  list clears the file's vectors.
+- Backfill is in place: with a real stage, the leader queues embed at start for every file without an embed row
+  (`repo.backfillEmbed`), and the writer re-queues on content/ocr/transcript changes. `applies()` stays false unless
+  you also want the generic rule to queue it after meta for new title-only files (photos without text): the backfill
+  only runs at start, so decide whether new text-less files should be embedded (title chunk) and set `applies`.
+- The embed lane is 1 slot, runs last and waits while more than 50 writer jobs are pending; its queued rows count in
+  QueueStatus.stages.embed (the topbar 'Reading' state).
+- Capabilities rule: settle `capabilities` before `init()` resolves (engineInfo waits for init, up to 3 s). The page
+  reads engineInfo once at start; a flag that flips later must be followed by `ctx.capabilitiesChanged()` (emits a
+  `capabilities` event), and the page only reacts once W1-CORE adds that event. Until then prefer a flag that means
+  "this engine can answer meaning searches" (decided in init: model offered / installed) and let candidates return []
+  while vectors load.
+- Drop `stub: true` from `providers/semantic.js` too; until then potion is not listed and not fetched. ctx.models
+  gives `list()`, `isReady(id)`, `url(id)`.
+- model2vec note: some model2vec versions cut raw text to `max_length * median_token_length` characters before
+  tokenizing. Chunks (<= embed.chunkChars = 1000 code points) are never affected; only 512-token embeddings of long
+  raw text could differ from the reference. Our rule is "first 512 tokens" (plan §7.4).
 
 ## Requests to other owners
+- W1-CORE (IMPORTANT, from review): `core/plan.js` fileSelect (`pending_deep`: `t.state IN (0, 1, 5)`) and its Python
+  twin `mac/sift/core/plan.py` should skip rows with `error LIKE 'unavailable:%'` (keep the parity vectors), so the
+  results grid stops showing the pending glyph on every photo whose labels stage is unavailable. `planPending` is
+  fine today (labels is not in it) but would want the same rule. search.js fileDetail already does it.
+- W1-CORE: add `'capabilities'` to contract.js EVENTS (data `{capabilities}`: the worker flags; WebEngine adds its
+  window-only flags as in engineInfo) and let engine/index.js + the UI re-apply `engine.capabilities` on it. The
+  leader already emits it when a provider calls `ctx.capabilitiesChanged()`.
 - W1-INFRA: `tests/web/ml/units.test.mjs` "catalog" test still expects only the three v1 ids; models-web.json now
   has potion/tinyclip/moonshine/silero/ppocr (fails on main independently of this package).
 - W1-CORE: contract.js StageResult could document `embeddingModel` (string; replace that model's rows even when
