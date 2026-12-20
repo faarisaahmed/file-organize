@@ -189,6 +189,32 @@ export class Db {
   }
 }
 
+/** PRAGMA quick_check (bounded output, like the Mac's): true when the database answers 'ok'. */
+export function quickCheck(raw, rows = 20) {
+  const out = raw.selectValues(`PRAGMA quick_check(${rows})`);
+  return Array.isArray(out) && out.length === 1 && String(out[0]).toLowerCase() === 'ok';
+}
+
+/**
+ * After an index rebuild, file ids and root ids start from 1 again, so everything kept outside the index that names
+ * them would point at the wrong rows (§5.4): cached renders in thumbs.db are dropped, and journal batches lose their
+ * root id and their ops their file ids (as imported journals do, §11.8). A batch without a root is re-attached by
+ * the root whose `_Sift Trash/journal/` holds its file once that folder is added again (journal.importDoc); undo and
+ * recovery then find rows by path.
+ */
+export function forgetIndexIds(dbs) {
+  try { dbs.thumbs.run('DELETE FROM thumbs'); } catch { /* recreated empty below if broken */ }
+  try {
+    dbs.journal.tx(() => {
+      dbs.journal.run('UPDATE batches SET root_id = NULL WHERE root_id IS NOT NULL');
+      dbs.journal.run('UPDATE ops SET file_id = NULL WHERE file_id IS NOT NULL');
+      // a dedupe op's kept file: its id belonged to the lost index too (its root id is restored on re-attach)
+      dbs.journal.run("UPDATE ops SET pre_json = json_set(pre_json, '$.keep.id', NULL, '$.keep.rootId', NULL) " +
+        "WHERE json_valid(pre_json) AND json_type(pre_json, '$.keep') = 'object'");
+    });
+  } catch { /* journal unreadable: recovery finds rows by path anyway */ }
+}
+
 function applyPragmas(raw, list) {
   for (const p of list) raw.exec(`PRAGMA ${p}`);
 }
@@ -242,9 +268,25 @@ export async function loadSchemaSql() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Install the sahpool VFS, retrying with backoff 250 ms -> 2 s for `retrySec` (§10.4: after a steal the old tab may
- * still hold the sync access handles for a moment). preserveOnInitFailure keeps the files when an attempt fails
- * (the library default would DELETE the pool on a failed init).
+ * Does this error mean another tab (or a worker of this tab that is still shutting down) holds the pool's sync access
+ * handles? Chromium: NoModificationAllowedError "Access Handles cannot be created if there is another open Access
+ * Handle…"; Firefox: "No modification allowed"; InvalidStateError while a handle is being closed. Anything else
+ * (QuotaExceededError, missing createSyncAccessHandle, other OPFS errors) is not "busy".
+ */
+export function isPoolBusyError(e) {
+  for (let x = e, i = 0; x && i < 4; x = x.cause, i++) {
+    const name = String(x.name || '');
+    if (name === 'NoModificationAllowedError' || name === 'InvalidStateError') return true;
+    if (/access handle|no modification allowed|NoModificationAllowed/i.test(String(x.message || ''))) return true;
+  }
+  return false;
+}
+
+/**
+ * Install the sahpool VFS, retrying with backoff 250 ms -> 2 s for `retrySec` while the access handles are busy
+ * (§10.4: after a steal the old tab may still hold them for a moment). Any other failure is thrown at once as a
+ * non-busy error (err.poolBusy false) so the caller can fall back to the in-memory VFS. preserveOnInitFailure keeps
+ * the files when an attempt fails (the library default would DELETE the pool on a failed init).
  */
 export async function installPool(sqlite3, { retrySec = 10, signal, opts = POOL } = {}) {
   const deadline = Date.now() + retrySec * 1000;
@@ -258,6 +300,13 @@ export async function installPool(sqlite3, { retrySec = 10, signal, opts = POOL 
     } catch (e) {
       lastErr = e;
       if (signal && signal.aborted) throw new SiftError(ERR.CANCELLED, 'cancelled');
+      if (!isPoolBusyError(e)) {
+        const err = dbError(e);
+        const out = err.code === ERR.INTERNAL ? new SiftError(ERR.INTERNAL, `Sift could not use this browser's storage: ${err.message}`, { reason: 'pool_unavailable' }) : err;
+        out.poolBusy = false;
+        out.cause = e;
+        throw out;
+      }
       if (Date.now() + delay > deadline) break;
       await sleep(delay);
       delay = Math.min(2000, delay * 2);
@@ -279,8 +328,12 @@ export async function opfsUsable() {
 }
 
 /**
- * Open (and migrate) the three databases. A corrupt index or one whose migration fails is deleted and rebuilt
- * (`rebuilt: true`; the caller re-imports user data from journal.db, §5.4); a newer index is opened read-only.
+ * Open (and migrate) the three databases. A damaged index (sqlite NOTADB / CORRUPT at open or migrate, or a
+ * quick_check that does not answer 'ok') is deleted and rebuilt (`rebuilt: true`; the caller re-imports user data
+ * from journal.db, §5.4; ids kept elsewhere are forgotten, forgetIndexIds). Any other error opening the index (I/O,
+ * storage full, can't open, busy) rejects with a reportable error and leaves index.db as it is. A newer index is
+ * opened read-only. OPFS without a usable sahpool (storage full, no sync access handles) runs in memory with the
+ * `storage_unavailable` notice; only busy access handles reject with `poolBusy` (another tab).
  */
 export async function openDatabases(o = {}) {
   const sqlite3 = o.sqlite3 || (await loadSqlite());
@@ -288,17 +341,23 @@ export async function openDatabases(o = {}) {
   let vfs = o.vfs || 'sahpool';
   const notices = [];
   let pool = null;
-  if (vfs === 'sahpool') {
+  const out0 = {};
+  if (o.pool) pool = o.pool;                // tests: a pool installed by the caller
+  else if (vfs === 'sahpool') {
     if (!(await opfsUsable())) { vfs = 'memory'; notices.push('private_window'); }
     else {
-      try { pool = await installPool(sqlite3, { retrySec: o.retrySec ?? 10, signal: o.signal }); } catch (e) {
-        if (e.poolBusy) throw e;
-        vfs = 'memory'; notices.push('private_window');
+      try { pool = (await installPool(sqlite3, { retrySec: o.retrySec ?? 10, signal: o.signal })); } catch (e) {
+        if (e.poolBusy || (e && e.code === ERR.CANCELLED)) throw e;
+        // OPFS is there but the pool cannot be made (storage full, no sync access handles): run in memory and say so
+        vfs = 'memory';
+        notices.push('storage_unavailable');
+        out0.storageError = { code: e.code || ERR.INTERNAL, message: String(e.message || e) };
       }
     }
   }
   const openRaw = (file) => (pool ? new pool.OpfsSAHPoolDb(file) : new sqlite3.oo1.DB(':memory:', 'c'));
-  const out = { sqlite3, vfs, pool, notices, rebuilt: false, readonly: false };
+  if (pool) vfs = 'sahpool';
+  const out = { sqlite3, vfs, pool, notices, rebuilt: false, readonly: false, ...out0 };
 
   // journal first: it holds the user-data copy needed to rebuild the index
   const jraw = openRaw(FILES.journal);
@@ -312,6 +371,7 @@ export async function openDatabases(o = {}) {
       applyPragmas(raw, PRAGMAS.index);
       raw.selectValue('SELECT count(*) FROM sqlite_master');
       const m = migrate(raw, sql.schema, { fts: true });
+      if (!quickCheck(raw)) throw Object.assign(new Error('database disk image is malformed (quick_check)'), { resultCode: 11 });
       if (m.readonly) raw.exec('PRAGMA query_only = 1');
       return { raw, readonly: m.readonly };
     } catch (e) {
@@ -321,7 +381,19 @@ export async function openDatabases(o = {}) {
   };
   let idx;
   try { idx = tryIndex(); } catch (e) {
-    // corrupt or failed migration: the index is a cache - drop it and rebuild (§5.4)
+    const err = dbError(e);
+    if (!err.corrupt) {
+      // §5.4: only a damaged index (NOTADB / CORRUPT, or quick_check not 'ok') is dropped. Anything else (I/O error,
+      // storage full, can't open, busy) is a startup error: report it and leave index.db alone for the next try.
+      try { out.journal.close(); } catch { /* closed */ }
+      if (pool && !o.pool) { try { pool.pauseVfs(); } catch { /* files still open */ } }
+      const fail = err.code === ERR.INTERNAL
+        ? new SiftError(ERR.INTERNAL, `Sift could not open its index: ${err.message}`, { reason: 'index_open', sqlite: err.message })
+        : new SiftError(err.code, err.message, { ...(err.details || {}), reason: 'index_open' });
+      fail.cause = e;
+      throw fail;
+    }
+    // damaged: the index is a cache - drop it and rebuild (§5.4)
     if (pool) { try { pool.unlink(FILES.index); } catch { /* not there */ } }
     out.rebuilt = true;
     out.rebuildReason = String((e && e.message) || e);
@@ -344,6 +416,7 @@ export async function openDatabases(o = {}) {
     traw.exec(THUMBS_SQL);
   }
   out.thumbs = new Db(traw, { name: 'thumbs', sqlite3 });
+  if (out.rebuilt) forgetIndexIds(out);
 
   out.exportIndex = () => {
     if (pool) return pool.exportFile(FILES.index);

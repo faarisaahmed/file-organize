@@ -189,11 +189,13 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
 
   /**
    * Import a journal file found in a root's `_Sift Trash/journal/` (browser eviction, §11.8). Returns true when
-   * the batch was new. File ids from the file are dropped (they belong to a lost index); the planner finds rows by path.
+   * the batch was new, or known but without a root since an index rebuild (re-attached to this root, adopt()). File ids from the file are dropped (they belong to a lost index); the planner finds rows by path.
    */
   function importDoc(doc, rootId) {
     const b = doc.batch;
-    if (!b || typeof b.id !== 'string' || !ULID_RX.test(b.id) || batchRow(b.id)) return false;
+    if (!b || typeof b.id !== 'string' || !ULID_RX.test(b.id)) return false;
+    const known = batchRow(b.id);
+    if (known) return known.root_id == null && rootId != null ? adopt(known.id, rootId) : false;
     const KINDS = new Set(['rename', 'move', 'trash', 'restore']);
     const STATES = new Set(['pending', 'intent', 'done', 'skipped', 'failed', 'undone']);
     const opList = (Array.isArray(doc.ops) ? doc.ops : []).filter((o) => o && KINDS.has(o.kind) && typeof o.src === 'string' && Number.isInteger(o.seq))
@@ -208,6 +210,22 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
       appliedAt: b.appliedAt == null ? null : (Number(b.appliedAt) || null), planSkipped: Number(b.counts && b.counts.planSkipped) || 0 }, opList);
     if (b.counts && b.counts.purged) setCountsFlag(b.id, 'purged', true);
     recount(b.id);
+    return true;
+  }
+
+  /**
+   * A batch that lost its root in an index rebuild (db.js forgetIndexIds) is re-attached to the root whose
+   * `_Sift Trash/journal/` holds its file; a dedupe op's kept file gets that root back when it was in the same root.
+   */
+  function adopt(batchId, rootId) {
+    jdb.tx(() => {
+      jdb.run('UPDATE batches SET root_id = ? WHERE id = ? AND root_id IS NULL', [rootId, batchId]);
+      for (const r of jdb.all('SELECT seq, pre_json FROM ops WHERE batch_id = ?', [batchId])) {
+        const pre = parse(r.pre_json, {});
+        if (!pre || !pre.keep || typeof pre.keep !== 'object') continue;
+        jdb.run('UPDATE ops SET pre_json = ? WHERE batch_id = ? AND seq = ?', [JSON.stringify(importPre(pre, rootId)), batchId, r.seq]);
+      }
+    });
     return true;
   }
 

@@ -3,11 +3,14 @@
 // Applies to images with width x height >= limits.ocrMinPixels (unknown size counts as large enough), except SVG and
 // names-only files. Scanned PDF pages are never picked by applies(): the text stage enqueues 'ocr' as an override
 // with tasks.args {pages:[…]} (1-based; at most limits.ocrMaxPagesPerPdf are read), rendered by extract.renderPage.
+// A page whose render fails (timeout, worker crash/OOM, pdf.js missing) makes the task an E_INTERNAL error that is
+// retried; the last attempt (ctx.lastAttempt) keeps the pages that rendered, and no rendered page at all stays an error.
 // Images are decoded by extract.decodeImage (EXIF-rotated; refused over limits.webImageMaxPixels -> E_TOO_LARGE; a
 // damaged image -> E_CORRUPT, see stagekit.undecodedResult).
 // Output (same layout as the Mac): doc.ocr, one line per OCR line ('\n', a blank line between pages) +
 // segments.ocr {char_start, char_end, box:[x, y, w, h] normalised top-left[, page]}; offsets in code points.
 // Priority: 2 for screenshots (cats bit 1), PNGs and PDF pages; 4 for camera photos and other images.
+import { ERR } from '../../contract.js';
 import { K } from '../ml/limits.js';
 import { linesToDoc } from '../ml/docs.js';
 import { eligible, isOcrImage, extOf, infoOf, checkAbort, keepLine, undecodedResult } from '../ml/stagekit.js';
@@ -55,15 +58,24 @@ export const stage = {
     const blob = await ctx.getFile();
     const groups = [];
     if (file.kind !== 'image') {
-      for (const p of pageList(pages, file.pages)) {
+      const list = pageList(pages, file.pages);
+      const failed = [];
+      for (const p of list) {
         checkAbort(ctx.signal);
         const r = await ctx.extract.renderPage(blob, info, p, PAGE_WIDTH);
-        if (!r || !r.bytes) continue;
+        // null: the render timed out, the extract worker crashed or ran out of memory, or pdf.js did not load
+        if (!r || !r.bytes) { failed.push(p); continue; }
         const bmp = await createImageBitmap(new Blob([r.bytes], { type: r.mime || 'image/png' }));
         try {
           const res = await ctx.ml.ocr(bmp, { lang: 'eng', signal: ctx.signal });
           groups.push({ page: p, lines: (res.lines || []).filter((l) => keepLine(l)) });
         } finally { bmp.close(); }
+      }
+      // pages that could not be rendered are never silently dropped: the task is retried (with backoff), and only
+      // the last attempt keeps the pages that did render (ctx.lastAttempt); no page at all is always an error
+      if (failed.length && (failed.length === list.length || !ctx.lastAttempt)) {
+        return { error: { code: ERR.INTERNAL, message: `${failed.length} of ${list.length} pages could not be rendered for OCR`, retry: true },
+          producer: PRODUCER };
       }
     } else {
       if (file.width && file.height && Number(file.width) * Number(file.height) > K.limits.webImageMaxPixels) {

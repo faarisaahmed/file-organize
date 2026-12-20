@@ -221,6 +221,7 @@ export function createFs(o) {
   const scanning = new Map();         // rootId -> {found}
   const queue = new Map();            // rootId -> {acceptMissing} pending rescans
   const observers = new Map();
+  const holds = new Map();            // rootId -> count: an organize batch is changing this root, scans wait (hold())
   let running = null;
   let closed = false;
   // quick-hash backfill cursor: rows it cannot hash now (locked, size changed, ...) are passed over, so they never
@@ -501,16 +502,40 @@ export function createFs(o) {
 
   function pump() {
     if (running || closed) return;
-    const next = queue.entries().next();
-    if (next.done) return;
-    const [rootId, opts] = next.value;
+    let next = null;
+    for (const entry of queue) if (!holds.has(entry[0])) { next = entry; break; }   // held roots wait for release
+    if (!next) return;
+    const [rootId, opts] = next;
     queue.delete(rootId);
     running = scanNow(rootId, opts).catch(() => {}).finally(() => { running = null; pump(); });
   }
 
-  /** Wait until no scan is queued or running. */
+  const rootExists = (id) => { try { return Boolean(db.get('SELECT 1 AS x FROM roots WHERE id = ?', [id])); } catch { return false; } };
+  const runnableQueued = () => [...queue.keys()].some((id) => !holds.has(id));
+
+  /** Wait until no scan is running and none is queued (scans of held roots wait for their release, not counted). */
   async function idle() {
-    while (running || queue.size) { await (running || Promise.resolve()); await new Promise((r) => setTimeout(r, 0)); }
+    while (running || runnableQueued()) { await (running || Promise.resolve()); await new Promise((r) => setTimeout(r, 0)); }
+  }
+
+  /**
+   * Hold scans of a root while an organize batch changes it (§11.6): a walk taken mid-batch would see moved files in
+   * neither place and mark them missing. Scans asked for meanwhile (FileSystemObserver events on Sift's own moves
+   * and journal writes, focus, a rescan) wait, and one rescan is queued at the release. A scan already walking when
+   * the hold starts discards its walk (see scanNow) and is queued again. Returns release() (idempotent).
+   */
+  function hold(rootId) {
+    const id = Number(rootId);
+    holds.set(id, (holds.get(id) || 0) + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const n = (holds.get(id) || 1) - 1;
+      if (n > 0) { holds.set(id, n); return; }
+      holds.delete(id);
+      if (!closed && rootExists(id)) scheduleScan(id, {});    // one rescan after the batch (dedupes queued ones)
+    };
   }
 
   async function rescan(rootId, opts = {}) {
@@ -548,6 +573,12 @@ export function createFs(o) {
         if (row.state !== 'scanning') await setState(row.id, 'scanning');
         res = walkFiles(m.__list.files, m.__list.paths, walkOpts);
       } else return;
+      if (holds.has(row.id)) {
+        // an organize batch started while this walk ran: its listing is mid-batch, never diff it; scan again after
+        scheduleScan(row.id, opts || {});
+        await setState(row.id, row.state === 'scanning' ? 'ok' : row.state).catch(() => {});
+        return;
+      }
       await reconcile(row, res, opts || {});
       if (res.truncated) {
         o.notice && o.notice({ id: 'too_many_files', level: 'warn', code: 'too_many_files',
@@ -779,6 +810,6 @@ export function createFs(o) {
   }
 
   return { getRootHandle, getFile, listDir, isSnapshotLive, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings,
-    listRoots, toRoot, rootRow, probe, startup, onFocus, idle, close, reconcile, backfillQuickHashes,
+    listRoots, toRoot, rootRow, probe, startup, onFocus, idle, hold, close, reconcile, backfillQuickHashes,
     scanning: () => [...scanning.entries()].map(([rootId, s]) => ({ rootId, found: s.found })) };
 }

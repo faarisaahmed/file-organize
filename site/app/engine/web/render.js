@@ -4,7 +4,8 @@
 //   variant: 's96' | 's256' | 's1024' (thumbnail), 'p<n>w<width>' (PDF page), 'f<ms>' (video frame, §6.6 name; 640 px
 //   wide; 'f<ms>w<width>' is also accepted)
 // Cache: thumbs.db (file_id, variant) — keyed by file id; invalidated when the file's content changes
-// (invalidate(ids)), when files are deleted, and capped at MAX_BYTES (oldest first). Concurrent requests for the
+// (invalidate(ids)), when files are deleted, emptied when the index is rebuilt (ids start over, db.js
+// forgetIndexIds), and capped at MAX_BYTES (oldest first). The file row is checked before every cache hit. Concurrent requests for the
 // same (file, variant) share one render. A render waits at most render.waitSec; on timeout or any failure the result
 // is null (the UI shows the kind icon). Names-only files are never rendered.
 import { THUMB_KINDS } from './search.js';
@@ -87,19 +88,21 @@ export function createRender(o) {
     const id = Number(fileId);
     const spec = parseVariant(variant);
     if (!spec || !Number.isInteger(id)) return null;
+    // the file row is checked BEFORE the cache: a cached render must never outlive the rules (names-only, gone,
+    // wrong kind), and the cache key is only a file id
+    let row;
+    try {
+      row = o.db.get('SELECT f.*, r.kind AS root_kind FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [id]);
+    } catch { return null; }
+    if (!row || row.sensitivity === 1 || row.status !== 'ok') return null;
+    if (spec.type === 'thumb' && !THUMB_KINDS.includes(row.kind)) return null;
+    if (spec.type === 'page' && !['pdf', 'presentation'].includes(row.kind)) return null;
+    if (spec.type === 'frame' && row.kind !== 'video') return null;
     const hit = cached(id, variant);
     if (hit) return hit;
     const key = `${id}:${variant}`;
     if (inflight.has(key)) return inflight.get(key);
     const p = (async () => {
-      let row;
-      try {
-        row = o.db.get('SELECT f.*, r.kind AS root_kind FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [id]);
-      } catch { return null; }
-      if (!row || row.sensitivity === 1 || row.status !== 'ok') return null;
-      if (spec.type === 'thumb' && !THUMB_KINDS.includes(row.kind)) return null;
-      if (spec.type === 'page' && !['pdf', 'presentation'].includes(row.kind)) return null;
-      if (spec.type === 'frame' && row.kind !== 'video') return null;
       const waitMs = Math.max(1, Number(o.waitSec ?? 10)) * 1000;
       let to;
       try {

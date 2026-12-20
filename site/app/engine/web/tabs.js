@@ -9,6 +9,7 @@
 //   it, SPEC-GAP recorded in docs/progress/P07.md):
 //   'busy' | 'lost'   "Sift is open in another tab. [Use it here]"
 //   'retry_failed'    "Close the other Sift tab, then [Try again]"
+//   'failed'          "Sift could not open its storage." + the reason, [Try again] (reload; startup errors, §5.4)
 //   hideTabScreen()
 
 export const LOCK_NAME = 'sift-db-leader';
@@ -53,13 +54,14 @@ const TEXT = {
   busy: ['Sift is open in another tab.', 'Use it here'],
   lost: ['Sift is open in another tab.', 'Use it here'],
   retry_failed: ['Close the other Sift tab, then', 'Try again'],
+  failed: ['Sift could not open its storage.', 'Try again'],
   starting: ['Opening Sift here…', null],
 };
 
 let screen = null;
 
 /** Render the single-tab screen. onAction() runs on the button (a user click). */
-export function showTabScreen(state, { onAction, doc = globalThis.document } = {}) {
+export function showTabScreen(state, { onAction, detail = null, doc = globalThis.document } = {}) {
   if (!doc || !doc.body) return null;
   const [msg, label] = TEXT[state] || TEXT.busy;
   if (!screen) {
@@ -76,6 +78,12 @@ export function showTabScreen(state, { onAction, doc = globalThis.document } = {
   p.id = 'sift-tab-screen-msg';
   screen.setAttribute('aria-labelledby', p.id);
   screen.appendChild(p);
+  if (detail) {
+    const d = doc.createElement('p');
+    d.className = 'sift-tab-screen-detail';
+    d.textContent = String(detail);
+    screen.appendChild(d);
+  }
   if (label) {
     const b = doc.createElement('button');
     b.type = 'button';

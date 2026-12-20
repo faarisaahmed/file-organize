@@ -9,6 +9,8 @@
 //   - only one model-heavy lane (speech, ml) runs at a time; ocr may run beside it (§7.5 memory budgets).
 //   - snapshot roots whose File objects are gone block tasks as 'needs_redrop'; models not ready block as
 //     'needs_model:<id>' (§7.2), released by requeueRedrop(rootId) / modelReady(id).
+//   - a result the writer cannot apply (storage full, DB error) puts its row back to queued with backoff, and tick()
+//     returns rows left in state 1 that no lane is running to queued every o.sweepMs (30 s), so none stays 'running'.
 //   - orderly stop resets running rows WITHOUT attempts+1 and writes settings['session.clean'] = 1; recover() at
 //     start treats running rows as crash suspects when the last session was not clean (§7.2) and the page did not
 //     report that session as closed (pagehide marker, see recover()).
@@ -67,6 +69,9 @@ export function createScheduler(o) {
   let lastEmit = 0;
   let emitTimer = null;
   let statusCache = null;
+  const sweepMs = Number(o.sweepMs ?? 30000);
+  const claimed = new Set();          // `${file_id}:${stage}` set to state 1 by a claim that has not resolved yet
+  let lastSweep = Date.now();
 
   // ------------------------------------------------------------------ state
   function loadPause() {
@@ -130,6 +135,7 @@ export function createScheduler(o) {
       if (free <= 0) continue;
       if (!lane.claiming) claim(lane, free);
     }
+    if (Date.now() - lastSweep >= sweepMs) { lastSweep = Date.now(); sweepOrphans(); }
     // backoff rows become runnable later
     try {
       const nb = db.value(`SELECT min(not_before) FROM tasks WHERE state = 0 AND not_before > ?`, [now()]);
@@ -145,6 +151,8 @@ export function createScheduler(o) {
     const n = Math.max(1, Math.min(CLAIM, free));
     lane.claiming = true;
     const names = lane.stages;
+    const mine = [];                  // keys this claim set to state 1, until they reach a lane (or go back)
+    const settle = () => { for (const k of mine) claimed.delete(k); };
     writer.submit((d) => {
       // only files that are there (status ok) in roots readable this session: not a snapshot root without its File
       // objects, not a folder waiting for permission (those rows stay queued until the root comes back)
@@ -155,10 +163,16 @@ export function createScheduler(o) {
         `AND t.stage IN (${names.map(() => '?').join(', ')}) AND t.not_before <= ? ORDER BY t.priority, t.sort_key LIMIT ?`,
       [...dead, ...names, now(), n]);
       const t = now();
-      for (const r of rows) d.run('UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ?', [t, r.file_id, r.stage]);
+      for (const r of rows) {
+        d.run('UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ?', [t, r.file_id, r.stage]);
+        const k = `${r.file_id}:${r.stage}`;
+        claimed.add(k);
+        mine.push(k);
+      }
       return rows;
     }, { urgent: true }).then((rows) => {
       lane.claiming = false;
+      settle();
       if (stopped) { requeue(rows); return; }
       const back = [];
       for (const r of rows) {
@@ -168,7 +182,7 @@ export function createScheduler(o) {
       requeue(back);
       if (rows.length) changed();
       if (back.length) wake(0);
-    }, () => { lane.claiming = false; });
+    }, () => { lane.claiming = false; settle(); });
   }
 
   function requeue(rows) {
@@ -224,7 +238,57 @@ export function createScheduler(o) {
       const outcome = await writer.submit((d) => repo.applyResult(d, task.file_id, task.stage, result, { version: stage ? stage.version : null }));
       if (outcome === 'done' || outcome === 'skipped' || outcome === 'failed') lane.done.push(t0);
       if (o.onTaskDone) o.onTaskDone(task.file_id, task.stage, outcome);
-    } catch { /* writer closed */ }
+    } catch (e) {
+      if (stopped || (e && e.code === ERR.CANCELLED)) return;     // writer closed
+      await requeueAfterWriteFailure(task, e);
+    }
+  }
+
+  /**
+   * The result could not be written (SQLITE_FULL / quota in the job's savepoint or at COMMIT, any other DB error):
+   * the row must not stay 'running' for the session (and be blamed after a later tab crash). It goes back to queued
+   * with backoff. Storage full does not use up an attempt (the file is fine; it runs again once space is freed);
+   * other errors count, and the last attempt marks the task failed.
+   */
+  function requeueAfterWriteFailure(task, e) {
+    const code = String((e && e.code) || ERR.INTERNAL);
+    const quota = code === ERR.QUOTA;
+    const maxA = Number((K.retry && K.retry.maxAttempts) ?? 3);
+    const base = Number((K.retry && K.retry.backoffBaseSec) ?? 30);
+    const factor = Number((K.retry && K.retry.backoffFactor) ?? 4);
+    return writer.submit((d) => {
+      const row = d.get('SELECT state, attempts FROM tasks WHERE file_id = ? AND stage = ?', [task.file_id, task.stage]);
+      if (!row || row.state !== 1) return;
+      const t = now();
+      const attempts = quota ? row.attempts : row.attempts + 1;
+      if (!quota && attempts >= maxA) {
+        d.run('UPDATE tasks SET state = 3, attempts = ?, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?', [attempts, code, t, task.file_id, task.stage]);
+        return;
+      }
+      const back = base * Math.pow(factor, Math.max(1, attempts));
+      d.run('UPDATE tasks SET state = 0, attempts = ?, not_before = ?, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?',
+        [attempts, t + back, code, t, task.file_id, task.stage]);
+    }, { urgent: true }).catch(() => { /* still failing: the sweep in tick() puts the row back */ });
+  }
+
+  /**
+   * Backstop (§7.2: state 1 means "running in a lane"): rows left in state 1 that no lane is running go back to
+   * queued. Rows of a claim whose result has not reached its lane yet (`claimed`) are left alone.
+   */
+  function sweepOrphans() {
+    if (stopped || !started) return;
+    writer.submit((d) => {
+      if (stopped) return 0;
+      const running = new Set(claimed);
+      for (const l of lanes.values()) for (const k of l.running.keys()) running.add(k);
+      let n = 0;
+      for (const r of d.all('SELECT file_id, stage FROM tasks WHERE state = 1')) {
+        if (running.has(`${r.file_id}:${r.stage}`)) continue;
+        d.run('UPDATE tasks SET state = 0 WHERE file_id = ? AND stage = ? AND state = 1', [r.file_id, r.stage]);
+        n++;
+      }
+      return n;
+    }, { urgent: true }).then((n) => { if (n) { changed(); wake(0); } }, () => {});
   }
 
   // ------------------------------------------------------------------ status (QueueStatus, §6.1)

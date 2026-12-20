@@ -107,7 +107,12 @@ export class WebEngine {
       } });
       return;
     }
-    if (s === 'failed') this._readyRej(new SiftError((m.error && m.error.code) || ERR.INTERNAL, (m.error && m.error.message) || 'Sift could not open its storage'));
+    if (s === 'failed') {
+      const err = new SiftError((m.error && m.error.code) || ERR.INTERNAL, (m.error && m.error.message) || 'Sift could not open its storage', (m.error && m.error.details) || {});
+      // a startup error (index I/O error, storage full, ...): say so and offer a retry; the index is left as it was
+      showTabScreen('failed', { detail: err.message, onAction: () => location.reload() });
+      this._readyRej(err);
+    }
   }
 
   async _steal() {

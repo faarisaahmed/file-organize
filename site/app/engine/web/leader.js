@@ -336,6 +336,8 @@ export function startLeader({ port }) {
       // §6.7 stage ctx, plus `limits` (constants.limits; read by stages/hash.js for hashMaxBytesWeb)
       getFile: () => fs.getFile(file), extract, ml, host, settings: settingsCache, signal, limits: K.limits,
       modelUrl: (id) => (isModelReady(id) ? modelUrl(id) : null),
+      // this run is the task's last try (a failure now is final): stages may then keep a partial result (ocr pages)
+      lastAttempt: Number((task && task.attempts) || 0) + 1 >= Number((K.retry && K.retry.maxAttempts) ?? 3),
     });
 
     scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady,
@@ -376,6 +378,12 @@ export function startLeader({ port }) {
     // start-up notices from the database layer
     for (const n of dbs.notices) {
       if (n === 'private_window') notices.raise({ code: 'private_window', level: 'warn', message: "Private window: Sift can't keep anything after you close this tab." });
+      if (n === 'storage_unavailable') {
+        notices.raise({ code: 'storage_unavailable', level: 'error', data: dbs.storageError || null,
+          message: dbs.storageError && dbs.storageError.code === 'E_QUOTA'
+            ? "This browser's storage for Sift is full, so Sift can't keep anything after you close this tab. Free some space, then reload."
+            : "Sift can't use this browser's storage, so it can't keep anything after you close this tab." });
+      }
       if (n === 'readonly_index') notices.raise({ code: 'readonly_index', level: 'error', message: 'This index was made by a newer version of Sift.' });
       if (n === 'index_rebuilt') notices.raise({ code: 'index_rebuilt', level: 'warn', message: 'Sift rebuilt its index. Your tags were kept.' });
     }

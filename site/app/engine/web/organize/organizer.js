@@ -266,16 +266,20 @@ export function createOrganizer(ctx, opts = {}) {
       // the busy marker is the batch id from the start when it is known (a finish continues its batch); a new batch's
       // id exists only once startBatch has journaled it, so until then every batch counts as busy (busyWith)
       applying = p.continueBatch || STARTING;
+      // scans of this root wait while the batch runs (a mid-batch walk would mark moved files missing); one rescan
+      // runs after it (fs.hold)
+      const release = ctx.fs && typeof ctx.fs.hold === 'function' ? ctx.fs.hold(p.rootId) : () => {};
       try {
         if (ctx.fs && ctx.fs.idle) await Promise.race([ctx.fs.idle(), new Promise((r) => setTimeout(r, 5000))]);
         const { batchId, done } = await startBatch(env(), p);
         plans.delete(planId);
         applying = batchId;
         if (p.continueBatch || p.undoOf) clearNotice(`organize_interrupted:${p.continueBatch || p.undoOf}`);
-        const tracked = done.finally(() => { if (applying === batchId) applying = null; });
+        const tracked = done.finally(() => { release(); if (applying === batchId) applying = null; });
         tracked.catch(() => {});
         return { batchId, _done: tracked };
       } catch (e) {
+        release();
         applying = null;
         throw toSiftError(e);
       }
