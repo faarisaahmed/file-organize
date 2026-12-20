@@ -19,10 +19,10 @@
 // Fixtures only, never real user data. Fails (exit 1) on console errors, on any request that leaves the origin, or on a
 // PNG of 400 KB or more.
 import { chromium } from 'playwright';
-import { mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  ROOT, setupSite, guardNetwork, collectErrors, openRealApp, waitIdle, runQuery,
+  ROOT, setupSite, guardNetwork, collectErrors, openRealApp, waitIdle, runQuery, fixturesDir,
 } from '../web/e2e/setup.mjs';
 
 const args = process.argv.slice(2);
@@ -543,6 +543,9 @@ try {
     console.error('video render', hit.relPath, JSON.stringify(d));
   }
 
+  // capability probe for the v2 browser-power research (docs/v2-audit/web-power.md): never fails the job
+  try { report.probe = await probeCapabilities(page); writeFileSync(path.join(out, 'probe.json'), JSON.stringify(report.probe, null, 1)); } catch (e) { report.probe = { failed: String(e && e.message || e).slice(0, 300) }; }
+
   report.errors.push(...errors);
   report.external = net.external().map((e) => e.url);
 } finally {
@@ -551,3 +554,88 @@ try {
 }
 console.log(JSON.stringify(report, null, 1));
 if (report.errors.length || report.external.length) process.exitCode = 1;
+
+/**
+ * What this browser could do for heavier ML and media (docs/v2-audit/web-power.md): isolation, threads, JSPI, WebNN,
+ * WebGPU adapter + a 512x512 f32 matmul timing (in the page and whether a worker sees an adapter), media decode
+ * support, and whether the fixture .mov plays when its blob is labelled video/quicktime vs video/mp4. Read-only:
+ * touches no Sift state; the .mov bytes come from the generated fixtures.
+ */
+async function probeCapabilities(page) {
+  let mov = null;
+  try { mov = readFileSync(path.join(fixturesDir(), 'video/Screen Recording 2024-06-02.mov')).toString('base64'); } catch { mov = null; }
+  return page.evaluate(async (movB64) => {
+    const r = { ua: navigator.userAgent, isolated: globalThis.crossOriginIsolated === true, cores: navigator.hardwareConcurrency,
+      deviceMemory: navigator.deviceMemory ?? null, jspi: typeof WebAssembly.Suspending === 'function', webnn: 'ml' in navigator };
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res('timeout'), ms))]);
+    // WebGPU
+    r.webgpu = { api: Boolean(navigator.gpu) };
+    if (navigator.gpu) {
+      try {
+        const ad = await withTimeout(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 10000);
+        if (ad && ad !== 'timeout') {
+          const info = ad.info || {};
+          r.webgpu.adapter = { vendor: info.vendor, architecture: info.architecture, description: info.description, isFallback: Boolean(info.isFallbackAdapter || ad.isFallbackAdapter) };
+          r.webgpu.features = [...ad.features].sort();
+          r.webgpu.limits = { maxBufferSize: ad.limits.maxBufferSize, maxStorageBufferBindingSize: ad.limits.maxStorageBufferBindingSize, maxComputeWorkgroupStorageSize: ad.limits.maxComputeWorkgroupStorageSize };
+          const dev = await ad.requestDevice();
+          const N = 512; const bytes = N * N * 4;
+          const mk = (usage) => dev.createBuffer({ size: bytes, usage });
+          const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+          const a = mk(S); const b = mk(S); const c = mk(S);
+          const rb = dev.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+          const ones = new Float32Array(N * N).fill(1);
+          dev.queue.writeBuffer(a, 0, ones); dev.queue.writeBuffer(b, 0, ones);
+          const code = `@group(0) @binding(0) var<storage, read> A: array<f32>; @group(0) @binding(1) var<storage, read> B: array<f32>;
+            @group(0) @binding(2) var<storage, read_write> C: array<f32>;
+            @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+              let n = ${N}u; if (g.x >= n || g.y >= n) { return; } var s = 0.0;
+              for (var k = 0u; k < n; k++) { s += A[g.y * n + k] * B[k * n + g.x]; } C[g.y * n + g.x] = s; }`;
+          const pipe = dev.createComputePipeline({ layout: 'auto', compute: { module: dev.createShaderModule({ code }), entryPoint: 'main' } });
+          const bg = dev.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [a, b, c].map((buffer, i) => ({ binding: i, resource: { buffer } })) });
+          const run = async (reps) => {
+            const enc = dev.createCommandEncoder();
+            for (let i = 0; i < reps; i++) { const p = enc.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bg); p.dispatchWorkgroups(N / 8, N / 8); p.end(); }
+            enc.copyBufferToBuffer(c, 0, rb, 0, bytes); dev.queue.submit([enc.finish()]);
+            await rb.mapAsync(GPUMapMode.READ); const v = new Float32Array(rb.getMappedRange())[0]; rb.unmap(); return v;
+          };
+          await run(1);
+          const t0 = performance.now(); const v = await run(20); const ms = performance.now() - t0;
+          r.webgpu.matmul512 = { ok: v === N, msPer: +(ms / 20).toFixed(2), gflops: +((2 * N ** 3 * 20) / (ms / 1000) / 1e9).toFixed(1) };
+          dev.destroy();
+        } else r.webgpu.adapter = ad === 'timeout' ? 'timeout' : null;
+      } catch (e) { r.webgpu.error = String(e && e.message || e).slice(0, 200); }
+      try {
+        const src = 'self.onmessage = async () => { let a = null; try { a = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch {} self.postMessage({ api: Boolean(navigator.gpu), adapter: Boolean(a) }); };';
+        const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+        r.webgpu.worker = await withTimeout(new Promise((res) => { w.onmessage = (e) => res(e.data); w.onerror = (e) => res({ error: String(e.message || 'worker error') }); w.postMessage(0); }), 10000);
+        w.terminate();
+      } catch (e) { r.webgpu.worker = { error: String(e && e.message || e).slice(0, 200) }; }
+    }
+    // media
+    const v = document.createElement('video');
+    r.canPlayType = Object.fromEntries(['video/quicktime', 'video/mp4', 'video/mp4; codecs="avc1.640028,mp4a.40.2"', 'video/mp4; codecs="hvc1.1.6.L93.B0"',
+      'video/mp4; codecs="av01.0.05M.08"', 'video/webm; codecs="vp9"', 'video/x-matroska', 'audio/flac', 'audio/ogg; codecs="opus"', 'audio/x-caf', 'audio/aiff']
+      .map((t) => [t, v.canPlayType(t)]));
+    r.videoDecoder = {};
+    if (typeof VideoDecoder !== 'undefined') {
+      for (const [k, codec] of Object.entries({ h264: 'avc1.640028', hevc: 'hvc1.1.6.L93.B0', av1: 'av01.0.05M.08', vp9: 'vp09.00.10.08', prores: 'apch' })) {
+        try { r.videoDecoder[k] = (await VideoDecoder.isConfigSupported({ codec, codedWidth: 1280, codedHeight: 720 })).supported; } catch { r.videoDecoder[k] = false; }
+      }
+    }
+    if (movB64) {
+      const bin = atob(movB64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const tryPlay = (type) => new Promise((res) => {
+        const el = document.createElement('video'); el.muted = true; const url = URL.createObjectURL(new Blob([u8], { type }));
+        const done = (x) => { URL.revokeObjectURL(url); el.removeAttribute('src'); res(x); };
+        el.onloadeddata = () => done({ ok: true, w: el.videoWidth, h: el.videoHeight, dur: +el.duration.toFixed(2) });
+        el.onerror = () => done({ ok: false, error: el.error && el.error.code, message: el.error && el.error.message });
+        setTimeout(() => done({ ok: false, error: 'timeout' }), 8000);
+        el.src = url;
+      });
+      r.movPlayback = { asQuicktime: await tryPlay('video/quicktime'), asMp4: await tryPlay('video/mp4'), untyped: await tryPlay('') };
+    }
+    try { const e = await navigator.storage.estimate(); r.storageQuotaGB = +(e.quota / 1e9).toFixed(1); } catch { r.storageQuotaGB = null; }
+    return r;
+  }, mov);
+}
