@@ -5,7 +5,8 @@
 
 Writes real files plus manifest.json:
     [{file, kind, query, expect:{reasonKind, t?, page?}, engines:["mac","web"], needs?:"ocr"|"speech"|"video"|"model:whisper"}]
-Entries with no expected hit (privacy fixtures) have "expect": null and "mustNotMatch": true where a query must
+`expect` may also carry `line` (code), and `box` = the normalised [x, y, w, h] where the matched text was drawn
+(OCR boxes are approximate: compare centres, not pixels). Entries with no expected hit (privacy fixtures) have "expect": null and "mustNotMatch": true where a query must
 find nothing. Fixtures that could not be produced on this machine (no ffmpeg, no `say`, no symlinks, a
 case-insensitive file system) are listed in manifest "skipped" with the reason, never silently dropped.
 
@@ -37,6 +38,13 @@ FONT_CANDIDATES = ["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Libr
                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
 SPEECH_TEXT = "The passport is in the blue drawer next to the lighthouse photo"
 VIDEO_SPEECH = "deploy the staging server"
+VIDEO_SPEECH_AT = 5.0           # the video's spoken line starts here (not at 0: proves transcript times map back)
+MEMO_FIRST = "Remember to water the tomato plants on Sunday"
+MEMO_SECOND = "The spare key is under the green flowerpot"
+MEMO_GAP = 8.0                  # seconds of silence between the two memo sentences
+LECTURE_FIRST = "Welcome to the second lecture on coastal erosion"
+LECTURE_SECOND = "Your homework is to measure the shingle beach at low tide"
+LECTURE_GAP = 52.0              # long quiet stretch: the VAD packs speech, times must map back past 28 s chunks
 
 
 def ts(y, mo, d, h=12, mi=0, s=0) -> float:
@@ -116,6 +124,39 @@ def text_image(lines: list[tuple[str, int]], size=(1600, 900), bg="white", fg="b
     return im
 
 
+def text_box(text: str, fs: int, xy: tuple[int, int], size: tuple[int, int]) -> list[float]:
+    """Normalised top-left [x, y, w, h] of `text` drawn at `xy` with font(fs) on an image of `size` (manifest
+    `expect.box`: where why-it-matched must point; engines compare loosely, OCR boxes are not pixel exact)."""
+    from PIL import Image, ImageDraw
+    d = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    x0, y0, x1, y1 = d.textbbox(xy, text, font=font(fs))
+    W, H = size
+    return [round(x0 / W, 4), round(y0 / H, 4), round((x1 - x0) / W, 4), round((y1 - y0) / H, 4)]
+
+
+def aiff_seconds(p: Path) -> float:
+    """Duration of a `say -o` AIFF (or espeak WAV renamed to .aiff)."""
+    with open(p, "rb") as fh:
+        head = fh.read(4)
+    if head == b"RIFF":
+        import wave
+        with wave.open(str(p)) as w:
+            return w.getnframes() / float(w.getframerate())
+    # AIFF/AIFC: the COMM chunk holds numSampleFrames (u32) and sampleRate (80-bit IEEE extended), any compression
+    data = p.read_bytes()
+    i = 12
+    while i + 8 <= len(data):
+        cid, size = data[i:i + 4], struct.unpack(">I", data[i + 4:i + 8])[0]
+        if cid == b"COMM":
+            frames = struct.unpack(">I", data[i + 10:i + 14])[0]
+            exp = struct.unpack(">H", data[i + 16:i + 18])[0] & 0x7FFF
+            mant = struct.unpack(">Q", data[i + 18:i + 26])[0]
+            rate = mant * 2.0 ** (exp - 16383 - 63)
+            return frames / rate
+        i += 8 + size + (size & 1)
+    raise ValueError(f"no COMM chunk in {p.name}")
+
+
 def exif_bytes(make: str, model: str, when: str) -> bytes:
     from PIL import Image
     ex = Image.Exif()
@@ -171,6 +212,78 @@ def make_pdf(pages: list[list[str]], title: str | None = None) -> bytes:
         out.write(b"%010d 00000 n \n" % off)
     out.write(b"trailer\n<< /Size %d /Root %d 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, catalog, info, xref))
     return out.getvalue()
+
+
+# ------------------------------------------------------------------------------------------- iWork (IWA) files
+def _pb_varint(n: int) -> bytes:
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def _pb_field(fno: int, value: int | bytes | str) -> bytes:
+    if isinstance(value, int):
+        return _pb_varint(fno << 3) + _pb_varint(value)
+    if isinstance(value, str):
+        value = value.encode("utf-8")
+    return _pb_varint((fno << 3) | 2) + _pb_varint(len(value)) + value
+
+
+def _snappy_literal(data: bytes) -> bytes:
+    """Raw Snappy made only of literal blocks (valid for every decoder; no compression needed for fixtures)."""
+    out = bytearray(_pb_varint(len(data)))
+    for i in range(0, len(data), 65536):
+        block = data[i:i + 65536]
+        n = len(block) - 1
+        if n < 60:
+            out.append(n << 2)
+        elif n < 256:
+            out += bytes([60 << 2, n])
+        else:
+            out += bytes([61 << 2]) + n.to_bytes(2, "little")
+        out += block
+    return bytes(out)
+
+
+def make_iwa(messages: list[tuple[int, int, bytes]]) -> bytes:
+    """An .iwa member: Snappy-framed chunk (0x00 + 3-byte LE length) of a stream of
+    varint len, ArchiveInfo{1: id, 2: MessageInfo{1: type, 3: length}}, payload."""
+    stream = bytearray()
+    for ident, mtype, payload in messages:
+        info = _pb_field(1, ident) + _pb_field(2, _pb_field(1, mtype) + _pb_field(3, len(payload)))
+        stream += _pb_varint(len(info)) + info + payload
+    chunk = _snappy_literal(bytes(stream))
+    return b"\x00" + len(chunk).to_bytes(3, "little") + chunk
+
+
+def iwork_text(strings: list[str]) -> bytes:
+    """TSWP.StorageArchive (type 2001): field 3 = repeated text."""
+    return b"".join(_pb_field(3, t) for t in strings)
+
+
+def iwork_table(cells: list[str]) -> bytes:
+    """TST.TableDataList (type 6005): field 3 = ListEntry{1: key, 3: string}."""
+    return b"".join(_pb_field(3, _pb_field(1, i + 1) + _pb_field(3, c)) for i, c in enumerate(cells))
+
+
+def make_iwork(kind: str, strings: list[str]) -> list[tuple[str, bytes]]:
+    """A minimal 2013+ iWork package as a single zip (what iCloud and "Save as single file" produce)."""
+    members: list[tuple[str, bytes]] = []
+    if kind == "numbers":
+        members.append(("Index/Document.iwa", make_iwa([(1, 2, _pb_field(1, "Sheet 1"))])))
+        members.append(("Index/Tables/DataList-1.iwa", make_iwa([(2, 6005, iwork_table(strings))])))
+    elif kind == "key":
+        members.append(("Index/Document.iwa", make_iwa([(1, 1, b"")])))
+        for i, t in enumerate(strings, 1):
+            members.append((f"Index/Slide-{i}.iwa", make_iwa([(10 + i, 2001, iwork_text([t]))])))
+    else:
+        members.append(("Index/Document.iwa", make_iwa([(1, 2001, iwork_text(strings))])))
+    members.append(("Metadata/Properties.plist", b"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict/></plist>\n"))
+    return members
 
 
 # --------------------------------------------------------------------------------------------- office formats
@@ -315,7 +428,21 @@ CODE = {
     "server.ex": "defmodule Server do\n  def start_beacon_ex(port) do\n    {:ok, port}\n  end\nend\n",
     "run-backup": "#!/usr/bin/env python3\nprint('backup done')\n",
     "Makefile": "all: build\n\nbuild:\n\t@echo building kestrel\n",
+    "harbour_master.py": ("\"\"\"Harbour master utilities.\n\nBerths are numbered from the north wall.\n\"\"\"\n"
+                          "from __future__ import annotations\n\nimport math\nfrom dataclasses import dataclass\n\n\n"
+                          "@dataclass\nclass Vessel:\n    name: str\n    length_m: float\n    draught_m: float\n\n\n"
+                          "def tide_height(hour: float) -> float:\n    return 2.5 + 1.8 * math.sin(hour / 12.42 * 2 * math.pi)\n\n\n"
+                          "def compute_berth_allocation(vessels: list[Vessel], berths: int) -> dict[str, int]:\n"
+                          "    \"\"\"Assign the longest vessels to the deepest berths first.\"\"\"\n"
+                          "    order = sorted(vessels, key=lambda v: (-v.draught_m, -v.length_m))\n"
+                          "    return {v.name: i % berths for i, v in enumerate(order)}\n"),
 }
+def def_line(name: str, marker: str) -> int:
+    """1-based line of the first occurrence of `marker` in CODE[name] (where a symbol is defined)."""
+    text = CODE[name]
+    return text[:text.index(marker)].count("\n") + 1
+
+
 CODE_SYMBOL = {"parse_invoice.py": "parse_invoice", "kestrel.ts": "render_kestrel", "main.go": "lighthouseBeacon",
                "lib.rs": "ferry_timetable_rs", "quota.c": "check_quota_c", "Budget.cs": "ForecastBudgetCs"}
 
@@ -377,8 +504,11 @@ class Builder:
         im = text_image([("WiFi Password: lighthouse4821", 72), ("Network: Harbour-5G", 48)], size=(1600, 1000), bg=(235, 235, 230))
         im.save(self.path(rel), "JPEG", quality=90, exif=exif_bytes("Apple", "iPhone 13", "2024:03:03 10:11:12"))
         self.done(rel, ts(2024, 3, 3, 10, 11, 12))
-        self.entry(rel, "image", "wifi password", "photo_text", needs="ocr")
+        self.entry(rel, "image", "wifi password", "photo_text", needs="ocr",
+                   box=text_box("WiFi Password: lighthouse4821", 72, (1600 // 12, 1000 // 3), (1600, 1000)))
         self.entry(rel, "image", "date:2024-03-03", None)
+        # the password itself exists only as pixels in the photo
+        self.entry(rel, "image", "lighthouse4821", "photo_text", engines=MAC, needs="ocr")
 
         rel = "Screenshots/Screenshot 2024-05-01 at 10.00.00.png"
         im = Image.new("RGB", (2560, 1600), (246, 246, 248))
@@ -390,8 +520,27 @@ class Builder:
         d.text((520, 560), "Your storage limit was reached at 09:58.", fill=(60, 60, 60), font=font(48))
         im.save(self.path(rel), "PNG", optimize=False)
         self.done(rel, ts(2024, 5, 1, 9, 0, 0))
-        self.entry(rel, "image", "quota exceeded", "screenshot_text", needs="ocr")
+        self.entry(rel, "image", "quota exceeded", "screenshot_text", needs="ocr",
+                   box=text_box("Quota exceeded for project pelican", 96, (520, 400), (2560, 1600)))
         self.entry(rel, "image", "is:screenshot", None)
+        self.entry(rel, "image", "seen:pelican", "screenshot_text", engines=MAC, needs="ocr")
+
+        # a Retina-sized screenshot whose only text is small UI text (13-14 pt at 2x): Vision's tiling path
+        rel = "Screenshots/Screenshot 2024-07-09 at 16.42.10.png"
+        W, H = 2880, 1800
+        im = Image.new("RGB", (W, H), (255, 255, 255))
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, W, 56], fill=(236, 236, 236))
+        d.rectangle([0, 56, 520, H], fill=(245, 245, 247))
+        for i, item in enumerate(["Inbox", "Builds", "Deployments", "Settings"]):
+            d.text((48, 120 + i * 64), item, fill=(90, 90, 90), font=font(28))
+        small = "Build failed: missing semicolon in checkout.js line 214"
+        d.text((600, 140), small, fill=(30, 30, 30), font=font(28))
+        d.text((600, 200), "Pipeline 1182 stopped after 3 minutes", fill=(120, 120, 120), font=font(26))
+        im.save(self.path(rel), "PNG", optimize=False)
+        self.done(rel, ts(2024, 7, 9, 15, 42, 10))
+        self.entry(rel, "image", "missing semicolon", "screenshot_text", engines=MAC, needs="ocr",
+                   box=text_box(small, 28, (600, 140), (W, H)))
 
         rel = "photos/IMG_5520.heic"
         try:
@@ -400,7 +549,8 @@ class Builder:
             im = text_image([("Harbour ferry timetable", 80), ("Departures 08:00 10:30 13:15", 48)], size=(1600, 1000))
             im.save(self.path(rel), "HEIF", quality=85)
             self.done(rel, ts(2024, 4, 2, 9, 0, 0))
-            self.entry(rel, "image", "ferry timetable", "photo_text", needs="ocr")
+            self.entry(rel, "image", "ferry timetable", "photo_text", needs="ocr",
+                       box=text_box("Harbour ferry timetable", 80, (1600 // 12, 1000 // 3), (1600, 1000)))
         except Exception as e:  # pragma: no cover - depends on pillow_heif build
             self.skip(rel, f"pillow_heif unavailable: {e}")
 
@@ -408,16 +558,37 @@ class Builder:
         im = Image.new("RGB", (1240, 1754), "white")
         d = ImageDraw.Draw(im)
         y = 200
+        total_box = None
         for line, fs in [("CORNER CAFE", 72), ("Espresso      2.50", 48), ("Croissant     3.00", 48),
                          ("TOTAL 42.50 VAT CARD", 64), ("Thank you", 40)]:
             d.text((160, y), line, fill="black", font=font(fs))
+            if line.startswith("TOTAL"):
+                total_box = text_box(line, fs, (160, y), im.size)
             y += int(fs * 2)
         import time as _time
         fixed = _time.gmtime(ts(2024, 2, 10))
         im.save(self.path(rel), "PDF", resolution=150.0, creationDate=fixed, modDate=fixed, producer="Sift fixtures")
         self.done(rel, ts(2024, 2, 10))
-        self.entry(rel, "pdf", "total vat", "scan_page", needs="ocr", page=1)
+        self.entry(rel, "pdf", "total vat", "scan_page", needs="ocr", page=1, box=total_box)
         self.entry(rel, "pdf", "is:receipt", None, needs="ocr")
+
+        # a two-page scan (no text layer) whose words are only on page 2: OCR page numbers must map back
+        rel = "scans/scan0012.pdf"
+        pages = []
+        for n, lines in enumerate([[("Page one intentionally left blank", 40)],
+                                   [("PARKING PERMIT", 80), ("Zone 7 resident bay", 56), ("Valid until 31 October", 48)]], 1):
+            pim = Image.new("RGB", (1240, 1754), "white")
+            pd = ImageDraw.Draw(pim)
+            yy = 260
+            for line, fs in lines:
+                pd.text((150, yy), line, fill="black", font=font(fs))
+                yy += int(fs * 2)
+            pages.append(pim)
+        pages[0].save(self.path(rel), "PDF", resolution=150.0, save_all=True, append_images=pages[1:],
+                      creationDate=fixed, modDate=fixed, producer="Sift fixtures")
+        self.done(rel, ts(2024, 2, 12))
+        self.entry(rel, "pdf", "parking permit", "scan_page", engines=MAC, needs="ocr", page=2,
+                   box=text_box("PARKING PERMIT", 80, (150, 260), (1240, 1754)))
 
         rel = "misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg"
         im = Image.new("RGB", (1200, 900), (90, 140, 200))
@@ -436,6 +607,15 @@ class Builder:
             Image.new("RGB", (64, 64), "blue").save(b, "JPEG")
             self.done("misc/img_0001.jpg")
         self.done("misc/IMG_0001.JPG")
+
+        # a corrupt photo: a JPEG header followed by noise (must be reported unreadable, never block the queue)
+        import random
+        rnd = random.Random(7731)
+        rel = "photos/IMG_7731.jpg"
+        self.path(rel).write_bytes(b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+                                   + bytes(rnd.getrandbits(8) for _ in range(4096)))
+        self.done(rel, ts(2024, 4, 4))
+        self.entry(rel, "image", "is:unreadable", None, engines=MAC)
 
     # -- documents
     def documents(self):
@@ -490,6 +670,46 @@ class Builder:
         self.entry("dupes/a.pdf", "pdf", "is:duplicate", None)
         self.entry("dupes/copy of a.pdf", "pdf", "is:duplicate", None)
 
+        # iWork (2013+ IWA packages saved as single files): text lives in Snappy-framed protobuf archives
+        for rel, kind, ik, strings, query in (
+                ("docs/Harbour plan.pages", "document", "pages",
+                 ["Harbour plan", "Canary pages sentence about the quayside bandstand"], "quayside bandstand"),
+                ("docs/Stock count.numbers", "spreadsheet", "numbers",
+                 ["Item", "Count", "Canary numbers row for the lobster pots", "12"], "lobster pots"),
+                ("docs/Pitch.key", "presentation", "key",
+                 ["Pitch", "Canary keynote slide about the tidal turbine"], None)):
+            write_zip(self.path(rel), make_iwork(ik, strings))
+            self.done(rel, ts(2024, 6, 4))
+            if query:
+                self.entry(rel, kind, query, "text", engines=MAC)
+        # Keynote's ".key" is in the names-only globs of §7.7 (`*.key`, private keys): its slide text is never
+        # read, only its name is searchable
+        self.manifest.append({"file": "docs/Pitch.key", "kind": "presentation", "query": "tidal turbine",
+                              "engines": MAC, "expect": None, "mustNotMatch": True})
+        self.entry("docs/Pitch.key", "presentation", "name:pitch", "filename", engines=MAC)
+
+        # non-ASCII: a decomposed (NFD) file name, accented content found by unaccented words
+        import unicodedata
+        rel = unicodedata.normalize("NFD", "docs/Café menu.docx")
+        write_zip(self.path(rel), make_docx(["Café menu", "Crème brûlée, café au lait and a smörgåsbord platter"]))
+        self.done(rel, ts(2024, 6, 5))
+        self.entry(rel, "document", "creme brulee", "text", engines=MAC)
+        self.entry(rel, "document", "smorgasbord", "text", engines=MAC)
+        self.entry(rel, "document", "name:café", "filename", engines=MAC)
+
+        # corrupt documents: must end up is:unreadable (an error code on the row), never crash or stall indexing
+        import random
+        rnd = random.Random(4242)
+        rel = "docs/Annual report 2023.pdf"
+        self.path(rel).write_bytes(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\n"
+                                   + bytes(rnd.getrandbits(8) for _ in range(3000)))
+        self.done(rel, ts(2024, 3, 20))
+        self.entry(rel, "pdf", "is:unreadable", None, engines=MAC)
+        rel = "docs/Contract final.docx"
+        self.path(rel).write_bytes(b"PK\x03\x04\x14\x00\x00\x00\x08\x00" + bytes(rnd.getrandbits(8) for _ in range(2000)))
+        self.done(rel, ts(2024, 3, 21))
+        self.entry(rel, "document", "is:unreadable", None, engines=MAC)
+
         rel = "archives/bundle.zip"
         write_zip(self.path(rel), [("invoices/march-kestrel.pdf", make_pdf([["March invoice", "Kestrel services"]])),
                                    ("readme.txt", "Bundle of invoices.\n")])
@@ -511,6 +731,24 @@ class Builder:
         self.entry("code/lib.rs", "code", "symbol:ferry_timetable_rs", "code", line=3)
         self.entry("code/quota.c", "code", "symbol:check_quota_c", "code", line=3)
         self.entry("code/run-backup", "code", "lang:python backup", "code")
+        # a symbol deep in a file: why-it-matched must name the definition line
+        self.entry("code/harbour_master.py", "code", "symbol:compute_berth_allocation", "code", engines=MAC,
+                   line=def_line("harbour_master.py", "def compute_berth_allocation"))
+        self.entry("code/harbour_master.py", "code", "berth allocation", "code", engines=MAC,
+                   line=def_line("harbour_master.py", "def compute_berth_allocation"))
+        # every language filter finds its file (Linguist ids and aliases)
+        for name, lang in (("parse_invoice.py", "python"), ("kestrel.ts", "ts"), ("cart.js", "javascript"),
+                           ("lib.rs", "rust"), ("ledger.rb", "ruby"), ("Invoice.java", "java"), ("Route.kt", "kotlin"),
+                           ("Album.swift", "swift"), ("quota.c", "c"), ("observer.cpp", "cpp"), ("Budget.cs", "csharp"),
+                           ("receipt.php", "php"), ("deploy.sh", "shell"), ("report.sql", "sql"), ("tide.lua", "lua"),
+                           ("stats.r", "r"), ("Voyage.scala", "scala"), ("Parser.hs", "haskell"), ("server.ex", "elixir"),
+                           ("run-backup", "python"), ("Makefile", "makefile")):
+            self.entry(f"code/{name}", "code", f"lang:{lang}", None, engines=MAC)
+        for name, sym in (("ledger.rb", "reconcile_ledger_rb"), ("Route.kt", "planRouteKotlin"),
+                          ("receipt.php", "print_receipt_php"), ("tide.lua", "tide_table_lua"),
+                          ("Parser.hs", "parseManifestHs"), ("server.ex", "start_beacon_ex"),
+                          ("deploy.sh", "deploy_staging_sh"), ("Budget.cs", "ForecastBudgetCs")):
+            self.entry(f"code/{name}", "code", f"symbol:{sym}", "code", engines=MAC, line=def_line(name, sym))
 
     # -- audio / video
     def media(self):
@@ -542,6 +780,38 @@ class Builder:
             self.done(rel, ts(2024, 6, 2, 8, 5, 0))
             self.entry(rel, "audio", "passport drawer", "speech", engines=WEB, needs="model:whisper", t=0.0)
 
+        # two sentences with a long pause: the second one's transcript time must be where it is spoken
+        rel = "audio/Kitchen memo.m4a"
+        first, second = self.tmp / "memo1.aiff", self.tmp / "memo2.aiff"
+        if self.speech and tts(MEMO_FIRST, first) and tts(MEMO_SECOND, second):
+            at = round(aiff_seconds(first) + MEMO_GAP, 1)
+            ff(["-i", str(first), "-f", "lavfi", "-i", f"anullsrc=r=22050:cl=mono:d={MEMO_GAP}", "-i", str(second),
+                "-filter_complex", "[0:a]aresample=22050,aformat=channel_layouts=mono[a0];"
+                                   "[2:a]aresample=22050,aformat=channel_layouts=mono[a2];[a0][1:a][a2]concat=n=3:v=0:a=1[out]",
+                "-map", "[out]", "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "96k", *BITEXACT, str(self.path(rel))])
+            self.done(rel, ts(2024, 6, 9, 19, 30, 0))
+            self.entry(rel, "audio", "tomato plants", "speech", engines=MAC, needs="speech", t=0.0)
+            self.entry(rel, "audio", "spare key", "speech", engines=MAC, needs="speech", t=at)
+            self.entry(rel, "audio", "said:green", "speech", engines=MAC, needs="speech", t=at)
+        else:
+            self.skip(rel, "--no-speech" if not self.speech else "no say/espeak-ng")
+
+        rel = "audio/Lecture part 2.m4a"
+        first, second = self.tmp / "lecture1.aiff", self.tmp / "lecture2.aiff"
+        if self.speech and tts(LECTURE_FIRST, first) and tts(LECTURE_SECOND, second):
+            at = round(aiff_seconds(first) + LECTURE_GAP, 1)
+            # quiet room tone (not digital silence) between the sentences
+            ff(["-i", str(first), "-f", "lavfi", "-i", f"anoisesrc=r=22050:a=0.002:c=pink:seed=7:d={LECTURE_GAP}",
+                "-i", str(second), "-filter_complex",
+                "[0:a]aresample=22050,aformat=channel_layouts=mono[a0];[1:a]aformat=channel_layouts=mono[a1];"
+                "[2:a]aresample=22050,aformat=channel_layouts=mono[a2];[a0][a1][a2]concat=n=3:v=0:a=1[out]",
+                "-map", "[out]", "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", *BITEXACT, str(self.path(rel))])
+            self.done(rel, ts(2024, 10, 8, 9, 0, 0))
+            self.entry(rel, "audio", "coastal erosion", "speech", engines=MAC, needs="speech", t=0.0)
+            self.entry(rel, "audio", "shingle beach", "speech", engines=MAC, needs="speech", t=at)
+        else:
+            self.skip(rel, "--no-speech" if not self.speech else "no say/espeak-ng")
+
         rel = "audio/song.mp3"
         ff(["-f", "lavfi", "-i", "sine=frequency=440:duration=6", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k",
             *BITEXACT, str(self.path(rel))])
@@ -572,13 +842,15 @@ class Builder:
         rel = "video/Screen Recording 2024-06-02.mov"
         vs = self.tmp / "video_speech.aiff"
         if self.speech and tts(VIDEO_SPEECH, vs):
+            delay = int(VIDEO_SPEECH_AT * 1000)
             ff(["-i", str(silent_video), "-i", str(vs), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-                "-b:a", "96k", "-af", "apad", "-t", "20", *BITEXACT, str(self.path(rel))])
-            self.entry(rel, "video", "staging server", "speech", engines=MAC, needs="speech", t=0.0)
+                "-b:a", "96k", "-af", f"adelay={delay}:all=1,apad", "-t", "20", *BITEXACT, str(self.path(rel))])
+            self.entry(rel, "video", "staging server", "speech", engines=MAC, needs="speech", t=VIDEO_SPEECH_AT)
         else:
             ff(["-i", str(silent_video), "-c:v", "copy", *BITEXACT, str(self.path(rel))])
         self.done(rel, ts(2024, 6, 2, 10, 0, 0))
-        self.entry(rel, "video", "disk quota", "video_text", engines=MAC, needs="video", t=10.0)
+        self.entry(rel, "video", "disk quota", "video_text", engines=MAC, needs="video", t=10.0,
+                   box=text_box("Error: disk quota exceeded", 64, (1280 // 12, 720 // 3), (1280, 720)))
         self.entry(rel, "video", "is:screen-recording", None)
 
         rel = "video/clip.webm"

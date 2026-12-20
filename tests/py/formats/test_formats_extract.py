@@ -72,17 +72,23 @@ def test_every_sample(corpus):
     assert not problems, problems
 
 
+def _fold(s: str) -> str:
+    """Lower case without diacritics, like the index (unicode61 remove_diacritics): 'Crème' ~ 'creme'."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
+
+
 def test_canary_documents(fixtures_tree):
     """The fixture tree's canary documents (§14.3): each extractor's text contains its canary sentence."""
     root, manifest = fixtures_tree
     checked = 0
     for e in manifest["entries"]:
-        if not e["file"].startswith("docs/") or e["expect"].get("reasonKind") not in ("text", "page"):
+        if not e["file"].startswith("docs/") or (e["expect"] or {}).get("reasonKind") not in ("text", "page"):
             continue
         m, t, _ = run_stages(root / e["file"])
         cols = columns(m, t)
-        text = " ".join(cols.values()).lower()
-        assert all(w in text for w in e["query"].lower().split()), (e["file"], e["query"])
+        text = _fold(" ".join(cols.values()))
+        assert all(w in text for w in _fold(e["query"]).split()), (e["file"], e["query"])
         checked += 1
     assert checked >= 8
 

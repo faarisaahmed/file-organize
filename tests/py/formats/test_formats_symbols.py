@@ -68,7 +68,8 @@ def test_max_symbols_and_chars():
 def test_symbol_segments_from_stage(fixtures_tree):
     root, manifest = fixtures_tree
     for e in manifest["entries"]:
-        if (e["expect"] or {}).get("reasonKind") != "code" or "line" not in e["expect"]:
+        if (e["expect"] or {}).get("reasonKind") != "code" or "line" not in e["expect"] \
+                or not e["query"].startswith("symbol:"):
             continue
         _m, t, _ = run_stages(root / e["file"])
         segs = {s["symbol"]: s for s in t.segments["symbol"]}
