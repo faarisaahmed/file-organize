@@ -27,6 +27,7 @@ import os
 import re
 import tempfile
 import threading
+import warnings
 from typing import Any, Optional
 
 from sift import fsutil
@@ -60,6 +61,8 @@ def parse_variant(variant: str) -> tuple[str, int, int]:
     m = _VARIANT.fullmatch(variant or "")
     if not m:
         raise ValueError(f"bad render variant {variant!r}")
+    if m.group(3) and int(m.group(3)) < 1:
+        raise ValueError(f"bad render variant {variant!r} (pages are 1-based)")
     if m.group(1):
         return "s", int(m.group(1)), 0
     if m.group(2):
@@ -97,22 +100,38 @@ def thumb_image(path: str, max_side: int) -> bytes:
     from PIL import Image
     media_meta.register_heif()
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
-    with fsutil.open_file(path) as fh, Image.open(fh) as im:
-        if im.size[0] * im.size[1] > MAX_PIXELS:
-            raise ValueError("image too large to decode")
-        im.draft("RGB", (max_side * 2, max_side * 2))     # JPEG DCT-domain downscale
-        if getattr(im, "n_frames", 1) > 1:
-            im.seek(0)
-        im.load()
-        return _encode(im, max_side)
+    with fsutil.open_file(path) as fh, warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        try:
+            im = Image.open(fh)
+        except (Image.DecompressionBombWarning, Image.DecompressionBombError):
+            raise TooLarge() from None
+        with im:
+            return _thumb_open_image(im, max_side)
+
+
+class TooLarge(ValueError):
+    """The image has more pixels than we decode (Pillow's decompression-bomb limit or MAX_PIXELS)."""
+
+
+def _thumb_open_image(im, max_side: int) -> bytes:
+    if im.size[0] * im.size[1] > MAX_PIXELS:
+        raise TooLarge()
+    im.draft("RGB", (max_side * 2, max_side * 2))         # JPEG DCT-domain downscale
+    if getattr(im, "n_frames", 1) > 1:
+        im.seek(0)
+    im.load()
+    return _encode(im, max_side)
 
 
 def pdf_page(path: str, page_no: int, *, width: Optional[int] = None, max_side: Optional[int] = None) -> Optional[bytes]:
     """Render page `page_no` (1-based) at `width` px wide, or fitted in max_side x max_side."""
     import pypdfium2 as pdfium
     with fsutil.open_file(path) as fh:
-        data = fh.read()
-    doc = pdfium.PdfDocument(data)
+        return _pdf_page(pdfium.PdfDocument(fh), page_no, width, max_side)   # PDFium reads the file lazily
+
+
+def _pdf_page(doc, page_no: int, width: Optional[int], max_side: Optional[int]) -> Optional[bytes]:
     try:
         if page_no < 1 or page_no > len(doc):
             return None
@@ -305,6 +324,8 @@ def thumbnail(path: str, kind: str, ext: str, mime: Optional[str], max_side: int
                 return thumb_image(path, max_side)
             except SiftError:
                 raise
+            except TooLarge:
+                return None                            # Quick Look would have to decode it as well
             except Exception:
                 pass                                   # RAW / PSD / exotic -> Quick Look below
         elif (kind == "pdf" or mime == "application/pdf") and not is_dir:
