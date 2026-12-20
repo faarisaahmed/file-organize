@@ -266,8 +266,17 @@ def mount_point(path: str) -> str:
     return "/"
 
 
-def find_inode(dirs: Iterable[str], inode: int, size: Optional[int] = None) -> Optional[str]:
-    """Top-level entry of any of `dirs` with this inode (and size): where Finder's Trash put a file."""
+def find_inode(dirs: Iterable[str], inode: int, size: Optional[int] = None,
+               names: Iterable[str] = ()) -> Optional[str]:
+    """Top-level entry of any of `dirs` with this inode (and size): where Finder's Trash put a file.
+    The likely `names` are probed first with lstat, because listing ~/.Trash needs Full Disk Access (TCC) while
+    looking up one name in it does not; then each directory is scanned when it can be listed."""
+    dirs = list(dirs)
+    for d in dirs:
+        for n in names:
+            st = lstat(os.path.join(d, n))
+            if st is not None and st.st_ino == inode and (size is None or st.st_size == size):
+                return os.path.join(d, n)
     for d in dirs:
         try:
             with os.scandir(d) as it:

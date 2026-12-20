@@ -203,8 +203,10 @@ class Organizer:
             else:
                 batch_id = ulid(now)
                 ops = [{"seq": o.seq, "kind": o.kind, "file_id": o.file_id, "src": o.src,
-                        "dst": o.dst if o.kind != "mkdir" else None, "pre": o.pre} for o in rec.runnable()]
-                total = sum(1 for o in rec.runnable() if o.kind != "mkdir")
+                        "dst": o.dst if o.kind != "mkdir" else None, "pre": o.pre,
+                        "state": "pending" if o.runs else "skipped", "error": None if o.runs else o.reason}
+                       for o in rec.ops if o.runs or o.kind != "mkdir"]
+                total = sum(1 for o in rec.ops if o.kind != "mkdir")
                 self.journal.insert_batch({"id": batch_id, "op": rec.op, "plan_hash": rec.plan_hash,
                                            "title": rec.title, "undo_of": rec.undo_of, "created_at": now,
                                            "applied_at": now, "counts": {"total": total, "done": 0, "skipped": 0,

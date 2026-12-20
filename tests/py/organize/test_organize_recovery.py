@@ -1,0 +1,266 @@
+"""Recovery by identity and fault injection (§11.8, §14.5).
+
+Each case kills a real child process (os._exit(137)) at one phase of one op, restarts (reopens the same data
+dir), runs recovery, then applies 'finish' and 'undo' in turn. Invariants: no file lost (the multiset of SHA-256
+over root + Trash never changes), nothing overwritten, no unrelated file moved (after finish the tree equals an
+uncrashed reference run; after undo it equals the starting tree), no op left in 'intent', index rows agree with
+the disk. Runs on the temp dir's volume (APFS) and, marked slow, on a case-sensitive APFS disk image."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+from org_helpers import Env, listing, tree_hashes
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PHASES = ("before_intent", "after_intent", "after_op", "after_done")
+
+
+# ------------------------------------------------------------------ scenarios: populate env, return (req, between)
+def sc_rename(env):
+    ids = [env.add(f"{n}.txt", f"content {n}") for n in "abc"]
+    return {"op": "rename", "items": [{"id": i, "newName": f"renamed {k}.txt"} for k, i in enumerate(ids)]}, []
+
+
+def sc_move(env):
+    ids = [env.add(f"in/{n}.txt", f"content {n}") for n in "abc"]
+    return {"op": "move", "ids": ids, "dest": {"rootId": 1, "rel": "out/deeper"}}, []
+
+
+def sc_trash(env):
+    ids = [env.add(f"{n}.txt", f"content {n}") for n in "abc"]
+    env.tag(ids, ["keepme"])
+    return {"op": "trash", "ids": ids}, []
+
+
+def sc_dedupe(env):
+    ids = [env.add(f"d{n}/same.bin", "identical bytes", content_hash="f" * 64, mtime=1_700_000_000 + k)
+           for k, n in enumerate("abcd")]
+    env.tag([ids[2]], ["work"])
+    return {"op": "dedupe", "keepId": ids[0]}, []
+
+
+def sc_case_only(env):
+    ids = [env.add(f"{n}.txt", f"content {n}") for n in ("alpha", "beta", "gamma")]
+    return {"op": "rename", "items": [{"id": i, "newName": n.upper() + ".txt"} for i, n in
+                                      zip(ids, ("alpha", "beta", "gamma"))]}, []
+
+
+def sc_suffix_at_execution(env):
+    ids = [env.add(f"{n}.txt", f"content {n}") for n in "abc"]
+    return ({"op": "rename", "items": [{"id": i, "newName": f"{n}.txt"} for i, n in zip(ids, "xyz")]},
+            [["y.txt", "created between preview and apply"]])
+
+
+def sc_undo_restore(env):
+    ids = [env.add(f"{n}.txt", f"content {n}") for n in "abc"]
+    env.tag(ids, ["t"])
+    _, b = env.run({"op": "trash", "ids": ids})
+    return {"op": "undo", "batchId": b["id"]}, []
+
+
+SCENARIOS = {"rename": sc_rename, "move": sc_move, "trash": sc_trash, "dedupe": sc_dedupe, "case_only": sc_case_only,
+             "suffix_at_execution": sc_suffix_at_execution, "undo_restore": sc_undo_restore}
+
+
+# ------------------------------------------------------------------ volumes
+def _dirs(tmp_path, volume, name):
+    if volume is None:
+        return tmp_path / name / "files", tmp_path / name / "Trash"
+    import hashlib
+    base = volume / (hashlib.sha1(str(tmp_path).encode()).hexdigest()[:12] + "-" + name)
+    return base / "files", base / "Trash"
+
+
+def _layout(env):
+    return listing(env.root), listing(str(env.trash_dir))
+
+
+def _check_index(env):
+    """Every ok row points at an existing file; every trashed row at a file in the Trash."""
+    rows = env.state.writer.run(lambda c: c.execute("SELECT id, path, status FROM files").fetchall())
+    for r in rows:
+        if r["status"] in ("ok", "trashed"):
+            assert os.path.isfile(r["path"]), (r, listing(env.root))
+        if r["status"] == "trashed":
+            assert r["path"].startswith(str(env.trash_dir))
+
+
+def _reference(tmp_path, volume, scenario):
+    files, trash = _dirs(tmp_path, volume, "ref")
+    env = Env(tmp_path / "ref", files, trash).open()
+    try:
+        req, between = SCENARIOS[scenario](env)
+        p = env.plan(req)
+        for rel, content in between:
+            with open(env.path(rel), "w") as f:
+                f.write(content)
+        env.apply(p)
+        return _layout(env)
+    finally:
+        env.close()
+
+
+def _crash_case(tmp_path, volume, scenario, seq, phase):
+    ref_layout = _reference(tmp_path, volume, scenario)
+    files, trash = _dirs(tmp_path, volume, "run")
+    base = tmp_path / "run"
+    env = Env(base, files, trash).open()
+    req, between = SCENARIOS[scenario](env)
+    start_layout = _layout(env)
+    env.close()
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"base": str(base), "files": str(files), "trash": str(trash), "req": req,
+                                "between": between}))
+    envv = dict(os.environ, SIFT_FAULT=f"{seq}:{phase}", PYTHONPATH="")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
+                       text=True, env=envv, timeout=120)
+    assert r.returncode == 137, (r.returncode, r.stdout, r.stderr[-2000:])
+
+    env = Env(base, files, trash).open()
+    try:
+        hashes = tree_hashes(env.root, str(env.trash_dir))
+        notices = env.org.pending_recovery()
+        assert len(notices) == 1, notices
+        n = notices[0]
+        bid = n["data"]["batchId"]
+        assert n["code"] == "organize_interrupted" and n["id"] == f"organize_interrupted:{bid}"
+        assert [a["args"] for a in n["actions"]] == [[bid, "undo"], [bid, "finish"], [bid, "leave"]]
+        assert all(o["state"] != "intent" for o in env.ops(bid))
+        assert env.org.journal.batch(bid)["state"] == "applying"
+        assert tree_hashes(env.root, str(env.trash_dir)) == hashes          # recovery itself moved nothing lost
+        _check_index(env)
+        done_after_crash = n["data"]["done"]
+        # finish the remaining ops
+        fin = env.org.recover(bid, "finish")
+        assert fin["op"] == req["op"]
+        fb = env.apply(fin)
+        assert fb["id"] == bid and fb["state"] == "done", env.ops(bid)
+        assert _layout(env) == ref_layout
+        assert tree_hashes(env.root, str(env.trash_dir)) == hashes
+        _check_index(env)
+        assert env.org.pending_recovery() == []
+        # undo the whole batch
+        u = env.org.plan({"op": "undo", "batchId": bid})
+        ub = env.apply(u)
+        assert ub["state"] in ("done", "partial")
+        assert tree_hashes(env.root, str(env.trash_dir)) == hashes
+        root_files, trash_files = _layout(env)
+        expect_root = sorted(set(start_layout[0]) | {rel for rel, _ in between})
+        if scenario == "undo_restore":
+            # undoing the undo puts the files back into the Trash
+            assert root_files == sorted(rel for rel, _ in between) and len(trash_files) == 3
+        else:
+            assert root_files == expect_root, (root_files, expect_root)
+            assert trash_files == start_layout[1]
+        _check_index(env)
+        return done_after_crash
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("scenario", ["rename", "move", "trash", "dedupe", "case_only", "undo_restore"])
+def test_fault_injection(tmp_path, scenario, phase, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    seq = 3 if scenario == "move" else 2          # move: seq 1-2 are mkdir ops (out, out/deeper)
+    _crash_case(tmp_path, None, scenario, seq, phase)
+
+
+def test_suffix_chosen_at_execution_survives_a_crash(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    done = _crash_case(tmp_path, None, "suffix_at_execution", 2, "after_op")
+    assert done == 2                               # op 2 (→ "y (2).txt") was found by identity and counted done
+
+
+def test_crash_between_trash_and_record_finds_the_item_by_inode(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    base = tmp_path / "run"
+    env = Env(base).open()
+    req, _ = sc_trash(env)
+    env.close()
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"base": str(base), "files": str(env.files), "trash": str(env.trash_dir), "req": req}))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
+                       env=dict(os.environ, SIFT_FAULT="2:after_op"), timeout=120)
+    assert r.returncode == 137
+    env = Env(base, env.files, env.trash_dir).open()
+    try:
+        bid = env.org.journal.applying()[0]["id"]
+        op2 = env.ops(bid)[1]
+        assert op2["state"] == "intent" and op2["result_path"] is None
+        env.org.pending_recovery()
+        op2 = env.ops(bid)[1]
+        assert op2["state"] == "done" and op2["result_path"] == os.path.join(str(env.trash_dir), "b.txt")
+        assert op2["post"]["inode"] == op2["pre"]["inode"]
+        assert env.row(op2["file_id"])["status"] == "trashed"
+    finally:
+        env.close()
+
+
+def test_trash_item_not_found_needs_the_user(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    base = tmp_path / "run"
+    env = Env(base).open()
+    req, _ = sc_trash(env)
+    env.close()
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"base": str(base), "files": str(env.files), "trash": str(env.trash_dir), "req": req}))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
+                       env=dict(os.environ, SIFT_FAULT="2:after_op"), timeout=120)
+    assert r.returncode == 137
+    moved = tmp_path / "user-moved-it"
+    os.rename(os.path.join(str(env.trash_dir), "b.txt"), moved)      # the user dragged it out of the Trash
+    env = Env(base, env.files, env.trash_dir).open()
+    try:
+        n = env.org.pending_recovery()[0]
+        assert n["data"]["failed"] == 1 and len(n["data"]["needsAttention"]) == 1
+        bid = n["data"]["batchId"]
+        assert env.ops(bid)[1]["state"] == "failed"
+        assert env.org.recover(bid, "leave") is None
+        assert env.org.journal.batch(bid)["state"] == "partial"
+        assert [o["state"] for o in env.ops(bid)] == ["done", "failed", "skipped"]
+    finally:
+        env.close()
+
+
+def test_recover_undo_of_an_interrupted_batch(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    base = tmp_path / "run"
+    env = Env(base).open()
+    req, _ = sc_rename(env)
+    start = _layout(env)
+    env.close()
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"base": str(base), "files": str(env.files), "trash": str(env.trash_dir), "req": req}))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
+                       env=dict(os.environ, SIFT_FAULT="3:before_intent"), timeout=120)
+    assert r.returncode == 137
+    env = Env(base, env.files, env.trash_dir).open()
+    try:
+        env.state.notices.update({n["id"]: n for n in env.org.pending_recovery()})
+        bid = env.org.journal.applying()[0]["id"]
+        plan = env.org.recover(bid, "undo")
+        assert plan["totals"]["count"] == 2
+        env.apply(plan)
+        assert _layout(env) == start
+        assert env.org.journal.batch(bid)["state"] == "undone"
+        assert [o["state"] for o in env.ops(bid)] == ["undone", "undone", "skipped"]
+        assert env.state.notices == {}
+    finally:
+        env.close()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("scenario", ["rename", "move", "trash", "dedupe", "case_only", "undo_restore"])
+def test_fault_injection_case_sensitive_apfs(tmp_path, cs_volume, scenario, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    seq = 3 if scenario == "move" else 2
+    for phase in PHASES:
+        sub = tmp_path / phase
+        sub.mkdir()
+        _crash_case(sub, cs_volume, scenario, seq, phase)

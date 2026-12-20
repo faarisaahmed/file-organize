@@ -83,7 +83,8 @@ class Journal:
 
     # ------------------------------------------------------------------ writes
     def insert_batch(self, batch: dict, ops: list[dict]) -> None:
-        """One FULL-sync transaction: the batch (state 'applying') and every op (state 'pending')."""
+        """One FULL-sync transaction: the batch (state 'applying') and every op (state 'pending'; items the plan
+        already skipped are recorded as 'skipped' with their reason, so History can say "N left alone")."""
         with self.tx() as c:
             c.execute("INSERT INTO batches(id, op, state, plan_hash, title, undo_of, root_id, created_at, applied_at, "
                       "counts) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)",
@@ -92,9 +93,9 @@ class Journal:
                        _dumps(batch.get("counts") or {})))
             for o in ops:
                 c.execute("INSERT INTO ops(batch_id, seq, kind, file_id, src, dst, result_path, temp_path, pre_json, "
-                          "state) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, 'pending')",
+                          "state, error) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)",
                           (batch["id"], int(o["seq"]), o["kind"], o.get("file_id"), o["src"], o.get("dst"),
-                           _dumps(o.get("pre") or {})))
+                           _dumps(o.get("pre") or {}), o.get("state", "pending"), o.get("error")))
 
     def reopen_batch(self, batch_id: str, plan_hash: str, seqs: list[int], applied_at: float) -> None:
         """'finish' of an interrupted batch: the same batch continues with its pending ops."""

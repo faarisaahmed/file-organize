@@ -72,7 +72,8 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
             return "pending", {"result_path": None}
         inode = pre.get("inode")
         if inode is not None:
-            found = fsops.find_inode(env.trash.dirs(src), int(inode), pre.get("size"))
+            found = fsops.find_inode(env.trash.dirs(src), int(inode), pre.get("size"),
+                                     names=(os.path.basename(src),))
             if found:
                 return "done", {"result_path": found, "post": _post(env, found)}
         return "failed", {"error": "E_NOT_FOUND"}
