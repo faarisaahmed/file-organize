@@ -10,7 +10,8 @@
 //   - snapshot roots whose File objects are gone block tasks as 'needs_redrop'; models not ready block as
 //     'needs_model:<id>' (§7.2), released by requeueRedrop(rootId) / modelReady(id).
 //   - orderly stop resets running rows WITHOUT attempts+1 and writes settings['session.clean'] = 1; recover() at
-//     start treats running rows as crash suspects when the last session was not clean (§7.2).
+//     start treats running rows as crash suspects when the last session was not clean (§7.2) and the page did not
+//     report that session as closed (pagehide marker, see recover()).
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
 import { T, errorOf } from './writer.js';
 
@@ -19,6 +20,15 @@ export const MODEL_HEAVY = Object.freeze(['speech', 'ml']);
 const CRASH_FAIL_STAGES = new Set(['speech', 'video', 'ocr', 'labels']);
 const STATE_NAMES = ['queued', 'running', 'done', 'failed', 'skipped', 'blocked'];
 const CLAIM = 20;
+
+/** A random id for one leader session (§7.2 crash accounting; see recover()). */
+export function newSessionId() {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && c.getRandomValues) c.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 /** Default lane concurrency (§7.3). */
 export function laneConcurrency(cores = (globalThis.navigator && navigator.hardwareConcurrency) || 4) {
@@ -371,11 +381,22 @@ export function createScheduler(o) {
     }
   }
 
-  /** §7.2 start: crash suspects (session not clean) and expired pauses; then session.clean = 0. Synchronous. */
-  function recover() {
+  /**
+   * §7.2 start: crash suspects (session not clean) and expired pauses; then session.clean = 0. Synchronous.
+   * A tab close kills the leader worker before its orderly stop can commit, so session.clean alone cannot tell a
+   * close from a crash. The page therefore records the id of the session it closed (localStorage, written in
+   * `pagehide`, which a crashed renderer never runs) and passes it here as `closedSession`: when it equals the
+   * stored `session.id`, the last session ended normally and its running rows go back to queued without attempts+1.
+   * `session` is the id of the new session (stored as `session.id`; returned in the result).
+   * @param {{closedSession?:string|null, session?:string}} [opts]
+   */
+  function recover(opts = {}) {
     const out = { suspects: 0, failed: 0 };
+    const session = String(opts.session || newSessionId());
     db.tx(() => {
-      const clean = repo.getSetting(db, 'session.clean', 1) === 1;
+      const prev = repo.getSetting(db, 'session.id', null);
+      const closedCleanly = Boolean(opts.closedSession) && prev != null && String(opts.closedSession) === String(prev);
+      const clean = repo.getSetting(db, 'session.clean', 1) === 1 || closedCleanly;
       const running = db.all('SELECT file_id, stage, attempts FROM tasks WHERE state = 1');
       const maxA = Number((K.retry && K.retry.maxAttempts) ?? 3);
       const t = now();
@@ -396,10 +417,12 @@ export function createScheduler(o) {
       const p = loadPause();
       if (p.expired) { repo.setSetting(db, 'queue.paused', false); repo.setSetting(db, 'queue.pausedUntil', null); }
       repo.setSetting(db, 'session.clean', 0);
+      repo.setSetting(db, 'session.id', session);
       // snapshot roots lose their File objects with the page: queued work waits for a re-drop
       db.run("UPDATE tasks SET state = 5, error = 'needs_redrop' WHERE state = 0 AND file_id IN " +
         "(SELECT f.id FROM files f JOIN roots r ON r.id = f.root_id WHERE r.kind = 'snapshot')");
     });
+    Object.defineProperty(out, 'session', { value: session, enumerable: false });
     return out;
   }
 

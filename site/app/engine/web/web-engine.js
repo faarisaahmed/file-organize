@@ -15,6 +15,12 @@ import { idbGet, idbPut } from './fs.js';
 import { thumbVariant } from './render.js';
 
 const STEAL_KEY = 'sift.steal';
+// §7.2: id of the last leader session whose page went away normally (written in pagehide, which a crashed tab never
+// runs). The next leader start compares it with the stored session id to tell a tab close from a crash.
+export const CLOSED_SESSION_KEY = 'sift.closedSession';
+
+function lsGet(k) { try { return globalThis.localStorage ? localStorage.getItem(k) : null; } catch { return null; } }
+function lsSet(k, v) { try { if (globalThis.localStorage) localStorage.setItem(k, v); return true; } catch { return false; } }
 const OPEN_IN_TAB_IMAGE = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/vnd.microsoft.icon']);
 const EXT_TYPE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
   bmp: 'image/bmp', ico: 'image/x-icon', pdf: 'application/pdf', txt: 'text/plain', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac',
@@ -51,6 +57,7 @@ export class WebEngine {
     this._violations = 0;
     this._closed = false;
     this._batchApplying = false;
+    this._session = null;            // this tab's leader session id once ready (§7.2 close marker)
     this._worker = spawnWorker(new URL('./leader.js', import.meta.url).href, { name: 'sift-leader' });
     this._rpc = createRpc(this._worker, hostHandlers());
     this._ready = new Promise((res, rej) => { this._readyRes = res; this._readyRej = rej; });
@@ -72,6 +79,7 @@ export class WebEngine {
       sharedOrigin: host.endsWith('.github.io'),
       test,
       vfs: test && test.vfs ? String(test.vfs) : undefined,
+      closedSession: lsGet(CLOSED_SESSION_KEY),
     };
   }
 
@@ -88,10 +96,11 @@ export class WebEngine {
 
   _onTab(m) {
     const s = m.state;
-    if (s === 'ready') { hideTabScreen(); this._readyRes(); return; }
+    if (s === 'ready') { if (m.session) this._session = String(m.session); hideTabScreen(); this._readyRes(); return; }
     if (s === 'busy') { showTabScreen('busy', { onAction: () => this._steal() }); return; }
     if (s === 'retry_failed') { showTabScreen('retry_failed', { onAction: () => this._steal() }); return; }
     if (s === 'lost') {
+      this._session = null;          // the leader already stopped in order; nothing left to mark
       showTabScreen('lost', { onAction: () => {
         try { sessionStorage.setItem(STEAL_KEY, '1'); } catch { /* storage blocked */ }
         location.reload();
@@ -111,6 +120,9 @@ export class WebEngine {
     const g = globalThis;
     if (!g.addEventListener || !g.document) return;
     g.addEventListener('pagehide', () => {
+      // a normal close: mark this session closed first (synchronous, survives the tab), then ask the leader for the
+      // orderly stop, which a closing tab usually kills before it commits (§7.2, docs/progress/P07.md SPEC-GAP 22)
+      if (this._session) lsSet(CLOSED_SESSION_KEY, this._session);
       this._rpc.call('_pagehide', []).catch(() => {});
       // a reload with a verified update waiting applies it (SPEC-GAP "update apply")
       import('../../boot.js').then((b) => { if (!this._batchApplying) b.applyUpdate(); }).catch(() => {});

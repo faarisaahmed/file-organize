@@ -134,6 +134,31 @@ test('crash accounting (§7.2): unclean session fails heavy suspects with E_TOO_
   expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'session.clean'"))).toBe(1);
 });
 
+test('crash accounting: a session the page reported closed (pagehide marker) is clean; any other id is a crash (§7.2)', async () => {
+  const stages = [fakeStage('meta'), fakeStage('ocr', { lane: 'ocr' })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.png', { kind: 'image' });
+  repo.enqueue(db, a, { ocr: 2 });
+  const s1 = scheduler.recover({ session: 'S1' });
+  expect(s1.session).toBe('S1');
+  expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'session.id'"))).toBe('S1');
+  // session S1 ends by a tab close: the worker dies before its orderly stop, so session.clean stays 0
+  db.run('UPDATE tasks SET state = 1');
+  const s2 = scheduler.recover({ closedSession: 'S1', session: 'S2' });
+  expect(s2).toEqual({ suspects: 0, failed: 0 });
+  expect(db.get("SELECT state, attempts, error FROM tasks WHERE stage = 'ocr'")).toEqual({ state: 0, attempts: 0, error: null });
+  // session S2 crashes; the marker still names S1, so the running OCR row is a crash suspect
+  db.run('UPDATE tasks SET state = 1');
+  const s3 = scheduler.recover({ closedSession: 'S1' });
+  expect(s3).toEqual({ suspects: 1, failed: 1 });
+  expect(db.get("SELECT state, error FROM tasks WHERE stage = 'ocr'")).toEqual({ state: 3, error: 'E_TOO_LARGE' });
+  expect(typeof s3.session).toBe('string');
+  expect(s3.session).not.toBe('S2');
+  // no marker at all (storage blocked) behaves as before
+  db.run("UPDATE tasks SET state = 1, error = NULL, attempts = 0");
+  expect(scheduler.recover({}).suspects).toBe(1);
+});
+
 test('model ready releases needs_model rows; prioritize moves pending tasks to P0 and include enqueues with force', async () => {
   const stages = [fakeStage('meta'), fakeStage('video', { lane: 'video', priority: 6 })];
   const { db, repo, scheduler, file } = setup({ stages });

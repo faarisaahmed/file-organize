@@ -134,6 +134,7 @@ export function startLeader({ port }) {
   let dbs = null;
   let services = null;
   let bootError = null;
+  let sessionId = null;             // §7.2: id of this leader session (null when read-only: nothing to recover)
   const timers = new Set();
 
   let server = null;
@@ -176,9 +177,9 @@ export function startLeader({ port }) {
       readyReject(bootError);
       throw bootError;
     }
-    tab('ready');
+    tab('ready', { session: sessionId });
     readyResolve();
-    return { state: 'ready' };
+    return { state: 'ready', session: sessionId };
   }
 
   async function loadTestHooks() {
@@ -300,7 +301,9 @@ export function startLeader({ port }) {
 
     // §7.2 crash accounting, then roots, then the scheduler
     if (!dbs.readonly) {
-      const rec = scheduler.recover();
+      // cfg.closedSession: the session the page saw close normally (pagehide marker, web-engine.js)
+      const rec = scheduler.recover({ closedSession: cfg.closedSession || null });
+      sessionId = rec.session;
       if (rec.failed) notices.raise({ code: 'crash_recovered', level: 'warn', message: `Sift stopped reading ${rec.failed} file${rec.failed === 1 ? '' : 's'} that crashed the tab.` });
       if (dbs.rebuilt) await userdata.restoreAfterRebuild().catch(() => {});
       versionReruns();
