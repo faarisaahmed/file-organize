@@ -124,3 +124,16 @@ test('WebKit guard: opus/webm refused (E_CODEC) before any decode; AAC is probed
   const r = await callWithFile(page, 'transcribe', 'audio/New Recording 12.m4a', { duration: 3.3, mime: 'audio/mp4' });
   expect(wer(SPEECH_TEXT, r.text)).toBeLessThanOrEqual(0.25);
 });
+
+test('the speech worker ends after web.speechIdleKillSec idle (shortened here) and reloads on demand', async () => {
+  test.setTimeout(180000);
+  await call(page, 'configure', { idleMs: 800 });
+  await call(page, 'ready');
+  await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4 });
+  expect((await call(page, 'debug')).speech.alive).toBe(true);
+  await page.waitForTimeout(2000);
+  expect((await call(page, 'debug')).speech).toMatchObject({ alive: false, spawned: 1 });
+  const r = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4 });
+  expect(r.text.toLowerCase()).toContain('passport');
+  expect((await call(page, 'debug')).speech.spawned).toBe(2);
+});

@@ -160,6 +160,8 @@ export function createModelStore(o = {}) {
       if (!m.visible || !m.entry.complete || m.cached.size !== m.entry.files.length) continue;
       await verifyInstalled(m).catch(() => {});
     }
+    // status() may have run before the catalogue loaded (listModels() was []): announce every listed model once
+    for (const m of models.values()) if (m.visible && m.state === 'absent') publish(m, true);
   }
 
   const ready = init();
