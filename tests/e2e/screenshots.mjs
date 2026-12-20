@@ -118,6 +118,34 @@ try {
     await page.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1500);
   };
+  // interaction audit (--final only): light theme, into audit/ux-<nn>-<name>.png; never fails the job
+  let uxN = 1;
+  const shootUx = async (name) => {
+    mkdirSync(auditDir, { recursive: true });
+    const file = path.join(auditDir, `ux-${String(uxN++).padStart(2, '0')}-${name}.png`);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: file });
+    report.audit.push(`${path.relative(ROOT, file)} (${Math.round(statSync(file).size / 1024)} KB)`);
+  };
+  const closeAll = async () => {
+    for (let i = 0; i < 4 && await page.locator('[role="dialog"]:visible, [role="menu"]:visible').count(); i++) {
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+    }
+    await page.evaluate(() => globalThis.__sift && globalThis.__sift.store.set({ popover: null, sheet: null }));
+  };
+  const uxStep = async (name, fn) => {
+    try { await fn(); await shootUx(name); } catch (e) { report.audit.push(`ux ${name}: FAILED ${String(e && e.message || e).slice(0, 200)}`); }
+    await closeAll().catch(() => {});
+  };
+  const focusRow = async (q, rel) => {
+    const res = await runQuery(page, q);
+    const hit = rel ? res.hits.find((h) => h.relPath === rel) : res.hits[0];
+    if (!hit) throw new Error(`${q}: ${rel || 'first hit'} not found`);
+    await page.locator(`#hit-${hit.id}`).click();
+    await page.waitForTimeout(800);
+    return hit;
+  };
   const waitThumbs = async () => {
     await page.waitForFunction(() => [...document.querySelectorAll('#results-list .thumb[data-thumb-id]')]
       .every((t) => t.classList.contains('has-img')), null, { timeout: 30000 }).catch(() => {});
@@ -143,6 +171,16 @@ try {
     await cdp.send('Input.dispatchDragEvent', { type, x: Math.round(zone.x + zone.width / 2), y: Math.round(zone.y + zone.height / 2), data });
   }
   await cdp.detach();
+  if (FINAL) {
+    // progress feedback while the first folder is read (the Welcome "done" step, then the app behind it)
+    await page.waitForTimeout(3000);
+    await shootUx('indexing-3s').catch(() => {});
+    await page.waitForTimeout(12000);
+    await shootUx('indexing-15s').catch(() => {});
+    await page.evaluate(() => globalThis.__sift && globalThis.__sift.store.set({ sheet: null })).catch(() => {});
+    await page.waitForTimeout(8000);
+    await shootUx('indexing-home-behind').catch(() => {});
+  }
   const idle = await waitIdle(page, { timeoutMs: 15 * 60000, log: (s) => console.error(s) });
   if (idle.timedOut) throw new Error('indexing did not finish');
   report.models = Object.fromEntries(idle.models.map((m) => [m.id, m.state]));
@@ -210,6 +248,189 @@ try {
       await search(page, 'wifi password');
       await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
       await waitThumbs();
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // interaction audit: typing, filters, the organize flows, menus, keyboard focus, a phone-sized window
+    const input = page.locator('#search-input');
+    const typeOnly = async (text) => {           // type without Enter (live results while typing)
+      await search(page, '');
+      await input.fill('');
+      await input.pressSequentially(text, { delay: 60 });
+      await page.waitForTimeout(1500);
+    };
+    await uxStep('typing-2-letters', async () => { await typeOnly('ha'); });
+    await uxStep('typing-partial-word', async () => { await typeOnly('harb'); });
+    await uxStep('typing-filter-syntax', async () => { await typeOnly('type:'); });
+    await uxStep('natural-date-and-kind-word', async () => {
+      await search(page, 'photos 2024');
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('typo-did-you-mean', async () => { await search(page, 'harbor ferry timetabel'); await page.waitForTimeout(2000); });
+    await uxStep('pill-popover', async () => {
+      await search(page, 'type:pdf lease');
+      await page.waitForTimeout(1500);
+      await page.locator('.qpill .qpill-label').first().click();
+      await page.waitForTimeout(500);
+    });
+    await uxStep('results-more-menu', async () => {
+      await search(page, 'harbour');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await page.locator('.res-more').click();
+      await page.waitForTimeout(400);
+    });
+    await uxStep('preview-more-menu', async () => {
+      await search(page, 'harbour');
+      await focusRow('harbour', null);
+      await page.locator('.pv-actions button').last().click();
+      await page.waitForTimeout(400);
+    });
+    await uxStep('large-preview-space', async () => {
+      await search(page, 'wifi password');
+      await focusRow('wifi password', 'photos/IMG_4821.jpg');
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(1200);
+    });
+    await uxStep('select-all-keyboard', async () => {
+      await search(page, 'type:code');
+      await focusRow('type:code', null);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.waitForTimeout(600);
+    });
+    await uxStep('tag-popover-many', async () => {
+      await search(page, 'type:code');
+      await focusRow('type:code', null);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('t');
+      await page.locator('.pop-tag input').waitFor({ timeout: 5000 });
+      await page.locator('.pop-tag input').pressSequentially('wo', { delay: 60 });
+      await page.waitForTimeout(500);
+    });
+    await uxStep('tag-applied', async () => {
+      await search(page, 'harbour');
+      await focusRow('harbour', 'code/harbour_master.py');
+      await page.keyboard.press('t');
+      const tin = page.locator('.pop-tag input');
+      await tin.waitFor({ timeout: 5000 });
+      await tin.fill('work');
+      await tin.press('Enter');
+      await page.waitForTimeout(800);
+    });
+    await uxStep('rename-one-popover', async () => {
+      await search(page, 'zebracorn');
+      await focusRow('zebracorn', 'docs/Untitled 3.docx');
+      await page.keyboard.press('r');
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('rename-many-sheet', async () => {
+      await search(page, 'is:unnamed');
+      await focusRow('is:unnamed', null);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('r');
+      await page.waitForTimeout(3000);
+    });
+    await uxStep('move-folder-tree', async () => {
+      await search(page, 'type:audio');
+      await focusRow('type:audio', null);
+      await page.keyboard.press('m');
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('trash-popover', async () => {
+      await search(page, 'type:audio');
+      await focusRow('type:audio', null);
+      await page.keyboard.press('ControlOrMeta+Backspace');
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('duplicates-results', async () => {
+      await search(page, 'is:duplicate');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await waitThumbs();
+    });
+    await uxStep('duplicates-keep-menu', async () => {
+      await search(page, 'is:duplicate');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await page.locator('.res-dedupe').click();
+      await page.waitForTimeout(400);
+    });
+    await uxStep('dedupe-sheet', async () => {
+      await page.evaluate(() => globalThis.__sift.store.set({ popover: null, sheet: 'organize', sheetArgs: { plan: null, dedupe: {} } }));
+      await page.waitForTimeout(1500);
+    });
+    await uxStep('save-search-popover', async () => {
+      await search(page, 'lang:python invoice');
+      await page.waitForTimeout(1500);
+      await page.locator('.res-save').click();
+      await page.waitForTimeout(500);
+    });
+    await uxStep('save-search-done-toast', async () => {
+      await search(page, 'lang:python invoice');
+      await page.waitForTimeout(1500);
+      await page.locator('.res-save').click();
+      await page.locator('.pop-save button[type="submit"]').click();
+      await page.waitForTimeout(600);
+    });
+    await uxStep('home-with-tags-and-saved', async () => { await page.locator('.tb-brand').click(); await page.waitForTimeout(2000); });
+    await uxStep('preview-from-home', async () => {
+      await page.locator('.tb-brand').click();
+      await page.waitForTimeout(1500);
+      await page.locator('.home-row').nth(1).click();
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('sheet-helpers', async () => {
+      await page.evaluate(() => globalThis.__sift.store.set({ popover: null, sheet: 'helpers', sheetArgs: {} }));
+      await page.waitForTimeout(1200);
+    });
+    await uxStep('sheet-settings-history', async () => {
+      await page.evaluate(() => globalThis.__sift.store.set({ popover: null, sheet: 'settings', sheetArgs: { section: 'history' } }));
+      await page.waitForTimeout(800);
+      const tab = page.getByRole('tab', { name: 'History' }).or(page.getByRole('button', { name: 'History' }));
+      if (await tab.count()) await tab.first().click();
+      await page.waitForTimeout(1000);
+    });
+    await uxStep('keyboard-focus-tab-x4', async () => {
+      await page.locator('.tb-brand').click();
+      await page.waitForTimeout(1200);
+      await input.focus();
+      for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+      await page.waitForTimeout(300);
+    });
+    await uxStep('keyboard-focus-results', async () => {
+      await search(page, 'invoice');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await input.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(800);
+    });
+    // phone-sized window
+    await page.setViewportSize({ width: 390, height: 844 });
+    await uxStep('phone-home', async () => { await page.locator('.tb-brand').click(); await page.waitForTimeout(1500); });
+    await uxStep('phone-results', async () => {
+      await search(page, 'invoice');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await waitThumbs();
+    });
+    await uxStep('phone-preview', async () => {
+      await search(page, 'spare key');
+      await page.locator('#results-list [role="option"]').first().click();
+      await page.waitForTimeout(800);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(2000);
+    });
+    await uxStep('phone-selection-bar', async () => {
+      await search(page, 'type:code');
+      await focusRow('type:code', null);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.waitForTimeout(600);
+    });
+    await uxStep('phone-more-filters', async () => {
+      await search(page, 'harbour');
+      await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await page.locator('.chip-more').click();
+      await page.waitForTimeout(600);
+    });
+    await uxStep('phone-welcome', async () => {
+      await page.evaluate(() => globalThis.__sift.store.set({ popover: null, sheet: 'welcome', sheetArgs: {} }));
+      await page.waitForTimeout(1000);
     });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
