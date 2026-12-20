@@ -65,6 +65,25 @@ def test_outbound_is_blocked_without_context(guard):
     assert any(not allowed for _, _, allowed in guard)
 
 
+def test_sendmsg_with_an_address_is_guarded(guard):
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    with pytest.raises(net.NetworkBlocked):
+        u.sendmsg([b"x"], [], 0, ("8.8.8.8", 53))
+    assert ("8.8.8.8", "blocked", False) in guard
+    srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)          # loopback with an address: allowed
+    srv.bind(("127.0.0.1", 0))
+    assert u.sendmsg([b"hi"], [], 0, srv.getsockname()) == 2
+    assert srv.recv(16) == b"hi"
+    u.connect(srv.getsockname())                                     # connected socket, no address: allowed
+    assert u.sendmsg([b"ok"]) == 2
+    assert srv.recv(16) == b"ok"
+    u.close()
+    srv.close()
+    net.uninstall()
+    assert socket.socket.sendmsg is not net._sendmsg                 # uninstall restores the original
+    net.install()
+
+
 def test_allow_network_is_per_thread_and_per_rule(guard):
     seen = {}
 

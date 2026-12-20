@@ -84,6 +84,49 @@ def thumb_path(file_id: int, variant: str) -> Path:
     return d / f"{int(file_id)}-{variant}.webp"
 
 
+def remove_thumbs(file_id: int) -> int:
+    """Delete every cached render of one file id (cache_dir()/thumbs/<id % 256>/<id>-*.webp): its row was deleted,
+    its content changed, or it became names-only. files.id values are reused, so a stale render must never outlive
+    its row. Returns the number of files removed."""
+    return remove_thumbs_of([file_id])
+
+
+def remove_thumbs_of(file_ids) -> int:
+    """remove_thumbs for many ids, one directory listing per shard. Never creates directories, never follows a
+    symlinked shard or entry, touches only `<id>-<variant>.webp` names inside Sift's cache dir. Best effort: an
+    entry that can't be removed is left alone."""
+    shards: dict[int, set[str]] = {}
+    for i in file_ids:
+        fid = int(i)
+        shards.setdefault(fid % 256, set()).add(str(fid))
+    if not shards:
+        return 0
+    o = _override()
+    thumbs = (o / "cache" if o else Path.home() / "Library" / "Caches" / APP_NAME) / "thumbs"
+    n = 0
+    for shard, ids in shards.items():
+        base = thumbs / f"{shard:02x}"
+        try:
+            if base.is_symlink() or not base.is_dir():
+                continue
+            with os.scandir(base) as it:
+                victims = []
+                for e in it:
+                    stem, sep, rest = e.name.partition("-")
+                    if sep and stem in ids and rest.endswith(".webp") and _valid_variant(rest[:-5]) \
+                            and not e.is_dir(follow_symlinks=False):
+                        victims.append(e.path)
+        except OSError:
+            continue
+        for v in victims:
+            try:
+                os.unlink(v)
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
 def _valid_variant(v: str) -> bool:
     import re
     return bool(re.fullmatch(r"s(96|256|1024)|f\d{1,9}|p\d{1,5}w\d{2,5}", v))

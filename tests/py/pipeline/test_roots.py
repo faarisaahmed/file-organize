@@ -53,6 +53,25 @@ def test_add_root_bad_requests(pstate, lib):
     assert ei.value.code == "E_BAD_REQUEST"
 
 
+def test_add_root_expands_the_current_users_home(pstate, tmp_path, monkeypatch):
+    import os
+    home = tmp_path / "home"
+    (home / "Desktop").mkdir(parents=True)
+    write(home / "Desktop" / "note.txt", "on the desktop")
+    monkeypatch.setenv("HOME", str(home))
+    sched, roots = make_pipeline(pstate, stages())
+    r = roots.add({"source": "path", "path": "~/Desktop"})          # what the Welcome sheet sends
+    assert r["path"] == os.path.realpath(home / "Desktop") and os.path.isabs(r["path"])
+    roots.run_pending()
+    assert roots.list()[0]["fileCount"] == 1
+    r2 = roots.add({"source": "path", "path": "~"})                 # the home folder itself absorbs Desktop
+    assert r2["path"] == os.path.realpath(home)
+    for bad in ("~root/Desktop", "~nobody", "~x"):                  # another user's home: never
+        with pytest.raises(SiftError) as ei:
+            roots.add({"source": "path", "path": bad})
+        assert ei.value.code == "E_BAD_REQUEST"
+
+
 def test_overlap_inside_and_same(pstate, lib):
     (lib / "sub" / "deeper").mkdir(parents=True)
     sched, roots = make_pipeline(pstate, stages())

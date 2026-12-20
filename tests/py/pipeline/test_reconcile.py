@@ -90,6 +90,35 @@ def test_move_pairs_by_inode_and_quick_hash_among_gone_only(pstate, lib):
     assert rows["y/renamed.pdf"]["name"] == "renamed.pdf"
 
 
+def test_rename_and_edit_in_one_pass_keeps_id_and_requeues_meta(pstate, lib):
+    write(lib / "draft.txt", "first draft")
+    sched, roots = make_pipeline(pstate, stages())
+    r = add_and_scan(roots, lib)
+    drain(sched)
+    fid = files(pstate)["draft.txt"]["id"]
+    pstate.writer.run(lambda c: __import__("sift.db.repo", fromlist=["x"]).tag_files(c, [fid], ["work"]))
+    pstate.writer.run(lambda c: c.execute("UPDATE files SET favorite = 1 WHERE id = ?", (fid,)))
+    ino = os.stat(lib / "draft.txt").st_ino
+    os.rename(lib / "draft.txt", lib / "final.txt")
+    with open(lib / "final.txt", "a") as fh:                       # same inode, more bytes
+        fh.write(" plus a second paragraph")
+    assert os.stat(lib / "final.txt").st_ino == ino
+    rescan(roots, r["id"])
+    rows = files(pstate)
+    assert "draft.txt" not in rows
+    row = rows["final.txt"]
+    assert row["id"] == fid and row["status"] == "ok" and row["favorite"] == 1
+    assert row["size"] == len("first draft plus a second paragraph") and row["content_hash"] is None
+    assert not q(pstate, "SELECT 1 FROM files WHERE status = 'missing'")
+    assert [t["name"] for t in q(pstate, "SELECT t.name FROM tags t JOIN file_tags ft ON ft.tag_id = t.id "
+                                         "WHERE ft.file_id = ?", (fid,))] == ["work"]
+    meta = q1(pstate, "SELECT state, priority FROM tasks WHERE file_id = ? AND stage = 'meta'", (fid,))
+    assert meta["state"] == 0                                       # content change: meta re-queued
+    drain(sched)
+    assert q1(pstate, "SELECT content FROM doc_text WHERE rowid = ?", (fid,))["content"] == \
+        "first draft plus a second paragraph"
+
+
 def test_move_between_roots_keeps_id(pstate, tmp_path, lib):
     other = tmp_path / "Other"
     other.mkdir()

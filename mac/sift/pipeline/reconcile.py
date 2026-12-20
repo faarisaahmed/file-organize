@@ -5,15 +5,19 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
   `status='offline'` and stay searchable. A TCC/POSIX denial -> `needs_permission`, rows untouched. A different
   volume mounted at the same path -> `needs_attention` (reason 'volume_changed'), nothing marked.
 - Unchanged = `(size, mtime, inode)` equal -> nothing. Changed -> recompute quick_hash: same size and quick_hash ->
-  update mtime only; different -> content changed (meta reset at P1, other stages re-added after meta, §7.2).
-- Moves/renames: a path that disappeared and one that appeared in the same pass are paired by inode (same volume,
-  same size), then by `(size, quick_hash)` among rows ALREADY KNOWN TO BE GONE (this pass's vanished rows and
-  `status='missing'` rows); the pair keeps its files.id (tags, favorites, text survive) via repo.move_file_row.
-  quick_hash is computed for an appeared file only when a gone row of the same size exists.
+  update mtime only; different -> content changed (meta reset at P1, other stages re-added after meta, §7.2;
+  cached renders dropped).
+- Moves/renames: a path that disappeared and one that appeared in the same pass are paired by inode first (same
+  volume, which a root implies; no size condition: a file renamed AND edited in one pass keeps its id, and a
+  size/mtime difference makes it a content change), then by `(size, quick_hash)` among rows ALREADY KNOWN TO BE
+  GONE (this pass's vanished rows and `status='missing'` rows); the pair keeps its files.id (tags, favorites,
+  text survive) via repo.move_file_row. quick_hash is computed for an appeared file only when a gone row of the
+  same size exists.
 - Missing, guarded: rows under a directory that could not be listed keep their state; if the pass would mark more
   than `missing.massShare` (20%) AND more than `missing.massMin` (50) of the root's files missing, nothing is
   marked: the root goes to `needs_attention` ('many_vanished') until `rescan(rootId, {acceptMissing:true})`.
-- Rows whose path the exclusions now skip are deleted; rows that became names-only lose their extracted content.
+- Rows whose path the exclusions now skip are deleted (with their cached renders); rows that became names-only lose
+  their extracted content and renders.
 - After the pass, quick_hash is filled in for rows that have none (off the writer, chunked).
 
 `only_dirs` (relative directories from the FSEvents hints) limits the pass to the direct children of those
@@ -352,9 +356,10 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                 (rid, e.inode)).fetchone())
             if r is not None and r["rel_path"] != e.rel and not os.path.lexists(_abs(rpath, r["rel_path"])):
                 k = _known_from([r])[r["rel_path"]]
-        if k is not None and k.size == e.size and k.id not in paired:
+        if k is not None and k.id not in paired:
+            # §7.6: same volume + inode = the same file, whatever its size now (renamed and edited in one pass)
             take(k)
-            changed = abs(k.mtime - e.mtime) > 1e-6
+            changed = k.size != e.size or abs(k.mtime - e.mtime) > 1e-6
             ops.append(("move", k.id, e, changed, None))
             continue
         qh = None
@@ -412,7 +417,7 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         for fid in to_mark[:200]:
             stats.note(fid)
     if excluded:
-        env.write(lambda c: repo.delete_files(c, excluded))
+        env.write(lambda c: A.delete_files(c, excluded))
         stats.removed += len(excluded)
 
     # ---- phase 6: root row
@@ -465,7 +470,8 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
     elif kind == "move":
         changed, qh = op[3], op[4]
         repo.move_file_row(c, fid, rid, e.rel, _abs(rpath, e.rel), "ok")
-        extra = {"quick_hash": qh} if qh else {}
+        # an inode pair whose content changed has a stale quick_hash: cleared (fill_quick_hashes recomputes it)
+        extra = {"quick_hash": qh} if qh else ({"quick_hash": None} if changed else {})
         _upd_stat(c, fid, e, extra)
         if changed:
             A.content_changed(c, fid, aenv)

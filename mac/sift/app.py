@@ -67,19 +67,27 @@ class AppState:
         if self.bus is not None:
             self.bus.publish("notice", n)
 
-    def shutdown(self, reason: str = "quit") -> None:
-        """Orderly shutdown (§9.10 step 7); idempotent; bounded by SHUTDOWN_BUDGET_S, then os._exit(0)."""
+    def shutdown(self, reason: str = "quit", exit_watchdog: bool = True) -> None:
+        """Orderly shutdown (§9.10 step 7); idempotent; bounded by SHUTDOWN_BUDGET_S, then os._exit(0).
+        `exit_watchdog=False` (wipeAll) skips the os._exit timer: the caller still has work to finish after the
+        shutdown (deleting the data) and arms its own, longer watchdog (`arm_watchdog`)."""
         with self._shutdown_lock:
             if self._shutdown_done:
                 return
             self._shutdown_done = True
-        watchdog = threading.Timer(SHUTDOWN_BUDGET_S, lambda: os._exit(0))
-        watchdog.daemon = True
-        watchdog.start()
+        if exit_watchdog:
+            self.arm_watchdog(SHUTDOWN_BUDGET_S)
         try:
             _shutdown(self, reason)
         finally:
             self.stop_event.set()
+
+    def arm_watchdog(self, seconds: float) -> threading.Timer:
+        """os._exit(0) after `seconds` unless the returned timer is cancelled first (daemon timer)."""
+        t = threading.Timer(seconds, lambda: os._exit(0))
+        t.daemon = True
+        t.start()
+        return t
 
 
 def _bind(port: int) -> socket.socket:
@@ -122,13 +130,60 @@ class ServerThread:
         self.thread.join(timeout)
 
 
+# sqlite's SQLITE_NOTADB / SQLITE_CORRUPT messages ("file is not a database", older "file is encrypted or is not a
+# database", "database disk image is malformed", "malformed database schema")
+_CORRUPT_MARKERS = ("not a database", "malformed")
+QUICK_CHECK_ROWS = 20
+
+
+def is_corruption(e: BaseException) -> bool:
+    """A sqlite3 error that means the index file is damaged (not: can't open, I/O error, locked, read-only...)."""
+    if not isinstance(e, sqlite3.DatabaseError):
+        return False
+    code = getattr(e, "sqlite_errorcode", None)
+    if code is not None and code & 0xFF in (11, 26):          # SQLITE_CORRUPT, SQLITE_NOTADB
+        return True
+    msg = str(e).lower()
+    return any(m in msg for m in _CORRUPT_MARKERS)
+
+
+def quick_check(conn: Any) -> bool:
+    """PRAGMA quick_check (bounded output): True when the index answers 'ok'."""
+    try:
+        rows = conn.execute(f"PRAGMA quick_check({QUICK_CHECK_ROWS})").fetchall()
+    except sqlite3.DatabaseError as e:
+        if is_corruption(e):
+            return False
+        raise
+    if len(rows) != 1:
+        return False
+    r = rows[0]
+    val = next(iter(r.values()), None) if isinstance(r, dict) else r[0]
+    return str(val).lower() == "ok"
+
+
+def _move_aside(path: Any) -> None:
+    broken = path.with_name(f"{path.name}.broken-{int(time.time())}")
+    for suffix in ("", "-wal", "-shm"):
+        p = path.with_name(path.name + suffix)
+        if p.exists():
+            os.replace(p, broken.with_name(broken.name + suffix))
+
+
 def _open_index(state: AppState) -> None:
+    """Open + migrate the index. A damaged index (§5.4: sqlite says it is not a database / malformed, at open,
+    migrate or in `PRAGMA quick_check`) is moved aside and rebuilt with the `index_rebuilt` notice (tags come back
+    from the journal). Any other database error (can't open, I/O error, locked) propagates: a startup error, and
+    the index is left where it is."""
     from sift.db import connection, migrate
     from sift.errors import SiftError
     path = paths.index_db()
+    conn = None
     try:
         conn = connection.open_writer(path)
         migrate.migrate(conn, paths.shared_dir() / "schema.sql", paths.shared_dir() / "migrations")
+        if not quick_check(conn):
+            raise sqlite3.DatabaseError("database disk image is malformed (quick_check)")
     except SiftError:
         try:
             conn.close()  # type: ignore[possibly-undefined]
@@ -139,16 +194,15 @@ def _open_index(state: AppState) -> None:
                           "message": "This index was made by a newer version of Sift."})
         state.index_conn = None
         return
-    except sqlite3.DatabaseError:
+    except sqlite3.DatabaseError as e:
         try:
-            conn.close()  # type: ignore[possibly-undefined]
+            if conn is not None:
+                conn.close()
         except Exception:
             pass
-        broken = path.with_name(f"{path.name}.broken-{int(time.time())}")
-        for suffix in ("", "-wal", "-shm"):
-            p = path.with_name(path.name + suffix)
-            if p.exists():
-                os.replace(p, broken.with_name(broken.name + suffix))
+        if not is_corruption(e):
+            raise
+        _move_aside(path)
         conn = connection.open_writer(path)
         migrate.migrate(conn, paths.shared_dir() / "schema.sql", paths.shared_dir() / "migrations")
         state.add_notice({"id": "index_rebuilt", "level": "warn", "code": "index_rebuilt",
@@ -268,6 +322,12 @@ def _shutdown(state: AppState, reason: str) -> None:
                 _LOG.error("stop %s failed: %s", name, log.exc_summary(e))
     if state.server is not None:
         state.server.stop()
+    ud = state.services.get("userdata")
+    if ud is not None and not getattr(ud, "disabled", False) and hasattr(ud, "flush"):
+        try:
+            ud.flush()                           # a debounced tag snapshot due in the next seconds (§5.2)
+        except Exception as e:  # noqa: BLE001
+            _LOG.error("userdata snapshot at quit failed: %s", log.exc_summary(e))
     if state.writer is not None:
         try:
             state.writer.flush(timeout=3.0)

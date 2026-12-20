@@ -81,7 +81,7 @@ class Maintenance:
         def job(c: Any) -> int:
             ids = [int(r["id"]) for r in c.execute("SELECT id FROM files WHERE status = 'missing' AND missing_since "
                                                    "IS NOT NULL AND missing_since < ?", (now - days * DAY_S,))]
-            repo.delete_files(c, ids)
+            A.delete_files(c, ids)                 # rows and their cached renders
             return len(ids)
         return int(self._write(job) or 0)
 

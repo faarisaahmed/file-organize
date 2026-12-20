@@ -511,14 +511,21 @@ class Scheduler:
             gen = self._stats_gen
 
         def q(conn: Any) -> dict:
+            # Pending rows (queued/running/blocked) count only for files that can be claimed (status 'ok', not
+            # names-only): rows of missing/offline files stay parked and resume when the file comes back, but they
+            # are not work (idle(), etaSec, the UI idle state). Finished rows always count.
             by: dict[str, dict[int, int]] = {}
-            for r in conn.execute("SELECT stage, state, count(*) AS n FROM tasks GROUP BY stage, state"):
+            for r in conn.execute("SELECT t.stage, t.state, count(*) AS n FROM tasks t "
+                                  "JOIN files f ON f.id = t.file_id "
+                                  "WHERE t.state IN (2, 3, 4) OR (f.status = 'ok' AND f.sensitivity = 0) "
+                                  "GROUP BY t.stage, t.state"):
                 by.setdefault(r["stage"], {})[int(r["state"])] = int(r["n"])
             failed_by = {r["error"] or E_INTERNAL: int(r["n"]) for r in conn.execute(
                 "SELECT error, count(DISTINCT file_id) AS n FROM tasks WHERE state = 3 GROUP BY error")}
             failed = conn.execute("SELECT count(DISTINCT file_id) AS n FROM tasks WHERE state = 3").fetchone()["n"]
             blocked_by = {r["error"] or "blocked": int(r["n"]) for r in conn.execute(
-                "SELECT error, count(*) AS n FROM tasks WHERE state = 5 GROUP BY error")}
+                "SELECT t.error, count(*) AS n FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.state = 5 AND "
+                "f.status = 'ok' AND f.sensitivity = 0 GROUP BY t.error")}
             f = conn.execute("SELECT count(*) AS n, coalesce(sum(sensitivity = 1), 0) AS priv, "
                              "coalesce(sum(error = 'E_DATALESS'), 0) AS dataless FROM files WHERE status = 'ok'").fetchone()
             return {"by": by, "failed_by": failed_by, "failed": int(failed), "blocked_by": blocked_by,

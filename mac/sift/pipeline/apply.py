@@ -5,7 +5,12 @@ so each one is a single short transaction slice. Nothing here reads user files.
 
 - `apply_result`: applies one `StageResult` (files whitelist, doc, segments, labels -> `repo.set_flags`), moves
   the task to done / skipped / failed / back-off, then enqueues follow-up stages (rule 2) and the result's
-  overrides (rule 3).
+  overrides (rule 3). A result with `skip='private'` (the text stage found a private-key header and blanked the
+  doc) or a doc that still holds such a header makes the file names-only (§7.7). A `labels` list, even an empty
+  one, replaces the labels of every source it covers ('vision' at least), so stale labels never survive a rerun.
+- Follow-ups of a file the user prioritized (a P0 task that is pending or finished within PRIORITIZE_WINDOW_S)
+  are enqueued at P0 too (§7.4: files the user previewed are P0).
+- Cached renders (`paths.remove_thumbs`) are dropped when a file's content changes or it becomes names-only.
 - `hash_rule`: the `hash` stage is enqueued by the writer for size collisions, never by `applies()`.
 - `claim`, `requeue_running`, `recover_session`, `prioritize`, `retry`, `unblock`: the task state machine.
 """
@@ -17,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
-from sift import constants, log
+from sift import constants, log, paths
 from sift.db import repo
 from sift.errors import E_CORRUPT, E_DATALESS, E_INTERNAL
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
@@ -32,6 +37,12 @@ _PRIVATE_KEY = re.compile("-----BEGIN [A-Z0-9 ]*" + "PRIVATE KEY-----")
 # (not by a path rule), so a later pass keeps it names-only while its content is unchanged.
 PRIVATE_BY_CONTENT = "private_key"
 _DOC_CLEAR = {"symbols": "", "meta": "", "content": "", "ocr": "", "transcript": ""}
+# StageResult.skip of the text stage when the extracted text held a private-key header (sift.stages.text)
+PRIVATE_SKIP = "private"
+# a label source the Mac labels stage owns; an empty labels list from any stage clears it
+OWN_LABEL_SOURCE = "vision"
+# rule-2 follow-ups of a file with a P0 task pending or finished this recently are enqueued at P0 as well
+PRIORITIZE_WINDOW_S = 600.0
 
 
 @dataclass
@@ -129,14 +140,24 @@ def _required_ok(name: str, rows: dict[str, int], f: FileRow, env: Env) -> bool:
         return True
 
 
+def _user_prioritized(conn, file_id: int, env: Env) -> bool:
+    """True while the file has a P0 task (set by `prioritize`) that is pending, or finished within the window."""
+    p0 = int(constants.get("priorities.user", 0))
+    since = env.now() - PRIORITIZE_WINDOW_S
+    return conn.execute("SELECT 1 FROM tasks WHERE file_id = ? AND priority <= ? AND (state IN (0, 1, 5) OR "
+                        "updated_at >= ?) LIMIT 1", (file_id, p0, since)).fetchone() is not None
+
+
 def enqueue_followups(conn, file_id: int, env: Env, f: Optional[FileRow] = None) -> list[str]:
     """Rule 2: every discovered stage with no task row for this file whose `requires` are all done/skipped and
-    whose `applies(f)` is true gets a task at `priority_for(f)` (blocked when its model/ffmpeg is missing)."""
+    whose `applies(f)` is true gets a task at `priority_for(f)` (blocked when its model/ffmpeg is missing), or at
+    P0 while the user has the file prioritized."""
     f = f or _file_row(conn, file_id)
     if f is None or f.sensitivity or f.status != "ok":
         return []
     rows = {r["stage"]: int(r["state"]) for r in conn.execute("SELECT stage, state FROM tasks WHERE file_id = ?",
                                                              (file_id,))}
+    boost: Optional[bool] = None
     added = []
     for name, st in env.stages.items():
         if name == "hash" or name in rows:
@@ -150,20 +171,41 @@ def enqueue_followups(conn, file_id: int, env: Env, f: Optional[FileRow] = None)
         except Exception as e:  # noqa: BLE001
             _LOG.warning("stage %s applies() failed: %s", name, log.exc_summary(e, file_id=file_id))
             continue
+        if boost is None:
+            boost = _user_prioritized(conn, file_id, env)
+        if boost:
+            prio = min(prio, int(constants.get("priorities.user", 0)))
         enqueue(conn, file_id, {name: prio}, env, f=f)
         added.append(name)
     return added
 
 
+def drop_thumbs(ids: Iterable[int]) -> None:
+    """Delete the cached renders of these file ids (best effort; never raises)."""
+    try:
+        paths.remove_thumbs_of(ids)
+    except Exception as e:  # noqa: BLE001 - a cache cleanup must never break a writer job
+        _LOG.warning("could not drop thumbnails: %s", log.exc_summary(e))
+
+
+def delete_files(conn, ids: Iterable[int]) -> None:
+    """repo.delete_files + their cached renders (ids are reused: a stale thumbnail must not outlive its row)."""
+    ids = [int(i) for i in ids]
+    repo.delete_files(conn, ids)
+    drop_thumbs(ids)
+
+
 def _make_private(conn, file_id: int, keep_stage: str = "") -> None:
     """§7.7: names-only (a path rule now matches, or extracted text held a private-key header). Pending task rows
-    are dropped, except `keep_stage` (the running task that found the key; it is marked PRIVATE_BY_CONTENT)."""
+    are dropped, except `keep_stage` (the running task that found the key; it is marked PRIVATE_BY_CONTENT).
+    Cached renders are deleted: names-only files are never rendered."""
     conn.execute("UPDATE files SET sensitivity = 1 WHERE id = ?", (file_id,))
     repo.set_doc(conn, file_id, **_DOC_CLEAR)
     conn.execute("DELETE FROM segments WHERE file_id = ?", (file_id,))
     conn.execute("DELETE FROM file_labels WHERE file_id = ? AND dismissed = 0", (file_id,))
     conn.execute("DELETE FROM tasks WHERE file_id = ? AND state IN (0, 1, 5) AND stage <> ?", (file_id, keep_stage))
     repo.set_flags(conn, file_id)
+    drop_thumbs([file_id])
 
 
 def _has_private_key(doc: Optional[dict]) -> bool:
@@ -195,20 +237,22 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
         bad = StageResult(error={"code": E_INTERNAL, "message": "invalid stage result", "retry": False})
         return _apply_error(conn, fid, stage_name, int(row["attempts"]), bad, env, now)
     doc_changed = False
+    if result.skip == PRIVATE_SKIP or (not result.skip and _has_private_key(result.doc)):
+        # §7.7: the text held a private-key header -> names-only. The done row keeps the PRIVATE_BY_CONTENT marker
+        # so reconcile leaves the file names-only while its content is unchanged.
+        _make_private(conn, fid, keep_stage=stage_name)
+        conn.execute("UPDATE tasks SET state = 2, error = ?, producer = ?, version = ?, updated_at = ? "
+                     "WHERE file_id = ? AND stage = ?", (PRIVATE_BY_CONTENT, result.producer, version, now, fid,
+                                                         stage_name))
+        repo.add_activity(conn, "kept_private", fid, {"stage": stage_name}, at=now)
+        if env.on_changed:
+            env.on_changed(fid, True)
+        return {"applied": True, "state": DONE, "private": True}
     if result.skip:
         conn.execute("UPDATE tasks SET state = 4, error = ?, producer = ?, version = ?, updated_at = ? "
                      "WHERE file_id = ? AND stage = ?", (str(result.skip)[:64], result.producer, version, now, fid,
                                                          stage_name))
     else:
-        if _has_private_key(result.doc):
-            _make_private(conn, fid, keep_stage=stage_name)
-            conn.execute("UPDATE tasks SET state = 2, error = ?, producer = ?, version = ?, updated_at = ? "
-                         "WHERE file_id = ? AND stage = ?", (PRIVATE_BY_CONTENT, result.producer, version, now, fid,
-                                                             stage_name))
-            repo.add_activity(conn, "kept_private", fid, {"stage": stage_name}, at=now)
-            if env.on_changed:
-                env.on_changed(fid, True)
-            return {"applied": True, "state": DONE, "private": True}
         upd = {k: v for k, v in (result.files or {}).items() if k in FILES_WHITELIST}
         if upd:
             conn.execute(f"UPDATE files SET {', '.join(f'{k} = ?' for k in upd)} WHERE id = ?",
@@ -219,9 +263,14 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
         for col, segs in (result.segments or {}).items():
             repo.set_segments(conn, fid, col, segs or [])
         if result.labels is not None:
+            # A list (even an empty one) is the stage's complete answer: every source it covers is replaced, so
+            # labels of an older result never survive. 'vision' (owned by the labels stage) is always covered
+            # when the list is empty or comes from the labels stage; dismissed rows are kept by set_labels.
             by_src: dict[str, list] = {}
             for lab in result.labels:
-                by_src.setdefault(str(lab.get("source") or "vision"), []).append(lab)
+                by_src.setdefault(str(lab.get("source") or OWN_LABEL_SOURCE), []).append(lab)
+            if not result.labels or stage_name == "labels":
+                by_src.setdefault(OWN_LABEL_SOURCE, [])
             for src, labs in by_src.items():
                 repo.set_labels(conn, fid, labs, src)
             doc_changed = True
@@ -431,9 +480,11 @@ def requeue_versions(conn, env: Env, now: float) -> int:
 def content_changed(conn, file_id: int, env: Env) -> None:
     """§7.2/§7.6: the file's content changed. The old text stays searchable until the new result replaces it;
     `meta` is reset to queued at P1 and every other task row is dropped so rule 2 re-adds the applicable stages
-    (text at P1, deep stages at their own priority) once meta is done. content_hash is no longer valid."""
+    (text at P1, deep stages at their own priority) once meta is done. content_hash is no longer valid, and the
+    cached renders are deleted."""
     conn.execute("UPDATE files SET content_hash = NULL WHERE id = ?", (file_id,))
     conn.execute("DELETE FROM tasks WHERE file_id = ? AND stage <> 'meta'", (file_id,))
+    drop_thumbs([file_id])                     # renders of the old content (the new file may carry an older mtime)
     if "meta" in env.stages:
         enqueue(conn, file_id, {"meta": env.stages["meta"].priority}, env, reset=True)
     hash_rule(conn, file_id, env)

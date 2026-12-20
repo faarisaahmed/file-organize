@@ -1,7 +1,8 @@
 """SocketGuard (docs/SPEC.md §12 G1): refuse every non-loopback connection from Python code in this process,
 except inside `allow_network(purpose, host_rule)` (used only by the model downloader, P04).
 
-`install()` patches socket.socket.connect/connect_ex/sendto, socket.create_connection and socket.getaddrinfo.
+`install()` patches socket.socket.connect/connect_ex/sendto/sendmsg, socket.create_connection and
+socket.getaddrinfo.
 Inside allow_network, getaddrinfo() checks the hostname against the rule (models-mac.json "allowedHosts":
 {"exact": [...], "suffixes": [...], "maxRedirects": n, "https": true}), records the host, and the addresses it
 returns become connectable for that thread until the context exits. Every attempt is reported to the
@@ -100,6 +101,14 @@ def _sendto(self, data, *args):  # type: ignore[no-untyped-def]
     return _orig["sendto"](self, data, *args)
 
 
+def _sendmsg(self, buffers, *args):  # type: ignore[no-untyped-def]
+    # sendmsg(buffers[, ancdata[, flags[, address]]]): a datagram to an explicit address is a send like sendto
+    address = args[2] if len(args) >= 3 else None
+    if address is not None:
+        _check_addr(address, self.family)
+    return _orig["sendmsg"](self, buffers, *args)
+
+
 def _getaddrinfo(host, *args, **kw):  # type: ignore[no-untyped-def]
     if _is_loopback_host(host):
         return _orig["getaddrinfo"](host, *args, **kw)
@@ -136,6 +145,9 @@ def install(recorder: Callable[[str, str, bool], None] | None = None) -> None:
         _orig.update(connect=socket.socket.connect, connect_ex=socket.socket.connect_ex,
                      sendto=socket.socket.sendto, getaddrinfo=socket.getaddrinfo,
                      create_connection=socket.create_connection)
+        if hasattr(socket.socket, "sendmsg"):
+            _orig["sendmsg"] = socket.socket.sendmsg
+            socket.socket.sendmsg = _sendmsg  # type: ignore[method-assign]
         socket.socket.connect = _connect  # type: ignore[method-assign]
         socket.socket.connect_ex = _connect_ex  # type: ignore[method-assign]
         socket.socket.sendto = _sendto  # type: ignore[method-assign]
@@ -153,6 +165,8 @@ def uninstall() -> None:
         socket.socket.connect = _orig["connect"]  # type: ignore[method-assign]
         socket.socket.connect_ex = _orig["connect_ex"]  # type: ignore[method-assign]
         socket.socket.sendto = _orig["sendto"]  # type: ignore[method-assign]
+        if "sendmsg" in _orig:
+            socket.socket.sendmsg = _orig.pop("sendmsg")  # type: ignore[method-assign]
         socket.getaddrinfo = _orig["getaddrinfo"]  # type: ignore[assignment]
         socket.create_connection = _orig["create_connection"]  # type: ignore[assignment]
         _installed = False

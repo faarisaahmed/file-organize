@@ -1,7 +1,7 @@
 """The roots service `services['roots']` (docs/SPEC.md §6.2 roots methods, §6.6, §7.6, §7.8). Owner: P02.
 
 Folders the user added, their state, scans and live watching:
-- `add(src)`: realpath + NFC, access probe (TCC denial -> saved as `needs_permission`, not thrown), overlap rules
+- `add(src)`: '~' / '~/...' expanded to the current user's home (the Welcome sheet sends those), realpath + NFC, access probe (TCC denial -> saved as `needs_permission`, not thrown), overlap rules
   (inside an existing root -> E_CONFLICT inside_root; the same folder -> same_root; a parent of existing roots
   absorbs them: rows move to the new root with their ids kept), then a background scan and an FSEvents watch;
 - one scan thread runs reconcile passes from a de-duplicating job queue: full passes (add, launch, every
@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 from sift import constants, log
 from sift.db import repo
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, SiftError
+from sift.pipeline import apply as A
 from sift.pipeline import identity, scan
 from sift.pipeline.reconcile import ReconcileEnv, Stats, reconcile_root
 
@@ -155,6 +156,12 @@ class RootsService:
         if not isinstance(src, dict) or src.get("source") != "path" or not isinstance(src.get("path"), str):
             raise SiftError(E_BAD_REQUEST, "addRoot needs {source:'path', path}")
         raw = src["path"]
+        if raw == "~" or raw.startswith("~/"):
+            # the Welcome sheet sends '~/Desktop' etc. (the UI does not know the home folder): the current user's
+            # home only; '~otheruser' stays rejected below (not absolute)
+            raw = os.path.expanduser(raw)
+            if raw.startswith("~"):
+                raise SiftError(E_BAD_REQUEST, "the folder path must be absolute")
         if not raw or not os.path.isabs(raw) or "\x00" in raw:
             raise SiftError(E_BAD_REQUEST, "the folder path must be absolute")
         real = _nfc(os.path.realpath(raw))
@@ -261,8 +268,10 @@ class RootsService:
         rid = int(row["id"])
         self._cancel_jobs(rid)
         self._unwatch(rid)
-        n = self._read(lambda c: c.execute("SELECT count(*) AS n FROM files WHERE root_id = ?", (rid,)).fetchone()["n"])
+        ids = self._read(lambda c: [int(r["id"]) for r in c.execute("SELECT id FROM files WHERE root_id = ?", (rid,))])
+        n = len(ids)
         self._write(lambda c: c.execute("DELETE FROM roots WHERE id = ?", (rid,)), urgent=True)
+        A.drop_thumbs(ids)                           # ids are reused: renders must not outlive their rows
         self._attention.pop(rid, None)
         self._scanning.pop(rid, None)
         self.scheduler.notifier.library(removed=int(n))

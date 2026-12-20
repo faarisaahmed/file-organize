@@ -472,6 +472,36 @@ def test_prioritize_include_and_preempt(pstate, lib):
     assert F.CALLS[-1] == ("meta", target) or tasks(pstate, target)[(target, "meta")]["state"] == 2
 
 
+def test_queued_tasks_of_missing_files_are_not_work(pstate, lib):
+    import os
+    write(lib / "a.txt", "alpha")
+    write(lib / "b.txt", "bravo")
+    sched, roots = make_pipeline(pstate, stages())
+    r = add_and_scan(roots, lib)
+    drain(sched)
+    write(lib / "late.txt", "deleted before its meta task runs")
+    roots.rescan(r["id"])
+    roots.run_pending()
+    late = fid_of(pstate, "late.txt")
+    assert tasks(pstate, late)[(late, "meta")]["state"] == 0
+    assert not sched.idle()
+    os.unlink(lib / "late.txt")
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert q1(pstate, "SELECT status FROM files WHERE id = ?", (late,))["status"] == "missing"
+    assert tasks(pstate, late)[(late, "meta")]["state"] == 0     # parked, not deleted
+    assert sched.idle()
+    st = sched.status()
+    assert st["lanes"]["io"]["queued"] == 0 and st["stages"]["meta"]["queued"] == 0
+    # it comes back: the parked task resumes
+    write(lib / "late.txt", "deleted before its meta task runs")
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert not sched.idle()
+    drain(sched)
+    assert sched.idle() and tasks(pstate, late)[(late, "meta")]["state"] == 2
+
+
 def test_enqueue_service_and_pending_counts(pstate, lib):
     write(lib / "a.txt", "a")
     sched, roots = make_pipeline(pstate, stages())

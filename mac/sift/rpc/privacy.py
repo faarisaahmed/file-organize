@@ -9,7 +9,9 @@ Owner: P05.
   thumbnail cache, freezes settings, runs the orderly shutdown (publishes `bye {reason:'wipe'}`, stops services,
   closes the databases, releases the lock), deletes everything "Delete all Sift data" covers in §5.5 (index,
   journal, settings.json, userdata/, models/, caches, logs, WebKit data) except `app/` and `launch-target`, then
-  quits. Users' folders and files are never touched.
+  quits. The shutdown runs WITHOUT its 5 s os._exit watchdog (that would cut the deletion short after the RPC
+  already answered ok); a longer WIPE_BUDGET_S watchdog covers shutdown + deletion instead and is cancelled once
+  everything is deleted. Users' folders and files are never touched.
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ from sift.search.userdata import downloads_dir, unique_path
 
 _LOG = log.get("rpc.privacy")
 NET_LOG_ROWS = 200
+WIPE_BUDGET_S = 60.0                         # shutdown + deletion; then the process exits regardless
 KEEP_ON_WIPE = ("app", "launch-target")      # §5.5: the installed release and the launcher target survive a wipe
 WEBKIT_DIR = Path.home() / "Library" / "WebKit" / "local.sift.app"
 
@@ -225,6 +228,14 @@ def _remove(p: Path) -> None:
         pass
 
 
+def _accepts(fn: Any, kw: str) -> bool:
+    import inspect
+    try:
+        return kw in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def wipe_now(state: Any) -> list[str]:
     """The wipe itself (runs on the wipe thread). Returns the names of what was removed (for tests)."""
     ud = state.services.get("userdata") if getattr(state, "services", None) is not None else None
@@ -235,10 +246,15 @@ def wipe_now(state: Any) -> list[str]:
     _remove(paths.cache_dir() / "thumbs")          # the largest part, safe to drop while still running
     if getattr(state, "settings", None) is not None:
         state.settings = _FrozenSettings(state.settings)
+    arm = getattr(state, "arm_watchdog", None)
+    watchdog = arm(WIPE_BUDGET_S) if callable(arm) else None
     shutdown = getattr(state, "shutdown", None)
     if callable(shutdown):
         try:
-            shutdown("wipe")
+            if _accepts(shutdown, "exit_watchdog"):
+                shutdown("wipe", exit_watchdog=False)
+            else:
+                shutdown("wipe")
         except Exception as e:  # noqa: BLE001
             _LOG.error("shutdown before wipe failed: %s", log.exc_summary(e))
     removed = []
@@ -246,6 +262,8 @@ def wipe_now(state: Any) -> list[str]:
         if os.path.lexists(t):
             _remove(t)
             removed.append(t.name)
+    if watchdog is not None:
+        watchdog.cancel()
     quit_ = getattr(state, "request_quit", None)
     if callable(quit_):
         try:
