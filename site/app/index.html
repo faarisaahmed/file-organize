@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="sift-csrf" content="">
+<title>Sift</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./ui/tokens.css">
+<link rel="stylesheet" href="./ui/base.css">
+<link rel="stylesheet" href="./ui/css/topbar.css">
+<link rel="stylesheet" href="./ui/css/chips.css">
+<link rel="stylesheet" href="./ui/css/home.css">
+<link rel="stylesheet" href="./ui/css/results.css">
+<link rel="stylesheet" href="./ui/css/preview.css">
+<link rel="stylesheet" href="./ui/css/selection.css">
+<link rel="stylesheet" href="./ui/css/tagging.css">
+<link rel="stylesheet" href="./ui/css/organize.css">
+<link rel="stylesheet" href="./ui/css/welcome.css">
+<link rel="stylesheet" href="./ui/css/activity.css">
+<link rel="stylesheet" href="./ui/css/settings.css">
+<link rel="stylesheet" href="./ui/css/helpers.css">
+<link rel="stylesheet" href="./ui/css/banners.css">
+<link rel="stylesheet" href="./ui/css/toasts.css">
+<link rel="stylesheet" href="./ui/css/shortcuts.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<div id="splash" class="splash" role="status">Starting Sift…</div>
+<div id="app" class="app" hidden>
+  <header class="app-top">
+    <div id="view-topbar" class="view view-topbar"></div>
+    <div id="view-chips" class="view view-chips"></div>
+    <div id="view-banners" class="view view-banners"></div>
+  </header>
+  <div class="app-body">
+    <main class="app-main">
+      <div id="view-home" class="view view-home"></div>
+      <div id="view-results" class="view view-results" data-key-scope="list"></div>
+    </main>
+    <aside id="view-preview" class="view view-preview" data-key-scope="list"></aside>
+  </div>
+  <footer class="app-bottom">
+    <div id="view-selection" class="view view-selection"></div>
+  </footer>
+  <div id="view-tagging" class="view view-tagging"></div>
+  <div id="view-organize" class="view view-organize"></div>
+  <div id="view-welcome" class="view view-welcome"></div>
+  <div id="view-activity" class="view view-activity"></div>
+  <div id="view-settings" class="view view-settings"></div>
+  <div id="view-helpers" class="view view-helpers"></div>
+  <div id="view-shortcuts" class="view view-shortcuts"></div>
+  <div id="view-toasts" class="view view-toasts" aria-live="polite"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* Design tokens (docs/SPEC.md §3.11). Owner: P00. Components use only these custom properties. */
+:root {
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-title: 20px;
+  --fs-input: 15px;
+  --fs-body: 14px;
+  --fs-meta: 12px;
+  --fs-pill: 11px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --r: 8px;
+  --r-pill: 999px;
+  --r-s: 4px;
+  --bg: #FFFFFF;
+  --bg-sunk: #F5F5F7;
+  --bg-raised: #FFFFFF;
+  --line: #E5E5EA;
+  --text: #1D1D1F;
+  --text-2: #6E6E73;
+  --accent: #3A5BD9;
+  --accent-weak: rgba(58,91,217,.12);
+  --mark: #FFE38A;
+  --warn: #B25000;
+  --danger: #C62828;
+  --ok: #1F883D;
+  --shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1C1C1E;
+    --bg-sunk: #141416;
+    --bg-raised: #2C2C2E;
+    --line: #2C2C2E;
+    --text: #F2F2F7;
+    --text-2: #A1A1A6;
+    --accent: #7C93FF;
+    --accent-weak: rgba(124,147,255,.18);
+    --mark: rgba(255,214,10,.32);
+    --warn: #FF9F0A;
+    --danger: #FF6961;
+    --ok: #32D74B;
+  }
+}

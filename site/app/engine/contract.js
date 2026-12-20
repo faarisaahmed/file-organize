@@ -1,0 +1,177 @@
+// Engine contract shared by the UI and both engines (docs/SPEC.md §6.1–§6.5). Owner: P00. Nobody else edits this
+// file; changes go through a SPEC-GAP note (§4).
+//
+// Shapes (JSDoc typedefs, §6.1). "?" = key may be absent; null only where written.
+
+/** @typedef {number} FileId */
+/** @typedef {{key:string, value:string, label:string, raw:string, span:[number,number], natural:boolean, negated:boolean}} Chip */
+/** @typedef {'filename'|'title'|'tag'|'label'|'folder'|'code'|'page'|'text'|'meta'|'photo_text'|'screenshot_text'|'scan_page'|'video_text'|'speech'} ReasonKind */
+/** @typedef {{kind:ReasonKind, snippetHtml:string, col:string, t?:number, page?:number, line?:number,
+ *   box?:[number,number,number,number], symbol?:string, tag?:string, label?:string, folder?:string}} Reason */
+/** @typedef {{id:FileId, rootId:number, name:string, smartTitle:string|null, junkName:boolean, kind:string, group:string,
+ *   ext:string, lang:string|null, folder:string, relPath:string, size:number, date:number, mtime:number,
+ *   duration:number|null, width:number|null, height:number|null, favorite:boolean, status:'ok'|'missing'|'offline',
+ *   error:string|null, pendingDeep:boolean, hasThumb:boolean, reason:Reason|null, moreReasons:number, score:number}} Hit */
+/** @typedef {{q:string, total:number, tier:'ranked'|'recent'|'names', hits:Hit[], offset:number, limit:number,
+ *   chips:Chip[], scope:null|'name'|'content'|'ocr'|'transcript'|'symbols', warnings:string[], terms:string[],
+ *   corrected:string|null, didYouMean:string|null, pending:{text:number, ocr:number, speech:number, video:number},
+ *   tookMs:number}} SearchResult */
+/** @typedef {{value:string, label:string, count:number, raw:string}} FacetValue */
+/** @typedef {{total:number, kinds:FacetValue[], dates:FacetValue[], folders:FacetValue[], langs:FacetValue[],
+ *   tags:FacetValue[], cats:FacetValue[], withoutChip:{raw:string, count:number}[]}} Facets */
+/** @typedef {{recent:Hit[], examples:{kind:ReasonKind, label:string, query:string}[],
+ *   shelves:{id:string, label:string, query:string, count:number, sub?:{label:string, query:string, count:number}[]}[],
+ *   tags:{name:string, count:number, query:string}[], saved:{id:number, name:string, query:string}[],
+ *   duplicates:{files:number, bytes:number, query:string}, unnamed:{files:number, query:string}}} Home */
+/** @typedef {Reason & {charStart:number}} Match */
+/** @typedef {Hit & {path:string, mime:string|null, ctime:number|null, takenAt:number|null, pages:number|null,
+ *   gps:boolean, camera:string|null, tags:string[], labels:{label:string, confidence:number, source:string}[],
+ *   suggestedTags:string[], symbols:{name:string, line:number}[], categories:string[],
+ *   stages:Object<string,'queued'|'running'|'done'|'failed'|'skipped'|'blocked'>, duplicates:{id:FileId, path:string}[],
+ *   available:boolean, unavailableReason:string|null, textStats:{content:number, ocr:number, transcript:number}}} FileDetail */
+/** @typedef {{text:string, marks:[number,number][], segments:{charStart:number, charEnd:number, t?:number, tEnd?:number,
+ *   page?:number, line?:number, box?:number[]}[], offset:number, truncated:boolean, total:number}} TextSlice */
+/** @typedef {{source:'path', path:string} | {source:'handle', handle:any} | {source:'files', files:File[], name:string}} RootSource */
+/** @typedef {{id:number, kind:'path'|'handle'|'snapshot', name:string, path:string|null,
+ *   state:'ok'|'scanning'|'needs_permission'|'needs_attention'|'offline'|'removed', fileCount:number,
+ *   lastScanAt:number|null, snapshotAt:number|null, removable:boolean, volumeName:string|null,
+ *   attention:null|{vanished:number, reason:'many_vanished'|'volume_changed'}, settings:{exclude:string[], namesOnly:string[]}}} Root */
+/** @typedef {{queued:number, running:number, done:number, failed:number, blocked:number, ratePerMin:number|null, etaSec:number|null}} LaneStatus */
+/** @typedef {{paused:boolean, pauseReason:null|'user'|'lowpower'|'battery'|'thermal'|'disk', pausedUntil:number|null,
+ *   throttled:boolean, lanes:Object<string,LaneStatus>, stages:Object<string,LaneStatus>,
+ *   coverage:{files:number, text:number, ocr:number, speech:number, video:number, labels:number}, failed:number,
+ *   failedByReason:Object<string,number>, blockedByReason:Object<string,number>,
+ *   current:{lane:string, fileId:FileId, name:string}|null, scanning:{rootId:number, found:number}[], keptPrivate:number}} QueueStatus */
+/** @typedef {{id:string, label:string, purpose:string, bytes:number, downloadBytes:number, host:string, licence:string,
+ *   bundle:boolean, state:'absent'|'downloading'|'verifying'|'preparing'|'ready'|'failed', received?:number, error?:string}} ModelState */
+/** @typedef {{seq:number, id:FileId|null, kind:string, src:string, dst:string|null, displaySrc:string,
+ *   displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string, note?:string}} PlanItem */
+/** @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo', title:string, items:PlanItem[],
+ *   totals:{count:number, bytes:number, skipped:number}, warnings:{code:string, message:string, count:number}[], expiresAt:number}} Plan */
+/** @typedef {{id:string, op:string, state:string, title:string, createdAt:number, appliedAt:number|null,
+ *   counts:{total:number, done:number, skipped:number, failed:number}, undoOf:string|null, undoneBy:string|null, canUndo:boolean}} Batch */
+/** @typedef {{label:string, method:string, args:any[]}} NoticeAction */
+/** @typedef {{id:string, level:'info'|'warn'|'error', code:string, message:string, action?:NoticeAction,
+ *   actions?:NoticeAction[], data?:object, at:number}} Notice */
+/** @typedef {{engine:'mac', sandbox:Object<string,'on'|'off'>, socketGuard:boolean, blocked:number, ffmpegWhitelist:boolean}} MacGuard */
+/** @typedef {{engine:'web', csp:boolean, sw:boolean, crossOriginIsolated:boolean, violations:number, sharedOrigin:boolean}} WebGuard */
+/** @typedef {{locations:{label:string, path:string, bytes:number}[],
+ *   network:{allowedHosts:string[], log:{at:number, host:string, purpose:string, allowed:boolean}[]}, guard:MacGuard|WebGuard}} PrivacyReport */
+/** @typedef {{code:string, message:string, details?:object}} SiftErrorShape */
+
+/** Capability flags, in this order (§6.5). */
+export const CAPABILITY_FLAGS = Object.freeze([
+  'fileInput', 'directoryPicker', 'nativeFolderDialog', 'persistentFolderAccess', 'watchFolders', 'snapshotRoots',
+  'organize', 'renameFiles', 'moveFiles', 'systemTrash', 'siftTrash', 'revealInFileManager', 'openWithDefaultApp',
+  'quickLook', 'ocrImages', 'imageLabels', 'videoText', 'transcribeAudio', 'pdfPageRender', 'frameExtraction',
+  'threads', 'webgpu', 'offline', 'serviceWorker', 'jobsSurviveReload', 'privacyNetLog', 'exportIndex',
+  'autoBackupFile',
+]);
+
+/** Every flag false. */
+export const NO_CAPABILITIES = Object.freeze(Object.fromEntries(CAPABILITY_FLAGS.map((f) => [f, false])));
+
+/**
+ * Hide every element under `root` (including root) whose data-cap flag is false in `caps`; show those whose flag is
+ * true. `data-cap="!flag"` inverts (shown only when the flag is false). Unknown flags count as false.
+ * @param {ParentNode & {querySelectorAll:Function}} root
+ * @param {Object<string,boolean>} caps
+ */
+export function applyCapabilities(root, caps) {
+  const els = [];
+  if (root && root.getAttribute && root.getAttribute('data-cap') != null) els.push(root);
+  if (root && root.querySelectorAll) els.push(...root.querySelectorAll('[data-cap]'));
+  for (const el of els) {
+    const spec = String(el.getAttribute('data-cap') || '').trim();
+    const neg = spec.startsWith('!');
+    const flag = neg ? spec.slice(1) : spec;
+    const on = Boolean(caps && caps[flag]);
+    el.hidden = neg ? on : !on;
+  }
+  return els.length;
+}
+
+/** Error codes (§6.4); mirrors mac/sift/errors.py. */
+export const ERR = Object.freeze({
+  BAD_REQUEST: 'E_BAD_REQUEST', AUTH: 'E_AUTH', NOT_FOUND: 'E_NOT_FOUND', CONFLICT: 'E_CONFLICT',
+  PLAN_STALE: 'E_PLAN_STALE', FILE_CHANGED: 'E_FILE_CHANGED', PLAN_TOO_BIG: 'E_PLAN_TOO_BIG',
+  UNSUPPORTED: 'E_UNSUPPORTED', NOT_IMPLEMENTED: 'E_NOT_IMPLEMENTED', TCC_DENIED: 'E_TCC_DENIED',
+  PERMISSION: 'E_PERMISSION', OFFLINE: 'E_OFFLINE', NO_SPACE: 'E_NO_SPACE', QUOTA: 'E_QUOTA',
+  DOWNLOAD: 'E_DOWNLOAD', HASH_MISMATCH: 'E_HASH_MISMATCH', TIMEOUT: 'E_TIMEOUT', CANCELLED: 'E_CANCELLED',
+  SUPERSEDED: 'E_SUPERSEDED', READONLY_INDEX: 'E_READONLY_INDEX', INTERNAL: 'E_INTERNAL',
+  // stage failure codes (files.error / tasks.error)
+  ENCRYPTED: 'E_ENCRYPTED', CORRUPT: 'E_CORRUPT', UNSUPPORTED_FORMAT: 'E_UNSUPPORTED_FORMAT', CODEC: 'E_CODEC',
+  TOO_LARGE: 'E_TOO_LARGE', DATALESS: 'E_DATALESS', IO: 'E_IO',
+});
+
+/** HTTP status per code on the Mac (§6.4). */
+export const HTTP_STATUS = Object.freeze({
+  E_BAD_REQUEST: 400, E_AUTH: 403, E_NOT_FOUND: 404, E_CONFLICT: 409, E_PLAN_STALE: 409, E_FILE_CHANGED: 409,
+  E_PLAN_TOO_BIG: 413, E_UNSUPPORTED: 501, E_NOT_IMPLEMENTED: 501, E_TCC_DENIED: 403, E_PERMISSION: 403,
+  E_OFFLINE: 409, E_NO_SPACE: 507, E_QUOTA: 507, E_DOWNLOAD: 502, E_HASH_MISMATCH: 502, E_TIMEOUT: 504,
+  E_CANCELLED: 499, E_SUPERSEDED: 499, E_READONLY_INDEX: 409, E_INTERNAL: 500,
+});
+
+/** The error every engine method rejects with: instanceof Error, with {code, message, details}. */
+export class SiftError extends Error {
+  /** @param {string} code @param {string} [message] @param {object} [details] */
+  constructor(code, message, details) {
+    super(message || code);
+    this.name = 'SiftError';
+    this.code = code || ERR.INTERNAL;
+    this.details = details || {};
+  }
+  toJSON() { return { code: this.code, message: this.message, details: this.details }; }
+}
+
+/** Normalise anything thrown into a SiftError (unknown errors become E_INTERNAL). */
+export function toSiftError(e) {
+  if (e instanceof SiftError) return e;
+  if (e && typeof e === 'object' && typeof e.code === 'string' && e.code.startsWith('E_')) {
+    return new SiftError(e.code, e.message || e.code, e.details || {});
+  }
+  if (e && e.name === 'AbortError') return new SiftError(ERR.CANCELLED, 'cancelled');
+  return new SiftError(ERR.INTERNAL, (e && e.message) || String(e || 'internal error'));
+}
+
+/** Wave-0 stub bodies throw this. */
+export function notImplemented(what) {
+  return new SiftError(ERR.NOT_IMPLEMENTED, `${what} is not implemented yet`);
+}
+
+/** Event types (§6.3). */
+export const EVENTS = Object.freeze(['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye']);
+
+/** Kind 'rpc' methods of §6.2, in table order: Mac RPC names and page <-> leader RPC names. */
+export const RPC_METHODS = Object.freeze([
+  'engineInfo', 'status', 'pickFolders', 'droppedPaths', 'addRoot', 'removeRoot', 'reconnectRoot', 'rescan',
+  'setRootSettings', 'listFolders', 'pickDestination', 'search', 'facets', 'home', 'matches', 'getFile', 'getText',
+  'open', 'reveal', 'quickLook', 'markOpened', 'prioritize', 'retry', 'pause', 'resume', 'listTags', 'tagFiles',
+  'untagFiles', 'renameTag', 'deleteTag', 'setFavorite', 'dismissLabel', 'listSaved', 'saveSearch', 'renameSaved',
+  'deleteSaved', 'suggestNames', 'planOrganize', 'applyPlan', 'listBatches', 'recoverBatch', 'emptySiftTrash',
+  'listModels', 'downloadModels', 'cancelDownload', 'removeModel', 'getSettings', 'setSettings', 'privacyReport',
+  'exportUserData', 'importUserData', 'exportIndex', 'wipeAll', 'dismissNotice',
+]);
+
+/** Kind 'page' methods: implemented in the page by each engine, never sent over RPC. */
+export const PAGE_METHODS = Object.freeze(['on', 'close', 'releaseUrl', 'mediaUrl', 'thumbnailUrl', 'frameUrl', 'pageUrl']);
+
+/** Answered with E_UNSUPPORTED by the engine itself, without a request. */
+export const MAC_UNSUPPORTED = Object.freeze(['emptySiftTrash']);
+export const WEB_UNSUPPORTED = Object.freeze(['pickDestination', 'droppedPaths', 'reveal', 'quickLook']);
+
+/** Settings keys (§6.10.2). */
+export const SETTINGS_KEYS = Object.freeze([
+  'ui.sort', 'ui.window', 'ui.firstRunAt', 'ui.closeHintShown', 'home.examplesDismissed', 'reading.ocrLanguages',
+  'reading.pauseOnBattery', 'reading.videoTextAuto', 'privacy.sensitiveDefaults', 'helpers.cardDismissed',
+  'queue.paused', 'queue.pausedUntil', 'history.keepDays', 'backup.autoExport', 'log.level',
+]);
+
+/** An empty QueueStatus (before the first status()). */
+export function emptyQueueStatus() {
+  return {
+    paused: false, pauseReason: null, pausedUntil: null, throttled: false, lanes: {}, stages: {},
+    coverage: { files: 0, text: 0, ocr: 0, speech: 0, video: 0, labels: 0 }, failed: 0, failedByReason: {},
+    blockedByReason: {}, current: null, scanning: [], keptPrivate: 0,
+  };
+}
