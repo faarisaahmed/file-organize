@@ -3,17 +3,24 @@
 #   lint           node --check, compileall, tools/lint_mutations.py (§12 G1/G3), actionlint
 #   unit-py        pytest tests/py + tests/audit on macos-15 (Apple Vision, sandbox-exec, textutil are macOS only)
 #   unit-js        node --test (pure JS ports, engine units, audit tool tests)
-#   build          vendor --check, build-site --models (pinned SHA-256, models cached by models-web.json hash),
-#                  Pages size gates and the external-URL scan; uploads dist/
+#   build          vendor --check, build-site --models (pinned SHA-256; derived model files made by tools/derive_model.py
+#                  in a venv from the hash-pinned requirements-build.txt; models cached by the hash of models-web.json,
+#                  derive_model.py and requirements-build.txt), Pages size gates and the external-URL scan; uploads dist/
 #   fixtures       tools/make_fixtures.py once on macOS (ffmpeg + say), shared as a tarball with the jobs below
 #   web            Playwright specs (tests/web) against the real site in Chromium (macos-15)
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
 #   mac-e2e        tests/e2e/test_mac_e2e.py + test_offline.py on macos-15 (real headless Mac engine)
-#   screenshots    workflow_dispatch only: tests/e2e/screenshots.mjs --final (README set) in Google Chrome on macOS over
-#                  the fixtures, real BrowserEngine and self-hosted models; uploads the PNGs as `screenshots`
+#   screenshots    workflow_dispatch only: the tests/e2e/screenshots.mjs runner (docs/V2-PLAN.md §10) with the `sets`
+#                  input (default `all` = every non-legacy tests/e2e/shots/<set>.mjs; `legacy` = the v1 audit sets) in
+#                  Google Chrome on macOS over the fixtures, real BrowserEngine and self-hosted models; uploads the PNGs
+#                  and report.json as `screenshots`
 #   network-audit  tests/audit/network-audit.mjs (with and without the service worker, negative controls) and
 #                  tests/audit/csp.mjs on the built dist/ (§12.1, §14.6)
+#
+# Manual runs: gh workflow run ci.yml --ref main -f sets=<set,set|all|legacy> [-f shots_only=false]
+# With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
+# (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
 # Actions are pinned by commit SHA (§13.5). Nothing here deploys: pages.yml does.
 # SPEC-GAP: §13.5 names macos-14; GitHub no longer offers that runner image, so the macOS jobs use macos-15 (arm64).
@@ -23,12 +30,21 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      sets:
+        description: "Screenshot sets (comma-separated tests/e2e/shots modules; all = every non-legacy set; legacy = v1 audit sets)"
+        type: string
+        default: all
+      shots_only:
+        description: "Run only fixtures + screenshots (skip lint, unit, build, web, e2e and audit jobs)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: true
 
 env:
@@ -36,6 +52,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -64,6 +81,7 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
 
   unit-py:
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -84,6 +102,7 @@ jobs:
         run: .venv/bin/python -m pytest tests/py tests/audit -m "not slow" -q -p no:cacheprovider
 
   unit-js:
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -98,6 +117,7 @@ jobs:
         run: node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs" "tests/audit/**/*.test.mjs"
 
   build:
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -106,16 +126,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
       - run: npm ci --no-audit --no-fund
       - name: Vendor (pinned npm packages + SHA-256-pinned downloads) and check
         run: |
           node tools/vendor.mjs
           node tools/vendor.mjs --check
-      - name: Model cache (keyed by models-web.json)
+      - name: Model cache (keyed by models-web.json, derive_model.py, requirements-build.txt)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/sift-models
-          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json', 'tools/derive_model.py', 'requirements-build.txt') }}
       - name: Build site with models (size gates, URL scan)
         run: node tools/build-site.mjs --out dist --models
       - run: du -sh dist dist/app/models
@@ -154,6 +177,7 @@ jobs:
     # macOS like the developers' machines: on Linux the Chromium headless shell does not report a renderer killed by
     # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs)
     needs: fixtures
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -191,6 +215,7 @@ jobs:
     # in the fixture manifest (tools/make_fixtures.py `perEngine`): "coastal erosion" in the long lecture is a Mac row
     # (whisper-base); the browser's whisper-tiny.en hears "coastal irration" with macOS 15's voice, so the browser
     # asserts "coastal lecture" from the same sentence at the same time. The report is uploaded either way.
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -205,11 +230,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node tools/vendor.mjs
       - run: npx playwright install --with-deps chrome
-      - name: Model cache (keyed by models-web.json)
+      - name: Model cache (keyed by models-web.json, derive_model.py, requirements-build.txt)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/sift-models
-          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json', 'tools/derive_model.py', 'requirements-build.txt') }}
       - name: Fill the model cache if needed (build time, pinned SHA-256)
         run: node tools/build-site.mjs --out "$RUNNER_TEMP/models-build" --models
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -232,7 +257,7 @@ jobs:
           retention-days: 7
 
   screenshots:
-    # Manual (Actions > CI > Run workflow): refreshes docs/screenshots/final-*.png without a local browser.
+    # Manual (Actions > CI > Run workflow, or gh workflow run ci.yml -f sets=...): renders the UI without a local browser.
     # macOS so the shots use the system fonts the app is designed with; Google Chrome for the H.264/AAC fixtures.
     if: github.event_name == 'workflow_dispatch'
     needs: fixtures
@@ -251,11 +276,11 @@ jobs:
       - run: node tools/vendor.mjs
       - name: Google Chrome (preinstalled on the runner image, else installed by Playwright)
         run: test -d "/Applications/Google Chrome.app" || npx playwright install chrome
-      - name: Model cache (keyed by models-web.json)
+      - name: Model cache (keyed by models-web.json, derive_model.py, requirements-build.txt)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/sift-models
-          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json', 'tools/derive_model.py', 'requirements-build.txt') }}
       - name: Fill the model cache if needed (build time, pinned SHA-256)
         run: node tools/build-site.mjs --out "$RUNNER_TEMP/models-build" --models
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -264,8 +289,10 @@ jobs:
           path: ${{ runner.temp }}/fixtures
       - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
         run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
-      - name: Screenshots (README set)
-        run: node tests/e2e/screenshots.mjs test-results/screenshots --channel chrome --final
+      - name: Screenshots (sets from the dispatch input)
+        env:
+          SETS: ${{ inputs.sets || 'all' }}
+        run: node tests/e2e/screenshots.mjs test-results/screenshots --channel chrome --sets "$SETS"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -275,6 +302,7 @@ jobs:
           retention-days: 7
 
   mac-e2e:
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -306,6 +334,7 @@ jobs:
 
   network-audit:
     needs: [build, fixtures]
+    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

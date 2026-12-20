@@ -55,8 +55,36 @@ Brief: docs/V2-PLAN.md §5.1-§5.2, §7.4, §7.7, §10, §11.0, §11.2 W1-INFRA.
   stripped; when served from `site/` directly (Playwright specs) they are present, so `catalog.js` should still drop
   `serve: false` files.
 
+- `.github/workflows/ci.yml`: `workflow_dispatch` inputs `sets` (default `all`) and `shots_only` (boolean, default
+  true: a dispatch then skips lint, unit-py, unit-js, build, web, web-e2e, mac-e2e and network-audit and runs only
+  fixtures + screenshots); concurrency group
+  `ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}` (pushes never
+  cancel dispatches); model cache key hashes models-web.json, tools/derive_model.py and requirements-build.txt; the
+  build job pins Python 3.10 (derive venv); the screenshots step passes `--sets "$SETS"`.
+- `tests/e2e/screenshots.mjs` is the runner of §10: `--sets a,b|all|legacy` (`--final` = `legacy-final`), modules
+  `tests/e2e/shots/<set>.mjs` exporting `set {name, needs: fixtures|demo|landing|fake, viewport, scale, themes?,
+  strict?, fake?, query?}` and `run(t)`, plus optional `beforeIndex(t)` / `whileIndexing(t)` hooks for fixture sets
+  (Welcome open before the drop / right after the drop). `t`: page, context, browser, set, env, shoot(name,
+  {themes, fullPage, clip, selector, page, settleMs}), search, selectHit, focusRow, runQuery, closeAll,
+  escapeDialogs, waitThumbs, waitIdle, setViewport, newPage, step, fail, log, dir, data. Output
+  `<out>/<set>/<nn>-<name>-<theme>.png` + `<out>/report.json` (per set: shots with KB, failed steps, console errors,
+  off-origin requests, ms, data; fixture setup; model states). Only strict sets (`final`, `legacy-final`) fail the
+  job (console errors, off-origin requests, failed steps, PNG >= 400 KB). Fixture sets share one indexed context;
+  landing/demo/fake sets get their own.
+- v1 sets moved unchanged into `tests/e2e/shots/legacy-final.mjs` (README set + video render timings + capability
+  probe -> `legacy-final/probe.json`), `legacy-audit.mjs`, `legacy-ux.mjs`, `legacy-delight.mjs`; shared helpers in
+  `tests/e2e/shots/_lib.mjs`. Test: `tests/js/tools/screenshots.test.mjs`.
+
+## How to see the UI (for every package)
+```sh
+gh workflow run ci.yml --ref main -f sets=<set,set> -f shots_only=true
+gh run list --workflow ci.yml --event workflow_dispatch --limit 3
+gh run watch <id>
+gh run download <id> -n screenshots -D <scratch dir>     # <set>/<nn>-<name>-<theme>.png + report.json
+```
+
 ## Left
-- Screenshot runner (`tests/e2e/screenshots.mjs` + `tests/e2e/shots/*`), ci.yml dispatch inputs, legacy dispatch run.
+- Legacy dispatch run id (below) and the CI run of the runner commit.
 
 ## Requests
 - `tests/web/ml/units.test.mjs` (unowned): the test "catalog: models-web.json parses…" asserts the exact id list
