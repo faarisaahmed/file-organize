@@ -22,10 +22,9 @@ from sift.formats import media_meta
 from sift.formats.detect import detect
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
 
-# kinds the text stage reads (it writes doc.meta for them); mirrored in sift.stages.text
+# kinds the text stage reads (§7.1 table; it writes doc.meta for them, the meta stage for every other kind)
 TEXT_STAGE_KINDS = frozenset({"document", "pdf", "text", "code", "data", "email", "ebook", "spreadsheet",
                               "presentation", "archive"})
-TEXT_STAGE_EXTS = frozenset({"svg", "svgz"})
 
 
 def _error(code: str, message: str, retry: bool) -> StageResult:
@@ -69,7 +68,11 @@ class MetaStage(Stage):
         meta: dict[str, Any] = {}
         is_dir = det.container == "bundle"
         try:
-            if det.kind == "image" and det.subtype not in ("svg", "svgz") and not is_dir:
+            if det.kind == "image" and (det.subtype in ("svg", "svgz") or det.ext in ("svg", "svgz")) and not is_dir:
+                meta = media_meta.svg_meta(path)
+                _put(files, width=meta.get("width"), height=meta.get("height"),
+                     embedded_title=_title(meta.get("title")))
+            elif det.kind == "image" and not is_dir:
                 meta = media_meta.image_meta(path)
                 _put(files, width=meta.get("width"), height=meta.get("height"), taken_at=meta.get("taken_at"),
                      gps=1 if meta.get("gps") else 0, camera=meta.get("camera"),
@@ -117,7 +120,7 @@ class MetaStage(Stage):
         except Exception:
             # damaged media: the file keeps its detection result and stays findable by name/date/tags
             meta = {}
-        if files.get("kind") not in TEXT_STAGE_KINDS and det.ext not in TEXT_STAGE_EXTS:
+        if files.get("kind") not in TEXT_STAGE_KINDS:
             doc["meta"] = media_meta.meta_text(meta)
         files = {k: v for k, v in files.items() if k in FILES_WHITELIST}
         return StageResult(doc=doc or None, files=files, segments=segments or None, producer=PRODUCER).validate()

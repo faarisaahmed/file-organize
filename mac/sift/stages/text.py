@@ -1,7 +1,7 @@
 """The `text` stage (docs/SPEC.md §7.1, §6.7 "Extracted -> StageResult"; owner P03).
 
 Runs the extractor registry (sift.extractors) in the io worker for documents, PDFs, text, code, data, email,
-ebooks, spreadsheets, presentations, archives (member names) and SVG, and maps the result:
+ebooks, spreadsheets, presentations and archives (member names) (§7.1 table), and maps the result:
     text -> doc.content          symbols -> doc.symbols        meta_text -> doc.meta
     embedded_title -> files.embedded_title                  fields -> files (whitelist)
     symbol_defs -> segments['symbol'] {char_start, char_end, line, symbol}
@@ -24,7 +24,7 @@ from sift.extractors.base import Extracted, Limits
 from sift.formats import textutil as _tu
 from sift.formats.detect import detect
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
-from sift.stages.meta import TEXT_STAGE_EXTS, TEXT_STAGE_KINDS, cues_to_transcript
+from sift.stages.meta import TEXT_STAGE_KINDS, cues_to_transcript
 
 PRODUCER = "sift-formats-text"
 PRIVATE_SKIP = "private"
@@ -52,7 +52,7 @@ class TextStage(Stage):
     def applies(self, f: FileRow) -> bool:
         if int(f.sensitivity or 0) != 0 or (f.status or "ok") != "ok":
             return False
-        return f.kind in TEXT_STAGE_KINDS or (f.ext or "") in TEXT_STAGE_EXTS
+        return f.kind in TEXT_STAGE_KINDS
 
     def timeout(self, f: FileRow) -> float:
         return float(constants.get("timeouts.textSec", 30) or 30)
@@ -69,6 +69,8 @@ class TextStage(Stage):
             return _error(e.code, e.message)
         if det.source == "error":
             return _error(E_IO, "couldn't open")
+        if det.source == "special":          # symlink / fifo / device: never opened, never followed
+            return StageResult(skip=E_UNSUPPORTED_FORMAT, producer=PRODUCER)
         if det.subtype == "encrypted":
             return _error(E_ENCRYPTED, "password-protected")
         info = det.info()

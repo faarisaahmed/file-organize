@@ -287,3 +287,16 @@ def test_sqlite_schema_only_and_untouched(corpus):
     assert "invoices_zebracorn" in t.doc["content"] and "secret row value" not in t.doc["content"]
     assert sorted(os.listdir(root)) == before              # no -wal / -shm / -journal created
     assert os.stat(p).st_mtime == st.st_mtime
+
+
+def test_symlinks_are_never_followed(tmp_path):
+    (tmp_path / "real.txt").write_text("secret zebracorn")
+    for n in ("a.txt", "b.pdf", "c.docx"):
+        (tmp_path / n).symlink_to("real.txt")
+        m, t, kind = run_stages(tmp_path / n)
+        assert kind == "other"
+        assert t is None or (t.skip == "E_UNSUPPORTED_FORMAT" and not t.doc)
+        assert "zebracorn" not in repr(m) + repr(t)
+        f = file_row(tmp_path / n, kind="text")
+        r = TEXT.run(f, None, None)
+        assert r.skip == "E_UNSUPPORTED_FORMAT" and not r.doc

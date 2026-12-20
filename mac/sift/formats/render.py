@@ -260,16 +260,11 @@ def svg_thumb(path: str, max_side: int, limit: int = 16 << 20) -> Optional[bytes
         if len(raw) > limit:
             return None
     clean = sanitize_svg(decode_text(raw)[0])
-    fd, tmp = tempfile.mkstemp(prefix="svg-", suffix=".svg", dir=str(paths.tmp_dir()))
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(clean.encode("utf-8"))
-        return ql_thumb(tmp, max_side)
-    finally:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
+    # the sanitized copy lives in Sift's private tmp dir only for the Quick Look call (removed on close)
+    with tempfile.NamedTemporaryFile(prefix="svg-", suffix=".svg", dir=str(paths.tmp_dir())) as tf:
+        tf.write(clean.encode("utf-8"))
+        tf.flush()
+        return ql_thumb(tf.name, max_side)
 
 
 def ql_thumb(path: str, max_side: int, timeout: float = QL_TIMEOUT) -> Optional[bytes]:

@@ -163,7 +163,7 @@ def make_data(c: Corpus) -> None:
     c.add("meeting.ics", "data")
     c.p("drawing.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><title>Org chart</title>'
                                   f'<rect width="200" height="80" fill="#eee"/><text x="10" y="40">{NEEDLE} team</text></svg>')
-    c.add("drawing.svg", "image")
+    c.add("drawing.svg", "image", "Org chart", where="meta", title="Org chart")   # images: meta only (§7.1)
     q = c.p("app.sqlite")
     q.unlink(missing_ok=True)
     con = sqlite3.connect(q)

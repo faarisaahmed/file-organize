@@ -443,6 +443,40 @@ def sidecar_subtitles(path: str, limit: int = 8 << 20) -> tuple[list[tuple[float
     return [], None
 
 
+# ------------------------------------------------------------------------------------------------------- svg
+def svg_meta(path: str, limit: int = 1 << 20) -> dict[str, Any]:
+    """<title>/<desc> and the declared size of an SVG (regex over the first MB; nothing referenced is loaded)."""
+    import html as _html
+    with fsutil.open_file(path) as fh:
+        raw = fh.read(limit)
+    if raw[:2] == b"\x1f\x8b":                         # .svgz
+        import gzip
+        import io as _io
+        try:
+            with gzip.GzipFile(fileobj=_io.BytesIO(raw)) as g:
+                raw = g.read(limit)
+        except (OSError, EOFError):
+            return {}
+    s = raw.decode("utf-8", "replace")
+    out: dict[str, Any] = {}
+    for key, tag in (("title", "title"), ("description", "desc")):
+        m = re.search(rf"<(?:\w+:)?{tag}\b[^>]*>(.*?)</(?:\w+:)?{tag}\s*>", s, re.S | re.I)
+        if m:
+            v = " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", m.group(1))).split())
+            if v:
+                out[key] = v[:500]
+    root = re.search(r"<svg\b[^>]*>", s, re.I)
+    if root:
+        for k in ("width", "height"):
+            m = re.search(rf'\b{k}\s*=\s*["\']\s*([\d.]+)\s*(px)?\s*["\']', root.group(0))
+            if m:
+                try:
+                    out[k] = int(float(m.group(1)))
+                except ValueError:
+                    pass
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- fonts, bundles
 def font_meta(path: str, limit: int = 40 << 20) -> dict[str, Any]:
     """sfnt `name` table (English names only); ttf/otf/ttc."""
@@ -521,5 +555,5 @@ def meta_text(meta: dict) -> str:
 
 
 __all__ = ["image_meta", "audio_meta", "audio_cover", "video_meta", "embedded_subtitles", "sidecar_subtitles",
-           "parse_subtitles", "font_meta", "bundle_meta", "meta_text", "exif_time", "iso_time", "camera_name",
+           "parse_subtitles", "svg_meta", "font_meta", "bundle_meta", "meta_text", "exif_time", "iso_time", "camera_name",
            "register_heif"]
