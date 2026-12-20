@@ -25,13 +25,18 @@ library runs in your browser and uses nothing from your computer.
 | Text in a photo (browser) | Said in a recording (browser) |
 |---|---|
 | ![Searching "wifi password" finds the photo and outlines the matching line](docs/screenshots/final-1-web-text-in-photo.png) | ![Searching "spare key" finds the voice memo, "Said at 0:10"](docs/screenshots/final-2-web-said-in-recording.png) |
-| **On screen in a video (browser)** | **Code search (browser)** |
-| ![Searching "disk quota" finds the screen recording at 0:10](docs/screenshots/final-3-web-on-screen-in-video.png) | ![Searching "berth allocation" finds the Python function](docs/screenshots/final-4-web-code-search.png) |
+| **On screen in a video (browser)** | **Code search with a language filter (browser)** |
+| ![Searching "disk quota" finds the screen recording at 0:10](docs/screenshots/final-3-web-on-screen-in-video.png) | ![Searching "lang:python berth allocation" finds the Python function](docs/screenshots/final-4-web-code-search.png) |
 
-The Mac app looks the same: see [text in a photo](docs/screenshots/final-5-mac-text-in-photo.png),
+Also see the [landing page](docs/screenshots/final-0-landing.png) and a
+[grid of photos and videos](docs/screenshots/final-8-web-grid-photos-videos.png). The Mac app looks the same: see
+[text in a photo](docs/screenshots/final-5-mac-text-in-photo.png),
 [said in a recording](docs/screenshots/final-6-mac-said-in-recording.png) and
 [code search](docs/screenshots/final-7-mac-code-search.png). The screenshots show the real engines indexing the
-project's generated test files. They were taken on 20 Dec 2026, before the last round of small UI fixes.
+project's generated test files. The browser screenshots were taken on 20 Dec 2026 from the current code, in Google
+Chrome on macOS, by the CI workflow's `screenshots` job. The Mac screenshots were taken earlier that day, before
+the last round of small UI fixes. The browser app shows "download needed" because the photo-labels model is not
+published on the site yet (see Current limitations).
 
 ## Install and run the Mac app
 
