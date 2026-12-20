@@ -69,7 +69,7 @@ undoable.
 |---|---|---|---|---|
 | Files | Any folder or drive, indexed in place, live watching (FSEvents hint + reconcile) | Folder picker; handle persisted; rescan on focus (≤ every 10 min) + FileSystemObserver hints | **Snapshot mode**: `<input webkitdirectory>` / folder drop, read-only, re-drop to refresh | web-storage: no FS Access API outside Chromium |
 | Text in photos | Vision accurate, ~0.2 s/image | tesseract fast-eng 0.7–2.3 s/image | same | ocr, web-ocr |
-| Photo labels | Vision, 1,303 labels, built in | MobileCLIP-S0 fp16, 176 labels, 23.4 MB opt-in (only if published, §16.3 Q1) | same | ocr, web-ocr |
+| Photo labels | Vision, 1,303 labels, built in | MobileCLIP-S0 fp16, 168 prompts, 23.4 MB opt-in (only if published, §16.3 Q1) | same | ocr, web-ocr |
 | Speech | whisper.cpp base, 7–43× realtime, multilingual | whisper-tiny.en, ~4–7× realtime; multilingual base 80 MB optional | same; WebKit: ogg/opus/webm audio skipped | speech, web-speech |
 | Video text | any codec ffmpeg decodes; automatic; needs Homebrew ffmpeg | WebCodecs; automatic ≤ 20 min | Firefox: no HEVC; WebKit: no AV1 | video, web-ocr |
 | Search by meaning | **not in v1** (v1.1, both versions) | not in v1 | not in v1 | search (browser port unmeasured; cut for scope) |
@@ -92,7 +92,9 @@ identical totals and top 10 between sqlite-wasm and native).
   two browser tabs at once; whisper `tiny` on the Mac.
 - Faces/people, near-duplicate photos, place names from GPS (only `has:gps`), maps.
 - Photos library (PhotoKit), Mail, Messages; reading iCloud "dataless" placeholders (name + metadata only).
-- Automatic or scheduled organizing, rule engines, folder moves/renames (files only), permanent delete,
+- Automatic or scheduled organizing, rule engines, folder moves/renames (files only: folders, bundles and
+  symlinks are skipped with "folders and links can't be organized yet"; dataless iCloud files are skipped at plan
+  time and at apply), permanent delete,
   writing Finder tags or any metadata into files, cross-root moves in the browser, organize in Safari/Firefox.
 - A separate "collections" concept, tag colours/hierarchy, sort by name/size, themes, density settings.
 - Bitmap subtitle OCR (PGS/VobSub), HDR tone mapping, handwriting-specific OCR, speaker diarisation,
@@ -455,7 +457,8 @@ Sift will pick them up.
 ```
 On Start the UI calls `addRoot({source:'path', path})` for each ticked standard folder in turn (the server
 probes access on a worker thread, so each macOS prompt appears while the sheet reads "macOS is asking about
-**Documents**…"); a denial marks the root `needs_permission` and does not block. If the speech box is ticked
+**Documents**…"); a denial marks the root `needs_permission` and does not block. The standard folders are sent
+as `~/Desktop` etc. (the engine expands `~/`, §6.2); `E_CONFLICT` `same_root` counts as already added. If the speech box is ticked
 it then calls `downloadModels(['bundle'])`, which runs in parallel with scanning. Home appears immediately.
 Dropping folders on the sheet calls `droppedPaths()` (§6.2) and `addRoot` for each returned source.
 
@@ -511,7 +514,7 @@ tomorrow / until resumed. [Show] runs `is:unreadable` / `is:private`; the iCloud
 | Sources | roots with state (Live / Snapshot · date / Needs permission / Not connected / Needs your attention), file counts, [Add folder] [Remove] (removes index entries, never files), "Skip these folders" and "Names only" lists (exclusions, §7.7) |
 | Helpers | each model: one-sentence unlock, size, source host, licence, state, [Download]/[Cancel]/[Remove] |
 | Reading | Mac: text-in-photo languages (first system language + English default; "Also read Chinese / Japanese / Korean" puts it first); "Pause reading photos and recordings on battery" (`reading.pauseOnBattery`, off); both: "Read on-screen text in videos automatically" (`reading.videoTextAuto`, on); browser: English only (one line says so) |
-| Privacy | "What leaves this device: nothing. Sift makes no network connections except the helper downloads you start." Data locations and sizes (`privacyReport()`), storage chip state (browser), browser only: "This site's address is shared with other projects by the same author; see privacy.html" (§10.9), browser Chromium only: "Keep a backup of my tags in a file…" (`backup.autoExport`, §10.8), [Export tags & saved searches] [Import] [Delete all Sift data…] (typed `DELETE`; the dialog also says macOS's own Quick Look thumbnail cache is not cleared by Sift). **Technical details ▸** (collapsed): Mac "Python network attempts" log + per-lane sandbox status + blocked count; browser CSP / service worker / isolation rows + "requests to other sites this session"; [Export full index] |
+| Privacy | "What leaves this device: nothing. Sift makes no network connections except the helper downloads you start." "Keep likely-secret files names-only (.env, keys, .ssh, …)" (`privacy.sensitiveDefaults`, on, both; changing it rescans, §6.10.2, §7.7), data locations and sizes (`privacyReport()`), storage chip state (browser), browser only: "This site's address is shared with other projects by the same author; see privacy.html" (§10.9), browser Chromium only: "Keep a backup of my tags in a file…" (`backup.autoExport`, §10.8), [Export tags & saved searches] [Import] [Delete all Sift data…] (typed `DELETE`; the dialog also says macOS's own Quick Look thumbnail cache is not cleared by Sift). **Technical details ▸** (collapsed): Mac "Python network attempts" log + per-lane sandbox status + blocked count; browser CSP / service worker / isolation rows + "requests to other sites this session"; [Export full index] |
 | History | organize batches (90 days) with Undo; browser: "Empty Sift Trash (412 MB)" per root (typed confirm) |
 | About | version, commit, licences (`LICENSES/`, Linguist attribution), Mac: "To update, run the install command again" + the command; browser: "Get the Mac app" |
 
@@ -532,7 +535,7 @@ Every blocked or denied state has one plain-language explanation and one primary
 | Root needs attention | > 20% (and > 50) of a root's files vanished in one pass, or volume UUID changed (§7.6) | banner "Most of *Documents* seems to be gone. Was it moved, or is a drive missing?" — nothing is marked missing until the user answers | [Check again] (`rescan`) · [They were deleted] (`rescan(rootId, {acceptMissing:true})`) |
 | Browser reconnect needed | handle permission `prompt`, or the root handle throws `NotFoundError` (folder renamed/moved) | banner "Reconnect *Documents* to see changes and open files." | [Reconnect] (`reconnectRoot` in the click; on NotFoundError it re-picks) |
 | Browser permission refused | denied | persistent banner | [Reconnect] |
-| Browser folder blocked (Chromium) | `showDirectoryPicker` refuses a system-sensitive folder (home, and on some versions Desktop/Documents/Downloads; P07 records the pinned list, R16) | "Chrome doesn't let websites open your whole *Documents* folder. Pick a folder inside it, or use the Mac app for whole-Mac search." | [Choose a folder] |
+| Browser folder blocked (Chromium) | `showDirectoryPicker` refuses a system-sensitive folder (home, and on some versions Desktop/Documents/Downloads; P07 records the pinned list, R16); the engine reports it as `E_PERMISSION` with `details.reason: 'refused'` from `pickFolders` and the UI maps that to this state. Chromium refuses every folder under `~/Library`, so iCloud Drive cannot be a browser root (use the Mac app) | "Chrome doesn't let websites open your whole *Documents* folder. Pick a folder inside it, or use the Mac app for whole-Mac search." | [Choose a folder] |
 | Browser large folder | scan passes `web.warnFiles` (50k) | banner "58,000 files: this may get slow in a browser. The Mac app handles 200k+." | none |
 | Browser too many files | scan reaches `web.maxFiles` (100k) | scan stops, what is indexed stays: "Sift stopped at 100,000 files. Pick a smaller folder or use the Mac app." | [Choose another folder] |
 | Browser ML needs reload | no service-worker controller (first visit before reload, Shift-reload, SW unavailable): ML lanes do not start (§10.6) | Activity rows "Text in photos: reload Sift to enable" | [Reload] |
@@ -561,9 +564,9 @@ Every blocked or denied state has one plain-language explanation and one primary
 | Quit with work pending (Mac) | ⌘Q / Dock → Quit while the queue is not idle | the quit proceeds (⌘Q cannot be intercepted reliably, shell spike); on next launch a toast: "Picking up where Sift left off: 1,240 photos to read." | none |
 
 **Status pill** (≤ 28 chars): "Up to date" (10 s after finishing, then lock icon only) · "Finding files… 12,408" ·
-"Reading documents · 2,310 left" · "Reading photos · 1,240 left" · "Paused" · browser with heavy work:
-"Keep this tab open · ≈25 min" (work continues while the tab is hidden; closing it stops work) ·
-"1 drive not connected" · "Up to date · 12 couldn't be read". A lock icon next to it reads "On this Mac" /
+"Reading photos · 1,240 left" · "Reading · 2,310 left" (the stage word is dropped when the text would pass 28)
+· "Paused" · browser with heavy work: "Keep this tab open · ≈25 min" (work continues while the tab is hidden;
+closing it stops work) · "1 drive not connected" · "Up to date · 12 unread". A lock icon next to it reads "On this Mac" /
 "In this browser" (tooltip).
 
 ### 3.10 Keyboard
@@ -806,6 +809,7 @@ Ownership rules:
 ├── .gitignore                               P00   existing + dist/, site/app/vendor/, site/app/models/, test-results/, .playwright/
 ├── .nvmrc  (24)  .python-version (3.10.13)  P00
 ├── package.json  package-lock.json          P00   every npm pin, exact versions (§13.1)
+├── playwright.config.mjs                    P00   Playwright 1.57.0 config: specs tests/web/**/*.spec.mjs and tests/e2e/web-*.mjs (each spec starts its own server via tests/web/lib.mjs)
 ├── requirements.txt                         P00   every Python pin, exact == (§13.1)
 ├── requirements-dev.txt                     P00   pytest==8.4.2, pytest-timeout==2.4.0, httpx==0.28.1 (installed together with the union in P00 step 1, §13.1)
 ├── requirements.lock.txt                    P00   hash-locked (pip-compile --generate-hashes) from the P00 step-1 venv; used by setup and CI
@@ -851,7 +855,7 @@ Ownership rules:
 │       │   └── web/                         browser engine only
 │       │       ├── worker-boot.js           P00   spawnWorker(url, opts): blob-bootstrapped module worker (CSP inheritance)
 │       │       ├── web-engine.js  host.js   stub→P07
-│       │       ├── leader.js  db.js  writer.js  scheduler.js  fs.js  search.js  tabs.js  storage.js  render.js   P07
+│       │       ├── leader.js  db.js  writer.js  scheduler.js  fs.js  search.js  tabs.js  storage.js  render.js   P07 (leader.js started as a P00 placeholder)
 │       │       ├── handlers/core.js         stub→P07
 │       │       ├── handlers/organize.js     stub→P10
 │       │       ├── handlers/models.js       stub→P09
@@ -924,18 +928,20 @@ Ownership rules:
 ├── tests/
 │   ├── vectors/*.json  vectors/corpus.json  P00   (§6.10.6)
 │   ├── py/conftest.py  py/core/  py/db/  py/server/   P00
+│   ├── py/engine_helper.py                  P00   plain helper module (Engine, MAC, NOW, ROOT) that test modules import; not a conftest
 │   ├── py/pipeline/                         P02
 │   ├── py/formats/                          P03
 │   ├── py/media/                            P04
 │   ├── py/api/                              P05
 │   ├── py/organize/                         P06
-│   ├── js/core/                             P01   node --test, vectors
+│   ├── js/core/                             P01   node --test ("tests/js/**/*.test.mjs"), vectors
 │   ├── web/core/                            P01   search_flow vectors against sqlite-wasm in Chromium
 │   ├── js/contract/                         P00
 │   ├── web/lib.mjs                          P00   Playwright 1.57.0 harness: dev server, page helpers, request log
+│   ├── web/p00-smoke.spec.mjs               P00   smoke: the UI boots on the real worker engine and the FakeEngine, every view mounts, nothing leaves the origin
 │   ├── web/engine/                          P07
 │   ├── web/formats/                         P08
-│   ├── web/ml/                              P09
+│   ├── web/ml/                              P09   (incl. ml/units.test.mjs: node --test unit tests of the ML helpers)
 │   ├── web/organize/                        P10
 │   ├── web/ui/                              P11, P12 (file prefix main-* / sheets-*)
 │   ├── e2e/                                 P13   (incl. test_offline.py)
@@ -1272,14 +1278,18 @@ CREATE TABLE batches (
 CREATE TABLE ops (
     batch_id    TEXT    NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
     seq         INTEGER NOT NULL,           -- execution order
-    kind        TEXT    NOT NULL,           -- rename|move|trash|mkdir
+    kind        TEXT    NOT NULL,           -- rename|move|trash|restore|mkdir (restore = inverse of trash;
+                                            -- mkdir rows: Mac only, never PlanItems; the browser never journals mkdir)
     file_id     INTEGER,                    -- index id at plan time (may be stale later)
     src         TEXT    NOT NULL,           -- Mac: absolute path; browser: rel path inside root
     dst         TEXT,                       -- planned destination (NULL for trash)
     result_path TEXT,                       -- exact final location, written WITH state 'intent' before executing
                                             -- (Mac trash: filled after trashItemAtURL returns; §11.6)
-    temp_path   TEXT,                       -- case-only rename intermediate
-    pre_json    TEXT    NOT NULL,           -- {"size":..,"mtime":..,"inode":..,"volumeUuid":..,"quickHash":..} at plan time
+    temp_path   TEXT,                       -- two-step intermediate (§11.7): browser `.<name>.sift-<batch6>-<seq>.tmp`,
+                                            -- Mac `.<name>.sift-<seq:04d>`
+    pre_json    TEXT    NOT NULL,           -- {"size":..,"mtime":..,"inode":..,"volumeUuid":..,"quickHash":..} at plan time;
+                                            -- may add "keep":{"id","path","contentHash"} (dedupe) and
+                                            -- "undoOf":{"batch","seq"} (undo)
     post_json   TEXT,                       -- same keys for the file at result_path, captured right after the op (undo checks this)
     state       TEXT    NOT NULL DEFAULT 'pending', -- pending|intent|done|skipped|failed|undone
     error       TEXT,
@@ -1333,9 +1343,13 @@ the writer thread (§7.3).
 - A database with `user_version` higher than the app knows is opened read-only, and the UI shows "This index was
   made by a newer version of Sift." Never downgrade.
 - Index is a cache: if migration fails or the index is corrupt, the engine renames/drops it (Mac
-  `index.sqlite3.broken-<ts>`), rebuilds after showing a notice, and re-imports user data (tags, favorites, saved
-  searches, dismissed labels) from the journal database's `userdata` row (§5.2), which both engines rewrite 5 s
-  after every user-data change.
+  `index.sqlite3.broken-<ts>`), rebuilds after showing a notice (`index_rebuilt`), and re-imports user data (tags,
+  favorites, saved searches, dismissed labels) from the journal database's `userdata` row (§5.2), which both
+  engines rewrite 5 s after every user-data change. On the Mac the re-import is `userdata.restore_if_needed()`
+  (P05, §6.6), called from `sift.search.register` at startup after an index rebuild.
+- "Corrupt" (Mac) means only a corruption `sqlite3.DatabaseError` on open ("file is not a database", "database
+  disk image is malformed") or a `PRAGMA quick_check` that does not answer `ok`. Other open errors (unable to open,
+  disk I/O, locked) are startup errors: they are reported and never move the index aside.
 - `settings` key `schema.fts_tokenizer_version` = 1; changing tokenizer options requires a full FTS rebuild
   (`INSERT INTO fts_docs(fts_docs) VALUES('rebuild')`), never an in-place edit.
 
@@ -1404,7 +1418,9 @@ without `save` and downloads the returned document as a blob.
 - Only files that carry user data (tag, favorite, dismissed label) are listed. `path` is present only for Mac
   exports.
 - Import matches each entry to an indexed file by: (1) exact `path` (Mac), (2) `rootName` + `relPath`,
-  (3) `size` + `quickHash`; unmatched entries are kept in `settings` key `import.pending` (each entry gets
+  (3) `size` + `quickHash` (browser: `quick_hash` of new rows is backfilled by the leader in the background,
+  never for names-only files, §7.6, so a pending entry may match on a later retry); unmatched entries are kept in
+  `settings` key `import.pending` (each entry gets
   `"origin":"import"` and `"at"`) and retried after each scan for 30 days. Import never overwrites: tags are
   unioned, favorite is OR-ed.
 - Organize moves whose destination is outside every root or excluded (§11.6 warning `outside_root`) copy the
@@ -1453,10 +1469,11 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
  *   chips:Chip[], scope:null|'name'|'content'|'ocr'|'transcript'|'symbols', warnings:string[], terms:string[],
  *   corrected:string|null, didYouMean:string|null,
  *   pending:{text:number, ocr:number, speech:number, video:number}, tookMs:number}} SearchResult
- *  tier: 'ranked' when total <= rankCap and 'recent' when total > rankCap, for EVERY query that is not in the names
- *  tier (text, filter-only and empty alike; filter-only/empty rows are always ordered newest first, only the label
- *  follows the count); tier 'recent': ordered by date (UI shows "Showing newest of 41,200 matches");
- *  tier 'names': short-prefix/typing names-only mode. terms: plain words for UI-side highlighting;
+ *  tier: defined for EVERY query that is not in the names tier (text, filter-only and empty alike): 'recent' iff
+ *  total > rankCap (rows ordered newest first; UI shows "Showing newest of 41,200 matches"), otherwise 'ranked'
+ *  (filter-only and empty queries are still ordered newest first; only the label follows the count). The
+ *  vectors (tests/vectors/search.json, §6.10.6) follow this rule. tier 'names': short-prefix/typing
+ *  names-only mode (§8.2 step 1). terms: plain words for UI-side highlighting;
  *  scope: §8.1 (all positive words share one field prefix) */
 
 /** @typedef {{value:string, label:string, count:number, raw:string}} FacetValue
@@ -1511,7 +1528,9 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
  *  pauseReason 'battery' = on battery below 20%; 'lowpower' = macOS Low Power Mode; throttled = on battery
  *  (fewer workers, background QoS). failed / failedByReason exclude E_DATALESS (reported in
  *  failedByReason.E_DATALESS only) and blocked tasks. blockedByReason keys: 'needs_model:<id>',
- *  'needs_redrop', 'needs_ffmpeg'. */
+ *  'needs_redrop', 'needs_ffmpeg'. queued/running/blocked counts, etaSec and idle consider only tasks of files
+ *  with status 'ok' (browser: and a live root); tasks of missing/offline/trashed files are parked, are not
+ *  counted as work, and resume when the file returns. */
 
 /** @typedef {{id:string, label:string, purpose:string, bytes:number, downloadBytes:number, host:string,
  *   licence:string, bundle:boolean, state:'absent'|'downloading'|'verifying'|'preparing'|'ready'|'failed',
@@ -1522,11 +1541,14 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
  *   displaySrc:string, displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string,
  *   note?:string}} PlanItem
  *  note: e.g. dedupe 'tags home, work and ☆ move to the kept file'; undo 'changed since, will not be undone'
- *  kind: rename|move|trash|restore ('restore' = the inverse of trash, in undo plans, both engines)
- *  Plan.rootId?: number (browser only): the plan's single root, for the readwrite request inside the Apply click
+ *  kind: rename|move|trash|restore ('restore' = the inverse of trash, in undo plans, both engines; displaySrc
+ *  'Trash'). mkdir is never a PlanItem: the Mac journals mkdir ops of its own (§5.2), the browser creates
+ *  folders inside the op that needs them and never journals mkdir. Two-step temp names: §11.7.
+ *  rootId (browser only, optional): the plan's single root (one root per plan), for the readwrite request inside
+ *  the Apply click even when no item has a file id; the Mac omits it.
  *  @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo', title:string,
  *   items:PlanItem[], totals:{count:number, bytes:number, skipped:number},
- *   warnings:{code:string, message:string, count:number}[], expiresAt:number}} Plan */
+ *   warnings:{code:string, message:string, count:number}[], expiresAt:number, rootId?:number}} Plan */
 
 /** @typedef {{id:string, op:string, state:string, title:string, createdAt:number, appliedAt:number|null,
  *   counts:{total:number, done:number, skipped:number, failed:number}, undoOf:string|null,
@@ -1535,7 +1557,8 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
 /** @typedef {{label:string, method:string, args:any[]}} NoticeAction
  *  @typedef {{id:string, level:'info'|'warn'|'error', code:string, message:string,
  *   action?:NoticeAction, actions?:NoticeAction[], data?:object, at:number}} Notice
- *  'organize_interrupted': data {batchId, done, total, failed?, needsAttention?: display paths (Mac, ≤ 20)},
+ *  'organize_interrupted': data {batchId, done, total, failed, needsAttention} (needsAttention: display paths,
+ *  ≤ 20; may be empty),
  *  actions = recoverBatch undo/finish/leave */
 
 /** @typedef {{locations:{label:string, path:string, bytes:number}[],
@@ -1569,23 +1592,23 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 
 | Method | Kind | Args | Returns | Notes / capability |
 |---|---|---|---|---|
-| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}}` | cached as `engine.info` |
+| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}}` | cached as `engine.info`; `limits.maxFiles` is `null` on the Mac (no cap) |
 | `status()` | rpc | | `{queue:QueueStatus, roots:Root[], models:ModelState[], notices:Notice[], settings:object, storage?:{persisted, usage, quota}}` | |
 | `pickFolders()` | rpc | | `RootSource[]` (`[]` if cancelled) | must be called inside a click (browser user activation; WebEngine runs the picker in the page). Mac: native multi-select dialog |
 | `droppedPaths()` | rpc | | `RootSource[]` | Mac only: after a drop on the window the page calls it with no args; the server reads pywebview's `_dnd_state` (§9.6) |
-| `addRoot(src)` | rpc | `RootSource` | `Root` | Mac probes access off-thread; `E_TCC_DENIED` → root saved as `needs_permission` (not thrown). Overlaps (§7.6): a folder inside an existing root → `E_CONFLICT` `details:{reason:'inside_root', rootId, name}`; the same folder → `E_CONFLICT` `{reason:'same_root', rootId}`; a parent of existing roots absorbs them (their rows move to the new root, ids kept) |
+| `addRoot(src)` | rpc | `RootSource` | `Root` | Mac probes access off-thread; `E_TCC_DENIED` → root saved as `needs_permission` (not thrown). Mac: a `path` starting with `~/` is expanded to the current user's home by the engine (the UI does not know the home folder). Overlaps (§7.6): a folder inside an existing root → `E_CONFLICT` `details:{reason:'inside_root', rootId, name}`; an already-included folder → `E_CONFLICT` `{reason:'same_root', rootId}` (the Welcome sheet treats it as already added); a parent of existing roots absorbs them (their rows move to the new root, ids kept) |
 | `removeRoot(rootId)` | rpc | | `void` | deletes index rows only |
 | `reconnectRoot(rootId, src?)` | rpc | browser snapshot: `{source:'files', files}`; NotFoundError recovery: `{source:'handle', handle}` | `Root` | browser: `requestPermission` (click); Mac: opens Privacy pane, then rescans; requeues `needs_redrop` tasks when files are given |
 | `rescan(rootId?, opts?)` | rpc | `{acceptMissing?:boolean}` | `void` | `acceptMissing` clears `needs_attention` and lets the pass mark vanished files missing (§7.6) |
 | `setRootSettings(rootId, s)` | rpc | `{exclude?, namesOnly?}` | `Root` | re-evaluates exclusions |
 | `listFolders(rootId, rel?)` | rpc | | `{name, rel}[]` | move-destination tree (both engines) |
 | `pickDestination()` | rpc | | `{path}|null` | Mac only (`nativeFolderDialog`) |
-| `search(q, opts?)` | rpc | `{mode:'typing'|'submit', sort:'relevance'|'newest', offset=0, limit=50, channel='main', noCorrect?}` | `SearchResult` | superseded calls reject `E_SUPERSEDED` (§8.9) |
+| `search(q, opts?)` | rpc | `{mode:'typing'|'submit', sort:'relevance'|'newest', offset=0, limit=50, channel='main', noCorrect?}` | `SearchResult` | superseded calls reject `E_SUPERSEDED` (§8.9). `offset`/`limit`: any finite number is accepted and clamped (`offset ≥ 0`, `limit ≤ 200`, `offset + limit ≤ 1000`) |
 | `facets(q, opts?)` | rpc | `{channel='main'}` | `Facets` | supersedes only older `facets` calls on that channel |
 | `home()` | rpc | | `Home` | |
 | `matches(id, q, opts?)` | rpc | `{limit=5}` | `Match[]` | ordered by display priority then position |
 | `getFile(id)` | rpc | | `FileDetail` | |
-| `getText(id, opts?)` | rpc | `{col='content'|'ocr'|'transcript', offset=0, limit=200000, q?}` | `TextSlice` | raw text, never HTML; `marks` when `q` is given |
+| `getText(id, opts?)` | rpc | `{col='content'|'ocr'|'transcript', offset=0, limit=200000, q?}` | `TextSlice` | raw text, never HTML; `marks` when `q` is given; `limit` above 200000 is capped at 200000; non-integer or negative `offset`/`limit` → `E_BAD_REQUEST` |
 | `mediaUrl(id)` | page | | `string|null` | Mac `/media/<id>`; browser blob URL of the original (null when unavailable) |
 | `thumbnailUrl(id, opts?)` | page | `{size:96|256|1024}` | `string|null` | the UI calls it only when `hit.hasThumb`. Mac: `/thumb/<id>?s=<size>` (the server renders on demand, waits ≤ `render.waitSec`, else 404 → UI shows the kind icon). Browser: resolves after the render (≤ `render.waitSec`) to a blob URL, or null |
 | `frameUrl(id, t)` | page | seconds | `string|null` | `frameExtraction`; Mac `/frame/<id>?t=<ms>` |
@@ -1595,16 +1618,16 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `reveal(id)` | rpc | | `void` | `revealInFileManager` |
 | `quickLook(id)` | rpc | | `void` | `quickLook` |
 | `markOpened(id)` | rpc | | `void` | sets `last_opened` |
-| `prioritize(ids, opts?)` | rpc | `{include?:string[]}` | `void` | P0 for all pending stages of these files; `include` (e.g. `['video']`) also enqueues those stages at P0 ignoring duration limits (§7.1) |
+| `prioritize(ids, opts?)` | rpc | `{include?:string[]}` | `void` | P0 for all pending stages of these files; `include` (e.g. `['video']`) also enqueues those stages at P0 ignoring duration limits (§7.1); the task args this writes are Mac `{forced:true}`, browser `{force:true}` (stages accept both, §6.7) |
 | `retry(ids?)` | rpc | omit = all failed | `{requeued:number}` | |
-| `pause(opts?)` | rpc | `{until?:number|null}` (null/absent = until resumed) | `QueueStatus` | persisted in `queue.paused` / `queue.pausedUntil` |
+| `pause(opts?)` | rpc | `{until?:number|null}` (null/absent = until resumed) | `QueueStatus` | persisted in `queue.paused` / `queue.pausedUntil` (`setSettings` on those keys behaves like `pause()`/`resume()`, §6.10.2) |
 | `resume()` | rpc | | `QueueStatus` | |
 | `listTags()` | rpc | | `{id, name, count}[]` | |
-| `tagFiles(ids, names)` | rpc | | `void` | creates tags as needed; names validated (§11.1), `E_BAD_REQUEST` otherwise |
+| `tagFiles(ids, names)` | rpc | | `void` | creates tags as needed; names validated (§11.1), `E_BAD_REQUEST` otherwise; unknown ids are skipped silently and a tag is never left with 0 files (none is created when no id exists) |
 | `untagFiles(ids, names)` | rpc | | `void` | deletes tags that end with 0 files |
 | `renameTag(oldName, newName)` | rpc | | `void` | merges if the target exists |
 | `deleteTag(name)` | rpc | | `void` | |
-| `setFavorite(ids, on)` | rpc | | `void` | |
+| `setFavorite(ids, on)` | rpc | | `void` | unknown ids are skipped silently |
 | `dismissLabel(id, label)` | rpc | | `void` | hides a tag suggestion (label id or rule tag name) |
 | `listSaved()` | rpc | | `{id, name, query, pinned}[]` | |
 | `saveSearch(name, query)` | rpc | | `{id}` | `E_CONFLICT` if the name exists |
@@ -1619,12 +1642,12 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `downloadModels(ids)` | rpc | ids or `['bundle']` | `void` | progress via `models` events |
 | `cancelDownload(id)` / `removeModel(id)` | rpc | | `void` | |
 | `getSettings()` | rpc | | `object` (§6.10.2 keys) | |
-| `setSettings(patch)` | rpc | | `object` | validates keys and types; `E_BAD_REQUEST` otherwise |
+| `setSettings(patch)` | rpc | | `object` | validates keys and types; `E_BAD_REQUEST` otherwise; side effects in §6.10.2 |
 | `privacyReport()` | rpc | | `PrivacyReport` | |
 | `exportUserData(opts?)` | rpc | `{save?:boolean}` | userdata JSON (§5.6), or Mac with `save:true`: `{path}` | |
 | `importUserData(doc)` | rpc | | `{matched:number, pending:number}` | |
 | `exportIndex()` | rpc | | Mac `{path}` (written to ~/Downloads); browser `{blobUrl, name}` | `exportIndex` |
-| `wipeAll(confirm)` | rpc | the string `'DELETE'` | `void` | Mac quits after wiping; browser reloads (Sift-named storage only, §5.5) |
+| `wipeAll(confirm)` | rpc | the string `'DELETE'` | `void` | Mac quits after wiping: the orderly shutdown runs without the 5 s `os._exit` watchdog (or with one long enough to cover deletion), and deletion completes before the quit is requested (§9.10); browser reloads (Sift-named storage only, §5.5) |
 | `dismissNotice(id)` | rpc | | `void` | |
 | `on(type, handler)` | page | | `() => void` unsubscribe | see §6.3 |
 | `close()` | page | | `void` | |
@@ -1651,17 +1674,18 @@ exports `EVENTS`.
 
 | Code | HTTP (Mac) | Meaning |
 |---|---|---|
-| `E_BAD_REQUEST` | 400 | invalid args |
+| `E_BAD_REQUEST` | 400 | invalid args; also undo of a batch that is already undone ("This was already undone", no `details.reason`, §11.8) |
 | `E_AUTH` | 403 | Guard rejected (host/origin/cookie/token) |
 | `E_NOT_FOUND` | 404 | unknown id / method |
 | `E_CONFLICT` | 409 | name exists, batch running, root overlap (`details.reason`: `'name_exists'|'batch_running'|'inside_root'|'same_root'`) |
 | `E_PLAN_STALE` | 409 | plan expired or `planHash` mismatch |
 | `E_FILE_CHANGED` | 409 | preflight found the file changed since planning |
 | `E_PLAN_TOO_BIG` | 413 | > 5,000 ops |
+| `E_TOO_LARGE` | 413 | Mac RPC body over the limit (1 MB; 10 MB for `importUserData`), §9.2; also a stage failure code (below) |
 | `E_UNSUPPORTED` | 501 | capability is false on this engine |
 | `E_NOT_IMPLEMENTED` | 501 | stub (wave 0 only) |
 | `E_TCC_DENIED` | 403 | macOS blocked folder access |
-| `E_PERMISSION` | 403 | browser handle permission not granted |
+| `E_PERMISSION` | 403 | browser handle permission not granted; `details.reason: 'refused'` from `pickFolders` when Chromium blocks a system folder (§3.9) |
 | `E_OFFLINE` | 409 | root/volume not connected |
 | `E_NO_SPACE` / `E_QUOTA` | 507 | disk / browser quota full |
 | `E_DOWNLOAD` | 502 | model download failed (`details.received`) |
@@ -1669,14 +1693,15 @@ exports `EVENTS`.
 | `E_TIMEOUT` | 504 | stage or call exceeded its budget |
 | `E_CANCELLED` | 499 | cancelled by user |
 | `E_SUPERSEDED` | 499 | a newer search on the same channel started |
-| `E_READONLY_INDEX` | 409 | index from a newer version |
+| `E_READONLY_INDEX` | 409 | index from a newer version (§5.4): opened read-only, every write answers this and no indexing service starts |
 | `E_INTERNAL` | 500 | bug; message is generic, details logged |
 
 Stage failure codes stored in `files.error` / `tasks.error` and shown in Activity: `E_ENCRYPTED`
 ("password-protected"), `E_CORRUPT` ("damaged"), `E_UNSUPPORTED_FORMAT` ("not supported"), `E_CODEC` ("codec
 not supported in this browser"), `E_TOO_LARGE` ("too large"), `E_TIMEOUT` ("took too long"), `E_DATALESS`
 ("in iCloud, not downloaded"; never counted as "Couldn't read"), `E_IO` ("couldn't open"). The UI labels come
-from `format.errorLabel(code)`.
+from `format.errorLabel(code)`. A model that is missing at run time (removed or not yet verified after the task
+was queued) fails the task with `E_IO` and `details.reason: 'model_missing'`, which is retryable.
 
 ### 6.5 Capabilities
 
@@ -1710,6 +1735,9 @@ still needs a model download (model state is separate).
 | `exportIndex` | true | true | true |
 | `autoBackupFile` | false (daily snapshots instead) | true (`showSaveFilePicker`) | false |
 
+The UI test fake (`FakeEngine`) uses the same values as the engines; in particular `autoBackupFile` is false for
+the Mac kind and true for the browser kind (Chromium).
+
 ### 6.6 Python module contracts (Mac)
 
 Only public functions are listed; everything else is private to its owner. All Python is 3.10, type-annotated,
@@ -1731,8 +1759,10 @@ Only public functions are listed; everything else is private to its owner. All P
 - `sift.ffmpeg`: the only module allowed to start ffmpeg/ffprobe (CI-enforced, §12). `find() -> (ffmpeg, ffprobe)
   | None` (`$SIFT_FFMPEG`, `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`); `probe(path) -> dict` (ffprobe JSON);
   `run(args:list[str], *, input_path:str, timeout:float, stdout=PIPE) -> CompletedProcess`. Both always pass
-  `-nostdin -protocol_whitelist file,pipe -safe 1` before the input (and never `-enable_drefs`), use argument
-  lists (no shell), and write stderr to a file in `tmp_dir()` that is deleted after the call.
+  `-nostdin -protocol_whitelist file,pipe` before the input (and never `-enable_drefs`), use argument lists (no
+  shell), and write stderr to a file in `tmp_dir()` that is deleted after the call. `-safe 1` is a concat-demuxer
+  option: ffprobe always gets it, ffmpeg gets it only together with `-f concat` (ffmpeg 7/8 reject it for other
+  inputs).
 - `sift.errors`: `class SiftError(Exception): code, message, details`; constants `E_*`; `http_status(code) -> int`.
 - `sift.events`: `class EventBus: publish(type:str, data) -> None; subscribe(maxsize=256) -> Subscription`
   (`Subscription.get(timeout) -> (type, data)|None`, `.close()`); slow subscribers drop oldest `queue` events
@@ -1778,10 +1808,13 @@ Only public functions are listed; everything else is private to its owner. All P
 - `sift.shell.window`: `run_window(url:str, state) -> None` (pywebview 6.2.1; blocks main thread), `open_browser(url)`.
   `sift.shell.native`: `pick_folders() -> list[str]`, `pick_destination() -> str|None`, `reveal(path)`,
   `open_default(path) -> bool`, `quick_look(paths)`, `open_privacy_settings(kind)`, `to_trash(path) -> str`
-  (returns Trash location; NSFileManager `trashItemAtURL`), `volume_info(path) -> dict`.
+  (returns Trash location; NSFileManager `trashItemAtURL`), `trash_supported(path) -> bool` (the volume of `path`
+  has a Trash), `volume_info(path) -> dict`.
   `sift.shell.single_instance`: `acquire() -> bool`, `notify_existing() -> None`. `sift.shell.signals`: `install(on_quit)`.
 - `sift.app`: `class AppState` (fields: `settings, writer, readers, journal, bus, services: dict, caps, version,
-  port, secrets`), `main(argv) -> int`. Startup order in §9.10. Packages with `register(state)` in their
+  port, secrets`; method `shutdown(reason='quit', exit_watchdog=True)`: the orderly shutdown of §9.10 step 7,
+  idempotent, bounded by a 5 s `os._exit` watchdog unless `exit_watchdog=False`, which `wipeAll` uses, §9.10),
+  `main(argv) -> int`. Startup order in §9.10. Packages with `register(state)` in their
   `__init__.py` are registered in this fixed order: `sift.pipeline`, `sift.formats`, `sift.media`,
   `sift.search`, `sift.organize` (P00 creates each `__init__.py` with an empty `register`; ownership transfers).
 - `sift.stages.base` / `sift.extractors.base`: §6.7.
@@ -1793,11 +1826,11 @@ packages call them only through this dict):
 
 | Name | Owner | Methods |
 |---|---|---|
-| `roots` | P02 | `list() -> list[Root]`, `add(src) -> Root`, `remove(id)`, `reconnect(id)`, `rescan(id|None, accept_missing=False)`, `set_settings(id, s) -> Root`, `list_folders(root_id, rel) -> list`, `dropped() -> list[RootSource]` |
-| `scheduler` | P02 | `status() -> QueueStatus`, `prioritize(ids, include=None)`, `retry(ids|None) -> int`, `pause(until)`, `resume()`, `enqueue(ids, stages:dict)`, `pending_counts() -> dict`, `model_ready(model_id)`, `render(file_id:int, variant:str, timeout_s:float) -> Path|None` (cache hit → path; else sends the job to the render worker at the head of its queue and waits) |
+| `roots` | P02 | `list() -> list[Root]`, `add(src) -> Root`, `remove(id)`, `reconnect(id)`, `rescan(id|None, accept_missing=False)`, `set_settings(id, s) -> Root`, `list_folders(root_id, rel) -> list`, `pick() -> list[RootSource]` (native dialog), `dropped() -> list[RootSource]`, `scanning() -> list[{rootId, found}]`, `on_dirty(root_id, dirs:set[str])` (watcher → incremental pass), `run_pending(max_jobs=100) -> int` (runs queued scan jobs synchronously; tests and the scan thread) |
+| `scheduler` | P02 | `status() -> QueueStatus`, `prioritize(ids, include=None)`, `retry(ids|None) -> int`, `pause(until)`, `resume()`, `enqueue(ids, stages:dict[str,int])` (stage → priority), `pending_counts() -> dict`, `model_ready(model_id)`, `render(file_id:int, variant:str, timeout_s:float) -> Path|None` (cache hit → path; else sends the job to the render worker at the head of its queue and waits), `sandbox_status() -> {lane: 'on'|'off'}` (`MacGuard.sandbox`), `wake()` (wake the lanes after new work), `idle() -> bool` (no queued or running work of `status='ok'` files), `ffmpeg_changed() -> int` (re-find ffmpeg; `needs_ffmpeg` tasks → queued) |
 | `models` | P04 | `list() -> list[ModelState]`, `download(ids)`, `cancel(id)`, `remove(id)`, `is_ready(id) -> bool`, `path(id) -> Path` (calls `scheduler.model_ready(id)` when a model becomes ready) |
 | `organizer` | P06 | `plan(req) -> Plan`, `apply(plan_id, plan_hash) -> str`, `batches(limit)`, `recover(batch_id, action)`, `pending_recovery() -> list`, `prune(older_than:float)` |
-| `userdata` | P05 | `export() -> dict`, `import_(doc) -> dict`, `snapshot()` (writes the journal `userdata` row and the daily file), `retry_pending()` (called by P02 after each scan) |
+| `userdata` | P05 | `export() -> dict`, `import_(doc) -> dict`, `snapshot()` (writes the journal `userdata` row and the daily file), `retry_pending()` (called by P02 after each scan), `add_pending(entries, origin) -> int` (parks entries in `import.pending`, origin `'import'|'organize'`, §5.6), `schedule()` (debounced snapshot 5 s after the last change), `flush()` (runs a scheduled snapshot now; at quit), `restore_if_needed()` (§5.4: re-imports the journal `userdata` row after an index rebuild; called from `sift.search.register` at startup) |
 
 ### 6.7 Plug-in interfaces (stages and extractors)
 
@@ -1818,10 +1851,12 @@ class StageResult:
                                              # duration, width, height, pages, gps, embedded_title, camera,
                                              # audio_tags, audio_track, subtitles, content_hash, quick_hash)
     segments: dict[str, list[dict]] | None = None  # col -> [{char_start,char_end,t_start?,t_end?,page?,line?,box?,symbol?}]
-    labels: list[dict] | None = None         # [{label, confidence, source}] (canonical ids)
+    labels: list[dict] | None = None         # [{label, confidence, source}] (canonical ids); [] = "this stage found
+                                             # no labels": clears the labels of the sources the stage owns (Mac
+                                             # 'vision', browser 'mobileclip'); None/absent leaves labels alone
     enqueue: dict[str, int] | None = None    # OVERRIDES only: stage -> priority, applied after the generic rule below
     enqueue_args: dict[str, dict] | None = None    # stage -> tasks.args, e.g. {'ocr': {'pages': [3, 4, 9]}}
-    skip: str | None = None                  # reason code: task state = skipped
+    skip: str | None = None                  # reason code: task state = skipped ('private': private-key block, below)
     error: dict | None = None                # {code, message, retry: bool}; the writer sets files.error = code on final failure
     producer: str | None = None
 
@@ -1841,8 +1876,17 @@ class Stage:
     def run(self, f: FileRow, ctx: "StageContext", args: dict | None) -> StageResult: ...   # plain data in/out
 ```
 `StageContext` (provided by P02): `settings: dict` (snapshot), `model_path(id) -> str|None`, `tmp_dir: str`,
-`deadline: float`, `cancelled() -> bool`, `log`. Discovery: `sift.stages.discover() -> dict[str, Stage]` imports
+`deadline: float`, `cancelled() -> bool`, `log`, and optionally `limits` (the `constants.json` limits).
+`Stage.applies(f)` sees only the file row, never settings: a stage whose work depends on a setting decides in
+`run()` (e.g. the browser video stage returns `skip='disabled'` when `reading.videoTextAuto` is off).
+`prioritize` writes task args Mac `{forced:true}`, browser `{force:true}`; stages accept both spellings. Discovery: `sift.stages.discover() -> dict[str, Stage]` imports
 every module in `mac/sift/stages/` except `base` and `__init__`, and collects its module-level `STAGE` instance.
+
+**Private-key drop (both engines, §7.7)**: a stage that finds a `-----BEGIN … PRIVATE KEY-----` block returns
+`skip='private'` with its text columns emptied (or returns the raw text, which the writer also detects). The
+writer then sets `files.sensitivity = 1`, clears the file's `doc_text` text columns and its `segments`, records
+activity `'kept_private'`, and (Mac) marks the task row state 2 with error `'private_key'`, so later passes keep
+the file names-only until its content changes.
 
 **Who enqueues what (both engines, the writer side: P02 `pipeline/apply.py`, P07 `writer.js`)** — in the same
 transaction that applies a `StageResult`:
@@ -1872,19 +1916,27 @@ export const stage = {
 };
 ```
 `ctx` (built by P07 for each task): `{getFile(): Promise<File>, extract: ExtractClient, ml: MlClient, host:
-HostRpc, settings, signal: AbortSignal, modelUrl(id): string|null}`.
+HostRpc, settings, signal: AbortSignal, modelUrl(id): string|null, limits?}` (`limits` = `constants.json`
+limits). A browser `StageResult` may carry `offsets: 'cp'`: its segment offsets are already code points, so the
+writer does not convert them from UTF-16 (§6.9). The speech stage is satisfied by any installed whisper model
+(`whisper-tiny.en` or `whisper-base`).
 
 **Browser module contracts between P07, P08, P09 and P10** (P00 creates each file as a stub with exactly these
 exports; ownership as in §4):
 ```js
 // engine/web/extract/client.js (P08) — runs in the leader; owns 1–2 extract workers with a watchdog
-export function createExtractClient({spawnWorker, count, limits}) → {
-  extract(file:File, info:{name, ext, kind, size, mime}) → Promise<ExtractedJS>,   // never rejects except E_CANCELLED/E_TIMEOUT
-  renderThumb(file, info, size:96|256|1024) → Promise<{mime, bytes:Uint8Array}|null>,
-  renderPage(file, info, page:number, width:number) → Promise<{mime, bytes}|null>,
-  decodeImage(file, info, maxSide:number) → Promise<ImageBitmap|null>,   // EXIF-rotated, null if > limits.webImageMaxPixels
-  imageSize(file, info) → Promise<{width, height}|null>,                  // header only, no decode
+export function createExtractClient({spawnWorker, count, limits, timeouts?, workerUrl?, maxJobsPerWorker?,
+                                     idleKillMs?}) → {           // every method takes a last opts {signal?, timeoutMs?}
+  extract(file:File, info:{name, ext, kind, size, mime}, opts?) → Promise<ExtractedJS>,   // never rejects except E_CANCELLED/E_TIMEOUT
+  meta(file, info, opts?) → Promise<{kind, mime, lang, ext, fields, metaText, cues, error}>,   // the meta stage
+  renderThumb(file, info, size:96|256|1024, opts?) → Promise<{mime, bytes:Uint8Array}|null>,
+  renderPage(file, info, page:number, width:number, opts?) → Promise<{mime, bytes}|null>,
+  decodeImage(file, info, maxSide:number, opts?) → Promise<ImageBitmap|null>,   // EXIF-rotated, null if > limits.webImageMaxPixels
+  imageSize(file, info, opts?) → Promise<{width, height}|null>,                  // header only, no decode
+  stats() → {workers, busy, queued, ...counters},
   close() }
+// limits: the leader's constants limits, sent to every worker; maxJobsPerWorker recycles a worker (default 500);
+// idleKillMs stops idle workers (render.idleKillSec); timeouts overrides the per-method watchdogs.
 // ExtractedJS = {text, embeddedTitle, metaText, symbols, symbolDefs:[{name, line, charStart, charEnd}],
 //   pages:[{page, charStart, charEnd}], cues:[{start, end, text}], needsOcr, ocrPages:number[], fields:{...files
 //   whitelist columns, snake_case}, truncated, method, error}
@@ -1906,7 +1958,9 @@ export const handlers = { methodName: async (ctx, ...args) => result };
 // leader ctx (P07): {db, journal, thumbs, writer, scheduler, fs, settings, shared, emit(type, data), extract, ml,
 //   host, now()}; db/journal/thumbs expose all(sql, params) → rows, run(sql, params), tx(fn).
 //   fs (P07): getRootHandle(rootId), getFile(fileRow) → File, listDir(rootId, rel), isSnapshotLive(rootId).
-//   scheduler (P07): modelReady(id), prioritize(ids, include), enqueue(ids, stages).
+//   scheduler (P07): modelReady(id), prioritize(ids, include), enqueue(ids, stages) (stages = {stage: priority}).
+//   Also relied on by organize.js (P10): ctx.repo, ctx.notices, ctx.readonly, db.get(sql, params) → row|null,
+//   fs.rootRow(rootId), fs.idle(), fs.rescan(rootId), scheduler.cancelFiles(ids).
 // core.js (P07): every RPC method of §6.2 except those below. organize.js (P10): suggestNames, planOrganize,
 // applyPlan, listBatches, recoverBatch, emptySiftTrash. models.js (P09): listModels, downloadModels,
 // cancelDownload, removeModel (thin wrappers over ctx.ml).
@@ -2065,6 +2119,11 @@ them for `marks` and segments. Vectors include astral characters (emoji, CJK ext
 `import.pending` and `schema.fts_tokenizer_version` are internal keys of the `settings` table, not settings:
 `getSettings`/`setSettings` neither return nor accept them.
 
+`setSettings` side effects (both engines): changing `privacy.sensitiveDefaults` starts a full rescan that
+re-applies the names-only rules (§7.7); turning `reading.videoTextAuto` on enqueues the `video` stage for videos
+without a completed `video` task; writing `queue.paused` / `queue.pausedUntil` behaves like `pause()` / `resume()`
+(same persistence, `queue` event and lane wake-up).
+
 #### 6.10.3 `filetypes.json`
 
 The web-formats file (`docs/spikes/web-formats/site/shared/filetypes.json`: keys `schema, kinds,
@@ -2122,7 +2181,7 @@ anything else matching `[a-z0-9]{1,10}` → `f.ext = X`.
 ```
 P00 generates it with `tools/gen_labels.py` (P00) from `docs/spikes/ocr/results/classify_labels_macos13.txt` (1,303
 Vision labels: every label maps to itself unless renamed) and `docs/spikes/web-ocr/site/lib/label-vocab.js`
-(176 MobileCLIP prompts, mapped to the same canonical ids). Only canonical ids are stored in `file_labels`.
+(168 MobileCLIP prompts, mapped to the same canonical ids). Only canonical ids are stored in `file_labels`.
 `suggestTag` is **hand-curated** in `tools/gen_labels.py` (a literal dict, reviewed in the P00 PR) for exactly these
 40 canonical labels and null for all others: receipt→receipts, document→documents, invoice→invoices,
 whiteboard→whiteboard, handwriting→notes, menu→menus, ticket→tickets, map→maps, diagram→diagrams,
@@ -2184,6 +2243,7 @@ path under `app/models/<id>/`):
  {"id":"mobileclip-s0","label":"Photo labels","purpose":"Finds photos by what they show (dog, receipt, whiteboard)","licence":"Apple Sample Code License (see §16)","bundle":true,"publish":false,
   "host":"this site","base":"https://huggingface.co/Xenova/mobileclip_s0/resolve/main/","files":[
   {"name":"onnx/vision_model_fp16.onnx","bytes":22876479,"sha256":"22b1d36ecc6837e8205aee05003440a25e1c1ee0c7e2945dbb9dd597211c59dc"},
+  {"name":"config.json","bytes":344,"sha256":"8e33c1f2634a33de3e38715f9809ef86742aacbe31c310c66fc2636755458d56"},
   {"name":"preprocessor_config.json","bytes":null,"sha256":null},
   {"name":"labels.json","generated":"tools/gen_clip_labels.mjs","bytes":null,"sha256":null}]}
 ]
@@ -2193,12 +2253,14 @@ from the browser's model list) until §16.3 Q1 is answered. PP-OCR (`ppocr-v5-la
 not listed. Entries with `"sha256": null` are filled by P09 in wave 1 (hash of the pinned file, or of the deterministic
 generator output); `tools/build-site.mjs` refuses to publish an entry with a null hash. P09 MUST also replace
 `resolve/main` with the repository commit hash (`GET https://huggingface.co/api/models/<repo>` → `sha`) and keep
-the SHA-256 values; the build fails if a fetched file's hash differs. The MobileCLIP labels file is ~460 KB
-(176 prompts × 512-d text embeddings) and is generated once at build time with transformers.js + the text model
+the SHA-256 values; the build fails if a fetched file's hash differs. The MobileCLIP labels file is 233,168 bytes
+(168 prompts × 512-d text embeddings stored as int16) and is generated once at build time with transformers.js + the text model
 (the text model is never shipped). `whisper-base.en` is not shipped.
 
-Tesseract `eng` (tessdata_fast 4.1.0, `eng.traineddata.gz` 1,967,615 bytes, sha256
-`9d85d0ee838f129a3eaff111bfcf4b1d2b751da3924970e0ad9e9457b04fb2ce`) is **app code**, vendored by
+Tesseract `eng` (tessdata_fast 4.1.0; source `eng.traineddata` pinned at sha256
+`7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`, unchanged; the gzipped
+`eng.traineddata.gz` that is served is 1,962,155 bytes, sha256
+`440ae25b13cf07bf03b5ddf1e2cd6197f6c688c2eda2b8f04484ba4e124f89c5`) is **app code**, vendored by
 `tools/vendor.d/ml.json` into `site/app/vendor/tesseract/lang/` and precached lazily (not an opt-in model).
 
 #### 6.10.6 Test vectors (`tests/vectors/`, generated by `python tools/gen_vectors.py`, P00)
@@ -2255,6 +2317,11 @@ None` (P03: Pillow / pillow_heif / pypdfium2 / `sift.ffmpeg` / QuickLook) and wr
 `thumb_path(id, variant)`; nothing is decoded in the server process. Browser: `engine/web/render.js` (P07) checks
 `thumbs.db`, else calls `extract.renderThumb` / `extract.renderPage` / `ml.frameAt` and stores the result.
 Names-only files are never rendered.
+
+Mac thumbnail cache lifetime: the cached renders of a file under `cache_dir()/thumbs` are deleted when its
+`files` row is deleted (`removeRoot`, purge of missing/trashed rows), when its content changes (§7.6) and when it
+becomes names-only (§7.7). A cache hit also requires the cached file to be newer than the row's `first_seen`,
+because file ids can be reused after a delete.
 
 A stage that produces nothing (no text layer, silent audio) finishes as `done` with empty output. A file whose
 content is not readable by any extractor gets `skip` (`E_UNSUPPORTED_FORMAT`) and stays findable by name, folder,
@@ -2367,7 +2434,11 @@ date and tags.
 - **Changed**: recompute `quick_hash` = hex of SHA-256 over `size (8 bytes little-endian) || first 64 KiB ||
   middle 64 KiB (from size//2, only if size > 192 KiB) || last 64 KiB (only if size > 64 KiB)`, truncated to 32 hex
   chars (both engines; `engine/core/sha256.js` and `sift.pipeline.identity`; vectors `quickhash.json`). Same size
-  and quick_hash → update mtime only. Different → re-queue meta/text/deep stages at P1.
+  and quick_hash → update mtime only. Different → re-queue meta/text/deep stages at P1. Browser: the scan inserts
+  new rows without `quick_hash`; the leader backfills it in the background (never for names-only files).
+- **Detection** (`meta`): both engines let content beat the extension where the extension lies or is missing:
+  extension-less text/HTML and PDF/PNG content under another extension are detected by content (Mac
+  `sift.formats.detect`; browser deep detection in `filetypes.js`/sniff, matching the Mac).
 - **Moves/renames**: a path that disappeared and a new path that appeared in the same reconcile pass are paired
   by `(volume_uuid, inode)` first (Mac; never `st_dev`, which changes between mounts), then by `(size,
   quick_hash)` among rows *already known to be gone* (avoids the quadratic match on identical small files). A
@@ -2407,9 +2478,14 @@ regular file. Browser FS Access and `webkitdirectory` never expose symlinks as s
 **Names only** (`sensitivity=1`: row with name/path/size/dates, no content read, no OCR/speech, no thumbnail) when
 `privacy.sensitiveDefaults` is on: `.env*`, `*.pem *.key *.p12 *.pfx *.keychain* *.kdbx *.1pif *.agilekeychain
 *.opvault`, `id_rsa* id_ed25519* id_ecdsa*` and anything in `.ssh/ .gnupg/ .aws/ .kube/ .docker/ .password-store/`,
-`*.ovpn`, `wallet.dat`, plus the root's `namesOnly` globs. Additionally the text stage drops any extracted text
-containing `-----BEGIN` + `PRIVATE KEY-----` (keeps names only for that file, `sensitivity=1`) and Activity shows
-"Kept private: 3 files" (`is:private`).
+`*.ovpn`, `wallet.dat`, plus the root's `namesOnly` globs. Changing `privacy.sensitiveDefaults` starts a full
+rescan that re-applies these rules (§6.10.2).
+
+**Private-key drop**: any stage whose output contains `-----BEGIN` + `PRIVATE KEY-----` makes the file names-only.
+The stage returns `skip='private'` with its text columns emptied (or the raw text, which the writer also detects);
+the writer sets `files.sensitivity = 1`, clears the file's text and segments, records activity `'kept_private'`,
+and (Mac) marks the task row state 2 with error `'private_key'`, so later passes keep the file names-only until
+its content changes (§6.7). Activity shows "Kept private: 3 files" (`is:private`).
 
 ### 7.8 Startup and incremental flow
 
@@ -2500,7 +2576,8 @@ first (§8.9).
 2. **No text at all** (filters only / empty): `SELECT f.id FROM files f WHERE W ORDER BY f.best_date DESC LIMIT ?
    OFFSET ?` and `SELECT count(*) FROM files f WHERE W` (≤ 10 ms in both engines). Rows are always newest first;
    `tier` is `'ranked'` if `total ≤ rankCap`, else `'recent'` (the same rule as step 3, so `type:pdf` with 26 results
-   is not labelled "Showing newest of …"). `limit = 0` (count only) applies the same rule.
+   is not labelled "Showing newest of …"). `limit = 0` (count only) and the empty query apply the same rule, and the
+   cross-engine vectors follow it.
 3. **Text query**:
    - count first: `SELECT count(*) FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND W`.
    - if `total ≤ rankCap` (20,000): `tier:'ranked'` — `SELECT f.id, bm25(fts_docs, 10,6,5,2,2,3,1.5,1,0.8,0.6) AS
@@ -2621,7 +2698,8 @@ label "Text in a screenshot", "Said in a recording", "Code", "On screen in a vid
 
 ### 8.10 Result shape
 
-`SearchResult` (§6.1). Hard limits: `limit ≤ 200`, `offset + limit ≤ 1,000`.
+`SearchResult` (§6.1). Hard limits: `limit ≤ 200`, `offset + limit ≤ 1,000`; any finite `offset`/`limit` is
+accepted and clamped to them (`offset ≥ 0`), never rejected.
 
 ---
 
@@ -2650,7 +2728,9 @@ Drag-and-drop uses the ordinary RPC `POST /api/droppedPaths` (no separate route)
 ### 9.2 RPC
 
 - Request: `POST /api/search` with JSON body `{"args": ["invoice march", {"mode":"submit"}]}` (positional args
-  exactly as in §6.2). Max body 10 MB (import), others 1 MB.
+  exactly as in §6.2). Max body 10 MB (`importUserData`), others 1 MB; a larger body answers 413 `E_TOO_LARGE`.
+- `engineInfo().limits.maxFiles` is `null` on the Mac. With a newer-version (read-only) index (§5.4) every write
+  method answers `E_READONLY_INDEX` and no indexing service (scan, watcher, scheduler) is started.
 - Success: `200 {"ok": true, "v": <return value>}`.
 - Error: status from §6.4 and `{"ok": false, "e": {"code": "E_NOT_FOUND", "message": "No file with id 42", "details": {}}}`.
 - Unknown method → 404 `E_NOT_FOUND`. Wrong arg count/type → 400 `E_BAD_REQUEST`.
@@ -2786,10 +2866,12 @@ test (§12) also scans `tmp/` after the e2e run.
 4. Start uvicorn on a thread (port chosen, socket bound before the window opens).
 5. Start pipeline (`services['roots']` reconcile + scheduler lanes).
 6. `run_window(url)` on the main thread (blocks), or `open_browser(url)` + wait for signal.
-7. Shutdown (the `closing` hook when quitting, signals, `wipeAll`): publish `bye`, stop scheduler (running worker
-   tasks are terminated and requeued **without** `attempts+1`, then `session.clean = 1`, §7.2), stop server,
-   `Writer.flush()`/`stop()`, `PRAGMA wal_checkpoint(TRUNCATE)`, close DBs, release lock. Budget 5 s, then
-   `os._exit(0)`.
+7. Shutdown (`AppState.shutdown(reason, exit_watchdog=True)`; the `closing` hook when quitting, signals,
+   `wipeAll`): publish `bye`, stop scheduler (running worker tasks are terminated and requeued **without**
+   `attempts+1`, then `session.clean = 1`, §7.2), stop server, `userdata.flush()`, `Writer.flush()`/`stop()`,
+   `PRAGMA wal_checkpoint(TRUNCATE)`, close DBs, release lock. Budget 5 s, then `os._exit(0)`.
+   **`wipeAll`** runs the orderly shutdown with `exit_watchdog=False` (or arms its own watchdog long enough to
+   cover deletion), deletes the data, and only then requests the quit, so deletion is never cut short.
 
 ---
 
@@ -2864,7 +2946,9 @@ There is no BroadcastChannel forwarding and no follower mode (decision 24).
   "Reconnect" re-picking the folder (§7.6). Walk with `entries()` (2.2–2.5 s for 20k files), skipping
   exclusions (`core/exclusions.js`), stopping at `web.maxFiles` (§3.9). File reads via `handle.getFile()` per task.
   The picker refuses some system-sensitive folders (home; on some versions Desktop/Documents/Downloads): P07
-  records which ones the pinned Chromium refuses in week 1 (R16) and the UI shows the §3.9 state.
+  records which ones the pinned Chromium refuses in week 1 (R16); `pickFolders` reports a refusal as
+  `E_PERMISSION` with `details.reason: 'refused'` and the UI shows the §3.9 state. Chromium refuses every folder
+  under `~/Library`, so iCloud Drive cannot be a browser root (use the Mac app).
 - **Safari/Firefox (snapshot)**: `<input type=file webkitdirectory multiple>` or folder drop
   (`DataTransferItem.webkitGetAsEntry`). The `File` objects live only in this page session (kept in a Map
   `rootId → Map<relPath, File>` in the page and forwarded to the leader). Index rows, text and thumbnails persist
@@ -2877,7 +2961,8 @@ There is no BroadcastChannel forwarding and no follower mode (decision 24).
 
 - Classic SW, scope `/file-organize/app/`. `importScripts('./precache-manifest.js')` (generated: `{version,
   files:[{url, sha256, bytes, lazy}]}`).
-- Install: fetch every non-lazy precache entry with `cache:'reload'`, verify SHA-256, put in
+- Install: fetch every non-lazy precache entry with `cache:'reload'` (or `cache:'no-store'`, equivalent for
+  bypassing the HTTP cache), verify SHA-256, put in
   `sift-shell-<version>`; any mismatch fails the install. Lazy app code (pdf.js, tesseract core/lang, the ORT
   simd-threaded wasm, mediabunny, hljs grammars) is cached on first use, verified.
 - Fetch: same-origin GET only; cache-first for the shell. **Models** (`/file-organize/app/models/…`): a request
@@ -2962,6 +3047,8 @@ against that. v1 therefore (decision 27):
 - Tags: 1–40 characters after trim and NFC, no leading `#`, no `"`, no control characters, case-insensitive unique
   (`COLLATE NOCASE`), display case of first creation. `tagFiles` writes `file_tags`, then updates `doc_text.tags`
   (space-joined) so tags are also searchable as words. No colours, no hierarchy. A tag with 0 files is deleted.
+  `tagFiles` and `setFavorite` skip unknown ids silently; `tagFiles` never leaves a tag with 0 files (no tag is
+  created when none of the ids exists).
   Every tag/favorite/saved/dismiss change schedules the `userdata` snapshot (§5.2, 5 s debounce).
 - Favorite = star; `is:favorite`; ranking ×1.3.
 - Saved searches store the raw query; re-parsed on every run (natural dates stay relative). ☆ / ⌘S opens a name
@@ -3012,9 +3099,10 @@ counting all but one per group.
 - `{op:'dedupe', strategy:'oldest'|'newest'|'notDownloads'}`: one plan over every group; per group keep the
   oldest / newest `best_date` file, or the first file whose path has no `Downloads` component (ties → oldest).
 - The plan **unions the tags and star** of the trashed copies onto the kept file and shows it in each item's
-  `note`; the executor writes the union to the index right after the first copy of a group is trashed (index
-  writes only, no file op). Undo restores the copies' rows with their own tags and leaves the union on the kept
-  file.
+  `note`; the executor copies each copy's tags and star onto the kept file right after **that** copy is trashed
+  (index writes only, no file op). When every copy is trashed the result is the full union; copies that were
+  skipped keep theirs and add nothing. Undo restores the copies' rows with their own tags and leaves the union on
+  the kept file.
 - **Before trashing each copy** the executor re-hashes both the kept file and the copy with full SHA-256
   (677 MB/s); if they differ, or the kept file is missing, the item is `skipped` (`E_FILE_CHANGED`).
 - Browser files > 256 MB get no content hash and are never offered for dedupe.
@@ -3057,7 +3145,8 @@ counting all but one per group.
 ```
 Planning (pure, no writes to user files):
 1. Load rows; refuse rows with `status <> 'ok'` (item `skip`, reason `missing`/`offline`), > 5,000 ops →
-   `E_PLAN_TOO_BIG`.
+   `E_PLAN_TOO_BIG`. Folders, bundles and symlinks are skipped with reason "folders and links can't be organized
+   yet"; dataless sources (iCloud, not downloaded) are skipped at plan time and again at apply (preflight, step a).
 2. Compute destinations: rename = same folder + new name; move = dest folder + optional template
    (`expand_template` with `best_date`); trash = none (Mac Trash / browser `_Sift Trash/<batchId>/<rel_path>`).
    Mac: a destination on another volume than the source → item `skip`, reason `different drive: not supported
@@ -3072,8 +3161,10 @@ Planning (pure, no writes to user files):
    tags are kept and come back when you do", §5.6), `large` (> 1,000 files), `names_only` (private files
    involved), `no_trash` (volume without a Trash: those files are skipped).
 5. `planHash` = hex SHA-256 of canonical JSON (`JSON.stringify` with sorted keys, no spaces) of
-   `{op, items:[{seq, id, kind, src, dst, pre}]}` where `pre` = `{size, mtime, inode?, volumeUuid?, quickHash}`
-   (undo: `pre` = the original op's `post_json`, §11.8). The plan is stored in memory (Mac) / leader memory
+   `{op, items:[{seq, id, kind, src, dst, pre}]}` over the ops that will run (Mac `mkdir` ops included, items
+   skipped at plan time excluded), where `pre` = `{size, mtime, inode?, volumeUuid?, quickHash}` (undo: `pre` =
+   the original op's `post_json`, §11.8). `pre` (and the journal's `pre_json`) may also carry `keep:{id, path,
+   contentHash}` (dedupe: the kept file) and `undoOf:{batch, seq}` (undo: the op being undone). The plan is stored in memory (Mac) / leader memory
    (browser) for 30 min (`planTtlSec`); `planId` = ULID.
 
 `applyPlan(planId, planHash)`: refuses unknown/expired plans or hash mismatch (`E_PLAN_STALE`), refuses while another
@@ -3106,11 +3197,11 @@ item gone while planning an undo.
 
 | Primitive | Mac (P06, `organize/fsops.py`) | Browser (P10, `organize/fsa-ops.js`) |
 |---|---|---|
-| rename / move (same volume) | `renamex_np(src, result_path, RENAME_EXCL)` via ctypes (`libSystem`), parent dirs created with `os.makedirs(exist_ok=True)` (journaled `mkdir` op) | probe destination with `getFileHandle(name)` (must throw NotFoundError), then `fileHandle.move(destDirHandle, name)` (Chromium; R2: if `move()` overwrites, move to a unique temp name first, re-probe, final move; the residual time-of-check race is listed in the preview footnote) |
-| case-only rename | `src → .<name>.sift-<opid>` (EXCL) → final (EXCL) | same two steps |
+| rename / move (same volume) | `renamex_np(src, result_path, RENAME_EXCL)` via ctypes (`libSystem`), parent dirs created with `os.makedirs(exist_ok=True)` (journaled `mkdir` op, never a PlanItem) | missing folders are created inside the op that needs them (never journaled as `mkdir`); probe destination with `getFileHandle(name)` (must throw NotFoundError), then `fileHandle.move(destDirHandle, name)` (Chromium; R2: if `move()` overwrites, move to a unique temp name first, re-probe, final move; the residual time-of-check race is listed in the preview footnote) |
+| case-only rename | `src → .<name>.sift-<seq:04d>` (EXCL) → final (EXCL) | same two steps via `.<name>.sift-<batch6>-<seq>.tmp` (`batch6` = last 6 characters of the batch id; also the R2 temp name) |
 | cross-volume move (Mac) | **refused at planning in v1** (decision 25) | not offered (single root) |
 | trash | `NSFileManager trashItemAtURL` → `result_path` = returned URL; failure → op `failed`, file untouched | move to `_Sift Trash/<batchId>/<rel_path>` |
-| restore (undo trash) | `renamex_np(result_path, original, EXCL)` (suffix on conflict) | move back from `_Sift Trash` |
+| restore (undo trash; op/PlanItem kind `restore`, `displaySrc` 'Trash') | `renamex_np(result_path, original, EXCL)` (suffix on conflict) | move back from `_Sift Trash` |
 
 Nothing in Sift unlinks a user file. The only unlinks are of Sift's own temp names and, on explicit typed
 confirmation, `_Sift Trash/<batch>` folders (`emptySiftTrash`). `tools/lint_mutations.py` (§12) enforces this.
@@ -3122,12 +3213,12 @@ confirmation, `_Sift Trash/<batch>` folders (`emptySiftTrash`). `tools/lint_muta
   checks the file Sift left at `result_path`, not whatever is there now: a mismatch (moved away, replaced, edited)
   makes the item `skip` with note "changed since, will not be undone". A restored trash item gets its old row back
   in place (`repo.move_file_row(id, …, status='ok')`), with tags, star and extracted text. The undo batch has
-  `undo_of` set; the original becomes `undone`. Undo of an undo is allowed (redo). Same for
-  `recoverBatch(id, 'undo')`.
+  `undo_of` set; the original becomes `undone`. Undo of an undo is allowed (redo). Undo of a batch that is already
+  undone → `E_BAD_REQUEST` "This was already undone" (no `details.reason`). Same for `recoverBatch(id, 'undo')`.
 - History keeps 90 days (`history.keepDays`); older batches are pruned from the journal (`undo_of` references are
   set NULL by the foreign key, so pruning never fails; the files are untouched).
 - **Recovery** at startup (Mac) / leader start (browser): any batch in `applying` → notice
-  `organize_interrupted` (`data:{batchId, done, total}`). An op in `intent` is resolved **by identity, never by
+  `organize_interrupted` (`data:{batchId, done, total, failed, needsAttention}`, §6.1). An op in `intent` is resolved **by identity, never by
   existence alone**:
   - Mac: if a file at `result_path` has `(volume_uuid, inode, size)` equal to `pre_json` and `src` is gone →
     `done` (capture `post_json`); if `src` still has that identity → `pending`; trash ops with NULL `result_path`:
@@ -3149,12 +3240,12 @@ No rule engine in v1 (decision 3).
 
 | # | Promise (as shown to users) | Enforcement | Automated test |
 |---|---|---|---|
-| G1 | "Your files never leave your device." | Mac: server binds 127.0.0.1; `SocketGuard` (P00, `sift/net.py`, below) patches `socket.socket.connect`/`create_connection`/`getaddrinfo` in the main process to refuse every non-loopback destination unless inside `allow_network(purpose, host_rule)` (used only by the model downloader); workers run under a no-network sandbox profile where R15 proved it (per-lane status shown); **every ffmpeg/ffprobe call goes through `sift.ffmpeg` with `-protocol_whitelist file,pipe -safe 1`** (no `-enable_drefs`), so HLS playlists, ffconcat files and mov external references inside user files cannot open URLs even in an unsandboxed lane; extractors never fetch external resources (HTML/SVG/Office external images are ignored). Browser: CSP `connect-src 'self'`; SW rejects cross-origin; ML lanes only under the SW (§10.6); no third-party URL in the build. The Mac Privacy pane says "Python network attempts" (SocketGuard sees only Python sockets), not "all network" | `tests/py/server/test_socketguard.py`; `tests/py/formats/test_no_fetch.py` (P03: fixtures `net/clip.mp4` = HLS playlist and `net/list.ffconcat` pointing at a local listener, `net/remote.svg` and `net/remote.pptx` with external image links; meta, text and render must cause **zero** listener hits); `tests/audit/network-audit.mjs` (§12.1); `tools/scan_external_urls.mjs` on `dist/`; `lint_mutations.py` fails on any `ffmpeg`/`ffprobe` subprocess outside `sift/ffmpeg.py` |
+| G1 | "Your files never leave your device." | Mac: server binds 127.0.0.1; `SocketGuard` (P00, `sift/net.py`, below) patches `socket.socket.connect`/`create_connection`/`getaddrinfo` in the main process to refuse every non-loopback destination unless inside `allow_network(purpose, host_rule)` (used only by the model downloader); workers run under a no-network sandbox profile where R15 proved it (per-lane status shown); **every ffmpeg/ffprobe call goes through `sift.ffmpeg` with `-protocol_whitelist file,pipe`** (no `-enable_drefs`; `-safe 1` is always passed to ffprobe and to ffmpeg only with the concat demuxer, since ffmpeg 7/8 reject it for other inputs), so HLS playlists, ffconcat files and mov external references inside user files cannot open URLs even in an unsandboxed lane; extractors never fetch external resources (HTML/SVG/Office external images are ignored). Browser: CSP `connect-src 'self'`; SW rejects cross-origin; ML lanes only under the SW (§10.6); no third-party URL in the build. The Mac Privacy pane says "Python network attempts" (SocketGuard sees only Python sockets), not "all network" | `tests/py/server/test_net_fs_ffmpeg.py` (SocketGuard, `sift.ffmpeg` args); `tests/py/formats/test_no_fetch.py` (P03: fixtures `net/clip.mp4` = HLS playlist and `net/list.ffconcat` pointing at a local listener, `net/remote.svg` and `net/remote.pptx` with external image links; meta, text and render must cause **zero** listener hits); `tests/audit/network-audit.mjs` (§12.1); `tools/scan_external_urls.mjs` on `dist/`; `lint_mutations.py` fails on any `ffmpeg`/`ffprobe` subprocess outside `sift/ffmpeg.py` |
 | G2 | "No account, no tracking." | no analytics/telemetry code; no third-party fonts/CDNs; `Referrer-Policy: no-referrer` | URL scan + network audit |
-| G3 | "Nothing is moved, renamed or deleted unless you say so, and you can undo it." | only `mac/sift/organize/` and `site/app/engine/web/organize/` may call file-mutating APIs; plan/preview/hash; journal | `tools/lint_mutations.py` (forbids `os.remove os.unlink os.rmdir shutil.rmtree shutil.move os.rename os.replace pathlib unlink/rename/replace/rmdir`, `removeEntry`, `.move(`, `createWritable` outside those dirs; allowlist for Sift's own data/cache/tmp paths via `sift.paths` helpers); fault-injection tests §14.5 |
+| G3 | "Nothing is moved, renamed or deleted unless you say so, and you can undo it." | only `mac/sift/organize/` and `site/app/engine/web/organize/` may call file-mutating APIs on user files; plan/preview/hash; journal | `tools/lint_mutations.py` (P15; forbids `os.remove os.unlink os.rmdir shutil.rmtree shutil.move os.rename os.replace pathlib unlink/rename/replace/rmdir`, `removeEntry`, `.move(`, `createWritable` outside those dirs; allowlist for Sift-owned writes: `mac/sift/pipeline/workers.py`, `scheduler.py`, `sandbox_exec.py`, `mac/sift/media/downloader.py`, `models.py`, `mac/sift/search/userdata.py`, `mac/sift/rpc/privacy.py`, the thumbnail helper in `mac/sift/paths.py` (Sift's own data/cache/tmp paths), the browser auto-backup `createWritable` in `site/app/engine/web/storage.js`, and the organize writes); fault-injection tests §14.5 |
 | G4 | "Deletes go to the Trash." | Mac `trashItemAtURL`; browser `_Sift Trash` | organize tests assert files are in Trash / `_Sift Trash` and restorable |
 | G5 | "Downloads happen only when you click, from fixed, verified versions." | models only via `downloadModels`; pinned URLs + size + SHA-256 (the integrity guarantee); Mac redirects only to HTTPS hosts under `.hf.co` / `.huggingface.co`, ≤ 3 hops, every host logged; browser SW fetches model files from the network only with the download header; models re-verified on every load (browser) | `tests/py/media/test_downloader.py` (hash mismatch, size mismatch, redirect to a non-HF host refused, > 3 redirects refused, `us.aws.cdn.hf.co`-style host accepted, cancel/resume); live smoke download (non-gating, `live-audit.yml`); network audit asserts **zero** model requests during a full session without clicking Download, and exactly the pinned files after clicking |
-| G6 | "Private files stay private." | names-only defaults (§7.7), PRIVATE KEY drop, symlinks never followed, logs without content, `secure_delete=ON`, 0600/0700 permissions, index excluded from Time Machine | `tests/py/pipeline/test_exclusions.py` (incl. a symlink to a fixture `.ssh/id_ed25519` and a symlink loop), `tests/py/server/test_permissions.py`, log-scan test (no fixture text in `~/Library/Logs/Sift` or `Caches/Sift/tmp`) |
+| G6 | "Private files stay private." | names-only defaults (§7.7), PRIVATE KEY drop, symlinks never followed, logs without content, `secure_delete=ON`, 0600/0700 permissions, index excluded from Time Machine | `tests/py/pipeline/test_exclusions.py` (incl. a symlink to a fixture `.ssh/id_ed25519` and a symlink loop), file/dir permissions in `tests/py/server/test_security.py` and `tests/py/db/test_migrate.py`, log-scan test (no fixture text in `~/Library/Logs/Sift` or `Caches/Sift/tmp`) |
 | G7 | "Other apps and websites can't read your index." (**Mac only**; the browser version states the shared-origin caveat instead, §10.9) | Guard (Host/Origin/Sec-Fetch-Site/cookie/token), random port, no CORS | `tests/py/server/test_security.py` (lifted: DNS rebinding, cross-origin fetch, `<img>` probes, missing token, other local user) and `tests/audit/test_routes.py` |
 | G8 | "Opening a file can't run it inside Sift." | browser "Open copy" allowlist (§3.13), Mac `/media` allowlist + sandbox CSP (§9.5), SVG only rasterised | `tests/web/ui/main-open-copy.spec.mjs` (P11: opening hostile `.html`/`.svg`/`.xml` fixtures downloads them and creates no same-origin document); `test_security.py` media cases |
 
@@ -3282,7 +3373,7 @@ coi-serviceworker/comlink (own SW and RPC).
   `{"name":"formats", "items":[{"from":"node_modules/pdfjs-dist/build/pdf.min.mjs","to":"pdfjs/pdf.min.mjs"},
   {"bundle":"music-metadata","entry":"node_modules/music-metadata/lib/index.js","to":"music-metadata.js",
   "format":"esm"}, {"url":"https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata",
-  "sha256":"7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2","to":"tesseract/lang/eng.traineddata",
+  "sha256":"7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2","to":"tesseract/lang/eng.traineddata.gz",
   "gzip":true}], "licenses":[{"package":"pdfjs-dist","file":"LICENSE"}]}`.
 - Output: `site/app/vendor/**` (gitignored) + `site/app/vendor/manifest.json` (`{file, sha256, bytes, from}`) +
   `LICENSES/THIRD_PARTY.md`. esbuild with `legalComments:'none'`, `minify:true`, `format:'esm'`, `target:'es2022'`;
@@ -3341,7 +3432,7 @@ coi-serviceworker/comlink (own SW and RPC).
 |---|---|---|
 | lint | ubuntu | `node --check` all JS, `python -m compileall mac`, `tools/lint_mutations.py`, `actionlint` |
 | unit-py | macos-14 | Python 3.10, `pip install -r requirements.lock.txt -r requirements-dev.txt`, `pytest tests/py -m "not slow"` |
-| unit-js | ubuntu | `npm ci`, `node --test tests/js` |
+| unit-js | ubuntu | `npm ci`, `node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs"` (Node 24 rejects a bare directory argument) |
 | build | ubuntu | `npm run vendor -- --check`, `node tools/build-site.mjs --models`, size gates, upload `dist` artifact |
 | web-e2e | ubuntu | Playwright 1.57.0 with **`channel:'chrome'`** (Google Chrome installed by `npx playwright install chrome`; the bundled Chromium has no H.264/AAC decoders, web-ocr) for the media fixtures, bundled Chromium for the rest (+ Firefox/WebKit non-gating) on `dist`: `tests/web/**`, `tests/e2e/web-*.mjs` |
 | web-organize-real | macos-14 | P10 safety tests and R2 against a **real temp directory on APFS** in headed Chromium with readwrite granted (`tests/web/organize/real-dir.spec.mjs`; how the grant is automated is R2's first-week check; if it cannot be automated the job is informative and R2 is signed off manually per release in `docs/release-checklist.md`) |
@@ -3382,8 +3473,9 @@ passes its SHA-256 to `pages.yml`, which renders `dist/install.sh` with `--tag`,
 ## 14. Test plan
 
 Runners: `pytest` (Python), `node --test` (pure JS), Playwright **1.57.0** (browser), all from the repo root.
-`npm test` = `node --test tests/js && npx playwright test`; `scripts/test.sh` (P00) runs everything available
-locally. Slow tests are marked (`@pytest.mark.slow`, Playwright tag `@slow`).
+Node 24 rejects a bare directory for `node --test`, so the pure-JS command (in `npm test`, `scripts/test.sh` and
+CI) is `node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs"`. `npm test` = that command `&& npx playwright test`; `scripts/test.sh` (P00) runs everything
+available locally. Slow tests are marked (`@pytest.mark.slow`, Playwright tag `@slow`).
 
 ### 14.1 Unit tests per package
 
@@ -3406,7 +3498,7 @@ locally. Slow tests are marked (`@pytest.mark.slow`, Playwright tag `@slow`).
 ### 14.2 Cross-engine vectors
 
 `python tools/gen_vectors.py --check` (CI) regenerates vectors and fails if they changed without being committed.
-`node --test tests/js/core` must pass all vectors. Any change to `mac/sift/core/` requires regenerated vectors in
+`node --test "tests/js/core/**/*.test.mjs"` (part of `node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs"`) must pass all vectors. Any change to `mac/sift/core/` requires regenerated vectors in
 the same PR.
 
 ### 14.3 Fixture generator (`tools/make_fixtures.py`, P00)
@@ -3468,8 +3560,12 @@ Fonts: first of `/System/Library/Fonts/Supplemental/Arial.ttf`, `/System/Library
   by the test between plan and apply, crash after the op) and **crash between trash and record** (recovery finds
   the item in `~/.Trash` by inode). Run for each op kind on APFS (tmp dir) and APFS case-sensitive (`hdiutil
   create -fs "Case-sensitive APFS" -size 64m`; marked slow; CI macos-14 runs both).
-- Browser: Playwright closes the page between ops (hook via `?fault=` test flag compiled only into test builds),
-  reopens, and checks the same invariants against a real APFS temp directory (`web-organize-real`, §13.5).
+- Browser: Playwright closes the page between ops, reopens, and checks the same invariants against a real APFS
+  temp directory (`web-organize-real`, §13.5). The production executor contains only an inert check of
+  `globalThis.__SIFT_ORGANIZE_FAULT__` (unset outside tests). The module that sets it
+  (`tests/web/organize/fixtures/fault.js`, `?fault=<seq>:<phase>` / `?pause=…`) exists only under `tests/` and is
+  loaded through the test-only page hook (`window.__SIFT_TEST__`), never by the built site. Phases are the Mac's
+  four plus `at_temp` (inside a two-step move, the file at its temp name).
 
 ### 14.6 Security tests
 
