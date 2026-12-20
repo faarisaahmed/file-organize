@@ -1,0 +1,312 @@
+// Browser organize primitives over File System Access handles (docs/SPEC.md §11.6, §11.7). Owner: P10.
+//
+// Everything here works on a root FileSystemDirectoryHandle and '/'-separated paths relative to it. Lifted from
+// docs/spikes/web-storage/site/fs.js (moveFile, trashFile, emptyTrash) and changed for v1:
+//   - no copy + delete fallback: Sift never unlinks a user file (§11.7). Without FileSystemFileHandle.move() the op
+//     fails and the file stays where it was;
+//   - no overwrite: the destination is probed first (getFileHandle must throw NotFoundError). When move() itself
+//     would overwrite an existing file (R2, measured per root by probeMoveOverwrites), the file is first moved to a
+//     unique temp name in the destination folder, the final name is probed again, then the final move runs. The
+//     time-of-check race between that last probe and the final move is the residual risk the preview footnote names;
+//   - the only removals are Sift's own temp/probe entries and, on typed confirmation, `_Sift Trash/<batch>` folders.
+import { ERR, SiftError } from '../../contract.js';
+import { nameKey } from '../../core/naming.js';
+
+export const TRASH_DIR = '_Sift Trash';
+export const JOURNAL_DIR = 'journal';
+const PROBE_PREFIX = '.sift-probe-';
+
+const nfc = (s) => String(s).normalize('NFC');
+
+/** ['a/b', 'c.txt'] for 'a/b/c.txt'; ['', 'c.txt'] for 'c.txt'. */
+export function splitRel(rel) {
+  const s = String(rel || '');
+  const i = s.lastIndexOf('/');
+  return i < 0 ? ['', s] : [s.slice(0, i), s.slice(i + 1)];
+}
+
+/** Join path parts, dropping empty ones. */
+export function joinRel(...parts) {
+  return parts.map((p) => String(p || '').replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/');
+}
+
+/** The folder that holds the trashed copy of `rel` for one batch. */
+export function trashRel(batchId, rel) { return joinRel(TRASH_DIR, batchId, rel); }
+
+export function journalRel(batchId) { return joinRel(TRASH_DIR, JOURNAL_DIR, `${batchId}.json`); }
+
+export function isInTrash(rel) {
+  const first = String(rel || '').split('/')[0];
+  return nameKey(first) === nameKey(TRASH_DIR);
+}
+
+/** Map a DOMException from the FS Access API to a SiftError. */
+export function fsErr(e, what = 'That file') {
+  if (e instanceof SiftError) return e;
+  const n = e && e.name;
+  if (n === 'NotFoundError') return new SiftError(ERR.NOT_FOUND, `${what} was moved or deleted`, { reason: 'missing' });
+  if (n === 'NotAllowedError' || n === 'SecurityError') {
+    return new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied' });
+  }
+  if (n === 'NoModificationAllowedError') return new SiftError(ERR.PERMISSION, `${what} is locked by another program`, { reason: 'locked' });
+  if (n === 'QuotaExceededError') return new SiftError(ERR.NO_SPACE, 'The disk is full');
+  if (n === 'InvalidModificationError' || n === 'TypeMismatchError') {
+    return new SiftError(ERR.CONFLICT, `${what}: the name is taken`, { reason: 'name_exists' });
+  }
+  return new SiftError(ERR.IO, `${what}: ${(e && e.message) || 'could not be changed'}`.slice(0, 300));
+}
+
+/** Directory handle at `rel` ('' = the root). `create` makes missing folders. Throws NotFound as SiftError. */
+export async function dirAt(root, rel, { create = false } = {}) {
+  let d = root;
+  for (const part of String(rel || '').split('/').filter(Boolean)) {
+    try { d = await d.getDirectoryHandle(part, create ? { create: true } : undefined); } catch (e) { throw fsErr(e, 'That folder'); }
+  }
+  return d;
+}
+
+/** Directory handle or null when it does not exist. */
+export async function maybeDir(root, rel) {
+  try { return await dirAt(root, rel); } catch (e) { if (e.code === ERR.NOT_FOUND || e.code === ERR.CONFLICT) return null; throw e; }
+}
+
+/** File handle at `rel`, or null when nothing (or a folder) is there. */
+export async function fileAt(root, rel) {
+  const [dir, name] = splitRel(rel);
+  if (!name) return null;
+  const d = await maybeDir(root, dir);
+  if (!d) return null;
+  try { return await d.getFileHandle(name); } catch (e) {
+    if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) return null;
+    throw fsErr(e);
+  }
+}
+
+/** Is any entry (file or folder) called `name` in `dir`? Case-insensitive where the file system is. */
+export async function entryExists(dir, name) {
+  try { await dir.getFileHandle(name); return true; } catch (e) {
+    if (e && e.name === 'TypeMismatchError') return true;
+    if (!e || e.name !== 'NotFoundError') throw fsErr(e);
+  }
+  try { await dir.getDirectoryHandle(name); return true; } catch (e) {
+    if (e && e.name === 'TypeMismatchError') return true;
+    if (!e || e.name !== 'NotFoundError') throw fsErr(e);
+  }
+  return false;
+}
+
+/** {size, lastModified} of the file at `rel`, or null when it is gone. */
+export async function statAt(root, rel) {
+  const fh = await fileAt(root, rel);
+  if (!fh) return null;
+  try {
+    const f = await fh.getFile();
+    return { size: f.size, lastModified: f.lastModified };
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') return null;
+    throw fsErr(e);
+  }
+}
+
+/** pre/post identity in milliseconds: post_json has lastModified (ms), plan-time pre has mtime (s). */
+export function preMs(pre) {
+  if (!pre) return NaN;
+  if (pre.lastModified != null) return Number(pre.lastModified);
+  return Math.round(Number(pre.mtime) * 1000);
+}
+
+/** Same file by (size, lastModified) (§11.8 browser identity). */
+export function sameIdentity(stat, pre) {
+  if (!stat || !pre) return false;
+  return Number(stat.size) === Number(pre.size) && Math.abs(Number(stat.lastModified) - preMs(pre)) <= 1;
+}
+
+/** name keys (casefold + NFC) of every entry in `dir` (§11.6 step 3; the browser assumes case-insensitive). */
+export async function listKeys(dir) {
+  const out = new Set();
+  if (!dir) return out;
+  try {
+    for await (const name of dir.keys()) out.add(nameKey(nfc(name)));
+  } catch (e) { throw fsErr(e, 'That folder'); }
+  return out;
+}
+
+export async function listKeysAt(root, rel) { return listKeys(await maybeDir(root, rel)); }
+
+/** Temp name for the two-step moves: hidden, ends in .tmp (the scan skips both), ≤ 255 UTF-8 bytes. */
+export function tempName(name, opId) {
+  const enc = new TextEncoder();
+  let base = String(name);
+  const tail = `.sift-${opId}.tmp`;
+  while (base && enc.encode(`.${base}${tail}`).length > 255) base = Array.from(base).slice(0, -1).join('');
+  return `.${base}${tail}`;
+}
+
+async function moveHandle(fh, srcDir, destDir, name) {
+  if (typeof fh.move !== 'function') {
+    throw new SiftError(ERR.UNSUPPORTED, 'This browser cannot move files (FileSystemFileHandle.move is missing).');
+  }
+  let same = false;
+  try { same = await srcDir.isSameEntry(destDir); } catch { same = false; }
+  if (same) await fh.move(name); else await fh.move(destDir, name);
+}
+
+/**
+ * Move one file: srcRel → `name` inside destRel, never over an existing entry.
+ * `overwrites` (R2): true when this file system's move() replaces an existing destination; then the file goes to
+ * `temp` first, `name` is probed again, and the final move runs. `onConflict(name)` is called when the final name
+ * turned out to be taken (by a file that appeared after the decision); it returns the next name to try (the caller
+ * journals it first) or null to give up.
+ * Returns {name} (the final basename).
+ */
+export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites = true, temp = null, onConflict = null } = {}) {
+  const [srcDirRel, srcName] = splitRel(srcRel);
+  const srcDir = await dirAt(root, srcDirRel);
+  let fh;
+  try { fh = await srcDir.getFileHandle(srcName); } catch (e) { throw fsErr(e); }
+  const destDir = await dirAt(root, destRel, { create: true });
+  const caseOnly = srcDirRel === destRel && nameKey(srcName) === nameKey(name) && srcName !== name;
+  let want = name;
+  const nextName = async () => {
+    const n = onConflict ? await onConflict(want) : null;
+    if (!n) throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
+    want = n;
+  };
+  if (!caseOnly) {
+    // probe: the destination name must be free (getFileHandle must throw NotFoundError)
+    for (let i = 0; i < 100 && (await entryExists(destDir, want)); i++) await nextName();
+  }
+  if (!overwrites && !caseOnly) {
+    for (let i = 0; i < 100; i++) {
+      try { await moveHandle(fh, srcDir, destDir, want); return { name: want }; } catch (e) {
+        if (e instanceof SiftError) throw e;
+        if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
+        throw fsErr(e);
+      }
+    }
+    throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
+  }
+  // two steps: src → temp (in the destination folder) → final
+  const t = temp || tempName(want, Date.now().toString(36));
+  if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
+  try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
+  let th;
+  try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
+  for (let i = 0; i < 100; i++) {
+    // re-probe: the old name of a case-only rename is free now (the file sits at the temp name)
+    if (await entryExists(destDir, want)) { await nextName(); continue; }
+    try { await th.move(want); return { name: want }; } catch (e) {
+      if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
+      throw fsErr(e);
+    }
+  }
+  throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
+}
+
+/** Write a small JSON file (Sift's own journal copy) with createWritable(). */
+export async function writeJson(root, rel, obj) {
+  const [dirRel, name] = splitRel(rel);
+  const dir = await dirAt(root, dirRel, { create: true });
+  try {
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    try { await w.write(JSON.stringify(obj)); } catch (e) { try { await w.abort(); } catch { /* aborted */ } throw e; }
+    await w.close();
+  } catch (e) { throw fsErr(e, 'The Sift journal file'); }
+}
+
+/** Every parseable `_Sift Trash/journal/*.json` document of a root (works with read permission only). */
+export async function readJournalFiles(root) {
+  const dir = await maybeDir(root, joinRel(TRASH_DIR, JOURNAL_DIR));
+  if (!dir) return [];
+  const out = [];
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind !== 'file' || !/\.json$/i.test(name)) continue;
+    try {
+      const doc = JSON.parse(await (await h.getFile()).text());
+      if (doc && doc.format === 'sift-journal' && doc.batch && typeof doc.batch.id === 'string') out.push(doc);
+    } catch { /* not ours / damaged: ignored */ }
+  }
+  return out;
+}
+
+async function sizeOf(dir) {
+  let files = 0;
+  let bytes = 0;
+  for await (const [, h] of dir.entries()) {
+    if (h.kind === 'file') { files++; try { bytes += (await h.getFile()).size; } catch { /* vanished */ } } else {
+      const s = await sizeOf(h);
+      files += s.files; bytes += s.bytes;
+    }
+  }
+  return { files, bytes };
+}
+
+/** {batchId: {files, bytes}} of the batch folders in `_Sift Trash` (journal and probe folders excluded). */
+export async function trashFolders(root) {
+  const trash = await maybeDir(root, TRASH_DIR);
+  const out = new Map();
+  if (!trash) return out;
+  for await (const [name, h] of trash.entries()) {
+    if (h.kind !== 'directory' || name === JOURNAL_DIR || name.startsWith(PROBE_PREFIX)) continue;
+    out.set(name, await sizeOf(h));
+  }
+  return out;
+}
+
+/** Permanently remove `_Sift Trash/<batch>` folders (only after the typed confirmation, §11.7). */
+export async function removeTrashFolders(root, batchIds) {
+  const trash = await maybeDir(root, TRASH_DIR);
+  if (!trash) return [];
+  const removed = [];
+  for (const id of batchIds) {
+    try { await trash.removeEntry(id, { recursive: true }); removed.push(id); } catch (e) {
+      if (e && e.name === 'NotFoundError') continue;
+      throw fsErr(e, 'Sift Trash');
+    }
+  }
+  return removed;
+}
+
+/** Remove Sift's own journal file of a batch (after its trash folder was emptied). */
+export async function removeJournalFile(root, batchId) {
+  const dir = await maybeDir(root, joinRel(TRASH_DIR, JOURNAL_DIR));
+  if (!dir) return;
+  try { await dir.removeEntry(`${batchId}.json`); } catch (e) { if (!e || e.name !== 'NotFoundError') throw fsErr(e, 'The Sift journal file'); }
+}
+
+/**
+ * R2: does move() replace an existing destination on this file system? Measured once per root with two Sift-owned
+ * probe files in `_Sift Trash/.sift-probe-<rand>/` (removed afterwards). Returns true/false, or null when the probe
+ * could not run (callers then assume true and use the two-step move).
+ */
+export async function probeMoveOverwrites(root) {
+  const name = PROBE_PREFIX + Math.random().toString(36).slice(2, 10);
+  let trash = null;
+  try {
+    trash = await dirAt(root, TRASH_DIR, { create: true });
+    const dir = await trash.getDirectoryHandle(name, { create: true });
+    const write = async (n, body) => {
+      const fh = await dir.getFileHandle(n, { create: true });
+      const w = await fh.createWritable();
+      await w.write(body);
+      await w.close();
+      return fh;
+    };
+    const a = await write('a', 'a');
+    await write('b', 'bb');
+    if (typeof a.move !== 'function') return null;
+    let overwrites;
+    try { await a.move('b'); overwrites = true; } catch { overwrites = false; }
+    if (overwrites) {
+      // confirm by content: 'b' now holds a's single byte
+      const f = await (await dir.getFileHandle('b')).getFile();
+      overwrites = f.size === 1;
+    }
+    return overwrites;
+  } catch {
+    return null;
+  } finally {
+    if (trash) { try { await trash.removeEntry(name, { recursive: true }); } catch { /* best effort */ } }
+  }
+}

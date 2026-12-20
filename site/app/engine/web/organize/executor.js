@@ -1,0 +1,273 @@
+// Organize execution in the browser: applyPlan (docs/SPEC.md §11.4, §11.6 apply, §11.7). Owner: P10.
+//
+// Order of writes for one batch:
+//   1. batches row (applying) + every op (pending) in one journal.db transaction, BEFORE any file is touched;
+//      then `_Sift Trash/journal/<batchId>.json` (ops + planned paths) is written into the root;
+//   2. per op, in seq order:
+//      a. preflight: getFile() of the source; (size, lastModified) must equal `pre`, else the op is skipped
+//         (E_FILE_CHANGED). Dedupe copies: full SHA-256 of the kept file and the copy must still match;
+//      b. decide the exact final name now (destination name keys + exact probe → `dst` or the next ' (n)'), write
+//         result_path (+ temp_path for two-step moves) with state 'intent' and commit;
+//      c. move with no-overwrite semantics (fsa-ops.moveNoOverwrite, R2 two-step when move() overwrites);
+//      d. post_json = {size, lastModified} of the file at result_path; state 'done';
+//      e. index row: rename/move → moveFileRow; trash → row kept with status 'trashed' and
+//         rel_path '_Sift Trash/<batchId>/<orig rel_path>'; restore → back to 'ok' with tags and text;
+//         moves out of the indexed part of the root → user data copied to import.pending (origin 'organize'), row
+//         deleted. Dedupe: the union of tags/star goes onto the kept file after the first copy of a group is trashed.
+//   3. batch done / partial (an op skipped or failed during execution) / failed (nothing done, something failed).
+// Test builds can pause at `fault(seq, phase)` (phases before_intent | after_intent | after_op | after_done, as on the
+// Mac, §14.5) to close the page between steps.
+import { ERR, SiftError, toSiftError } from '../../contract.js';
+import { nameKey, resolveConflict } from '../../core/naming.js';
+import { sha256Blob } from '../../core/sha256.js';
+import { ulid } from './journal.js';
+import { splitRel, joinRel, statAt, fileAt, listKeysAt, sameIdentity, moveNoOverwrite, tempName, trashRel, journalRel,
+  writeJson } from './fsa-ops.js';
+
+const MAX_SUFFIX = 99;
+const EMIT_MS = 250;
+const JSON_EVERY_MS = 2000;
+
+/** Full SHA-256 of a File (crypto.subtle when present, else the streaming pure-JS hash). */
+export async function fullHash(file) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (subtle && typeof subtle.digest === 'function' && file.size <= 512 * 1024 * 1024) {
+    const d = new Uint8Array(await subtle.digest('SHA-256', await file.arrayBuffer()));
+    return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return sha256Blob(file);
+}
+
+/**
+ * Write the batch to the journal and to `_Sift Trash/journal/<id>.json`, then run its ops in the background.
+ * @param {object} env {db, writer, repo, journal, roots:{row, handle}, emit, now, fault, overwrites(rootId),
+ *   rescan(rootId), cancelFiles(ids)}
+ * @param {object} plan PlanRec (planner.js)
+ * @returns {Promise<{batchId:string, done:Promise<object>}>}
+ */
+export async function startBatch(env, plan) {
+  const { journal } = env;
+  const root = env.roots.row(plan.rootId);
+  const handle = await env.roots.handle(plan.rootId);
+  if (!handle) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId: plan.rootId });
+  const run = plan.ops.filter((o) => o.status !== 'skip').sort((a, b) => a.seq - b.seq);
+  let batchId;
+  if (plan.continueBatch) {
+    batchId = plan.continueBatch;
+    // the finish plan's own skips (changed since planning) end as skipped ops of the batch
+    for (const o of plan.ops) if (o.status === 'skip' && o.journalSeq != null) journal.setOpState(batchId, o.journalSeq, 'skipped', ERR.FILE_CHANGED);
+    journal.setBatchState(batchId, 'applying');
+    journal.recount(batchId);
+  } else {
+    batchId = ulid(env.now() * 1000);
+    journal.insertBatch({ id: batchId, op: plan.op, planHash: plan.planHash, title: plan.title, undoOf: plan.undoOf,
+      rootId: plan.rootId, planSkipped: plan.ops.length - run.length, createdAt: env.now(), appliedAt: env.now() },
+    run.map((o) => ({ seq: o.seq, kind: o.kind, fileId: o.fileId ?? null, src: o.src, dst: o.dst ?? null, pre: o.pre })));
+  }
+  try {
+    await writeJson(handle, journalRel(batchId), journal.exportDoc(batchId, root.name));
+  } catch (e) {
+    // nothing was touched: the batch never started
+    for (const o of run) journal.setOpState(batchId, o.seq, 'skipped', toSiftError(e).code);
+    journal.recount(batchId);
+    journal.setBatchState(batchId, plan.continueBatch ? 'partial' : 'failed', { finishedAt: env.now() });
+    throw toSiftError(e);
+  }
+  env.emit('batch', { batchId, state: 'applying', done: 0, total: run.length, failed: 0 });
+  const done = runOps(env, plan, batchId, root, handle, run);
+  done.catch(() => {});
+  return { batchId, done };
+}
+
+async function runOps(env, plan, batchId, root, handle, run) {
+  const { journal } = env;
+  const fault = env.fault || null;
+  const hit = async (seq, phase) => { if (fault) await fault(seq, phase, { batchId }); };
+  const overwrites = await env.overwrites(plan.rootId);
+  const keys = new Map();                              // folder key -> Set of name keys (this batch's view)
+  const keysOf = async (folder) => {
+    const k = nameKey(folder);
+    if (!keys.has(k)) keys.set(k, await listKeysAt(handle, folder));
+    return keys.get(k);
+  };
+  const unionDone = new Set();
+  let needRescan = false;
+  let stop = null;
+  let doneN = 0;
+  let failedN = 0;
+  let lastEmit = 0;
+  let lastJson = Date.now();
+  const progress = (force = false) => {
+    const t = Date.now();
+    if (!force && t - lastEmit < EMIT_MS) return;
+    lastEmit = t;
+    env.emit('batch', { batchId, state: 'applying', done: doneN, total: run.length, failed: failedN });
+  };
+
+  async function indexUpdate(o, resultRel) {
+    if (o.fileId == null) { needRescan = true; return; }
+    const path = `/${root.name}/${resultRel}`;
+    await env.writer.submit((d) => {
+      const row = d.get('SELECT id, status FROM files WHERE id = ?', [o.fileId]);
+      if (!row) { needRescan = true; return; }
+      // a stale row at the destination path (the disk said the name was free) must not block the unique path
+      const stale = d.all('SELECT id FROM files WHERE root_id = ? AND rel_path = ? AND id <> ?', [plan.rootId, resultRel, o.fileId]).map((r) => r.id);
+      if (stale.length) env.repo.deleteFiles(d, stale);
+      if (o.kind === 'trash') {
+        env.repo.moveFileRow(d, o.fileId, plan.rootId, resultRel, path, 'trashed');
+      } else if (o.outsideRoot) {
+        organizePending(env, d, o.fileId, root.name, resultRel);
+        env.repo.deleteFiles(d, [o.fileId]);
+      } else {
+        env.repo.moveFileRow(d, o.fileId, plan.rootId, resultRel, path, 'ok');
+      }
+      if (o.keepId != null && o.union && !unionDone.has(o.group)) {
+        unionDone.add(o.group);
+        const keep = d.get("SELECT id FROM files WHERE id = ? AND status = 'ok'", [o.keepId]);
+        if (keep) {
+          if (o.union.tags.length) env.repo.tagFiles(d, [o.keepId], o.union.tags);
+          if (o.union.favorite) env.repo.setFavorite(d, [o.keepId], true);
+        }
+      }
+    }, { urgent: true });
+    if (o.kind === 'trash' && env.cancelFiles) env.cancelFiles([o.fileId]);
+  }
+
+  async function runOne(o) {
+    // a. preflight
+    const st = await statAt(handle, o.src);
+    if (!sameIdentity(st, o.pre)) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
+    if (o.keepId != null) {
+      const ok = await verifyDuplicate(env, handle, o);
+      if (!ok) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
+    }
+    await hit(o.seq, 'before_intent');
+    // b. the exact final name, journaled before the move
+    let folder;
+    let want;
+    if (o.kind === 'trash') [folder, want] = splitRel(trashRel(batchId, o.src));
+    else [folder, want] = splitRel(o.dst);
+    let name = want;
+    const taken = await keysOf(folder);
+    let tries = 0;
+    const baseWant = o.kind === 'trash' ? want : (o.want || want);
+    if (!o.caseOnly) {
+      if (taken.has(nameKey(name))) name = resolveConflict(baseWant, taken);
+    }
+    const twoStep = overwrites !== false || o.caseOnly;
+    const temp = twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
+    const tempRel = temp ? joinRel(folder, temp) : null;
+    journal.setIntent(batchId, o.seq, joinRel(folder, name), tempRel);
+    await hit(o.seq, 'after_intent');
+    // c. move, never over an existing entry; a name that got taken meanwhile → next suffix, journaled first
+    const res = await moveNoOverwrite(handle, o.src, folder, name, {
+      overwrites: overwrites !== false, temp,
+      onConflict: async (busy) => {
+        taken.add(nameKey(busy));
+        if (++tries > MAX_SUFFIX) return null;
+        const next = resolveConflict(baseWant, taken);
+        journal.setIntent(batchId, o.seq, joinRel(folder, next), tempRel);
+        return next;
+      },
+    });
+    const resultRel = joinRel(folder, res.name);
+    taken.add(nameKey(res.name));
+    await hit(o.seq, 'after_op');
+    // d. what Sift left at result_path (undo checks it)
+    const post = await statAt(handle, resultRel);
+    journal.setDone(batchId, o.seq, resultRel, post ? { size: post.size, lastModified: post.lastModified } : { size: o.pre.size, lastModified: null });
+    await hit(o.seq, 'after_done');
+    // e. index
+    try { await indexUpdate(o, resultRel); } catch { needRescan = true; }
+    return 'done';
+  }
+
+  for (const o of run) {
+    if (stop) { journal.setOpState(batchId, o.seq, 'skipped', stop.code); continue; }
+    try {
+      const r = await runOne(o);
+      if (r === 'done') doneN++;
+    } catch (e) {
+      const se = toSiftError(e);
+      journal.setOpState(batchId, o.seq, 'failed', se.code);
+      failedN++;
+      if (se.code === ERR.PERMISSION || se.code === ERR.UNSUPPORTED || se.code === ERR.NO_SPACE) stop = se;
+    }
+    progress();
+    if (Date.now() - lastJson > JSON_EVERY_MS) {
+      lastJson = Date.now();
+      try { await writeJson(handle, journalRel(batchId), journal.exportDoc(batchId, root.name)); } catch { /* next time */ }
+    }
+  }
+  return finishBatch(env, plan, batchId, root, handle, { needRescan });
+}
+
+/** Batch end: state, undo bookkeeping, journal file, final event, rescan when rows were missing. */
+export async function finishBatch(env, plan, batchId, root, handle, { needRescan = false } = {}) {
+  const { journal } = env;
+  const ops = journal.ops(batchId);
+  const counts = journal.recount(batchId);
+  const doneN = ops.filter((o) => o.state === 'done').length;
+  const badN = ops.filter((o) => o.state === 'skipped' || o.state === 'failed').length;
+  const state = doneN === 0 && counts.failed > 0 ? 'failed' : badN > 0 ? 'partial' : 'done';
+  journal.setBatchState(batchId, state, { finishedAt: env.now() });
+  const extra = [];
+  if (plan.undoOf) {
+    markUndone(journal, plan.undoOf, ops, env.now);
+    extra.push(plan.undoOf);
+  }
+  for (const id of [batchId, ...extra]) {
+    try { await writeJson(handle, journalRel(id), journal.exportDoc(id, root.name)); } catch { /* best effort */ }
+  }
+  env.emit('batch', { batchId, state, done: doneN, total: ops.length, failed: counts.failed });
+  if (needRescan && env.rescan) { try { await env.rescan(plan.rootId); } catch { /* best effort */ } }
+  return { batchId, state, counts };
+}
+
+/** After an undo batch: the original's undone ops become 'undone', its unfinished ops 'skipped', the batch 'undone'. */
+export function markUndone(journal, origId, undoOps, now) {
+  const orig = journal.batchRow(origId);
+  if (!orig) return;
+  const undone = new Set(undoOps.filter((o) => o.state === 'done').map((o) => o.src));
+  let any = false;
+  for (const o of journal.ops(origId)) {
+    if (o.state === 'done' && undone.has(o.resultPath)) { journal.setOpState(origId, o.seq, 'undone', null); any = true; } else if (o.state === 'intent' && o.tempPath && undone.has(o.tempPath)) {
+      journal.setOpState(origId, o.seq, 'undone', null); any = true;
+    } else if (o.state === 'pending' || o.state === 'intent') journal.setOpState(origId, o.seq, 'skipped', 'undone');
+  }
+  journal.recount(origId);
+  if (any || undoOps.length === 0) journal.setBatchState(origId, 'undone', { finishedAt: orig.finished_at ?? now() });
+  else if (orig.state === 'applying') journal.setBatchState(origId, 'partial', { finishedAt: now() });
+}
+
+/** §11.4: before trashing a copy, the kept file and the copy must still hash the same (full SHA-256). */
+async function verifyDuplicate(env, handle, o) {
+  try {
+    const keep = env.db.get("SELECT root_id, rel_path, status FROM files WHERE id = ?", [o.keepId]);
+    if (!keep || keep.status !== 'ok') return false;
+    const kh = keep.root_id === o.rootId ? handle : await env.roots.handle(keep.root_id);
+    if (!kh) return false;
+    const kf = await fileAt(kh, keep.rel_path);
+    const cf = await fileAt(handle, o.src);
+    if (!kf || !cf) return false;
+    const [a, b] = await Promise.all([kf.getFile(), cf.getFile()]);
+    if (a.size !== b.size) return false;
+    const [ha, hb] = await Promise.all([fullHash(a), fullHash(b)]);
+    return ha === hb;
+  } catch {
+    return false;
+  }
+}
+
+/** §5.6: a move out of the indexed part of the root keeps the file's user data in import.pending (never expires). */
+export function organizePending(env, d, fileId, rootName, relPath) {
+  const f = d.get('SELECT size, quick_hash, content_hash, favorite FROM files WHERE id = ?', [fileId]);
+  if (!f) return;
+  const tags = d.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name', [fileId]).map((r) => r.name);
+  const dismissed = d.all('SELECT label FROM file_labels WHERE file_id = ? AND dismissed = 1 ORDER BY label', [fileId]).map((r) => r.label);
+  if (!tags.length && !f.favorite && !dismissed.length) return;
+  const pending = env.repo.getSetting(d, 'import.pending', []) || [];
+  pending.push({ relPath, rootName, size: f.size, quickHash: f.quick_hash ?? null, contentHash: f.content_hash ?? null,
+    tags, favorite: Boolean(f.favorite), dismissedLabels: dismissed, origin: 'organize', at: env.now() });
+  env.repo.setSetting(d, 'import.pending', pending);
+}

@@ -1,0 +1,411 @@
+// Organize planning in the browser: request → Plan (docs/SPEC.md §11.4–§11.6, §11.8). Owner: P10.
+//
+// Planning never writes to user files. It reads index rows, looks at the root on disk (getFile() for the live
+// (size, lastModified) of each source, directory listings for name conflicts) and decides every destination with
+// conflict suffixes. One plan = one root (§1.2: Rename/Move/Trash inside one root): items in other roots are skipped
+// with a reason, and the root with the most runnable items wins. Paths in plans and in the journal are relative to
+// the root; the UI gets `displaySrc`/`displayDst` as '<root name>/<rel>'.
+//
+// planHash (§11.6 step 5) = hex SHA-256 of JSON.stringify(sortKeys({op, items:[{seq, id, kind, src, dst, pre}]}))
+// over the items that will run. `pre` = {size, mtime (s), quickHash} at plan time; undo/finish items carry the
+// journal's post_json / pre_json instead.
+import { ERR, SiftError } from '../../contract.js';
+import { nameKey, sanitize, resolveConflict, expandTemplate } from '../../core/naming.js';
+import { classify } from '../../core/exclusions.js';
+import { sha256Hex } from '../../core/sha256.js';
+import { splitRel, joinRel, statAt, listKeysAt, sameIdentity, isInTrash, TRASH_DIR } from './fsa-ops.js';
+
+export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
+export const TEMPLATES = Object.freeze(['{yyyy}/{mm}', '{yyyy}']);
+export const STRATEGIES = Object.freeze(['oldest', 'newest', 'notDownloads']);
+export const R_CHANGED = 'changed since, will not be undone';
+export const R_OTHER_ROOT = 'in another folder: organize one folder at a time';
+export const MSG = Object.freeze({
+  outside_root: "These files will leave Sift's search until you add that folder; their tags are kept and come back when you do.",
+  large: 'This changes more than 1,000 files.',
+  names_only: 'Some of these files are private (Sift keeps only their names).',
+});
+
+const nfc = (s) => String(s).normalize('NFC');
+const isInt = (v) => Number.isInteger(v) && v > 0;
+const bad = (msg, details) => new SiftError(ERR.BAD_REQUEST, msg, details);
+
+function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]));
+  return v;
+}
+
+/** Canonical JSON: sorted keys, no spaces (JSON.stringify writes integral numbers without '.0', like the Mac). */
+export function canonicalJson(v) { return JSON.stringify(sortKeys(v)); }
+
+export function planHash(op, ops) {
+  const items = ops.filter((o) => o.status !== 'skip').map((o) => ({ seq: o.seq, id: o.fileId ?? null, kind: o.kind, src: o.src, dst: o.dst ?? null, pre: o.pre }));
+  return sha256Hex(new TextEncoder().encode(canonicalJson({ op, items })));
+}
+
+export function makeTitle(op, n, undoTitle = null) {
+  const files = `${n.toLocaleString('en-US')} file${n === 1 ? '' : 's'}`;
+  if (op === 'rename') return `Rename ${files}`;
+  if (op === 'move') return `Move ${files}`;
+  if (op === 'trash') return `Move ${files} to Trash`;
+  if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Trash`;
+  if (op === 'undo') return `Undo \u201c${undoTitle || 'the last change'}\u201d`;
+  return `${op[0].toUpperCase()}${op.slice(1)} ${files}`;
+}
+
+/** Clean a destination folder from the UI: NFC, '/' separated, no '.', '..' or empty components. */
+export function cleanRel(rel) {
+  const parts = nfc(String(rel ?? '')).split('/').filter((p) => p !== '' && p !== '.');
+  if (parts.some((p) => p === '..' || /[\0]/.test(p))) throw bad('invalid destination folder');
+  return parts.join('/');
+}
+
+const ids = (v, what = 'ids') => {
+  if (!Array.isArray(v) || !v.every(isInt)) throw bad(`${what} must be an array of file ids`);
+  return [...new Set(v)];
+};
+
+/** Validate a planOrganize request (§11.6). Throws E_BAD_REQUEST. */
+export function validateRequest(req) {
+  if (!req || typeof req !== 'object' || !OPS.includes(req.op)) throw bad('unknown organize op', { op: req && req.op });
+  if (req.op === 'rename') {
+    if (!Array.isArray(req.items) || !req.items.every((i) => i && isInt(i.id) && typeof i.newName === 'string')) {
+      throw bad('rename needs items [{id, newName}]');
+    }
+  } else if (req.op === 'move') {
+    ids(req.ids);
+    const d = req.dest;
+    if (!d || typeof d !== 'object' || !((isInt(d.rootId) && (d.rel == null || typeof d.rel === 'string')) || typeof d.path === 'string')) {
+      throw bad('move needs dest {rootId, rel} or {path}');
+    }
+    if (req.template != null && req.template !== '' && !TEMPLATES.includes(req.template)) throw bad('unknown template', { template: req.template });
+  } else if (req.op === 'trash') {
+    ids(req.ids);
+  } else if (req.op === 'dedupe') {
+    if (!(isInt(req.keepId) || STRATEGIES.includes(req.strategy))) throw bad('dedupe needs keepId or strategy');
+  } else if (req.op === 'undo') {
+    if (typeof req.batchId !== 'string' || !req.batchId) throw bad('undo needs batchId');
+  }
+  return req;
+}
+
+function requestCount(req) {
+  if (req.op === 'rename') return req.items.length;
+  if (req.op === 'move' || req.op === 'trash') return req.ids.length;
+  return 0;
+}
+
+function rootSettings(root) {
+  let s = {};
+  try { s = JSON.parse(root.settings || '{}') || {}; } catch { s = {}; }
+  return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [] };
+}
+
+async function pool(list, n, fn) {
+  let i = 0;
+  const run = async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } };
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, run));
+}
+
+/**
+ * @param {object} env {db, journal, now, tz, maxOps, ttlSec, sensitive:boolean, roots:{row(id), handle(id)},
+ *   isApplying(batchId)}
+ * @param {object} req validated request
+ * @param {object} [extra] {finishOf: batchRow} for recovery 'finish' plans
+ * @returns {Promise<object>} PlanRec (internal; toJSON() gives the §6.1 Plan)
+ */
+export async function buildPlan(env, req, extra = {}) {
+  const { db } = env;
+  const fileRow = (id) => db.get('SELECT f.*, r.kind AS root_kind, r.name AS root_name, r.state AS root_state FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [id]) || null;
+  let op = req.op;
+  let ops = [];
+  let rootId = null;
+  let undoOf = null;
+  let continueBatch = null;
+  let undoTitle = null;
+  let keepSeqs = false;
+  const purge = [];                                   // trashed rows whose Sift Trash item is gone
+
+  if (requestCount(req) > env.maxOps) {
+    throw new SiftError(ERR.PLAN_TOO_BIG, `Sift can change at most ${env.maxOps.toLocaleString('en-US')} files at once`, { count: requestCount(req), max: env.maxOps });
+  }
+
+  const fromRow = (row, kind, id) => {
+    if (!row) return { kind, fileId: id, rootId: null, src: '', status: 'skip', reason: 'missing', size: 0 };
+    const o = { kind, fileId: row.id, rootId: row.root_id, src: row.rel_path, size: row.size || 0, row, status: 'ok',
+      namesOnly: row.sensitivity === 1 };
+    if (row.status === 'trashed') { o.status = 'skip'; o.reason = 'already in Sift Trash'; }
+    else if (row.status !== 'ok') { o.status = 'skip'; o.reason = row.status === 'offline' ? 'offline' : 'missing'; }
+    else if (row.root_kind !== 'handle') { o.status = 'skip'; o.reason = 'read-only folder (drop snapshot)'; }
+    return o;
+  };
+
+  if (op === 'rename') {
+    for (const it of req.items) {
+      const row = fileRow(it.id);
+      const o = fromRow(row, 'rename', it.id);
+      if (row) {
+        o.folder = splitRel(row.rel_path)[0];
+        o.want = sanitize(it.newName);
+        if (o.status === 'ok' && !o.want) { o.status = 'skip'; o.reason = 'empty name'; }
+      }
+      ops.push(o);
+    }
+  } else if (op === 'move') {
+    let destRoot = null;
+    let destRel = '';
+    if (req.dest.path != null) {
+      const p = nfc(req.dest.path).replace(/^\/+/, '');
+      const i = p.indexOf('/');
+      const rootName = i < 0 ? p : p.slice(0, i);
+      const r = db.get('SELECT id FROM roots WHERE name = ?', [rootName]);
+      if (!r) throw bad('the destination is not inside a folder Sift knows', { path: req.dest.path });
+      destRoot = r.id;
+      destRel = cleanRel(i < 0 ? '' : p.slice(i + 1));
+    } else {
+      destRoot = req.dest.rootId;
+      destRel = cleanRel(req.dest.rel || '');
+    }
+    env.roots.row(destRoot);                          // E_NOT_FOUND for an unknown root
+    if (isInTrash(destRel)) throw bad("Files can't be moved into _Sift Trash; use Trash instead.");
+    rootId = destRoot;
+    for (const id of req.ids) {
+      const row = fileRow(id);
+      const o = fromRow(row, 'move', id);
+      if (row) {
+        o.folder = joinRel(destRel, req.template ? expandTemplate(req.template, row, env.tz) : '');
+        o.want = row.name;
+        if (o.status === 'ok' && row.root_id !== destRoot) { o.status = 'skip'; o.reason = R_OTHER_ROOT; }
+      }
+      ops.push(o);
+    }
+  } else if (op === 'trash') {
+    for (const id of req.ids) ops.push(fromRow(fileRow(id), 'trash', id));
+  } else if (op === 'dedupe') {
+    ops = dedupeOps(env, req, fileRow, fromRow);
+  } else if (op === 'undo' || extra.finishOf) {
+    const b = env.journal.batchRow(extra.finishOf ? extra.finishOf.id : req.batchId);
+    if (!b) throw new SiftError(ERR.NOT_FOUND, 'no such batch', { batchId: req.batchId });
+    if (env.isApplying(b.id)) throw new SiftError(ERR.CONFLICT, 'Sift is still changing these files', { reason: 'batch_running' });
+    rootId = b.root_id;
+    const jops = env.journal.ops(b.id);
+    const rowAt = (rel) => (rel ? db.get("SELECT f.*, r.kind AS root_kind, r.name AS root_name FROM files f JOIN roots r ON r.id = f.root_id WHERE f.root_id = ? AND f.rel_path = ?", [b.root_id, rel]) : null) || null;
+    const rowFor = (jo, rel) => {
+      const r = jo.fileId != null ? fileRow(jo.fileId) : null;
+      if (r && r.root_id === b.root_id && r.rel_path === rel) return r;
+      return rowAt(rel);
+    };
+    if (extra.finishOf) {
+      op = b.op;
+      continueBatch = b.id;
+      keepSeqs = true;
+      undoTitle = b.title;
+      for (const jo of jops) {
+        const atTemp = jo.state === 'intent' && jo.error === 'at_temp' && jo.tempPath;
+        if (jo.state !== 'pending' && !atTemp) continue;
+        const src = atTemp ? jo.tempPath : jo.src;
+        const row = rowFor(jo, jo.src);
+        const [folder, want] = jo.kind === 'trash' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
+        ops.push({ seq: jo.seq, kind: jo.kind, fileId: row ? row.id : jo.fileId, rootId: b.root_id, src, folder, want, pre: jo.pre,
+          status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1), journalSeq: jo.seq,
+          fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true });
+      }
+    } else {
+      if (b.state === 'undone' || env.journal.undoneBy(b.id)) throw new SiftError(ERR.CONFLICT, 'This change was already undone', { reason: 'already_undone' });
+      undoOf = b.id;
+      undoTitle = b.title;
+      const INV = { rename: 'rename', move: 'move', trash: 'restore', restore: 'trash' };
+      for (const jo of [...jops].reverse()) {
+        const atTemp = jo.state === 'intent' && jo.error === 'at_temp' && jo.tempPath;
+        if (jo.state !== 'done' && !atTemp) continue;
+        const src = atTemp ? jo.tempPath : jo.resultPath;
+        if (!src) continue;
+        const row = rowFor(jo, atTemp ? jo.src : jo.resultPath);
+        const [folder, want] = splitRel(jo.src);
+        ops.push({ kind: INV[jo.kind], fileId: row ? row.id : null, rootId: b.root_id, src, folder: INV[jo.kind] === 'trash' ? null : folder,
+          want: INV[jo.kind] === 'trash' ? null : want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
+          size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1),
+          origSeq: jo.seq, checkIdentity: true, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
+      }
+    }
+  }
+
+  // one root per plan: the root with the most runnable items (ties: lowest id)
+  if (rootId == null) {
+    const count = new Map();
+    for (const o of ops) if (o.status !== 'skip' && o.rootId != null) count.set(o.rootId, (count.get(o.rootId) || 0) + 1);
+    const best = [...count.entries()].sort((a, b) => (b[1] - a[1]) || (a[0] - b[0]))[0];
+    rootId = best ? best[0] : (ops.find((o) => o.rootId != null) || {}).rootId ?? null;
+  }
+  for (const o of ops) if (o.status !== 'skip' && o.rootId !== rootId) { o.status = 'skip'; o.reason = R_OTHER_ROOT; }
+  if (!keepSeqs) ops.forEach((o, i) => { o.seq = i + 1; });
+
+  const root = rootId != null ? env.roots.row(rootId) : null;
+  const rootName = root ? root.name : '';
+  const runnable = () => ops.filter((o) => o.status !== 'skip');
+  if (root && runnable().length) {
+    if (root.kind !== 'handle') throw new SiftError(ERR.UNSUPPORTED, 'Files in a dropped snapshot are read-only.', { rootId });
+    const handle = await env.roots.handle(rootId);
+    if (!handle) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
+    // live (size, lastModified) of every source (§11.6: pre); undo/finish items must still be the file Sift left
+    await pool(runnable(), 16, async (o) => {
+      let st;
+      try { st = await statAt(handle, o.src); } catch (e) {
+        if (e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
+        throw e;
+      }
+      if (o.checkIdentity) {
+        if (!sameIdentity(st, o.pre)) {
+          o.status = 'skip';
+          o.reason = op === 'undo' ? R_CHANGED : 'changed since planning';
+          if (op === 'undo') o.note = R_CHANGED;
+          if (!st && o.trashedRow) purge.push(o.trashedRow);
+        }
+        return;
+      }
+      if (!st) { o.status = 'skip'; o.reason = 'missing'; return; }
+      o.size = st.size;
+      o.pre = { size: st.size, mtime: st.lastModified / 1000, quickHash: (o.row && o.row.quick_hash) || null };
+    });
+    await resolveDestinations(handle, ops, op);
+  }
+
+  // display paths and warnings
+  const sens = env.sensitive;
+  const settings = root ? rootSettings(root) : { exclude: [], namesOnly: [] };
+  for (const o of ops) {
+    const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(2).join('/')}` : joinRel(rootName || '', rel));
+    o.displaySrc = o.src ? show(o.src) : '(unknown file)';
+    if (o.kind === 'trash') o.displayDst = null;
+    else o.displayDst = show(o.dst || (o.folder != null && o.want ? joinRel(o.folder, o.want) : null));
+    if (o.status !== 'skip' && o.kind !== 'trash' && o.dst) {
+      const [folder] = splitRel(o.dst);
+      o.outsideRoot = (folder && classify(folder, true, settings, sens) === 'skip') || classify(o.dst, false, settings, sens) === 'skip';
+    }
+  }
+  const run = runnable();
+  const warnings = [];
+  const warn = (code, count) => { if (count) warnings.push({ code, message: MSG[code], count }); };
+  warn('outside_root', run.filter((o) => o.outsideRoot).length);
+  warn('large', run.length > 1000 ? run.length : 0);
+  warn('names_only', run.filter((o) => o.namesOnly).length);
+
+  const now = env.now();
+  const title = extra.finishOf ? `Finish \u201c${undoTitle}\u201d` : makeTitle(op, run.length, undoTitle);
+  return {
+    planId: null, planHash: planHash(op, ops), op, title, ops, warnings, rootId, undoOf, continueBatch, purge,
+    createdAt: now, expiresAt: now + env.ttlSec,
+    toJSON() {
+      const r = this.ops.filter((o) => o.status !== 'skip');
+      return { planId: this.planId, planHash: this.planHash, op: this.op, title: this.title, items: this.ops.map(item),
+        totals: { count: r.length, bytes: r.reduce((s, o) => s + (Number(o.size) || 0), 0), skipped: this.ops.length - r.length },
+        warnings: this.warnings.map((w) => ({ ...w })), expiresAt: this.expiresAt };
+    },
+  };
+}
+
+function item(o) {
+  const d = { seq: o.seq, id: o.fileId ?? null, kind: o.kind, src: o.src, dst: o.dst ?? null, displaySrc: o.displaySrc,
+    displayDst: o.displayDst ?? null, status: o.status };
+  if (o.reason) d.reason = o.reason;
+  if (o.note) d.note = o.note;
+  return d;
+}
+
+/** §11.6 step 3: destination name keys from disk + names claimed by earlier items → ' (2)', ' (3)' suffixes. */
+async function resolveDestinations(handle, ops, op) {
+  const cache = new Map();
+  const claimed = new Map();
+  const keysOf = async (folder) => {
+    const k = nameKey(folder);
+    if (!cache.has(k)) cache.set(k, await listKeysAt(handle, folder));
+    if (!claimed.has(k)) claimed.set(k, new Set());
+    return [cache.get(k), claimed.get(k)];
+  };
+  for (const o of [...ops].sort((a, b) => a.seq - b.seq)) {
+    if (o.status === 'skip' || o.kind === 'trash') continue;
+    const [srcFolder, srcName] = splitRel(o.fromTemp ? o.origSrc : o.src);
+    const [taken, mine] = await keysOf(o.folder);
+    if (!o.fromTemp && nameKey(o.folder) === nameKey(srcFolder) && nameKey(o.want) === nameKey(srcName)) {
+      if (o.want === srcName) {
+        o.status = 'skip';
+        o.reason = op === 'rename' ? 'already named that' : op === 'move' ? 'already in that folder' : 'already there';
+        continue;
+      }
+      o.caseOnly = true;
+      o.dst = joinRel(o.folder, o.want);
+      mine.add(nameKey(o.want));
+      continue;
+    }
+    const all = new Set([...taken, ...mine]);
+    const name = resolveConflict(o.want, all);
+    o.dst = joinRel(o.folder, name);
+    if (name !== o.want) o.status = 'renamed';
+    mine.add(nameKey(name));
+  }
+}
+
+/** §11.4: groups of content_hash shared by ≥ 2 rows with status 'ok' (browser rows > 256 MB have no hash). */
+function dedupeOps(env, req, fileRow, fromRow) {
+  const { db } = env;
+  const rows = db.all(
+    "SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.best_date, f.content_hash, f.favorite, f.status, f.sensitivity, f.quick_hash, " +
+    "r.kind AS root_kind, r.name AS root_name FROM files f JOIN roots r ON r.id = f.root_id " +
+    "WHERE f.status = 'ok' AND f.content_hash IS NOT NULL AND f.content_hash IN (SELECT content_hash FROM files WHERE status = 'ok' " +
+    'AND content_hash IS NOT NULL GROUP BY content_hash HAVING count(*) >= 2) ORDER BY f.content_hash, f.best_date, f.id');
+  const groups = new Map();
+  for (const r of rows) { if (!groups.has(r.content_hash)) groups.set(r.content_hash, []); groups.get(r.content_hash).push(r); }
+  const tagsOf = (id) => db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name COLLATE NOCASE', [id]).map((t) => t.name);
+  const inDownloads = (r) => r.rel_path.split('/').slice(0, -1).some((p) => nameKey(p) === 'downloads');
+  let list = [...groups.values()];
+  const keepOf = new Map();
+  if (req.keepId != null) {
+    const g = list.find((x) => x.some((r) => r.id === req.keepId));
+    if (!g) {
+      const row = fileRow(req.keepId);
+      if (!row) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id: req.keepId });
+      return [];
+    }
+    list = [g];
+    keepOf.set(g, g.find((r) => r.id === req.keepId));
+  } else {
+    for (const g of list) {
+      let keep;
+      if (req.strategy === 'newest') keep = [...g].sort((a, b) => (b.best_date - a.best_date) || (a.id - b.id))[0];
+      else if (req.strategy === 'notDownloads') keep = g.find((r) => !inDownloads(r)) || g[0];
+      else keep = g[0];
+      keepOf.set(g, keep);
+    }
+  }
+  const out = [];
+  for (const g of list) {
+    const keep = keepOf.get(g);
+    const keepTags = new Set(tagsOf(keep.id).map(nameKey));
+    const copies = g.filter((r) => r.id !== keep.id);
+    const unionTags = [];
+    let star = false;
+    for (const c of copies) {
+      for (const t of tagsOf(c.id)) if (!keepTags.has(nameKey(t)) && !unionTags.some((u) => nameKey(u) === nameKey(t))) unionTags.push(t);
+      if (c.favorite && !keep.favorite) star = true;
+    }
+    for (const c of copies) {
+      const o = fromRow(fileRow(c.id), 'trash', c.id);
+      o.keepId = keep.id;
+      o.group = keep.content_hash;
+      o.union = { tags: unionTags, favorite: star };
+      const own = tagsOf(c.id).filter((t) => !keepTags.has(nameKey(t)));
+      const parts = [];
+      if (own.length) parts.push(`tag${own.length === 1 ? '' : 's'} ${own.join(', ')}`);
+      if (c.favorite && !keep.favorite) parts.push('\u2606');
+      o.note = parts.length ? `${parts.join(' and ')} move${parts.length === 1 && own.length <= 1 ? 's' : ''} to the kept file`
+        : `same as ${joinRel(keep.root_name, keep.rel_path)}`;
+      o.keepRel = keep.rel_path;
+      o.keepRoot = keep.root_id;
+      out.push(o);
+    }
+  }
+  return out;
+}
+
+export { TRASH_DIR };
