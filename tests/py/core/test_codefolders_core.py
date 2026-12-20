@@ -1,0 +1,237 @@
+"""Code-folder core: core/ignore.py, core/projects.py and the ScanFilter in core/exclusions.py against
+tests/vectors/{ignore,projects}.json, real git, and the synthetic code workspace's oracle
+(docs/progress/CODEFOLDERS-CORE.md). Owner: CODEFOLDERS-CORE.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unicodedata
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+VEC = ROOT / "tests" / "vectors"
+sys.path.insert(0, str(ROOT / "tools"))
+
+from sift.core import exclusions, ignore, projects  # noqa: E402
+
+
+def load(name):
+    return json.loads((VEC / name).read_text(encoding="utf-8"))["entries"]
+
+
+def strip_private(r):
+    return None if r is None else {k: v for k, v in r.items() if not k.startswith("_")}
+
+
+def build_tree(e) -> ignore.IgnoreTree:
+    t = ignore.IgnoreTree(root_in_repo=e["rootInRepo"])
+    for r in e["repos"]:
+        t.mark_repo(r["dir"], r["ignoreCase"])
+    for f in e["files"]:
+        t.add(f["dir"], f["kind"], f["text"])
+    return t
+
+
+def test_vectors_are_fresh():
+    import gen_vectors_codefolders
+    for name, text in gen_vectors_codefolders.generate().items():
+        assert (VEC / name).read_text(encoding="utf-8") == text, f"{name}: run python tools/gen_vectors_codefolders.py"
+
+
+@pytest.mark.parametrize("e", load("ignore.json"), ids=lambda e: f"{e['fn']}:{e.get('name', e.get('line', ''))!r}"[:60])
+def test_ignore_vectors(e):
+    if e["fn"] == "parse_line":
+        assert strip_private(ignore.parse_line(e["line"])) == e["out"]
+    elif e["fn"] == "parse":
+        assert [strip_private(r) for r in ignore.parse(e["text"])] == e["out"]
+    elif e["fn"] == "git_ignore_case":
+        assert ignore.git_ignore_case(e["text"]) == e["out"]
+    else:
+        t = build_tree(e)
+        assert [t.ignored(p, d) for p, d in e["cases"]] == e["out"], e["name"]
+        assert [t.check(p, d) for p, d in e["cases"]] == e["outCheck"], e["name"]
+
+
+def test_projects_vectors():
+    for e in load("projects.json"):
+        if e["fn"] == "detect":
+            assert projects.detect(e["names"]) == e["out"], e["names"]
+        elif e["fn"] == "parse_git_head":
+            assert projects.parse_git_head(e["text"]) == e["out"], e["text"]
+        elif e["fn"] == "language_mix":
+            assert projects.language_mix(e["counts"], e["limit"], e["minShare"]) == e["out"], e["counts"]
+        else:
+            assert projects.is_output(e["project"], e["name"]) == e["out"], e
+
+
+# ------------------------------------------------------------------------------------------- against real git
+def _git_cases():
+    out = []
+    for e in load("ignore.json"):
+        if e["fn"] != "tree" or e["rootInRepo"] or [r["dir"] for r in e["repos"]] != [""]:
+            continue
+        if any(f["kind"] not in ("gitignore", "git-exclude") for f in e["files"]):
+            continue
+        out.append(e)
+    return out
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+@pytest.mark.parametrize("e", _git_cases(), ids=lambda e: e["name"][:40])
+def test_ignore_matches_git(e, tmp_path):
+    files = [p for p, d in e["cases"] if not d]
+    dirs = {p for p, d in e["cases"] if d}
+    prefixes = {"/".join(p.split("/")[:k]) for p, _ in e["cases"] for k in range(1, len(p.split("/")))}
+    ok = [p for p in files if p and p not in dirs and p not in prefixes and "/" != p
+          and unicodedata.normalize("NFC", p) == p]
+    # git's wildmatch is byte-wise ('?' would match one byte of 'ä'); Sift matches characters, like ripgrep
+    if any(c in f["text"] for f in e["files"] for c in "?["):
+        ok = [p for p in ok if p.isascii()]
+    seen = set()                                    # the test folder may be case-insensitive (APFS)
+    ok = [p for p in ok if not (p.casefold() in seen or seen.add(p.casefold()))]
+    if not ok:
+        pytest.skip("no creatable files")
+    repo = tmp_path / "r"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "core.ignorecase",
+                    "true" if e["repos"][0]["ignoreCase"] else "false"], check=True)
+    for f in e["files"]:
+        if f["kind"] == "git-exclude":
+            (repo / ".git" / "info").mkdir(parents=True, exist_ok=True)
+            (repo / ".git" / "info" / "exclude").write_text(f["text"], encoding="utf-8")
+        else:
+            d = repo / f["dir"] if f["dir"] else repo
+            d.mkdir(parents=True, exist_ok=True)
+            (d / ".gitignore").write_text(f["text"], encoding="utf-8")
+    for p in ok:
+        fp = repo / p
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        fp.write_bytes(b"x")
+    r = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=off", "ls-files", "-z", "-o", "-i",
+                        "--exclude-standard"], capture_output=True, check=True)
+    git_ignored = {unicodedata.normalize("NFC", x) for x in r.stdout.decode("utf-8").split("\0") if x}
+    t = build_tree(e)
+    mine = {p for p in ok if (lambda v: v is not None and v["ignored"])(t.ignored(p, False))}
+    assert mine == git_ignored & set(ok), (sorted(mine - git_ignored), sorted((git_ignored & set(ok)) - mine))
+
+
+# ------------------------------------------------------------------------------------------------ unit checks
+def test_classify_is_backwards_compatible():
+    for e in load("exclusions.json"):
+        if e["fn"] == "classify":
+            assert exclusions.classify(e["relPath"], e["isDir"], e["rootSettings"], e["sensitiveDefaults"]) == e["out"]
+
+
+def test_scan_filter_incremental_and_explain():
+    f = exclusions.ScanFilter({}, True, root_name="WS")
+    assert f.missing_ancestors("a/b") == ["", "a", "a/b"]
+    f.enter("", ["a/", "notes.txt"])
+    assert f.missing_ancestors("a/b") == ["a", "a/b"]
+    assert f.wanted("a", ["package.json", ".gitignore", ".git/", "x/"]) == [".gitignore", ".git/HEAD", ".git/config",
+                                                                            ".git/info/exclude"]
+    f.enter("a", ["package.json", ".gitignore", ".git/", "dist/", "src/"],
+            {".gitignore": "*.log\n", ".git/HEAD": "ref: refs/heads/main\n"})
+    assert f.classify("a/dist", True) == ("skip", "build-ambiguous")
+    assert f.classify("a/x.log", False) == ("skip", "gitignore")
+    ex = f.explain("a/x.log", False)
+    assert ex == {"verdict": "skip", "reason": "gitignore", "source": "a/.gitignore", "line": 1, "pattern": "*.log",
+                  "project": "a"}
+    # a path deep below, never walked: ancestors are checked
+    assert f.classify("a/dist/sub/x.js", False) == ("skip", "build-ambiguous")
+    assert f.classify("a/src/deep/y.log", False) == ("skip", "gitignore")
+    assert f.projects()[0]["branch"] == "main" and f.projects()[0]["name"] == "a"
+    # a virtualenv is found when it is listed, not by its name
+    assert f.wanted("a/src/myenv", ["pyvenv.cfg", "lib/"]) == []
+    assert f.enter("a/src/myenv", ["pyvenv.cfg", "lib/"]) == {"skip": "venv", "project": None}
+    # .siftignore works with gitignore off; .gitignore does not
+    g = exclusions.ScanFilter({"respectGitignore": False})
+    assert g.wanted("", [".gitignore", ".siftignore", ".git/"]) == [".siftignore", ".git/HEAD"]
+    g.enter("", [".gitignore", ".siftignore", ".git/", "x.log", "y.psd"], {".gitignore": "*.log\n", ".siftignore": "*.psd\n"})
+    assert g.classify("x.log", False) == ("index", None)
+    assert g.classify("y.psd", False) == ("skip", "siftignore")
+
+
+def test_sniff_generated_reads_only_the_start():
+    assert exclusions.sniff_generated("a.go", "package x\n" * 8 + "// Code generated by x. DO NOT EDIT.\n") is None
+    assert exclusions.sniff_generated("a.go", "// Code generated by x. DO NOT EDIT.\npackage x\n") == "generated"
+
+
+# ------------------------------------------------------------------------------- the synthetic workspace oracle
+KNOWN = {("ml-experiments/.envrc", "names_only")}   # .env* stays names-only: direnv files often hold secrets
+
+
+def _walk(ws: Path, settings: dict):
+    f = exclusions.ScanFilter(settings, True, root_name=ws.name)
+    got, stack = {}, [""]
+    while stack:
+        rd = stack.pop()
+        d = ws / rd if rd else ws
+        ents = list(os.scandir(d))
+        names = [e.name + ("/" if e.is_dir(follow_symlinks=False) else "") for e in ents]
+        files = {}
+        for w in f.wanted(rd, names):
+            try:
+                files[w] = (d / w).read_text(encoding="utf-8")
+            except OSError:
+                pass
+        r = f.enter(rd, names, files)
+        if r["skip"]:
+            got[rd] = ("skip", r["skip"])
+            continue
+        for e in ents:
+            rel = f"{rd}/{e.name}" if rd else e.name
+            is_dir = e.is_dir(follow_symlinks=False)
+            v = f.classify(rel, is_dir)
+            if is_dir and v[0] != "skip" and not exclusions.is_bundle(e.name):
+                stack.append(rel)
+                continue
+            if not is_dir and v[0] == "index" and not e.is_symlink():
+                with open(e.path, encoding="utf-8", errors="replace") as fh:
+                    g = exclusions.sniff_generated(e.name, fh.read(65536))
+                if g:
+                    v = ("names_only", g)
+            got[rel] = v
+    return got, f
+
+
+def _verdict(got, rel):
+    parts = rel.split("/")
+    for k in range(len(parts), 0, -1):
+        v = got.get("/".join(parts[:k]))
+        if v is not None and (k == len(parts) or v[0] == "skip" or exclusions.is_bundle(parts[k - 1])):
+            return "skip" if k < len(parts) else v[0]
+    return "missing"
+
+
+@pytest.fixture(scope="module")
+def workspace(tmp_path_factory):
+    out = tmp_path_factory.mktemp("cw") / "ws"
+    subprocess.run([sys.executable, str(ROOT / "tools" / "make_code_workspace.py"), "generate", "--out", str(out),
+                    "--scale", "small"], check=True, capture_output=True)
+    return out
+
+
+def test_scan_filter_matches_the_workspace_oracle(workspace):
+    got, f = _walk(workspace, {})
+    bad = Counter()
+    for line in Path(str(workspace) + ".labels.tsv").read_text(encoding="utf-8").splitlines():
+        rel, expect, reason, kind = line.split("\t")
+        if kind == "symlink":
+            continue
+        v = _verdict(got, rel)
+        if v != expect and (rel, v) not in KNOWN:
+            bad[(expect, reason, v)] += 1
+    assert not bad, bad.most_common(10)
+    manifest = json.loads(Path(str(workspace) + ".manifest.json").read_text(encoding="utf-8"))
+    mine = {p["root"]: p for p in f.projects()}
+    for p in manifest["projects"]:
+        assert p["path"] in mine, p["path"]
+        assert mine[p["path"]]["branch"] == p["branch"], p["path"]

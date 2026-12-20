@@ -177,6 +177,17 @@ def test_exclusions():
             assert exclusions.classify(e["relPath"], e["isDir"], e["rootSettings"], e["sensitiveDefaults"]) == e["out"], e
         elif e["fn"] == "glob_match":
             assert exclusions.glob_match(e["glob"], e["relPath"]) == e["out"], e
+        elif e["fn"] == "classify_why":
+            assert list(exclusions.classify_why(e["relPath"], e["isDir"], e["rootSettings"], e["sensitiveDefaults"])) \
+                == e["out"], e
+            assert exclusions.classify(e["relPath"], e["isDir"], e["rootSettings"], e["sensitiveDefaults"]) == e["out"][0]
+        elif e["fn"] == "generated_name":
+            assert exclusions.generated_name(e["name"]) == e["out"], e
+        elif e["fn"] == "sniff_generated":
+            assert exclusions.sniff_generated(e["name"], e["head"]) == e["out"], e
+        elif e["fn"] == "scan":
+            import gen_vectors_codefolders
+            assert norm(gen_vectors_codefolders.walk_tree(e)) == e["out"], e["name"]
         else:
             assert exclusions.is_bundle(e["name"]) == e["out"], e
 

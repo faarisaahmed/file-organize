@@ -1,0 +1,1117 @@
+{
+ "entries": [
+  {
+   "fn": "detect",
+   "names": [
+    "package.json",
+    "src/",
+    "README.md"
+   ],
+   "out": {
+    "kind": "node",
+    "kinds": [
+     "node"
+    ],
+    "markers": [
+     "package.json"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "src/",
+    ".git/",
+    "target/"
+   ],
+   "out": {
+    "kind": "rust",
+    "kinds": [
+     "rust",
+     "git"
+    ],
+    "markers": [
+     "Cargo.toml",
+     ".git/"
+    ],
+    "outputs": [
+     "target",
+     "coverage"
+    ],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "go.mod",
+    "go.sum",
+    "main.go"
+   ],
+   "out": {
+    "kind": "go",
+    "kinds": [
+     "go"
+    ],
+    "markers": [
+     "go.mod"
+    ],
+    "outputs": [
+     "bin",
+     "vendor",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "pom.xml",
+    "src/"
+   ],
+   "out": {
+    "kind": "maven",
+    "kinds": [
+     "maven"
+    ],
+    "markers": [
+     "pom.xml"
+    ],
+    "outputs": [
+     "target",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradlew"
+   ],
+   "out": {
+    "kind": "gradle",
+    "kinds": [
+     "gradle"
+    ],
+    "markers": [
+     "build.gradle.kts",
+     "settings.gradle.kts",
+     "gradlew"
+    ],
+    "outputs": [
+     "build",
+     "out",
+     "bin",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "App.xcodeproj/",
+    "Podfile",
+    "Podfile.lock",
+    "Pods/"
+   ],
+   "out": {
+    "kind": "xcode",
+    "kinds": [
+     "xcode",
+     "cocoapods"
+    ],
+    "markers": [
+     "App.xcodeproj/",
+     "Podfile"
+    ],
+    "outputs": [
+     "build",
+     "Pods",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Assets/",
+    "ProjectSettings/",
+    "Packages/",
+    "Game.sln"
+   ],
+   "out": {
+    "kind": "unity",
+    "kinds": [
+     "unity",
+     "dotnet"
+    ],
+    "markers": [
+     "Assets/",
+     "ProjectSettings/",
+     "Game.sln"
+    ],
+    "outputs": [
+     "Library",
+     "Temp",
+     "Logs",
+     "obj",
+     "Build",
+     "Builds",
+     "UserSettings",
+     "MemoryCaptures",
+     "bin",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Assets/",
+    "notes.txt"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Game.uproject",
+    "Source/"
+   ],
+   "out": {
+    "kind": "unreal",
+    "kinds": [
+     "unreal"
+    ],
+    "markers": [
+     "Game.uproject"
+    ],
+    "outputs": [
+     "Binaries",
+     "Intermediate",
+     "Saved",
+     "DerivedDataCache",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "project.godot",
+    ".godot/"
+   ],
+   "out": {
+    "kind": "godot",
+    "kinds": [
+     "godot"
+    ],
+    "markers": [
+     "project.godot"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Gemfile",
+    "bin/"
+   ],
+   "out": {
+    "kind": "ruby",
+    "kinds": [
+     "ruby"
+    ],
+    "markers": [
+     "Gemfile"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "composer.json",
+    "vendor/"
+   ],
+   "out": {
+    "kind": "php",
+    "kinds": [
+     "php"
+    ],
+    "markers": [
+     "composer.json"
+    ],
+    "outputs": [
+     "vendor",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "mix.exs",
+    "deps/",
+    "_build/"
+   ],
+   "out": {
+    "kind": "elixir",
+    "kinds": [
+     "elixir"
+    ],
+    "markers": [
+     "mix.exs"
+    ],
+    "outputs": [
+     "deps",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "CMakeLists.txt",
+    "src/"
+   ],
+   "out": {
+    "kind": "cmake",
+    "kinds": [
+     "cmake"
+    ],
+    "markers": [
+     "CMakeLists.txt"
+    ],
+    "outputs": [
+     "build",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Makefile",
+    "main.c"
+   ],
+   "out": {
+    "kind": "make",
+    "kinds": [
+     "make"
+    ],
+    "markers": [
+     "Makefile"
+    ],
+    "outputs": [
+     "build",
+     "obj",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "pyproject.toml",
+    "src/"
+   ],
+   "out": {
+    "kind": "python",
+    "kinds": [
+     "python"
+    ],
+    "markers": [
+     "pyproject.toml"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "requirements.txt",
+    "train.py"
+   ],
+   "out": {
+    "kind": "python",
+    "kinds": [
+     "python"
+    ],
+    "markers": [
+     "requirements.txt"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "pubspec.yaml",
+    "lib/"
+   ],
+   "out": {
+    "kind": "dart",
+    "kinds": [
+     "dart"
+    ],
+    "markers": [
+     "pubspec.yaml"
+    ],
+    "outputs": [
+     "build",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "stack.yaml",
+    "app/"
+   ],
+   "out": {
+    "kind": "haskell",
+    "kinds": [
+     "haskell"
+    ],
+    "markers": [
+     "stack.yaml"
+    ],
+    "outputs": [
+     "dist",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "build.zig"
+   ],
+   "out": {
+    "kind": "zig",
+    "kinds": [
+     "zig"
+    ],
+    "markers": [
+     "build.zig"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "main.tf",
+    "outputs.tf",
+    "variables.tf"
+   ],
+   "out": {
+    "kind": "terraform",
+    "kinds": [
+     "terraform"
+    ],
+    "markers": [
+     "main.tf"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "variables.tf",
+    "outputs.tf"
+   ],
+   "out": {
+    "kind": "terraform",
+    "kinds": [
+     "terraform"
+    ],
+    "markers": [
+     "outputs.tf"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "elm.json"
+   ],
+   "out": {
+    "kind": "elm",
+    "kinds": [
+     "elm"
+    ],
+    "markers": [
+     "elm.json"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "hugo.toml",
+    "content/"
+   ],
+   "out": {
+    "kind": "hugo",
+    "kinds": [
+     "hugo"
+    ],
+    "markers": [
+     "hugo.toml"
+    ],
+    "outputs": [
+     "public",
+     "resources",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    ".git/",
+    "zsh/",
+    "bin/"
+   ],
+   "out": {
+    "kind": "git",
+    "kinds": [
+     "git"
+    ],
+    "markers": [
+     ".git/"
+    ],
+    "outputs": [],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    ".git"
+   ],
+   "out": {
+    "kind": "git",
+    "kinds": [
+     "git"
+    ],
+    "markers": [
+     ".git"
+    ],
+    "outputs": [],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "App.csproj",
+    "Program.cs"
+   ],
+   "out": {
+    "kind": "dotnet",
+    "kinds": [
+     "dotnet"
+    ],
+    "markers": [
+     "App.csproj"
+    ],
+    "outputs": [
+     "bin",
+     "obj",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "DESCRIPTION",
+    "NAMESPACE",
+    "R/"
+   ],
+   "out": {
+    "kind": "r",
+    "kinds": [
+     "r"
+    ],
+    "markers": [
+     "DESCRIPTION",
+     "NAMESPACE"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "DESCRIPTION"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    ".classpath",
+    ".project",
+    "src/"
+   ],
+   "out": {
+    "kind": "eclipse",
+    "kinds": [
+     "eclipse"
+    ],
+    "markers": [
+     ".classpath",
+     ".project"
+    ],
+    "outputs": [
+     "bin",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "PACKAGE.JSON"
+   ],
+   "out": {
+    "kind": "node",
+    "kinds": [
+     "node"
+    ],
+    "markers": [
+     "PACKAGE.JSON"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "package.json/"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Photos/",
+    "IMG_0001.jpg",
+    "notes.txt"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "WORKSPACE/",
+    "notes.md"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "WORKSPACE",
+    "BUILD.bazel"
+   ],
+   "out": {
+    "kind": "bazel",
+    "kinds": [
+     "bazel"
+    ],
+    "markers": [
+     "WORKSPACE"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "deno.json"
+   ],
+   "out": {
+    "kind": "deno",
+    "kinds": [
+     "deno"
+    ],
+    "markers": [
+     "deno.json"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Package.swift",
+    "Sources/"
+   ],
+   "out": {
+    "kind": "swift",
+    "kinds": [
+     "swift"
+    ],
+    "markers": [
+     "Package.swift"
+    ],
+    "outputs": [
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "setup.py",
+    "package.json",
+    ".git/",
+    "Makefile"
+   ],
+   "out": {
+    "kind": "node",
+    "kinds": [
+     "node",
+     "python",
+     "make",
+     "git"
+    ],
+    "markers": [
+     "package.json",
+     "setup.py",
+     "Makefile",
+     ".git/"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "obj",
+     "coverage"
+    ],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "b.cabal",
+    "a.cabal"
+   ],
+   "out": {
+    "kind": "haskell",
+    "kinds": [
+     "haskell"
+    ],
+    "markers": [
+     "a.cabal"
+    ],
+    "outputs": [
+     "dist",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "a.cabal",
+    "b.cabal"
+   ],
+   "out": {
+    "kind": "haskell",
+    "kinds": [
+     "haskell"
+    ],
+    "markers": [
+     "a.cabal"
+    ],
+    "outputs": [
+     "dist",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": "main",
+    "detached": null
+   },
+   "text": "ref: refs/heads/main\n"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": "feat/charts",
+    "detached": null
+   },
+   "text": "ref: refs/heads/feat/charts\n"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": "refs/remotes/origin/x",
+    "detached": null
+   },
+   "text": "ref: refs/remotes/origin/x"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": null,
+    "detached": null
+   },
+   "text": ""
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": null,
+    "detached": "3f2a9c1"
+   },
+   "text": "3f2a9c1b0d4e5f60718293a4b5c6d7e8f9012345\n"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": null,
+    "detached": null
+   },
+   "text": "nonsense"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": null,
+    "detached": null
+   },
+   "text": null
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": "dev",
+    "detached": null
+   },
+   "text": "ref:   refs/heads/dev  \n"
+  },
+  {
+   "fn": "parse_git_head",
+   "out": {
+    "branch": null,
+    "detached": "abcdef1"
+   },
+   "text": "ABCDEF1"
+  },
+  {
+   "counts": {
+    "JavaScript": 3,
+    "Markdown": 1,
+    "Python": 10
+   },
+   "fn": "language_mix",
+   "limit": 3,
+   "minShare": 0.05,
+   "out": [
+    "Python",
+    "JavaScript",
+    "Markdown"
+   ]
+  },
+  {
+   "counts": {
+    "A": 5,
+    "B": 5,
+    "C": 5,
+    "D": 5
+   },
+   "fn": "language_mix",
+   "limit": 3,
+   "minShare": 0.05,
+   "out": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  {
+   "counts": {
+    "Go": 100,
+    "Shell": 2
+   },
+   "fn": "language_mix",
+   "limit": 3,
+   "minShare": 0.05,
+   "out": [
+    "Go"
+   ]
+  },
+  {
+   "counts": {},
+   "fn": "language_mix",
+   "limit": 3,
+   "minShare": 0.05,
+   "out": []
+  },
+  {
+   "counts": {
+    "": 4,
+    "x": 0,
+    "y": 2
+   },
+   "fn": "language_mix",
+   "limit": 3,
+   "minShare": 0.05,
+   "out": [
+    "y"
+   ]
+  },
+  {
+   "counts": {
+    "Rust": 9,
+    "TOML": 1
+   },
+   "fn": "language_mix",
+   "limit": 1,
+   "minShare": 0.0,
+   "out": [
+    "Rust"
+   ]
+  },
+  {
+   "counts": {
+    "C#": 40,
+    "HLSL": 1,
+    "ShaderLab": 30
+   },
+   "fn": "language_mix",
+   "limit": 5,
+   "minShare": 0.02,
+   "out": [
+    "C#",
+    "ShaderLab"
+   ]
+  },
+  {
+   "fn": "is_output",
+   "name": "dist",
+   "out": true,
+   "project": {
+    "kind": "node",
+    "kinds": [
+     "node"
+    ],
+    "markers": [
+     "package.json"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "is_output",
+   "name": "DIST",
+   "out": true,
+   "project": {
+    "kind": "node",
+    "kinds": [
+     "node"
+    ],
+    "markers": [
+     "package.json"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "is_output",
+   "name": "target",
+   "out": false,
+   "project": {
+    "kind": "node",
+    "kinds": [
+     "node"
+    ],
+    "markers": [
+     "package.json"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "is_output",
+   "name": "library",
+   "out": true,
+   "project": {
+    "kind": "unity",
+    "kinds": [
+     "unity"
+    ],
+    "markers": [
+     "Assets/",
+     "ProjectSettings/"
+    ],
+    "outputs": [
+     "Library",
+     "Temp",
+     "Logs",
+     "obj",
+     "Build",
+     "Builds",
+     "UserSettings",
+     "MemoryCaptures",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "is_output",
+   "name": "build",
+   "out": false,
+   "project": null
+  },
+  {
+   "fn": "is_output",
+   "name": "bin",
+   "out": false,
+   "project": {
+    "kind": "git",
+    "kinds": [
+     "git"
+    ],
+    "markers": [
+     ".git/"
+    ],
+    "outputs": [],
+    "repo": true
+   }
+  },
+  {
+   "fn": "is_output",
+   "name": "bin",
+   "out": true,
+   "project": {
+    "kind": "go",
+    "kinds": [
+     "go"
+    ],
+    "markers": [
+     "go.mod"
+    ],
+    "outputs": [
+     "bin",
+     "vendor",
+     "coverage"
+    ],
+    "repo": false
+   }
+  }
+ ]
+}

@@ -172,7 +172,8 @@ test('exclusions.json: classify, globMatch, isBundle', () => {
   for (const e of es) {
     if (e.fn === 'classify') assert.equal(exclusions.classify(e.relPath, e.isDir, e.rootSettings, e.sensitiveDefaults), e.out, JSON.stringify(e));
     else if (e.fn === 'glob_match') assert.equal(exclusions.globMatch(e.glob, e.relPath), e.out, JSON.stringify(e));
-    else assert.equal(exclusions.isBundle(e.name), e.out, e.name);
+    else if (e.fn === 'is_bundle') assert.equal(exclusions.isBundle(e.name), e.out, e.name);
+    // classify_why, generated_name, sniff_generated, scan: tests/js/core/codefolders.test.mjs
   }
 });
 

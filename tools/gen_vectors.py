@@ -671,6 +671,8 @@ def gen_exclusions() -> list:
         res.append({"fn": "glob_match", "glob": g, "relPath": p, "out": exclusions.glob_match(g, p)})
     for n in ["Foo.app", "foo.APP", "x.photoslibrary", "notes.txt", "dir", "Final Cut.fcpbundle", ".app"]:
         res.append({"fn": "is_bundle", "name": n, "out": exclusions.is_bundle(n)})
+    import gen_vectors_codefolders                  # code-folder rules: classify_why, ScanFilter walks (CODEFOLDERS)
+    res += gen_vectors_codefolders.exclusions_extra()
     return res
 
 

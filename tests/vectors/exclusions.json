@@ -1040,6 +1040,5983 @@
    "fn": "is_bundle",
    "name": ".app",
    "out": false
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/x/index.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "site-packages/x.py",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "venv"
+   ],
+   "relPath": "a/.venv/bin/python",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "venv"
+   ],
+   "relPath": "a/.direnv/python-3.11/lib/x.py",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "cache"
+   ],
+   "relPath": "a/.mypy_cache/x.json",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "cache"
+   ],
+   "relPath": "x/.gradle/caches/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "build"
+   ],
+   "relPath": "x/.next/server/a.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "build"
+   ],
+   "relPath": "x/cmake-build-debug/CMakeCache.txt",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "build"
+   ],
+   "relPath": "x/pocket_api.egg-info/PKG-INFO",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "x/vendor/bundle/ruby/x.rb",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "x/vendor/autoload.php",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "Carthage/Build/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "Carthage/Checkouts/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": ".yarn/cache/x.zip",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": ".yarn/releases/yarn.cjs",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/build/out.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/target/debug/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "x/coverage/index.html",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "vcs"
+   ],
+   "relPath": "x/.git",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": true,
+   "out": [
+    "skip",
+    "vcs"
+   ],
+   "relPath": "x/.git",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "vcs"
+   ],
+   "relPath": "x/.hg/store",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "cache"
+   ],
+   "relPath": "a/b.pyc",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "cache"
+   ],
+   "relPath": "a/.coverage",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "build"
+   ],
+   "relPath": "a/tsconfig.tsbuildinfo",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "lockfile"
+   ],
+   "relPath": "package-lock.json",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "lockfile"
+   ],
+   "relPath": "a/Cargo.lock",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "lockfile"
+   ],
+   "relPath": "a/go.sum",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "minified"
+   ],
+   "relPath": "a/jquery.min.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "minified"
+   ],
+   "relPath": "a/app.js.map",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "level1.map",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "generated"
+   ],
+   "relPath": "a/user.pb.go",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "generated"
+   ],
+   "relPath": "a/messages_pb2.py",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "generated"
+   ],
+   "relPath": "a/habit.g.dart",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "generated"
+   ],
+   "relPath": "a/x.freezed.dart",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "Lock.json",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "lockfile"
+   ],
+   "relPath": "a/YARN.LOCK",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": true,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/x",
+   "rootSettings": {
+    "include": [
+     "proj/node_modules"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/x/y.js",
+   "rootSettings": {
+    "include": [
+     "proj/node_modules"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/x/y.js",
+   "rootSettings": {
+    "include": [
+     "other"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "vcs"
+   ],
+   "relPath": "proj/.git/config",
+   "rootSettings": {
+    "include": [
+     "proj/.git"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "excluded"
+   ],
+   "relPath": "proj/node_modules/x/y.js",
+   "rootSettings": {
+    "exclude": [
+     "proj/node_modules/x"
+    ],
+    "include": [
+     "proj/node_modules"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/package-lock.json",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "sensitive"
+   ],
+   "relPath": "a/.env",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/.env",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "user"
+   ],
+   "relPath": "a/package-lock.json",
+   "rootSettings": {
+    "namesOnly": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "sensitive"
+   ],
+   "relPath": "a/.ssh/id_rsa",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/.ssh/id_rsa",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "system"
+   ],
+   "relPath": "Library/x",
+   "rootSettings": {
+    "atHome": true,
+    "include": [
+     "Library"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "bundle-inner"
+   ],
+   "relPath": "x.app/Contents/y",
+   "rootSettings": {
+    "include": [
+     "x.app"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "junk"
+   ],
+   "relPath": "a/.DS_Store",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "system"
+   ],
+   "relPath": "a/.Trash/x",
+   "rootSettings": {
+    "include": [
+     "a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": true,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "node_modules",
+   "rootSettings": {
+    "respectGitignore": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": true,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "generated_name",
+   "name": "yarn.lock",
+   "out": "lockfile"
+  },
+  {
+   "fn": "generated_name",
+   "name": "Pipfile.lock",
+   "out": "lockfile"
+  },
+  {
+   "fn": "generated_name",
+   "name": "app.min.js",
+   "out": "minified"
+  },
+  {
+   "fn": "generated_name",
+   "name": "app.MIN.JS",
+   "out": "minified"
+  },
+  {
+   "fn": "generated_name",
+   "name": "x.css.map",
+   "out": "minified"
+  },
+  {
+   "fn": "generated_name",
+   "name": "x.map",
+   "out": null
+  },
+  {
+   "fn": "generated_name",
+   "name": "x_pb2_grpc.py",
+   "out": "generated"
+  },
+  {
+   "fn": "generated_name",
+   "name": "zz_generated.deepcopy.go",
+   "out": "generated"
+  },
+  {
+   "fn": "generated_name",
+   "name": "notes.txt",
+   "out": null
+  },
+  {
+   "fn": "generated_name",
+   "name": "Manifest.toml",
+   "out": "lockfile"
+  },
+  {
+   "fn": "generated_name",
+   "name": "lockfile",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Code generated by protoc-gen-go. DO NOT EDIT.\npackage api\n",
+   "name": "a.go",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/* eslint-disable */\n// This file was automatically generated by x.\n// @generated\n",
+   "name": "a.ts",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// GENERATED CODE - DO NOT MODIFY BY HAND\n",
+   "name": "a.dart",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// <auto-generated>\n// x\n",
+   "name": "a.cs",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Generated using SwiftGen\n",
+   "name": "a.swift",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# Generated by Django 4.2 on 2024-01-01\n",
+   "name": "a.py",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "import os\nimport os\nimport os\nimport os\nimport os\nimport os\nimport os\nimport os\nimport os\n# DO NOT EDIT\n",
+   "name": "a.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "import os\nprint('hi')\n",
+   "name": "a.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "Generated by a tool. DO NOT EDIT.\n",
+   "name": "README.md",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "a.txt",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "a.js",
+   "out": "longline"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "short\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n",
+   "name": "a.js",
+   "out": "longline"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "name": "a.json",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "name": "a.json",
+   "out": "longline"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/* regenerated by hand */\n",
+   "name": "a.c",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// autogenerated\n",
+   "name": "a.c",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// auto-generated file\n",
+   "name": "a.c",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Do Not Edit\n",
+   "name": "a.c",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// generatedby x\n",
+   "name": "a.c",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "",
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": null,
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# DO NOT EDIT\n",
+   "name": "Makefile",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "DO NOT EDIT\n",
+   "name": "a.LOG",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// ÉDIT: do not editer\n",
+   "name": "a.c",
+   "out": null
+  },
+  {
+   "explain": [
+    [
+     "acme-web/npm-debug.log",
+     false
+    ],
+    [
+     "acme-web/dist",
+     true
+    ],
+    [
+     "acme-web/build",
+     true
+    ],
+    [
+     "lab/design/a.psd",
+     false
+    ],
+    [
+     "ml/py311",
+     true
+    ],
+    [
+     "acme-web/src/index.ts",
+     false
+    ]
+   ],
+   "fn": "scan",
+   "name": "code workspace",
+   "out": {
+    "entered": {
+     "": null,
+     "Personal": null,
+     "Personal/Business": null,
+     "Personal/Business/vendor": null,
+     "Personal/Fitness": null,
+     "Personal/Fitness/target": null,
+     "Personal/House": null,
+     "Personal/House/build": null,
+     "Personal/Scripts": null,
+     "Personal/Scripts/bin": null,
+     "Personal/Writing": null,
+     "Personal/Writing/out": null,
+     "acme-web": null,
+     "acme-web/public": null,
+     "acme-web/src": null,
+     "acme-web/src/build": null,
+     "build": null,
+     "creds": null,
+     "creds/.aws": null,
+     "dotfiles": null,
+     "dotfiles/bin": null,
+     "dotfiles/nvim": null,
+     "dotfiles/nvim/plugin": null,
+     "dotfiles/zsh": null,
+     "empty": null,
+     "gopher": null,
+     "gopher/api": null,
+     "ios": null,
+     "ios/Pods": "deps",
+     "ios/Runner": null,
+     "keys": null,
+     "keys/.ssh": null,
+     "lab": null,
+     "lab/design": null,
+     "lab/src": null,
+     "lab/src/out": null,
+     "ml": null,
+     "ml/env": "venv",
+     "ml/envs": null,
+     "ml/envs/analysis": "venv",
+     "ml/ml_exp": null,
+     "ml/notebooks": null,
+     "ml/notebooks/env": null,
+     "ml/py311": "venv",
+     "mono": null,
+     "mono/packages": null,
+     "mono/packages/ui": null,
+     "mono/packages/ui/src": null,
+     "mono/packages/ui/src/dist": null,
+     "mono/tools": null,
+     "mono/tools/dist": null,
+     "mono/vendor-repo": null,
+     "oldsite": null,
+     "oldsite/src": null,
+     "out": null,
+     "rustbox": null,
+     "rustbox/src": null,
+     "starfall": null,
+     "starfall/Assets": null,
+     "starfall/Assets/Scripts": null,
+     "starfall/Packages": null,
+     "starfall/ProjectSettings": null,
+     "swift": null,
+     "swift/App": null
+    },
+    "explain": [
+     {
+      "line": 1,
+      "pattern": "*.LOG",
+      "project": "acme-web",
+      "reason": "gitignore",
+      "source": "acme-web/.gitignore",
+      "verdict": "skip"
+     },
+     {
+      "project": "acme-web",
+      "reason": "build-ambiguous",
+      "verdict": "skip"
+     },
+     {
+      "project": "acme-web",
+      "reason": "build-ambiguous",
+      "verdict": "skip"
+     },
+     {
+      "line": 2,
+      "pattern": "*.psd",
+      "project": "lab",
+      "reason": "siftignore",
+      "source": "lab/.siftignore",
+      "verdict": "skip"
+     },
+     {
+      "project": "ml",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": "acme-web",
+      "reason": null,
+      "verdict": "index"
+     }
+    ],
+    "projectOf": [
+     "acme-web",
+     "mono/packages/ui",
+     "mono",
+     "mono",
+     null,
+     null,
+     "mono/vendor-repo"
+    ],
+    "projects": [
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "acme-web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "acme-web"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "dotfiles",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "dotfiles"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go"
+      ],
+      "markers": [
+       "go.mod"
+      ],
+      "name": "gopher",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "gopher"
+     },
+     {
+      "branch": "lab",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "lab",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "lab"
+     },
+     {
+      "branch": "exp/lr",
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       "requirements.txt",
+       ".git/"
+      ],
+      "name": "ml",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "ml"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "mono",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "mono"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "ui",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "mono",
+      "repo": false,
+      "root": "mono/packages/ui"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "vendor-repo",
+      "outputs": [],
+      "parent": "mono",
+      "repo": true,
+      "root": "mono/vendor-repo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "oldsite",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "oldsite"
+     },
+     {
+      "branch": null,
+      "detached": "3f2a9c1",
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rustbox",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rustbox"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "unity",
+      "kinds": [
+       "unity",
+       "dotnet"
+      ],
+      "markers": [
+       "Assets/",
+       "ProjectSettings/",
+       "Starfall.sln"
+      ],
+      "name": "starfall",
+      "outputs": [
+       "Library",
+       "Temp",
+       "Logs",
+       "obj",
+       "Build",
+       "Builds",
+       "UserSettings",
+       "MemoryCaptures",
+       "bin",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "starfall"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "xcode",
+      "kinds": [
+       "xcode",
+       "cocoapods"
+      ],
+      "markers": [
+       "App.xcodeproj/",
+       "Podfile"
+      ],
+      "name": "swift",
+      "outputs": [
+       "build",
+       "Pods",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "swift"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "names_only",
+      "minified"
+     ],
+     [
+      "skip",
+      "ignorefile"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "index",
+      null
+     ]
+    ],
+    "verdicts": {
+     ".DS_Store": [
+      "skip",
+      "junk"
+     ],
+     "Personal/": [
+      "index",
+      null
+     ],
+     "Personal/Business/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/invoice.pdf": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/run.csv": [
+      "index",
+      null
+     ],
+     "Personal/House/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/plan.jpg": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/backup.sh": [
+      "index",
+      null
+     ],
+     "Personal/Writing/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/draft.md": [
+      "index",
+      null
+     ],
+     "acme-web/": [
+      "index",
+      null
+     ],
+     "acme-web/.env.local": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "acme-web/.gitignore": [
+      "index",
+      null
+     ],
+     "acme-web/.next/": [
+      "skip",
+      "build"
+     ],
+     "acme-web/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "acme-web/npm-debug.log": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "acme-web/package.json": [
+      "index",
+      null
+     ],
+     "acme-web/public/": [
+      "index",
+      null
+     ],
+     "acme-web/public/vendor.min.js": [
+      "names_only",
+      "minified"
+     ],
+     "acme-web/scratch/": [
+      "skip",
+      "git-exclude"
+     ],
+     "acme-web/src/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/helper.ts": [
+      "index",
+      null
+     ],
+     "acme-web/src/index.ts": [
+      "index",
+      null
+     ],
+     "build/": [
+      "index",
+      null
+     ],
+     "build/old.txt": [
+      "index",
+      null
+     ],
+     "creds/": [
+      "index",
+      null
+     ],
+     "creds/.aws/": [
+      "names_only",
+      "sensitive"
+     ],
+     "creds/.aws/credentials": [
+      "names_only",
+      "sensitive"
+     ],
+     "dotfiles/": [
+      "index",
+      null
+     ],
+     "dotfiles/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "dotfiles/.gitignore": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/git-cleanup": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/packer_compiled.lua": [
+      "skip",
+      "gitignore"
+     ],
+     "dotfiles/zsh/": [
+      "index",
+      null
+     ],
+     "dotfiles/zsh/.zshrc": [
+      "index",
+      null
+     ],
+     "empty/": [
+      "index",
+      null
+     ],
+     "gopher/": [
+      "index",
+      null
+     ],
+     "gopher/api/": [
+      "index",
+      null
+     ],
+     "gopher/api/user.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "gopher/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "gopher/go.mod": [
+      "index",
+      null
+     ],
+     "gopher/go.sum": [
+      "names_only",
+      "lockfile"
+     ],
+     "gopher/main.go": [
+      "index",
+      null
+     ],
+     "gopher/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ios/": [
+      "index",
+      null
+     ],
+     "ios/Pods/": [
+      "index",
+      null
+     ],
+     "ios/Runner/": [
+      "index",
+      null
+     ],
+     "ios/Runner/main.swift": [
+      "index",
+      null
+     ],
+     "keys/": [
+      "index",
+      null
+     ],
+     "keys/.ssh/": [
+      "names_only",
+      "sensitive"
+     ],
+     "keys/.ssh/id_ed25519": [
+      "names_only",
+      "sensitive"
+     ],
+     "lab/": [
+      "index",
+      null
+     ],
+     "lab/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "lab/.ignore": [
+      "index",
+      null
+     ],
+     "lab/.siftignore": [
+      "index",
+      null
+     ],
+     "lab/big-assets/": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/design/": [
+      "index",
+      null
+     ],
+     "lab/design/a.psd": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/notes-private/": [
+      "skip",
+      "ignorefile"
+     ],
+     "lab/out/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/package.json": [
+      "index",
+      null
+     ],
+     "lab/src/": [
+      "index",
+      null
+     ],
+     "lab/src/a.ts": [
+      "index",
+      null
+     ],
+     "lab/src/out/": [
+      "index",
+      null
+     ],
+     "lab/src/out/y.ts": [
+      "index",
+      null
+     ],
+     "ml/": [
+      "index",
+      null
+     ],
+     "ml/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "ml/.mypy_cache/": [
+      "skip",
+      "cache"
+     ],
+     "ml/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ml/env/": [
+      "index",
+      null
+     ],
+     "ml/envs/": [
+      "index",
+      null
+     ],
+     "ml/envs/analysis/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp.egg-info/": [
+      "skip",
+      "build"
+     ],
+     "ml/ml_exp/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp/model.py": [
+      "index",
+      null
+     ],
+     "ml/notebooks/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/readme.md": [
+      "index",
+      null
+     ],
+     "ml/py311/": [
+      "index",
+      null
+     ],
+     "ml/requirements.txt": [
+      "index",
+      null
+     ],
+     "ml/setup.py": [
+      "index",
+      null
+     ],
+     "mono/": [
+      "index",
+      null
+     ],
+     "mono/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "mono/packages/ui/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/keep.ts": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/index.ts": [
+      "index",
+      null
+     ],
+     "mono/tools/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/script.js": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/vendor-repo/a.log": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/readme.md": [
+      "index",
+      null
+     ],
+     "oldsite/": [
+      "index",
+      null
+     ],
+     "oldsite/.gitignore": [
+      "index",
+      null
+     ],
+     "oldsite/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "oldsite/package.json": [
+      "index",
+      null
+     ],
+     "oldsite/secret.cfg": [
+      "index",
+      null
+     ],
+     "oldsite/src/": [
+      "index",
+      null
+     ],
+     "oldsite/src/a.js": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/x.txt": [
+      "index",
+      null
+     ],
+     "rustbox/": [
+      "index",
+      null
+     ],
+     "rustbox/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rustbox/Cargo.lock": [
+      "names_only",
+      "lockfile"
+     ],
+     "rustbox/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rustbox/src/": [
+      "index",
+      null
+     ],
+     "rustbox/src/main.rs": [
+      "index",
+      null
+     ],
+     "rustbox/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/Player.cs": [
+      "index",
+      null
+     ],
+     "starfall/Library/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/Packages/": [
+      "index",
+      null
+     ],
+     "starfall/Packages/manifest.json": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/ProjectVersion.txt": [
+      "index",
+      null
+     ],
+     "starfall/Starfall.sln": [
+      "index",
+      null
+     ],
+     "starfall/Temp/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/obj/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/": [
+      "index",
+      null
+     ],
+     "swift/App.xcodeproj/": [
+      "index",
+      null
+     ],
+     "swift/App/": [
+      "index",
+      null
+     ],
+     "swift/App/main.swift": [
+      "index",
+      null
+     ],
+     "swift/Podfile": [
+      "index",
+      null
+     ],
+     "swift/Pods/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/build/": [
+      "skip",
+      "build-ambiguous"
+     ]
+    }
+   },
+   "paths": [
+    "Personal/House/build/plan.jpg",
+    "Personal/Writing/out/draft.md",
+    "Personal/Fitness/target/run.csv",
+    "Personal/Business/vendor/invoice.pdf",
+    "Personal/Scripts/bin/backup.sh",
+    "build/old.txt",
+    "out/x.txt",
+    "acme-web/package.json",
+    "acme-web/.git/HEAD",
+    "acme-web/.git/config",
+    "acme-web/.git/info/exclude",
+    "acme-web/.gitignore",
+    "acme-web/src/index.ts",
+    "acme-web/src/build/helper.ts",
+    "acme-web/build/main.js",
+    "acme-web/dist/main.js",
+    "acme-web/node_modules/react/index.js",
+    "acme-web/.next/cache/x",
+    "acme-web/npm-debug.log",
+    "acme-web/package-lock.json",
+    "acme-web/.env.local",
+    "acme-web/coverage/lcov.info",
+    "acme-web/public/vendor.min.js",
+    "acme-web/scratch/notes.md",
+    "rustbox/Cargo.toml",
+    "rustbox/Cargo.lock",
+    "rustbox/.git/HEAD",
+    "rustbox/src/main.rs",
+    "rustbox/target/debug/rustbox",
+    "rustbox/target/CACHEDIR.TAG",
+    "dotfiles/.git/HEAD",
+    "dotfiles/.gitignore",
+    "dotfiles/bin/git-cleanup",
+    "dotfiles/zsh/.zshrc",
+    "dotfiles/nvim/plugin/packer_compiled.lua",
+    "gopher/go.mod",
+    "gopher/go.sum",
+    "gopher/main.go",
+    "gopher/bin/gopher",
+    "gopher/vendor/github.com/x/y.go",
+    "gopher/api/user.pb.go",
+    "ml/setup.py",
+    "ml/requirements.txt",
+    "ml/.git/HEAD",
+    "ml/py311/pyvenv.cfg",
+    "ml/py311/lib/python3.11/x.py",
+    "ml/env/pyvenv.cfg",
+    "ml/env/bin/python",
+    "ml/envs/analysis/conda-meta/history",
+    "ml/envs/analysis/lib/x.py",
+    "ml/ml_exp/model.py",
+    "ml/ml_exp.egg-info/PKG-INFO",
+    "ml/.mypy_cache/3.11/x.json",
+    "ml/build/lib/x.py",
+    "ml/notebooks/env/readme.md",
+    "starfall/Assets/Scripts/Player.cs",
+    "starfall/ProjectSettings/ProjectVersion.txt",
+    "starfall/Library/x.asset",
+    "starfall/Temp/x",
+    "starfall/obj/Debug/x",
+    "starfall/Packages/manifest.json",
+    "starfall/Starfall.sln",
+    "starfall/bin/x.dll",
+    "mono/package.json",
+    "mono/.git/HEAD",
+    "mono/packages/ui/package.json",
+    "mono/packages/ui/dist/index.js",
+    "mono/packages/ui/src/index.ts",
+    "mono/packages/ui/src/dist/keep.ts",
+    "mono/tools/dist/script.js",
+    "mono/vendor-repo/.git/HEAD",
+    "mono/vendor-repo/a.log",
+    "mono/vendor-repo/readme.md",
+    "oldsite/package.json",
+    "oldsite/.gitignore",
+    "oldsite/secret.cfg",
+    "oldsite/build/app.js",
+    "oldsite/src/a.js",
+    "swift/App.xcodeproj/project.pbxproj",
+    "swift/Podfile",
+    "swift/Pods/Alamofire/x.swift",
+    "swift/App/main.swift",
+    "swift/build/x.o",
+    ".DS_Store",
+    "keys/.ssh/id_ed25519",
+    "creds/.aws/credentials",
+    "lab/.git/HEAD",
+    "lab/.siftignore",
+    "lab/.ignore",
+    "lab/big-assets/hero.png",
+    "lab/design/a.psd",
+    "lab/notes-private/todo.md",
+    "lab/src/a.ts",
+    "lab/out/x.txt",
+    "lab/src/out/y.ts",
+    "lab/package.json",
+    "lab/dist/keep/x.js",
+    "lab/dist/other.js",
+    "empty/",
+    "ios/Pods/Pods.xcodeproj/project.pbxproj",
+    "ios/Pods/Alamofire/x.swift",
+    "ios/Runner/main.swift"
+   ],
+   "projectOf": [
+    "acme-web/src/index.ts",
+    "mono/packages/ui/src/index.ts",
+    "mono/tools/dist/script.js",
+    "mono",
+    "Personal/x",
+    "",
+    "mono/vendor-repo/readme.md"
+   ],
+   "queries": [
+    [
+     "acme-web/dist/main.js",
+     false
+    ],
+    [
+     "rustbox/target/debug/rustbox",
+     false
+    ],
+    [
+     "acme-web/public/vendor.min.js",
+     false
+    ],
+    [
+     "lab/notes-private/todo.md",
+     false
+    ],
+    [
+     "mono/packages/ui/dist/index.js",
+     false
+    ],
+    [
+     "Personal/House/build/plan.jpg",
+     false
+    ]
+   ],
+   "rootName": "WORKSPACE",
+   "settings": {},
+   "texts": {
+    "acme-web/.git/HEAD": "ref: refs/heads/main\n",
+    "acme-web/.git/config": "[core]\n\tignorecase = true\n",
+    "acme-web/.git/info/exclude": "scratch/\n",
+    "acme-web/.gitignore": "*.LOG\n/dist/\n.env*\n!/public/\n",
+    "dotfiles/.git/HEAD": "ref: refs/heads/main\n",
+    "dotfiles/.gitignore": "nvim/plugin/packer_compiled.lua\n",
+    "lab/.git/HEAD": "ref: refs/heads/lab\n",
+    "lab/.ignore": "notes-private/\n",
+    "lab/.siftignore": "big-assets/\n*.psd\n!dist/keep/\n",
+    "ml/.git/HEAD": "ref: refs/heads/exp/lr\n",
+    "mono/.git/HEAD": "ref: refs/heads/main\n",
+    "mono/vendor-repo/.git/HEAD": "ref: refs/heads/main\n",
+    "oldsite/.gitignore": "secret.cfg\n",
+    "rustbox/.git/HEAD": "3f2a9c1b0d4e5f60718293a4b5c6d7e8f9012345\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "gitignore off",
+   "out": {
+    "entered": {
+     "": null,
+     "Personal": null,
+     "Personal/Business": null,
+     "Personal/Business/vendor": null,
+     "Personal/Fitness": null,
+     "Personal/Fitness/target": null,
+     "Personal/House": null,
+     "Personal/House/build": null,
+     "Personal/Scripts": null,
+     "Personal/Scripts/bin": null,
+     "Personal/Writing": null,
+     "Personal/Writing/out": null,
+     "acme-web": null,
+     "acme-web/public": null,
+     "acme-web/scratch": null,
+     "acme-web/src": null,
+     "acme-web/src/build": null,
+     "build": null,
+     "creds": null,
+     "creds/.aws": null,
+     "dotfiles": null,
+     "dotfiles/bin": null,
+     "dotfiles/nvim": null,
+     "dotfiles/nvim/plugin": null,
+     "dotfiles/zsh": null,
+     "empty": null,
+     "gopher": null,
+     "gopher/api": null,
+     "ios": null,
+     "ios/Pods": "deps",
+     "ios/Runner": null,
+     "keys": null,
+     "keys/.ssh": null,
+     "lab": null,
+     "lab/design": null,
+     "lab/notes-private": null,
+     "lab/src": null,
+     "lab/src/out": null,
+     "ml": null,
+     "ml/env": "venv",
+     "ml/envs": null,
+     "ml/envs/analysis": "venv",
+     "ml/ml_exp": null,
+     "ml/notebooks": null,
+     "ml/notebooks/env": null,
+     "ml/py311": "venv",
+     "mono": null,
+     "mono/packages": null,
+     "mono/packages/ui": null,
+     "mono/packages/ui/src": null,
+     "mono/packages/ui/src/dist": null,
+     "mono/tools": null,
+     "mono/tools/dist": null,
+     "mono/vendor-repo": null,
+     "oldsite": null,
+     "oldsite/src": null,
+     "out": null,
+     "rustbox": null,
+     "rustbox/src": null,
+     "starfall": null,
+     "starfall/Assets": null,
+     "starfall/Assets/Scripts": null,
+     "starfall/Packages": null,
+     "starfall/ProjectSettings": null,
+     "swift": null,
+     "swift/App": null
+    },
+    "projects": [
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "acme-web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "acme-web"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "dotfiles",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "dotfiles"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go"
+      ],
+      "markers": [
+       "go.mod"
+      ],
+      "name": "gopher",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "gopher"
+     },
+     {
+      "branch": "lab",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "lab",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "lab"
+     },
+     {
+      "branch": "exp/lr",
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       "requirements.txt",
+       ".git/"
+      ],
+      "name": "ml",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "ml"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "mono",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "mono"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "ui",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "mono",
+      "repo": false,
+      "root": "mono/packages/ui"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "vendor-repo",
+      "outputs": [],
+      "parent": "mono",
+      "repo": true,
+      "root": "mono/vendor-repo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "oldsite",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "oldsite"
+     },
+     {
+      "branch": null,
+      "detached": "3f2a9c1",
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rustbox",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rustbox"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "unity",
+      "kinds": [
+       "unity",
+       "dotnet"
+      ],
+      "markers": [
+       "Assets/",
+       "ProjectSettings/",
+       "Starfall.sln"
+      ],
+      "name": "starfall",
+      "outputs": [
+       "Library",
+       "Temp",
+       "Logs",
+       "obj",
+       "Build",
+       "Builds",
+       "UserSettings",
+       "MemoryCaptures",
+       "bin",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "starfall"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "xcode",
+      "kinds": [
+       "xcode",
+       "cocoapods"
+      ],
+      "markers": [
+       "App.xcodeproj/",
+       "Podfile"
+      ],
+      "name": "swift",
+      "outputs": [
+       "build",
+       "Pods",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "swift"
+     }
+    ],
+    "verdicts": {
+     ".DS_Store": [
+      "skip",
+      "junk"
+     ],
+     "Personal/": [
+      "index",
+      null
+     ],
+     "Personal/Business/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/invoice.pdf": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/run.csv": [
+      "index",
+      null
+     ],
+     "Personal/House/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/plan.jpg": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/backup.sh": [
+      "index",
+      null
+     ],
+     "Personal/Writing/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/draft.md": [
+      "index",
+      null
+     ],
+     "acme-web/": [
+      "index",
+      null
+     ],
+     "acme-web/.env.local": [
+      "names_only",
+      "sensitive"
+     ],
+     "acme-web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "acme-web/.gitignore": [
+      "index",
+      null
+     ],
+     "acme-web/.next/": [
+      "skip",
+      "build"
+     ],
+     "acme-web/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "acme-web/npm-debug.log": [
+      "index",
+      null
+     ],
+     "acme-web/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "acme-web/package.json": [
+      "index",
+      null
+     ],
+     "acme-web/public/": [
+      "index",
+      null
+     ],
+     "acme-web/public/vendor.min.js": [
+      "names_only",
+      "minified"
+     ],
+     "acme-web/scratch/": [
+      "index",
+      null
+     ],
+     "acme-web/scratch/notes.md": [
+      "index",
+      null
+     ],
+     "acme-web/src/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/helper.ts": [
+      "index",
+      null
+     ],
+     "acme-web/src/index.ts": [
+      "index",
+      null
+     ],
+     "build/": [
+      "index",
+      null
+     ],
+     "build/old.txt": [
+      "index",
+      null
+     ],
+     "creds/": [
+      "index",
+      null
+     ],
+     "creds/.aws/": [
+      "names_only",
+      "sensitive"
+     ],
+     "creds/.aws/credentials": [
+      "names_only",
+      "sensitive"
+     ],
+     "dotfiles/": [
+      "index",
+      null
+     ],
+     "dotfiles/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "dotfiles/.gitignore": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/git-cleanup": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/packer_compiled.lua": [
+      "index",
+      null
+     ],
+     "dotfiles/zsh/": [
+      "index",
+      null
+     ],
+     "dotfiles/zsh/.zshrc": [
+      "index",
+      null
+     ],
+     "empty/": [
+      "index",
+      null
+     ],
+     "gopher/": [
+      "index",
+      null
+     ],
+     "gopher/api/": [
+      "index",
+      null
+     ],
+     "gopher/api/user.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "gopher/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "gopher/go.mod": [
+      "index",
+      null
+     ],
+     "gopher/go.sum": [
+      "names_only",
+      "lockfile"
+     ],
+     "gopher/main.go": [
+      "index",
+      null
+     ],
+     "gopher/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ios/": [
+      "index",
+      null
+     ],
+     "ios/Pods/": [
+      "index",
+      null
+     ],
+     "ios/Runner/": [
+      "index",
+      null
+     ],
+     "ios/Runner/main.swift": [
+      "index",
+      null
+     ],
+     "keys/": [
+      "index",
+      null
+     ],
+     "keys/.ssh/": [
+      "names_only",
+      "sensitive"
+     ],
+     "keys/.ssh/id_ed25519": [
+      "names_only",
+      "sensitive"
+     ],
+     "lab/": [
+      "index",
+      null
+     ],
+     "lab/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "lab/.ignore": [
+      "index",
+      null
+     ],
+     "lab/.siftignore": [
+      "index",
+      null
+     ],
+     "lab/big-assets/": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/design/": [
+      "index",
+      null
+     ],
+     "lab/design/a.psd": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/notes-private/": [
+      "index",
+      null
+     ],
+     "lab/notes-private/todo.md": [
+      "index",
+      null
+     ],
+     "lab/out/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/package.json": [
+      "index",
+      null
+     ],
+     "lab/src/": [
+      "index",
+      null
+     ],
+     "lab/src/a.ts": [
+      "index",
+      null
+     ],
+     "lab/src/out/": [
+      "index",
+      null
+     ],
+     "lab/src/out/y.ts": [
+      "index",
+      null
+     ],
+     "ml/": [
+      "index",
+      null
+     ],
+     "ml/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "ml/.mypy_cache/": [
+      "skip",
+      "cache"
+     ],
+     "ml/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ml/env/": [
+      "index",
+      null
+     ],
+     "ml/envs/": [
+      "index",
+      null
+     ],
+     "ml/envs/analysis/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp.egg-info/": [
+      "skip",
+      "build"
+     ],
+     "ml/ml_exp/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp/model.py": [
+      "index",
+      null
+     ],
+     "ml/notebooks/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/readme.md": [
+      "index",
+      null
+     ],
+     "ml/py311/": [
+      "index",
+      null
+     ],
+     "ml/requirements.txt": [
+      "index",
+      null
+     ],
+     "ml/setup.py": [
+      "index",
+      null
+     ],
+     "mono/": [
+      "index",
+      null
+     ],
+     "mono/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "mono/packages/ui/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/keep.ts": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/index.ts": [
+      "index",
+      null
+     ],
+     "mono/tools/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/script.js": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/vendor-repo/a.log": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/readme.md": [
+      "index",
+      null
+     ],
+     "oldsite/": [
+      "index",
+      null
+     ],
+     "oldsite/.gitignore": [
+      "index",
+      null
+     ],
+     "oldsite/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "oldsite/package.json": [
+      "index",
+      null
+     ],
+     "oldsite/secret.cfg": [
+      "index",
+      null
+     ],
+     "oldsite/src/": [
+      "index",
+      null
+     ],
+     "oldsite/src/a.js": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/x.txt": [
+      "index",
+      null
+     ],
+     "rustbox/": [
+      "index",
+      null
+     ],
+     "rustbox/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rustbox/Cargo.lock": [
+      "names_only",
+      "lockfile"
+     ],
+     "rustbox/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rustbox/src/": [
+      "index",
+      null
+     ],
+     "rustbox/src/main.rs": [
+      "index",
+      null
+     ],
+     "rustbox/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/Player.cs": [
+      "index",
+      null
+     ],
+     "starfall/Library/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/Packages/": [
+      "index",
+      null
+     ],
+     "starfall/Packages/manifest.json": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/ProjectVersion.txt": [
+      "index",
+      null
+     ],
+     "starfall/Starfall.sln": [
+      "index",
+      null
+     ],
+     "starfall/Temp/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/obj/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/": [
+      "index",
+      null
+     ],
+     "swift/App.xcodeproj/": [
+      "index",
+      null
+     ],
+     "swift/App/": [
+      "index",
+      null
+     ],
+     "swift/App/main.swift": [
+      "index",
+      null
+     ],
+     "swift/Podfile": [
+      "index",
+      null
+     ],
+     "swift/Pods/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/build/": [
+      "skip",
+      "build-ambiguous"
+     ]
+    }
+   },
+   "paths": [
+    "Personal/House/build/plan.jpg",
+    "Personal/Writing/out/draft.md",
+    "Personal/Fitness/target/run.csv",
+    "Personal/Business/vendor/invoice.pdf",
+    "Personal/Scripts/bin/backup.sh",
+    "build/old.txt",
+    "out/x.txt",
+    "acme-web/package.json",
+    "acme-web/.git/HEAD",
+    "acme-web/.git/config",
+    "acme-web/.git/info/exclude",
+    "acme-web/.gitignore",
+    "acme-web/src/index.ts",
+    "acme-web/src/build/helper.ts",
+    "acme-web/build/main.js",
+    "acme-web/dist/main.js",
+    "acme-web/node_modules/react/index.js",
+    "acme-web/.next/cache/x",
+    "acme-web/npm-debug.log",
+    "acme-web/package-lock.json",
+    "acme-web/.env.local",
+    "acme-web/coverage/lcov.info",
+    "acme-web/public/vendor.min.js",
+    "acme-web/scratch/notes.md",
+    "rustbox/Cargo.toml",
+    "rustbox/Cargo.lock",
+    "rustbox/.git/HEAD",
+    "rustbox/src/main.rs",
+    "rustbox/target/debug/rustbox",
+    "rustbox/target/CACHEDIR.TAG",
+    "dotfiles/.git/HEAD",
+    "dotfiles/.gitignore",
+    "dotfiles/bin/git-cleanup",
+    "dotfiles/zsh/.zshrc",
+    "dotfiles/nvim/plugin/packer_compiled.lua",
+    "gopher/go.mod",
+    "gopher/go.sum",
+    "gopher/main.go",
+    "gopher/bin/gopher",
+    "gopher/vendor/github.com/x/y.go",
+    "gopher/api/user.pb.go",
+    "ml/setup.py",
+    "ml/requirements.txt",
+    "ml/.git/HEAD",
+    "ml/py311/pyvenv.cfg",
+    "ml/py311/lib/python3.11/x.py",
+    "ml/env/pyvenv.cfg",
+    "ml/env/bin/python",
+    "ml/envs/analysis/conda-meta/history",
+    "ml/envs/analysis/lib/x.py",
+    "ml/ml_exp/model.py",
+    "ml/ml_exp.egg-info/PKG-INFO",
+    "ml/.mypy_cache/3.11/x.json",
+    "ml/build/lib/x.py",
+    "ml/notebooks/env/readme.md",
+    "starfall/Assets/Scripts/Player.cs",
+    "starfall/ProjectSettings/ProjectVersion.txt",
+    "starfall/Library/x.asset",
+    "starfall/Temp/x",
+    "starfall/obj/Debug/x",
+    "starfall/Packages/manifest.json",
+    "starfall/Starfall.sln",
+    "starfall/bin/x.dll",
+    "mono/package.json",
+    "mono/.git/HEAD",
+    "mono/packages/ui/package.json",
+    "mono/packages/ui/dist/index.js",
+    "mono/packages/ui/src/index.ts",
+    "mono/packages/ui/src/dist/keep.ts",
+    "mono/tools/dist/script.js",
+    "mono/vendor-repo/.git/HEAD",
+    "mono/vendor-repo/a.log",
+    "mono/vendor-repo/readme.md",
+    "oldsite/package.json",
+    "oldsite/.gitignore",
+    "oldsite/secret.cfg",
+    "oldsite/build/app.js",
+    "oldsite/src/a.js",
+    "swift/App.xcodeproj/project.pbxproj",
+    "swift/Podfile",
+    "swift/Pods/Alamofire/x.swift",
+    "swift/App/main.swift",
+    "swift/build/x.o",
+    ".DS_Store",
+    "keys/.ssh/id_ed25519",
+    "creds/.aws/credentials",
+    "lab/.git/HEAD",
+    "lab/.siftignore",
+    "lab/.ignore",
+    "lab/big-assets/hero.png",
+    "lab/design/a.psd",
+    "lab/notes-private/todo.md",
+    "lab/src/a.ts",
+    "lab/out/x.txt",
+    "lab/src/out/y.ts",
+    "lab/package.json",
+    "lab/dist/keep/x.js",
+    "lab/dist/other.js",
+    "empty/",
+    "ios/Pods/Pods.xcodeproj/project.pbxproj",
+    "ios/Pods/Alamofire/x.swift",
+    "ios/Runner/main.swift"
+   ],
+   "rootName": "WORKSPACE",
+   "settings": {
+    "respectGitignore": false
+   },
+   "texts": {
+    "acme-web/.git/HEAD": "ref: refs/heads/main\n",
+    "acme-web/.git/config": "[core]\n\tignorecase = true\n",
+    "acme-web/.git/info/exclude": "scratch/\n",
+    "acme-web/.gitignore": "*.LOG\n/dist/\n.env*\n!/public/\n",
+    "dotfiles/.git/HEAD": "ref: refs/heads/main\n",
+    "dotfiles/.gitignore": "nvim/plugin/packer_compiled.lua\n",
+    "lab/.git/HEAD": "ref: refs/heads/lab\n",
+    "lab/.ignore": "notes-private/\n",
+    "lab/.siftignore": "big-assets/\n*.psd\n!dist/keep/\n",
+    "ml/.git/HEAD": "ref: refs/heads/exp/lr\n",
+    "mono/.git/HEAD": "ref: refs/heads/main\n",
+    "mono/vendor-repo/.git/HEAD": "ref: refs/heads/main\n",
+    "oldsite/.gitignore": "secret.cfg\n",
+    "rustbox/.git/HEAD": "3f2a9c1b0d4e5f60718293a4b5c6d7e8f9012345\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include and exclude",
+   "out": {
+    "entered": {
+     "": null,
+     "Personal": null,
+     "Personal/Fitness": null,
+     "Personal/Fitness/target": null,
+     "Personal/House": null,
+     "Personal/House/build": null,
+     "Personal/Scripts": null,
+     "Personal/Scripts/bin": null,
+     "Personal/Writing": null,
+     "Personal/Writing/out": null,
+     "acme-web": null,
+     "acme-web/dist": null,
+     "acme-web/public": null,
+     "acme-web/src": null,
+     "acme-web/src/build": null,
+     "build": null,
+     "creds": null,
+     "creds/.aws": null,
+     "dotfiles": null,
+     "dotfiles/bin": null,
+     "dotfiles/nvim": null,
+     "dotfiles/nvim/plugin": null,
+     "dotfiles/zsh": null,
+     "empty": null,
+     "gopher": null,
+     "gopher/api": null,
+     "ios": null,
+     "ios/Pods": "deps",
+     "ios/Runner": null,
+     "keys": null,
+     "keys/.ssh": null,
+     "lab": null,
+     "lab/design": null,
+     "lab/src": null,
+     "lab/src/out": null,
+     "ml": null,
+     "ml/env": "venv",
+     "ml/envs": null,
+     "ml/envs/analysis": "venv",
+     "ml/ml_exp": null,
+     "ml/notebooks": null,
+     "ml/notebooks/env": null,
+     "ml/py311": null,
+     "ml/py311/lib": null,
+     "ml/py311/lib/python3.11": null,
+     "mono": null,
+     "mono/packages": null,
+     "mono/packages/ui": null,
+     "mono/packages/ui/src": null,
+     "mono/packages/ui/src/dist": null,
+     "mono/tools": null,
+     "mono/tools/dist": null,
+     "mono/vendor-repo": null,
+     "oldsite": null,
+     "oldsite/src": null,
+     "out": null,
+     "rustbox": null,
+     "rustbox/src": null,
+     "starfall": null,
+     "starfall/Assets": null,
+     "starfall/Assets/Scripts": null,
+     "starfall/Library": null,
+     "starfall/Packages": null,
+     "starfall/ProjectSettings": null,
+     "swift": null,
+     "swift/App": null
+    },
+    "projects": [
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "acme-web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "acme-web"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "dotfiles",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "dotfiles"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go"
+      ],
+      "markers": [
+       "go.mod"
+      ],
+      "name": "gopher",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "gopher"
+     },
+     {
+      "branch": "lab",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "lab",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "lab"
+     },
+     {
+      "branch": "exp/lr",
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       "requirements.txt",
+       ".git/"
+      ],
+      "name": "ml",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "ml"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "mono",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "mono"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "ui",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "mono",
+      "repo": false,
+      "root": "mono/packages/ui"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "vendor-repo",
+      "outputs": [],
+      "parent": "mono",
+      "repo": true,
+      "root": "mono/vendor-repo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "oldsite",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "oldsite"
+     },
+     {
+      "branch": null,
+      "detached": "3f2a9c1",
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rustbox",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rustbox"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "unity",
+      "kinds": [
+       "unity",
+       "dotnet"
+      ],
+      "markers": [
+       "Assets/",
+       "ProjectSettings/",
+       "Starfall.sln"
+      ],
+      "name": "starfall",
+      "outputs": [
+       "Library",
+       "Temp",
+       "Logs",
+       "obj",
+       "Build",
+       "Builds",
+       "UserSettings",
+       "MemoryCaptures",
+       "bin",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "starfall"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "xcode",
+      "kinds": [
+       "xcode",
+       "cocoapods"
+      ],
+      "markers": [
+       "App.xcodeproj/",
+       "Podfile"
+      ],
+      "name": "swift",
+      "outputs": [
+       "build",
+       "Pods",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "swift"
+     }
+    ],
+    "verdicts": {
+     ".DS_Store": [
+      "skip",
+      "junk"
+     ],
+     "Personal/": [
+      "index",
+      null
+     ],
+     "Personal/Business/": [
+      "skip",
+      "excluded"
+     ],
+     "Personal/Fitness/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/run.csv": [
+      "index",
+      null
+     ],
+     "Personal/House/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/plan.jpg": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/backup.sh": [
+      "index",
+      null
+     ],
+     "Personal/Writing/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/draft.md": [
+      "index",
+      null
+     ],
+     "acme-web/": [
+      "index",
+      null
+     ],
+     "acme-web/.env.local": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "acme-web/.gitignore": [
+      "index",
+      null
+     ],
+     "acme-web/.next/": [
+      "skip",
+      "build"
+     ],
+     "acme-web/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/dist/": [
+      "index",
+      null
+     ],
+     "acme-web/dist/main.js": [
+      "index",
+      null
+     ],
+     "acme-web/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "acme-web/npm-debug.log": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "acme-web/package.json": [
+      "index",
+      null
+     ],
+     "acme-web/public/": [
+      "index",
+      null
+     ],
+     "acme-web/public/vendor.min.js": [
+      "names_only",
+      "minified"
+     ],
+     "acme-web/scratch/": [
+      "skip",
+      "git-exclude"
+     ],
+     "acme-web/src/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/helper.ts": [
+      "index",
+      null
+     ],
+     "acme-web/src/index.ts": [
+      "index",
+      null
+     ],
+     "build/": [
+      "index",
+      null
+     ],
+     "build/old.txt": [
+      "index",
+      null
+     ],
+     "creds/": [
+      "index",
+      null
+     ],
+     "creds/.aws/": [
+      "names_only",
+      "sensitive"
+     ],
+     "creds/.aws/credentials": [
+      "names_only",
+      "sensitive"
+     ],
+     "dotfiles/": [
+      "index",
+      null
+     ],
+     "dotfiles/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "dotfiles/.gitignore": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/git-cleanup": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/packer_compiled.lua": [
+      "skip",
+      "gitignore"
+     ],
+     "dotfiles/zsh/": [
+      "index",
+      null
+     ],
+     "dotfiles/zsh/.zshrc": [
+      "index",
+      null
+     ],
+     "empty/": [
+      "index",
+      null
+     ],
+     "gopher/": [
+      "index",
+      null
+     ],
+     "gopher/api/": [
+      "index",
+      null
+     ],
+     "gopher/api/user.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "gopher/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "gopher/go.mod": [
+      "index",
+      null
+     ],
+     "gopher/go.sum": [
+      "names_only",
+      "lockfile"
+     ],
+     "gopher/main.go": [
+      "index",
+      null
+     ],
+     "gopher/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ios/": [
+      "index",
+      null
+     ],
+     "ios/Pods/": [
+      "index",
+      null
+     ],
+     "ios/Runner/": [
+      "index",
+      null
+     ],
+     "ios/Runner/main.swift": [
+      "index",
+      null
+     ],
+     "keys/": [
+      "index",
+      null
+     ],
+     "keys/.ssh/": [
+      "names_only",
+      "sensitive"
+     ],
+     "keys/.ssh/id_ed25519": [
+      "names_only",
+      "sensitive"
+     ],
+     "lab/": [
+      "index",
+      null
+     ],
+     "lab/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "lab/.ignore": [
+      "index",
+      null
+     ],
+     "lab/.siftignore": [
+      "index",
+      null
+     ],
+     "lab/big-assets/": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/design/": [
+      "index",
+      null
+     ],
+     "lab/design/a.psd": [
+      "index",
+      null
+     ],
+     "lab/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/notes-private/": [
+      "skip",
+      "ignorefile"
+     ],
+     "lab/out/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/package.json": [
+      "index",
+      null
+     ],
+     "lab/src/": [
+      "index",
+      null
+     ],
+     "lab/src/a.ts": [
+      "index",
+      null
+     ],
+     "lab/src/out/": [
+      "index",
+      null
+     ],
+     "lab/src/out/y.ts": [
+      "index",
+      null
+     ],
+     "ml/": [
+      "index",
+      null
+     ],
+     "ml/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "ml/.mypy_cache/": [
+      "skip",
+      "cache"
+     ],
+     "ml/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ml/env/": [
+      "index",
+      null
+     ],
+     "ml/envs/": [
+      "index",
+      null
+     ],
+     "ml/envs/analysis/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp.egg-info/": [
+      "skip",
+      "build"
+     ],
+     "ml/ml_exp/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp/model.py": [
+      "index",
+      null
+     ],
+     "ml/notebooks/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/readme.md": [
+      "index",
+      null
+     ],
+     "ml/py311/": [
+      "index",
+      null
+     ],
+     "ml/py311/lib/": [
+      "index",
+      null
+     ],
+     "ml/py311/lib/python3.11/": [
+      "index",
+      null
+     ],
+     "ml/py311/lib/python3.11/x.py": [
+      "index",
+      null
+     ],
+     "ml/py311/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "ml/requirements.txt": [
+      "index",
+      null
+     ],
+     "ml/setup.py": [
+      "index",
+      null
+     ],
+     "mono/": [
+      "index",
+      null
+     ],
+     "mono/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "mono/packages/ui/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/keep.ts": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/index.ts": [
+      "index",
+      null
+     ],
+     "mono/tools/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/script.js": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/vendor-repo/a.log": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/readme.md": [
+      "index",
+      null
+     ],
+     "oldsite/": [
+      "index",
+      null
+     ],
+     "oldsite/.gitignore": [
+      "index",
+      null
+     ],
+     "oldsite/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "oldsite/package.json": [
+      "index",
+      null
+     ],
+     "oldsite/secret.cfg": [
+      "index",
+      null
+     ],
+     "oldsite/src/": [
+      "index",
+      null
+     ],
+     "oldsite/src/a.js": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/x.txt": [
+      "index",
+      null
+     ],
+     "rustbox/": [
+      "index",
+      null
+     ],
+     "rustbox/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rustbox/Cargo.lock": [
+      "names_only",
+      "lockfile"
+     ],
+     "rustbox/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rustbox/src/": [
+      "names_only",
+      "user"
+     ],
+     "rustbox/src/main.rs": [
+      "names_only",
+      "user"
+     ],
+     "rustbox/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/Player.cs": [
+      "index",
+      null
+     ],
+     "starfall/Library/": [
+      "index",
+      null
+     ],
+     "starfall/Library/x.asset": [
+      "index",
+      null
+     ],
+     "starfall/Packages/": [
+      "index",
+      null
+     ],
+     "starfall/Packages/manifest.json": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/ProjectVersion.txt": [
+      "index",
+      null
+     ],
+     "starfall/Starfall.sln": [
+      "index",
+      null
+     ],
+     "starfall/Temp/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/obj/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/": [
+      "index",
+      null
+     ],
+     "swift/App.xcodeproj/": [
+      "index",
+      null
+     ],
+     "swift/App/": [
+      "index",
+      null
+     ],
+     "swift/App/main.swift": [
+      "index",
+      null
+     ],
+     "swift/Podfile": [
+      "index",
+      null
+     ],
+     "swift/Pods/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/build/": [
+      "skip",
+      "build-ambiguous"
+     ]
+    }
+   },
+   "paths": [
+    "Personal/House/build/plan.jpg",
+    "Personal/Writing/out/draft.md",
+    "Personal/Fitness/target/run.csv",
+    "Personal/Business/vendor/invoice.pdf",
+    "Personal/Scripts/bin/backup.sh",
+    "build/old.txt",
+    "out/x.txt",
+    "acme-web/package.json",
+    "acme-web/.git/HEAD",
+    "acme-web/.git/config",
+    "acme-web/.git/info/exclude",
+    "acme-web/.gitignore",
+    "acme-web/src/index.ts",
+    "acme-web/src/build/helper.ts",
+    "acme-web/build/main.js",
+    "acme-web/dist/main.js",
+    "acme-web/node_modules/react/index.js",
+    "acme-web/.next/cache/x",
+    "acme-web/npm-debug.log",
+    "acme-web/package-lock.json",
+    "acme-web/.env.local",
+    "acme-web/coverage/lcov.info",
+    "acme-web/public/vendor.min.js",
+    "acme-web/scratch/notes.md",
+    "rustbox/Cargo.toml",
+    "rustbox/Cargo.lock",
+    "rustbox/.git/HEAD",
+    "rustbox/src/main.rs",
+    "rustbox/target/debug/rustbox",
+    "rustbox/target/CACHEDIR.TAG",
+    "dotfiles/.git/HEAD",
+    "dotfiles/.gitignore",
+    "dotfiles/bin/git-cleanup",
+    "dotfiles/zsh/.zshrc",
+    "dotfiles/nvim/plugin/packer_compiled.lua",
+    "gopher/go.mod",
+    "gopher/go.sum",
+    "gopher/main.go",
+    "gopher/bin/gopher",
+    "gopher/vendor/github.com/x/y.go",
+    "gopher/api/user.pb.go",
+    "ml/setup.py",
+    "ml/requirements.txt",
+    "ml/.git/HEAD",
+    "ml/py311/pyvenv.cfg",
+    "ml/py311/lib/python3.11/x.py",
+    "ml/env/pyvenv.cfg",
+    "ml/env/bin/python",
+    "ml/envs/analysis/conda-meta/history",
+    "ml/envs/analysis/lib/x.py",
+    "ml/ml_exp/model.py",
+    "ml/ml_exp.egg-info/PKG-INFO",
+    "ml/.mypy_cache/3.11/x.json",
+    "ml/build/lib/x.py",
+    "ml/notebooks/env/readme.md",
+    "starfall/Assets/Scripts/Player.cs",
+    "starfall/ProjectSettings/ProjectVersion.txt",
+    "starfall/Library/x.asset",
+    "starfall/Temp/x",
+    "starfall/obj/Debug/x",
+    "starfall/Packages/manifest.json",
+    "starfall/Starfall.sln",
+    "starfall/bin/x.dll",
+    "mono/package.json",
+    "mono/.git/HEAD",
+    "mono/packages/ui/package.json",
+    "mono/packages/ui/dist/index.js",
+    "mono/packages/ui/src/index.ts",
+    "mono/packages/ui/src/dist/keep.ts",
+    "mono/tools/dist/script.js",
+    "mono/vendor-repo/.git/HEAD",
+    "mono/vendor-repo/a.log",
+    "mono/vendor-repo/readme.md",
+    "oldsite/package.json",
+    "oldsite/.gitignore",
+    "oldsite/secret.cfg",
+    "oldsite/build/app.js",
+    "oldsite/src/a.js",
+    "swift/App.xcodeproj/project.pbxproj",
+    "swift/Podfile",
+    "swift/Pods/Alamofire/x.swift",
+    "swift/App/main.swift",
+    "swift/build/x.o",
+    ".DS_Store",
+    "keys/.ssh/id_ed25519",
+    "creds/.aws/credentials",
+    "lab/.git/HEAD",
+    "lab/.siftignore",
+    "lab/.ignore",
+    "lab/big-assets/hero.png",
+    "lab/design/a.psd",
+    "lab/notes-private/todo.md",
+    "lab/src/a.ts",
+    "lab/out/x.txt",
+    "lab/src/out/y.ts",
+    "lab/package.json",
+    "lab/dist/keep/x.js",
+    "lab/dist/other.js",
+    "empty/",
+    "ios/Pods/Pods.xcodeproj/project.pbxproj",
+    "ios/Pods/Alamofire/x.swift",
+    "ios/Runner/main.swift"
+   ],
+   "rootName": "WORKSPACE",
+   "settings": {
+    "exclude": [
+     "Personal/Business"
+    ],
+    "include": [
+     "acme-web/dist",
+     "starfall/Library",
+     "ml/py311",
+     "lab/design"
+    ],
+    "namesOnly": [
+     "rustbox/src"
+    ]
+   },
+   "texts": {
+    "acme-web/.git/HEAD": "ref: refs/heads/main\n",
+    "acme-web/.git/config": "[core]\n\tignorecase = true\n",
+    "acme-web/.git/info/exclude": "scratch/\n",
+    "acme-web/.gitignore": "*.LOG\n/dist/\n.env*\n!/public/\n",
+    "dotfiles/.git/HEAD": "ref: refs/heads/main\n",
+    "dotfiles/.gitignore": "nvim/plugin/packer_compiled.lua\n",
+    "lab/.git/HEAD": "ref: refs/heads/lab\n",
+    "lab/.ignore": "notes-private/\n",
+    "lab/.siftignore": "big-assets/\n*.psd\n!dist/keep/\n",
+    "ml/.git/HEAD": "ref: refs/heads/exp/lr\n",
+    "mono/.git/HEAD": "ref: refs/heads/main\n",
+    "mono/vendor-repo/.git/HEAD": "ref: refs/heads/main\n",
+    "oldsite/.gitignore": "secret.cfg\n",
+    "rustbox/.git/HEAD": "3f2a9c1b0d4e5f60718293a4b5c6d7e8f9012345\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "sensitive off",
+   "out": {
+    "entered": {
+     "": null,
+     "Personal": null,
+     "Personal/Business": null,
+     "Personal/Business/vendor": null,
+     "Personal/Fitness": null,
+     "Personal/Fitness/target": null,
+     "Personal/House": null,
+     "Personal/House/build": null,
+     "Personal/Scripts": null,
+     "Personal/Scripts/bin": null,
+     "Personal/Writing": null,
+     "Personal/Writing/out": null,
+     "acme-web": null,
+     "acme-web/public": null,
+     "acme-web/src": null,
+     "acme-web/src/build": null,
+     "build": null,
+     "creds": null,
+     "creds/.aws": null,
+     "dotfiles": null,
+     "dotfiles/bin": null,
+     "dotfiles/nvim": null,
+     "dotfiles/nvim/plugin": null,
+     "dotfiles/zsh": null,
+     "empty": null,
+     "gopher": null,
+     "gopher/api": null,
+     "ios": null,
+     "ios/Pods": "deps",
+     "ios/Runner": null,
+     "keys": null,
+     "keys/.ssh": null,
+     "lab": null,
+     "lab/design": null,
+     "lab/src": null,
+     "lab/src/out": null,
+     "ml": null,
+     "ml/env": "venv",
+     "ml/envs": null,
+     "ml/envs/analysis": "venv",
+     "ml/ml_exp": null,
+     "ml/notebooks": null,
+     "ml/notebooks/env": null,
+     "ml/py311": "venv",
+     "mono": null,
+     "mono/packages": null,
+     "mono/packages/ui": null,
+     "mono/packages/ui/src": null,
+     "mono/packages/ui/src/dist": null,
+     "mono/tools": null,
+     "mono/tools/dist": null,
+     "mono/vendor-repo": null,
+     "oldsite": null,
+     "oldsite/src": null,
+     "out": null,
+     "rustbox": null,
+     "rustbox/src": null,
+     "starfall": null,
+     "starfall/Assets": null,
+     "starfall/Assets/Scripts": null,
+     "starfall/Packages": null,
+     "starfall/ProjectSettings": null,
+     "swift": null,
+     "swift/App": null
+    },
+    "projects": [
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "acme-web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "acme-web"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "dotfiles",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "dotfiles"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go"
+      ],
+      "markers": [
+       "go.mod"
+      ],
+      "name": "gopher",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "gopher"
+     },
+     {
+      "branch": "lab",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "lab",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "lab"
+     },
+     {
+      "branch": "exp/lr",
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       "requirements.txt",
+       ".git/"
+      ],
+      "name": "ml",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "ml"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "mono",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "mono"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "ui",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "mono",
+      "repo": false,
+      "root": "mono/packages/ui"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "vendor-repo",
+      "outputs": [],
+      "parent": "mono",
+      "repo": true,
+      "root": "mono/vendor-repo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "oldsite",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "oldsite"
+     },
+     {
+      "branch": null,
+      "detached": "3f2a9c1",
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rustbox",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rustbox"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "unity",
+      "kinds": [
+       "unity",
+       "dotnet"
+      ],
+      "markers": [
+       "Assets/",
+       "ProjectSettings/",
+       "Starfall.sln"
+      ],
+      "name": "starfall",
+      "outputs": [
+       "Library",
+       "Temp",
+       "Logs",
+       "obj",
+       "Build",
+       "Builds",
+       "UserSettings",
+       "MemoryCaptures",
+       "bin",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "starfall"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "xcode",
+      "kinds": [
+       "xcode",
+       "cocoapods"
+      ],
+      "markers": [
+       "App.xcodeproj/",
+       "Podfile"
+      ],
+      "name": "swift",
+      "outputs": [
+       "build",
+       "Pods",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "swift"
+     }
+    ],
+    "verdicts": {
+     ".DS_Store": [
+      "skip",
+      "junk"
+     ],
+     "Personal/": [
+      "index",
+      null
+     ],
+     "Personal/Business/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/": [
+      "index",
+      null
+     ],
+     "Personal/Business/vendor/invoice.pdf": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/": [
+      "index",
+      null
+     ],
+     "Personal/Fitness/target/run.csv": [
+      "index",
+      null
+     ],
+     "Personal/House/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/": [
+      "index",
+      null
+     ],
+     "Personal/House/build/plan.jpg": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/": [
+      "index",
+      null
+     ],
+     "Personal/Scripts/bin/backup.sh": [
+      "index",
+      null
+     ],
+     "Personal/Writing/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/": [
+      "index",
+      null
+     ],
+     "Personal/Writing/out/draft.md": [
+      "index",
+      null
+     ],
+     "acme-web/": [
+      "index",
+      null
+     ],
+     "acme-web/.env.local": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "acme-web/.gitignore": [
+      "index",
+      null
+     ],
+     "acme-web/.next/": [
+      "skip",
+      "build"
+     ],
+     "acme-web/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "acme-web/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "acme-web/npm-debug.log": [
+      "skip",
+      "gitignore"
+     ],
+     "acme-web/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "acme-web/package.json": [
+      "index",
+      null
+     ],
+     "acme-web/public/": [
+      "index",
+      null
+     ],
+     "acme-web/public/vendor.min.js": [
+      "names_only",
+      "minified"
+     ],
+     "acme-web/scratch/": [
+      "skip",
+      "git-exclude"
+     ],
+     "acme-web/src/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/": [
+      "index",
+      null
+     ],
+     "acme-web/src/build/helper.ts": [
+      "index",
+      null
+     ],
+     "acme-web/src/index.ts": [
+      "index",
+      null
+     ],
+     "build/": [
+      "index",
+      null
+     ],
+     "build/old.txt": [
+      "index",
+      null
+     ],
+     "creds/": [
+      "index",
+      null
+     ],
+     "creds/.aws/": [
+      "index",
+      null
+     ],
+     "creds/.aws/credentials": [
+      "index",
+      null
+     ],
+     "dotfiles/": [
+      "index",
+      null
+     ],
+     "dotfiles/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "dotfiles/.gitignore": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/": [
+      "index",
+      null
+     ],
+     "dotfiles/bin/git-cleanup": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/": [
+      "index",
+      null
+     ],
+     "dotfiles/nvim/plugin/packer_compiled.lua": [
+      "skip",
+      "gitignore"
+     ],
+     "dotfiles/zsh/": [
+      "index",
+      null
+     ],
+     "dotfiles/zsh/.zshrc": [
+      "index",
+      null
+     ],
+     "empty/": [
+      "index",
+      null
+     ],
+     "gopher/": [
+      "index",
+      null
+     ],
+     "gopher/api/": [
+      "index",
+      null
+     ],
+     "gopher/api/user.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "gopher/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "gopher/go.mod": [
+      "index",
+      null
+     ],
+     "gopher/go.sum": [
+      "names_only",
+      "lockfile"
+     ],
+     "gopher/main.go": [
+      "index",
+      null
+     ],
+     "gopher/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ios/": [
+      "index",
+      null
+     ],
+     "ios/Pods/": [
+      "index",
+      null
+     ],
+     "ios/Runner/": [
+      "index",
+      null
+     ],
+     "ios/Runner/main.swift": [
+      "index",
+      null
+     ],
+     "keys/": [
+      "index",
+      null
+     ],
+     "keys/.ssh/": [
+      "index",
+      null
+     ],
+     "keys/.ssh/id_ed25519": [
+      "index",
+      null
+     ],
+     "lab/": [
+      "index",
+      null
+     ],
+     "lab/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "lab/.ignore": [
+      "index",
+      null
+     ],
+     "lab/.siftignore": [
+      "index",
+      null
+     ],
+     "lab/big-assets/": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/design/": [
+      "index",
+      null
+     ],
+     "lab/design/a.psd": [
+      "skip",
+      "siftignore"
+     ],
+     "lab/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/notes-private/": [
+      "skip",
+      "ignorefile"
+     ],
+     "lab/out/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lab/package.json": [
+      "index",
+      null
+     ],
+     "lab/src/": [
+      "index",
+      null
+     ],
+     "lab/src/a.ts": [
+      "index",
+      null
+     ],
+     "lab/src/out/": [
+      "index",
+      null
+     ],
+     "lab/src/out/y.ts": [
+      "index",
+      null
+     ],
+     "ml/": [
+      "index",
+      null
+     ],
+     "ml/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "ml/.mypy_cache/": [
+      "skip",
+      "cache"
+     ],
+     "ml/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "ml/env/": [
+      "index",
+      null
+     ],
+     "ml/envs/": [
+      "index",
+      null
+     ],
+     "ml/envs/analysis/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp.egg-info/": [
+      "skip",
+      "build"
+     ],
+     "ml/ml_exp/": [
+      "index",
+      null
+     ],
+     "ml/ml_exp/model.py": [
+      "index",
+      null
+     ],
+     "ml/notebooks/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/": [
+      "index",
+      null
+     ],
+     "ml/notebooks/env/readme.md": [
+      "index",
+      null
+     ],
+     "ml/py311/": [
+      "index",
+      null
+     ],
+     "ml/requirements.txt": [
+      "index",
+      null
+     ],
+     "ml/setup.py": [
+      "index",
+      null
+     ],
+     "mono/": [
+      "index",
+      null
+     ],
+     "mono/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "mono/packages/ui/package.json": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/dist/keep.ts": [
+      "index",
+      null
+     ],
+     "mono/packages/ui/src/index.ts": [
+      "index",
+      null
+     ],
+     "mono/tools/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/": [
+      "index",
+      null
+     ],
+     "mono/tools/dist/script.js": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "mono/vendor-repo/a.log": [
+      "index",
+      null
+     ],
+     "mono/vendor-repo/readme.md": [
+      "index",
+      null
+     ],
+     "oldsite/": [
+      "index",
+      null
+     ],
+     "oldsite/.gitignore": [
+      "index",
+      null
+     ],
+     "oldsite/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "oldsite/package.json": [
+      "index",
+      null
+     ],
+     "oldsite/secret.cfg": [
+      "index",
+      null
+     ],
+     "oldsite/src/": [
+      "index",
+      null
+     ],
+     "oldsite/src/a.js": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/x.txt": [
+      "index",
+      null
+     ],
+     "rustbox/": [
+      "index",
+      null
+     ],
+     "rustbox/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rustbox/Cargo.lock": [
+      "names_only",
+      "lockfile"
+     ],
+     "rustbox/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rustbox/src/": [
+      "index",
+      null
+     ],
+     "rustbox/src/main.rs": [
+      "index",
+      null
+     ],
+     "rustbox/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/": [
+      "index",
+      null
+     ],
+     "starfall/Assets/Scripts/Player.cs": [
+      "index",
+      null
+     ],
+     "starfall/Library/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/Packages/": [
+      "index",
+      null
+     ],
+     "starfall/Packages/manifest.json": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/": [
+      "index",
+      null
+     ],
+     "starfall/ProjectSettings/ProjectVersion.txt": [
+      "index",
+      null
+     ],
+     "starfall/Starfall.sln": [
+      "index",
+      null
+     ],
+     "starfall/Temp/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/bin/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "starfall/obj/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/": [
+      "index",
+      null
+     ],
+     "swift/App.xcodeproj/": [
+      "index",
+      null
+     ],
+     "swift/App/": [
+      "index",
+      null
+     ],
+     "swift/App/main.swift": [
+      "index",
+      null
+     ],
+     "swift/Podfile": [
+      "index",
+      null
+     ],
+     "swift/Pods/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "swift/build/": [
+      "skip",
+      "build-ambiguous"
+     ]
+    }
+   },
+   "paths": [
+    "Personal/House/build/plan.jpg",
+    "Personal/Writing/out/draft.md",
+    "Personal/Fitness/target/run.csv",
+    "Personal/Business/vendor/invoice.pdf",
+    "Personal/Scripts/bin/backup.sh",
+    "build/old.txt",
+    "out/x.txt",
+    "acme-web/package.json",
+    "acme-web/.git/HEAD",
+    "acme-web/.git/config",
+    "acme-web/.git/info/exclude",
+    "acme-web/.gitignore",
+    "acme-web/src/index.ts",
+    "acme-web/src/build/helper.ts",
+    "acme-web/build/main.js",
+    "acme-web/dist/main.js",
+    "acme-web/node_modules/react/index.js",
+    "acme-web/.next/cache/x",
+    "acme-web/npm-debug.log",
+    "acme-web/package-lock.json",
+    "acme-web/.env.local",
+    "acme-web/coverage/lcov.info",
+    "acme-web/public/vendor.min.js",
+    "acme-web/scratch/notes.md",
+    "rustbox/Cargo.toml",
+    "rustbox/Cargo.lock",
+    "rustbox/.git/HEAD",
+    "rustbox/src/main.rs",
+    "rustbox/target/debug/rustbox",
+    "rustbox/target/CACHEDIR.TAG",
+    "dotfiles/.git/HEAD",
+    "dotfiles/.gitignore",
+    "dotfiles/bin/git-cleanup",
+    "dotfiles/zsh/.zshrc",
+    "dotfiles/nvim/plugin/packer_compiled.lua",
+    "gopher/go.mod",
+    "gopher/go.sum",
+    "gopher/main.go",
+    "gopher/bin/gopher",
+    "gopher/vendor/github.com/x/y.go",
+    "gopher/api/user.pb.go",
+    "ml/setup.py",
+    "ml/requirements.txt",
+    "ml/.git/HEAD",
+    "ml/py311/pyvenv.cfg",
+    "ml/py311/lib/python3.11/x.py",
+    "ml/env/pyvenv.cfg",
+    "ml/env/bin/python",
+    "ml/envs/analysis/conda-meta/history",
+    "ml/envs/analysis/lib/x.py",
+    "ml/ml_exp/model.py",
+    "ml/ml_exp.egg-info/PKG-INFO",
+    "ml/.mypy_cache/3.11/x.json",
+    "ml/build/lib/x.py",
+    "ml/notebooks/env/readme.md",
+    "starfall/Assets/Scripts/Player.cs",
+    "starfall/ProjectSettings/ProjectVersion.txt",
+    "starfall/Library/x.asset",
+    "starfall/Temp/x",
+    "starfall/obj/Debug/x",
+    "starfall/Packages/manifest.json",
+    "starfall/Starfall.sln",
+    "starfall/bin/x.dll",
+    "mono/package.json",
+    "mono/.git/HEAD",
+    "mono/packages/ui/package.json",
+    "mono/packages/ui/dist/index.js",
+    "mono/packages/ui/src/index.ts",
+    "mono/packages/ui/src/dist/keep.ts",
+    "mono/tools/dist/script.js",
+    "mono/vendor-repo/.git/HEAD",
+    "mono/vendor-repo/a.log",
+    "mono/vendor-repo/readme.md",
+    "oldsite/package.json",
+    "oldsite/.gitignore",
+    "oldsite/secret.cfg",
+    "oldsite/build/app.js",
+    "oldsite/src/a.js",
+    "swift/App.xcodeproj/project.pbxproj",
+    "swift/Podfile",
+    "swift/Pods/Alamofire/x.swift",
+    "swift/App/main.swift",
+    "swift/build/x.o",
+    ".DS_Store",
+    "keys/.ssh/id_ed25519",
+    "creds/.aws/credentials",
+    "lab/.git/HEAD",
+    "lab/.siftignore",
+    "lab/.ignore",
+    "lab/big-assets/hero.png",
+    "lab/design/a.psd",
+    "lab/notes-private/todo.md",
+    "lab/src/a.ts",
+    "lab/out/x.txt",
+    "lab/src/out/y.ts",
+    "lab/package.json",
+    "lab/dist/keep/x.js",
+    "lab/dist/other.js",
+    "empty/",
+    "ios/Pods/Pods.xcodeproj/project.pbxproj",
+    "ios/Pods/Alamofire/x.swift",
+    "ios/Runner/main.swift"
+   ],
+   "sensitive": false,
+   "settings": {},
+   "texts": {
+    "acme-web/.git/HEAD": "ref: refs/heads/main\n",
+    "acme-web/.git/config": "[core]\n\tignorecase = true\n",
+    "acme-web/.git/info/exclude": "scratch/\n",
+    "acme-web/.gitignore": "*.LOG\n/dist/\n.env*\n!/public/\n",
+    "dotfiles/.git/HEAD": "ref: refs/heads/main\n",
+    "dotfiles/.gitignore": "nvim/plugin/packer_compiled.lua\n",
+    "lab/.git/HEAD": "ref: refs/heads/lab\n",
+    "lab/.ignore": "notes-private/\n",
+    "lab/.siftignore": "big-assets/\n*.psd\n!dist/keep/\n",
+    "ml/.git/HEAD": "ref: refs/heads/exp/lr\n",
+    "mono/.git/HEAD": "ref: refs/heads/main\n",
+    "mono/vendor-repo/.git/HEAD": "ref: refs/heads/main\n",
+    "oldsite/.gitignore": "secret.cfg\n",
+    "rustbox/.git/HEAD": "3f2a9c1b0d4e5f60718293a4b5c6d7e8f9012345\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "root is a project in a repo",
+   "out": {
+    "entered": {
+     "": null,
+     "lib": null,
+     "src": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "app",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": ""
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "a.log": [
+      "skip",
+      "gitignore"
+     ],
+     "build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "lib/": [
+      "index",
+      null
+     ],
+     "lib/x.py": [
+      "index",
+      null
+     ],
+     "package.json": [
+      "index",
+      null
+     ],
+     "pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/x.ts": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "package.json",
+    ".gitignore",
+    "a.log",
+    "src/x.ts",
+    "dist/y.js",
+    "build/z.js",
+    "pyvenv.cfg",
+    "lib/x.py"
+   ],
+   "rootInRepo": true,
+   "rootName": "app",
+   "settings": {},
+   "texts": {
+    ".gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "root not in repo",
+   "out": {
+    "entered": {
+     "": null,
+     "src": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "app",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": ""
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "a.log": [
+      "index",
+      null
+     ],
+     "package.json": [
+      "index",
+      null
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/x.ts": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "package.json",
+    ".gitignore",
+    "a.log",
+    "src/x.ts"
+   ],
+   "rootName": "app",
+   "settings": {},
+   "texts": {
+    ".gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "lab",
+   "out": {
+    "entered": {
+     "": null,
+     "a": null,
+     "a/cache": null,
+     "a/cache/b": null,
+     "a/cache/b/c": null,
+     "data": null,
+     "data/2024": null,
+     "data/2024/q1": null,
+     "data/samples": null,
+     "deep": null,
+     "deep/er": null,
+     "design": null,
+     "docs": null,
+     "nested": null,
+     "nested/deep": null,
+     "packages": null,
+     "packages/core": null,
+     "packages/core/fixtures": null,
+     "packages/core/src": null,
+     "packages/core/src/local-only": null,
+     "pics": null,
+     "src": null,
+     "src/__snapshots__": null,
+     "src/components": null,
+     "src/files": null,
+     "src/out": null,
+     "sub": null,
+     "sub/deeper": null,
+     "tests": null
+    },
+    "projects": [
+     {
+      "branch": "lab",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "gitignore-lab",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": ""
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "core",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "",
+      "repo": false,
+      "root": "packages/core"
+     }
+    ],
+    "verdicts": {
+     "#literal.txt": [
+      "skip",
+      "gitignore"
+     ],
+     ".git/": [
+      "skip",
+      "vcs"
+     ],
+     ".gitignore": [
+      "index",
+      null
+     ],
+     ".ignore": [
+      "index",
+      null
+     ],
+     ".siftignore": [
+      "index",
+      null
+     ],
+     "a/": [
+      "index",
+      null
+     ],
+     "a/cache/": [
+      "index",
+      null
+     ],
+     "a/cache/b/": [
+      "index",
+      null
+     ],
+     "a/cache/b/c/": [
+      "index",
+      null
+     ],
+     "a/cache/b/c/d.bin": [
+      "skip",
+      "gitignore"
+     ],
+     "a/cache/d.bin": [
+      "skip",
+      "gitignore"
+     ],
+     "a/cache/readme.txt": [
+      "index",
+      null
+     ],
+     "app.log": [
+      "skip",
+      "gitignore"
+     ],
+     "big-assets/": [
+      "skip",
+      "siftignore"
+     ],
+     "build-notes.md": [
+      "skip",
+      "gitignore"
+     ],
+     "build-output/": [
+      "skip",
+      "gitignore"
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/2024/": [
+      "index",
+      null
+     ],
+     "data/2024/notes.md": [
+      "index",
+      null
+     ],
+     "data/2024/q1/": [
+      "index",
+      null
+     ],
+     "data/2024/q1/a.csv": [
+      "skip",
+      "gitignore"
+     ],
+     "data/samples/": [
+      "index",
+      null
+     ],
+     "data/samples/s.csv": [
+      "index",
+      null
+     ],
+     "data/top.csv": [
+      "skip",
+      "gitignore"
+     ],
+     "deep/": [
+      "index",
+      null
+     ],
+     "deep/er/": [
+      "index",
+      null
+     ],
+     "deep/er/generated/": [
+      "skip",
+      "gitignore"
+     ],
+     "design/": [
+      "index",
+      null
+     ],
+     "design/mock.psd": [
+      "skip",
+      "siftignore"
+     ],
+     "docs/": [
+      "index",
+      null
+     ],
+     "docs/_build/": [
+      "skip",
+      "build"
+     ],
+     "docs/guide.md": [
+      "index",
+      null
+     ],
+     "generated/": [
+      "skip",
+      "gitignore"
+     ],
+     "keep.log": [
+      "index",
+      null
+     ],
+     "logs/": [
+      "skip",
+      "gitignore"
+     ],
+     "nested/": [
+      "index",
+      null
+     ],
+     "nested/deep/": [
+      "index",
+      null
+     ],
+     "nested/deep/a/": [
+      "skip",
+      "gitignore"
+     ],
+     "nested/deep/keep.md": [
+      "index",
+      null
+     ],
+     "nested/shallow.txt": [
+      "index",
+      null
+     ],
+     "notes-private/": [
+      "skip",
+      "ignorefile"
+     ],
+     "notes.md.bak": [
+      "index",
+      null
+     ],
+     "out/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "package.json": [
+      "index",
+      null
+     ],
+     "packages/": [
+      "index",
+      null
+     ],
+     "packages/core/": [
+      "index",
+      null
+     ],
+     "packages/core/.gitignore": [
+      "index",
+      null
+     ],
+     "packages/core/app.log": [
+      "skip",
+      "gitignore"
+     ],
+     "packages/core/debug.log": [
+      "index",
+      null
+     ],
+     "packages/core/fixtures/": [
+      "index",
+      null
+     ],
+     "packages/core/fixtures/a.bin": [
+      "skip",
+      "gitignore"
+     ],
+     "packages/core/fixtures/golden.bin": [
+      "index",
+      null
+     ],
+     "packages/core/keep.log": [
+      "index",
+      null
+     ],
+     "packages/core/local-only/": [
+      "skip",
+      "gitignore"
+     ],
+     "packages/core/package.json": [
+      "index",
+      null
+     ],
+     "packages/core/src/": [
+      "index",
+      null
+     ],
+     "packages/core/src/index.ts": [
+      "index",
+      null
+     ],
+     "packages/core/src/local-only/": [
+      "index",
+      null
+     ],
+     "packages/core/src/local-only/y.ts": [
+      "index",
+      null
+     ],
+     "pics/": [
+      "index",
+      null
+     ],
+     "pics/Thumbs.db": [
+      "skip",
+      "gitignore"
+     ],
+     "root-only.txt": [
+      "skip",
+      "gitignore"
+     ],
+     "scratch/": [
+      "skip",
+      "git-exclude"
+     ],
+     "secret.txt": [
+      "skip",
+      "gitignore"
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/.gitignore": [
+      "index",
+      null
+     ],
+     "src/.main.ts.swp": [
+      "skip",
+      "git-exclude"
+     ],
+     "src/__snapshots__/": [
+      "index",
+      null
+     ],
+     "src/__snapshots__/a.snap": [
+      "skip",
+      "gitignore"
+     ],
+     "src/components/": [
+      "index",
+      null
+     ],
+     "src/components/b.snap": [
+      "skip",
+      "gitignore"
+     ],
+     "src/files/": [
+      "index",
+      null
+     ],
+     "src/files/tmp": [
+      "index",
+      null
+     ],
+     "src/generated/": [
+      "skip",
+      "gitignore"
+     ],
+     "src/mod.py": [
+      "index",
+      null
+     ],
+     "src/mod.pyc": [
+      "skip",
+      "cache"
+     ],
+     "src/out/": [
+      "index",
+      null
+     ],
+     "src/out/report.ts": [
+      "index",
+      null
+     ],
+     "src/root-only.txt": [
+      "index",
+      null
+     ],
+     "src/secret.txt": [
+      "skip",
+      "gitignore"
+     ],
+     "src/tmp/": [
+      "skip",
+      "gitignore"
+     ],
+     "sub/": [
+      "index",
+      null
+     ],
+     "sub/deeper/": [
+      "index",
+      null
+     ],
+     "sub/deeper/other.log": [
+      "skip",
+      "gitignore"
+     ],
+     "sub/keep.log": [
+      "index",
+      null
+     ],
+     "tests/": [
+      "index",
+      null
+     ],
+     "tests/c.snap": [
+      "index",
+      null
+     ],
+     "tmp/": [
+      "skip",
+      "gitignore"
+     ],
+     "trailing-space.txt": [
+      "index",
+      null
+     ],
+     "trailing-space.txt ": [
+      "skip",
+      "gitignore"
+     ],
+     "x.pyo": [
+      "skip",
+      "cache"
+     ]
+    }
+   },
+   "paths": [
+    "package.json",
+    ".git/HEAD",
+    ".gitignore",
+    ".ignore",
+    ".siftignore",
+    "src/.gitignore",
+    "packages/core/.gitignore",
+    "#literal.txt",
+    "a/cache/b/c/d.bin",
+    "a/cache/d.bin",
+    "a/cache/readme.txt",
+    "app.log",
+    "big-assets/hero.png",
+    "build-notes.md",
+    "build-output/x.js",
+    "data/2024/notes.md",
+    "data/2024/q1/a.csv",
+    "data/samples/s.csv",
+    "data/top.csv",
+    "design/mock.psd",
+    "docs/_build/index.html",
+    "docs/guide.md",
+    "generated/top.ts",
+    "keep.log",
+    "logs/a.txt",
+    "logs/important.txt",
+    "nested/deep/a/b.txt",
+    "nested/deep/keep.md",
+    "nested/shallow.txt",
+    "notes-private/todo.md",
+    "out/report.txt",
+    "package.json",
+    "packages/core/app.log",
+    "packages/core/debug.log",
+    "packages/core/fixtures/a.bin",
+    "packages/core/fixtures/golden.bin",
+    "packages/core/keep.log",
+    "packages/core/local-only/x.ts",
+    "packages/core/package.json",
+    "packages/core/src/index.ts",
+    "packages/core/src/local-only/y.ts",
+    "pics/Thumbs.db",
+    "root-only.txt",
+    "scratch/try.py",
+    "secret.txt",
+    "src/.main.ts.swp",
+    "src/__snapshots__/a.snap",
+    "src/components/b.snap",
+    "src/files/tmp",
+    "src/generated/api.ts",
+    "src/mod.py",
+    "src/mod.pyc",
+    "src/out/report.ts",
+    "src/root-only.txt",
+    "src/secret.txt",
+    "src/tmp/y.txt",
+    "sub/deeper/other.log",
+    "sub/keep.log",
+    "tests/c.snap",
+    "tmp/x.txt",
+    "trailing-space.txt",
+    "trailing-space.txt ",
+    "notes.md.bak",
+    "x.pyo",
+    "deep/er/generated/z.ts",
+    ".git/info/exclude"
+   ],
+   "rootName": "gitignore-lab",
+   "settings": {},
+   "texts": {
+    ".git/HEAD": "ref: refs/heads/lab\n",
+    ".git/info/exclude": "# git ls-files --others --exclude-from=.git/info/exclude\nscratch/\n*.swp\n",
+    ".gitignore": "# comment line\n\n*.log\n!keep.log\n/out/\ndata/**/*.csv\n!data/samples/*.csv\ntmp/\ndocs/_build\n**/generated/\nsecret.txt\n\\#literal.txt\nlogs/\n!logs/important.txt\n*.py[co]\n/root-only.txt\nnested/deep/**\n!nested/deep/keep.md\nbuild-*\ntrailing-space.txt\\ \nThumbs.db\n**/cache/**/*.bin\n!*.md.bak\n",
+    ".ignore": "notes-private/\n",
+    ".siftignore": "big-assets/\n*.psd\n",
+    "packages/core/.gitignore": "fixtures/*.bin\n!fixtures/golden.bin\n/local-only/\n!debug.log\n",
+    "src/.gitignore": "*.snap\n"
+   }
   }
  ],
  "home": "/Users/u",
