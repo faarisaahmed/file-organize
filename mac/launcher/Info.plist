@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Sift.app (docs/SPEC.md §13.3). Owner: P14. make_launcher.py copies this file into the bundle unchanged.
+     The version is the LAUNCHER's version, not Sift's: Info.plist is sealed into the code signature, so changing
+     anything here changes the cdhash, setup.sh then replaces ~/Applications/Sift.app and macOS asks for folder
+     access again. Bump it only together with a change to stub.m. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Sift</string>
+	<key>CFBundleDisplayName</key>
+	<string>Sift</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.sift.app</string>
+	<key>CFBundleExecutable</key>
+	<string>Sift</string>
+	<key>CFBundleIconFile</key>
+	<string>Sift</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSRequiresAquaSystemAppearance</key>
+	<false/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Sift reads the files in folders you add so you can search inside them. Nothing leaves this Mac.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Sift reads the files in folders you add so you can search inside them. Nothing leaves this Mac.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Sift reads the files in folders you add so you can search inside them. Nothing leaves this Mac.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Sift reads the files on drives you add so you can search inside them. Nothing leaves this Mac.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Sift reads the files on network folders you add so you can search inside them. Nothing leaves this Mac.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
