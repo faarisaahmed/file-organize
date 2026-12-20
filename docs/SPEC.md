@@ -1453,7 +1453,9 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
  *   chips:Chip[], scope:null|'name'|'content'|'ocr'|'transcript'|'symbols', warnings:string[], terms:string[],
  *   corrected:string|null, didYouMean:string|null,
  *   pending:{text:number, ocr:number, speech:number, video:number}, tookMs:number}} SearchResult
- *  tier 'recent': total > rankCap, ordered by date (UI shows "Showing newest of 41,200 matches");
+ *  tier: 'ranked' when total <= rankCap and 'recent' when total > rankCap, for EVERY query that is not in the names
+ *  tier (text, filter-only and empty alike; filter-only/empty rows are always ordered newest first, only the label
+ *  follows the count); tier 'recent': ordered by date (UI shows "Showing newest of 41,200 matches");
  *  tier 'names': short-prefix/typing names-only mode. terms: plain words for UI-side highlighting;
  *  scope: §8.1 (all positive words share one field prefix) */
 
@@ -1520,6 +1522,8 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
  *   displaySrc:string, displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string,
  *   note?:string}} PlanItem
  *  note: e.g. dedupe 'tags home, work and ☆ move to the kept file'; undo 'changed since, will not be undone'
+ *  kind: rename|move|trash|restore ('restore' = the inverse of trash, in undo plans, both engines)
+ *  Plan.rootId?: number (browser only): the plan's single root, for the readwrite request inside the Apply click
  *  @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo', title:string,
  *   items:PlanItem[], totals:{count:number, bytes:number, skipped:number},
  *   warnings:{code:string, message:string, count:number}[], expiresAt:number}} Plan */
@@ -1531,7 +1535,8 @@ keys) from every RPC handler. "?" means the key may be absent; `null` is used on
 /** @typedef {{label:string, method:string, args:any[]}} NoticeAction
  *  @typedef {{id:string, level:'info'|'warn'|'error', code:string, message:string,
  *   action?:NoticeAction, actions?:NoticeAction[], data?:object, at:number}} Notice
- *  'organize_interrupted': data {batchId, done, total}, actions = recoverBatch undo/finish/leave */
+ *  'organize_interrupted': data {batchId, done, total, failed?, needsAttention?: display paths (Mac, ≤ 20)},
+ *  actions = recoverBatch undo/finish/leave */
 
 /** @typedef {{locations:{label:string, path:string, bytes:number}[],
  *   network:{allowedHosts:string[], log:{at:number, host:string, purpose:string, allowed:boolean}[]},
@@ -2493,7 +2498,9 @@ first (§8.9).
    names tier — `plan_names`: `SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names
    MATCH ? AND W ORDER BY f.best_date DESC LIMIT ? OFFSET ?` (prefix `LIKE` on `doc_text.name` when < 3 chars).
 2. **No text at all** (filters only / empty): `SELECT f.id FROM files f WHERE W ORDER BY f.best_date DESC LIMIT ?
-   OFFSET ?` and `SELECT count(*) FROM files f WHERE W` (≤ 10 ms in both engines).
+   OFFSET ?` and `SELECT count(*) FROM files f WHERE W` (≤ 10 ms in both engines). Rows are always newest first;
+   `tier` is `'ranked'` if `total ≤ rankCap`, else `'recent'` (the same rule as step 3, so `type:pdf` with 26 results
+   is not labelled "Showing newest of …"). `limit = 0` (count only) applies the same rule.
 3. **Text query**:
    - count first: `SELECT count(*) FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND W`.
    - if `total ≤ rankCap` (20,000): `tier:'ranked'` — `SELECT f.id, bm25(fts_docs, 10,6,5,2,2,3,1.5,1,0.8,0.6) AS
@@ -2987,6 +2994,11 @@ Inputs are exactly the `file`, `labels`, `doc` fields listed for `compute_cats` 
 | 16 | `recording` | audio and (`transcript_words` ≥ 20, or name matches `^(New Recording|Recording|Voice Memo|REC)`, or ext in `m4a amr 3gp opus` with `audio_tags = 0`) |
 | 32 | `music` | audio with `audio_tags = 1`, or duration 60–900 s with `transcript_words` < 20 and the speech task done |
 | 64 | `screen-recording` | video and (name matches `^(Screen Recording|Bildschirmaufnahme|Enregistrement de l’écran)` or `video_ocr_ratio` ≥ 0.5) |
+
+`video_ocr_ratio` (`core/derive`, both ports) is covered time: the union of the video's OCR segments'
+`[t_start, t_end]` intervals (the video stages write one segment per tracked line; `t_end` missing → `t_start + 1`
+s), divided by `min(duration, limits.videoMaxSamples)` seconds (the union's span when the duration is unknown),
+clamped to [0, 1]. Text that stays on screen for most of a recording therefore gives a ratio near 1.
 
 Category words are written into `doc_text.labels` by `set_flags` (§6.6) so plain words find them.
 
