@@ -86,7 +86,7 @@ const THUMBS = new Map();          // key → {url, p}
 // key → when a thumbnail came back empty (retried after FAILED_RETRY_MS: the engine may have been slow, and a
 // render that timed out is cached by the engine when it finishes) or Infinity (the image would not decode)
 const FAILED = new Map();
-const FAILED_RETRY_MS = 15000;
+const FAILED_RETRY_MS = 5000;
 const MAX_THUMBS = 400;
 let thumbEngine = null;
 
@@ -157,6 +157,13 @@ export function fillThumb(engine, box) {
   const id = Number(box.dataset.thumbId);
   const size = Number(box.dataset.thumbSize);
   thumbnail(engine, id, size).then((url) => {
+    if (!url && box.isConnected && !box.dataset.thumbRetry) {
+      // one more try for a box still on screen: the first render may have outlasted render.waitSec (a video poster
+      // while the video worker starts); the engine caches it when it finishes
+      box.dataset.thumbRetry = '1';
+      setTimeout(() => { if (box.isConnected) { delete box.dataset.thumbDone; fillThumb(engine, box); } }, FAILED_RETRY_MS + 100);
+      return;
+    }
     if (!url || !box.isConnected) return;
     const img = h('img', { alt: '', decoding: 'async', draggable: 'false' });
     img.addEventListener('load', () => {
