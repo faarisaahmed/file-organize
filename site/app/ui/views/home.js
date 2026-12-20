@@ -41,8 +41,9 @@ export function mount(ctx) {
   const ctl = controller(ctx);
   const caps = engine.capabilities || {};
   let examplesHidden = false;
-  let dirty = true;
   let tickTimer = null;
+  let showTimer = null;
+  let wasVisible = false;
   let tagsExpanded = false;
   let loading = false;
 
@@ -186,8 +187,7 @@ export function mount(ctx) {
   }
 
   async function refresh() {
-    if (!visible()) { dirty = true; return; }
-    dirty = false;
+    if (!visible()) return;
     loading = true;
     try {
       lastHome = await engine.home();
@@ -206,14 +206,31 @@ export function mount(ctx) {
     tickTimer = setTimeout(() => { tickTimer = null; refresh(); }, visible() ? 1500 : 0);
   }
 
+  // Every time Home becomes visible again (◆ Sift, Esc, back, a cleared field) or a sheet closes over it, re-read
+  // engine.home() (debounced): saved searches, tags and Recent may have changed without a library event (§3.4).
+  const SHOW_DEBOUNCE_MS = 80;
+  function refreshSoon() {
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => { showTimer = null; refresh(); }, SHOW_DEBOUNCE_MS);
+  }
+  function onView() {
+    render();
+    const now = visible();
+    if (now && !wasVisible) refreshSoon();
+    wasVisible = now;
+  }
+
   const offs = [
-    store.on('q', () => { render(); if (visible() && dirty) refresh(); }),
-    store.on('result', () => { render(); if (visible() && dirty) refresh(); }),
+    store.on('q', onView),
+    store.on('result', onView),
     store.on('libraryTick', onTick),
-    store.on('roots', () => { dirty = true; if (visible()) refresh(); }),
+    store.on('roots', () => { if (visible()) refresh(); }),
     store.on('settings', () => render()),
+    store.on('sheet', (v, old) => { if (!v && old && visible()) refreshSoon(); }),
+    store.on('popover', (v, old) => { if (!v && old && old.kind === 'save' && visible()) refreshSoon(); }),
   ];
+  wasVisible = visible();
   refresh();
 
-  return () => { offs.forEach((f) => f()); clearTimeout(tickTimer); if (root) dom.clear(root); };
+  return () => { offs.forEach((f) => f()); clearTimeout(tickTimer); clearTimeout(showTimer); if (root) dom.clear(root); };
 }

@@ -1,10 +1,10 @@
 // View 'shortcuts' (docs/SPEC.md §3.8 "Shortcuts (?)", §3.10): the keyboard table plus a short list of search tips.
-// Owner: P12. ⌘ is shown as Ctrl outside macOS (keys.isMac).
+// Owner: P12. ⌘ is shown as Ctrl and ⌥ as Alt outside macOS (keys.isMac).
 import { put, bind, sheetFrame, bindSheet, typingIn } from './toasts.js';
 
 export const KEYS = [{ combo: '?', scope: 'global', label: 'Shortcuts' }];
 
-/** §3.10, grouped for reading. Each key: tokens ('Mod' → ⌘/Ctrl). */
+/** §3.10, grouped for reading. Each key: tokens ('Mod' → ⌘/Ctrl, 'Alt' → ⌥/Alt). */
 export const TABLE = [
   ['Search', [
     [[['Mod', 'K'], ['/']], 'Focus the search field'],
@@ -21,7 +21,8 @@ export const TABLE = [
     [[['Mod', 'Enter']], 'Reveal in Finder (Mac)'],
     [[['→'], ['←']], 'Open / close the preview (narrow windows)'],
     [[['['], [']']], 'Previous / next match in the preview'],
-    [[['K'], ['J'], ['L']], 'Play-pause / back 5 s / forward 5 s'],
+    [[['K'], ['Alt', 'Space']], 'Play / pause'],
+    [[['J'], ['L']], 'Back 5 s / forward 5 s'],
   ]],
   ['Organize', [
     [[['S']], 'Star'],
@@ -58,8 +59,9 @@ export function mount(ctx) {
   if (!root) return () => {};
   dom.clear(root);
   const mod = keys.isMac ? '⌘' : 'Ctrl';
+  const alt = keys.isMac ? '⌥' : 'Alt';
 
-  const kbd = (tokens) => h('span', { class: 'combo' }, tokens.map((t) => h('kbd', null, t === 'Mod' ? mod : t)));
+  const kbd = (tokens) => h('span', { class: 'combo' }, tokens.map((t) => h('kbd', null, t === 'Mod' ? mod : t === 'Alt' ? alt : t)));
 
   const off = bindSheet(ctx, 'shortcuts', root, () => {
     const frame = sheetFrame(ctx, { name: 'shortcuts', title: 'Keyboard shortcuts', size: 'lg', className: 'shortcuts-sheet' });

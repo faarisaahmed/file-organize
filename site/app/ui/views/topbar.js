@@ -6,6 +6,7 @@
 import { controller } from './preview/_search.js';
 import { SCOPES } from './preview/_query.js';
 import { place, filetypes, constants, act } from './preview/_common.js';
+import { isMac } from '../keys.js';
 
 export const KEYS = [
   { combo: 'Mod+K', scope: 'global', label: 'Focus search' },
@@ -107,7 +108,8 @@ export function mount(ctx) {
     type: 'search', class: 'tb-input', id: 'search-input', placeholder: PLACEHOLDER, autocomplete: 'off', spellcheck: 'false',
     'aria-label': 'Search', 'aria-controls': 'results-list', enterkeyhint: 'search',
   });
-  const kbd = h('kbd', { class: 'tb-kbd', 'aria-hidden': 'true' }, /mac/i.test(navigator.platform || '') || kind === 'mac' ? '⌘K' : 'Ctrl K');
+  // the hint names the key keys.js actually binds (Mod = ⌘ on macOS, Ctrl elsewhere); no user-agent checks here (§3)
+  const kbd = h('kbd', { class: 'tb-kbd', 'aria-hidden': 'true' }, isMac ? '⌘K' : 'Ctrl K');
   const field = h('div', { class: 'tb-field', role: 'search' }, icon('search', { class: 'tb-search-icon' }), pillsEl, input, kbd);
   const statusDot = h('span', { class: 'tb-dot', 'aria-hidden': 'true' });
   const statusText = h('span', { class: 'tb-status-text' });

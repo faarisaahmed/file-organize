@@ -508,7 +508,7 @@ export function mount(ctx) {
         invalidateThumbnails(t.ids);
         for (const id of t.ids) { const el = rendered.get(id); if (el) { el.remove(); rendered.delete(id); } }
       } else invalidateThumbnails(null);
-      ctl.libraryChanged();
+      ctl.libraryChanged(t ? t.ids : null);
       if (visible()) renderWindow();
     }),
   ];

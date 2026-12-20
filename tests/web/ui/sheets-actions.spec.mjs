@@ -39,7 +39,8 @@ test('actions.js exports exactly the §4.3 API and every call is safe for a P11 
   expect(app.errors).toEqual([]);
 });
 
-test('selection bar shows per capability (Mac, browser live, snapshot)', async ({ page, browser }) => {
+// one page per test: three app pages in one 60 s test timed out under full-suite load
+test('selection bar per capability: Mac', async ({ page }) => {
   await open(page, srv, { kind: 'mac' });
   await sel(page, [1, 2, 4]);
   const bar = page.getByRole('toolbar', { name: 'Selected files' });
@@ -48,23 +49,23 @@ test('selection bar shows per capability (Mac, browser live, snapshot)', async (
   for (const n of ['Tag', 'Star', 'Rename…', 'Move…', 'Trash', 'Reveal']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeVisible();
   await sel(page, []);
   await expect(bar).toBeHidden();
+});
 
-  const p2 = await browser.newPage();
-  await open(p2, srv, { kind: 'web' });
-  await sel(p2, [1, 2]);
-  const bar2 = p2.getByRole('toolbar', { name: 'Selected files' });
-  await expect(bar2.getByRole('button', { name: 'Rename…' })).toBeVisible();
-  await expect(bar2.getByRole('button', { name: 'Reveal' })).toBeHidden();
-  await p2.close();
+test('selection bar per capability: browser with live folders', async ({ page }) => {
+  await open(page, srv, { kind: 'web' });
+  await sel(page, [1, 2]);
+  const bar = page.getByRole('toolbar', { name: 'Selected files' });
+  await expect(bar.getByRole('button', { name: 'Rename…' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Reveal' })).toBeHidden();
+});
 
-  const p3 = await browser.newPage();
-  await open(p3, srv, { kind: 'web', caps: { organize: false, renameFiles: false, moveFiles: false, directoryPicker: false, snapshotRoots: true } });
-  await sel(p3, [1]);
-  const bar3 = p3.getByRole('toolbar', { name: 'Selected files' });
-  await expect(bar3).toContainText('1 file selected');
-  await expect(bar3.getByRole('button', { name: 'Tag' })).toBeVisible();
-  for (const n of ['Rename…', 'Move…', 'Trash']) await expect(bar3.getByRole('button', { name: n, exact: true })).toBeHidden();
-  await p3.close();
+test('selection bar per capability: browser snapshot (no organize)', async ({ page }) => {
+  await open(page, srv, { kind: 'web', caps: { organize: false, renameFiles: false, moveFiles: false, directoryPicker: false, snapshotRoots: true } });
+  await sel(page, [1]);
+  const bar = page.getByRole('toolbar', { name: 'Selected files' });
+  await expect(bar).toContainText('1 file selected');
+  await expect(bar.getByRole('button', { name: 'Tag' })).toBeVisible();
+  for (const n of ['Rename…', 'Move…', 'Trash']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeHidden();
 });
 
 test('Star in the selection bar calls setFavorite and the × clears the selection', async ({ page }) => {
@@ -160,6 +161,9 @@ test('organize preview: batch rename with editable rows → apply → Undo toast
   await edit.fill('Router.png');
   await edit.press('Enter');
   await expect.poll(async () => JSON.stringify((await planReqs(page)).at(-1))).toContain('Router.png');
+  // every re-plan sends only the §11.6 request fields (suggestions stay in sheetArgs)
+  for (const r of await planReqs(page)) expect(Object.keys(r).sort()).toEqual(['items', 'op']);
+  expect(await page.evaluate(() => (__sift.store.get('sheetArgs').suggestions || []).length)).toBe(3);
   await sheet.getByRole('button', { name: /Rename \d files/ }).click();
   await expect(toast(page)).toContainText(/Renamed 2 files/, { timeout: 5000 });
   await expect(sheet).toHaveCount(0);
@@ -218,6 +222,34 @@ test('save search popover saves, and shows a conflict inline', async ({ page }) 
   await page.locator('.popover').getByRole('button', { name: 'Save' }).click();
   await expect(toast(page)).toContainText('March invoices');
   expect((await calls(page, 'saveSearch')).at(-1).args).toEqual(['March invoices', 'invoice march']);
+});
+
+test('save search popover: the name is prefilled with the query text minus filters; the query keeps them', async ({ page }) => {
+  await open(page, srv, { kind: 'mac' });
+  const input = page.getByRole('textbox', { name: 'Name of the saved search' });
+  // typed in the field: filters became pills, the free text stays in `text`
+  await page.fill('#search-input', 'invoice type:pdf');
+  await page.press('#search-input', 'Enter');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('pills').length)).toBe(1);
+  await page.evaluate(() => __p12.actions.saveSearch());
+  await expect(input).toHaveValue('invoice');
+  await expect(page.locator('.popover .pop-query')).toHaveText('type:pdf invoice');
+  await input.press('Enter');
+  await expect.poll(async () => (await calls(page, 'saveSearch')).at(-1)?.args).toEqual(['invoice', 'type:pdf invoice']);
+  // q set without pills: filter tokens and natural-date chips are dropped, scope prefixes become words
+  await page.evaluate(() => __sift.store.set({ q: 'said:passport -in:Old tag:receipts last week', text: '', pills: [] }));
+  await page.evaluate(() => __p12.actions.saveSearch());
+  await expect(input).toHaveValue('passport last week');
+  await page.keyboard.press('Escape');
+  const pure = await page.evaluate(async () => {
+    const m = await import(new URL('ui/views/selection.js', document.baseURI).href);
+    return [
+      m.saveName({ text: 'march last week', q: 'type:pdf march last week', chips: [{ key: 'date', raw: 'last week' }] }),
+      m.saveName({ text: '', q: 'type:pdf -ext:tmp', pills: [{ key: 'type', label: 'Type: PDF' }] }),
+      m.saveName({ text: '', q: 'invoice  type:pdf' }),
+    ];
+  });
+  expect(pure).toEqual(['march', 'Type: PDF', 'invoice']);
 });
 
 test('⌘Z previews the last undoable batch; with nothing to undo it says so', async ({ page }) => {

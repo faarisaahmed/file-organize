@@ -152,3 +152,81 @@ test('Safari-style browser Welcome: snapshot folders through the directory input
   expect(a.rels.sort()).toEqual(['Taxes/a.txt', 'Taxes/b.txt']);
   expect((await calls(page, 'pickFolders')).length).toBe(0);
 });
+
+test('Mac Welcome: a folder that is already a source is "already included" (same_root), never an error', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'mac', empty: true });
+  await spyAddRoot(page);
+  const w = sheet(page);
+  const grid = w.getByRole('group', { name: 'Folders to search' });
+  // a picked folder that is a standard folder by its full path is listed (no string comparison with "~/…")
+  await page.evaluate(() => { __siftFake.pickFolders = async () => [{ source: 'path', path: '/Users/u/Documents' }]; });
+  await grid.getByRole('button', { name: 'Add another folder…' }).click();
+  await expect(grid.locator('[data-folder="Documents"]')).toHaveCount(2);
+  await w.getByRole('checkbox', { name: /Also turn speech/ }).uncheck();
+  await w.getByRole('button', { name: 'Start' }).click();
+  await expect(w).toHaveCount(0);
+  // "~/Documents" was expanded by the engine, so the picked full path came back same_root and was skipped quietly
+  expect(await page.evaluate(() => __added.map((a) => a.path))).toEqual(['~/Desktop', '~/Documents', '~/Downloads', '~/Pictures', '~/Movies', '/Users/u/Documents']);
+  expect(await page.evaluate(() => __siftFake.state.roots.map((r) => r.path))).toEqual(
+    ['/Users/u/Desktop', '/Users/u/Documents', '/Users/u/Downloads', '/Users/u/Pictures', '/Users/u/Movies']);
+  await expect(page.locator('.toast').last()).toContainText('Finding files in 5 folders');
+  expect(app.errors).toEqual([]);
+});
+
+test('Mac Welcome: only already-added folders → success toast "… already included", no error state', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', empty: true });
+  await page.evaluate(() => { __siftFake.state.roots.push({ id: 7, kind: 'path', name: 'Pictures', path: '/Users/u/Pictures', state: 'ok', settings: { exclude: [], namesOnly: [] } }); });
+  const w = sheet(page);
+  const grid = w.getByRole('group', { name: 'Folders to search' });
+  for (const n of ['Desktop', 'Documents', 'Downloads', 'Movies']) await grid.getByRole('checkbox', { name: n }).uncheck();
+  await w.getByRole('checkbox', { name: /Also turn speech/ }).uncheck();
+  await w.getByRole('button', { name: 'Start' }).click();
+  await expect(w).toHaveCount(0);
+  await expect(page.locator('.toast').last()).toContainText('Pictures is already included.');
+});
+
+test('Mac Welcome: dropping a folder that is already a source marks it "Already included"', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', empty: true });
+  await page.evaluate(() => { __siftFake.state.roots.push({ id: 7, kind: 'path', name: 'Dropped', path: '/Users/u/Dropped', state: 'ok', settings: { exclude: [], namesOnly: [] } }); });
+  await sheet(page).evaluate((box) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['x'], 'ignored.txt'));
+    box.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  const tile = sheet(page).locator('[data-folder="Dropped"]');
+  await expect(tile).toHaveClass(/is-included/);
+  await expect(tile).toContainText('Already included');
+  await expect(sheet(page).locator('.sheet-status')).toHaveText('Dropped is already included.');
+  await expect(sheet(page).locator('.sheet-status')).not.toHaveClass(/is-error/);
+});
+
+test('browser Welcome: §3.9 "folder blocked" when the picker refuses a system folder, with Choose a folder', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', empty: true });
+  await spyAddRoot(page);
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const orig = e.pickFolders.bind(e);
+    let n = 0;
+    // what host.js pickFolders throws for a SecurityError / NotAllowedError from showDirectoryPicker
+    e.pickFolders = async () => {
+      n += 1;
+      if (n === 1) { e.calls.push({ method: 'pickFolders', args: [] }); throw e._err('E_PERMISSION', "The browser won't share that folder. Pick a folder inside it, or use the Mac app.", { reason: 'refused' }); }
+      if (n === 2) { e.calls.push({ method: 'pickFolders', args: [] }); throw e._err('E_PERMISSION', 'refused', { reason: 'refused', name: 'Documents' }); }
+      return orig();
+    };
+  });
+  const w = sheet(page);
+  await w.getByRole('button', { name: 'Choose a folder' }).click();
+  const status = w.locator('.sheet-status');
+  await expect(status).toContainText("Chrome doesn't let websites open that folder. Pick a folder inside it, or use the Mac app for whole-Mac search.");
+  await expect(status).toHaveClass(/is-error/);
+  // the folder's name when the engine knows it
+  await status.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(status).toContainText("Chrome doesn't let websites open your whole Documents folder. Pick a folder inside it, or use the Mac app for whole-Mac search.");
+  // [Choose a folder] picks again (inside the click) and continues normally
+  await status.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(w).toHaveCount(0);
+  expect((await calls(page, 'pickFolders')).length).toBe(3);
+  expect(await page.evaluate(() => __added.map((a) => a.name))).toEqual(['Projects']);
+  expect(app.errors).toEqual([]);
+});

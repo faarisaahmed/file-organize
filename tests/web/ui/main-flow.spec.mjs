@@ -8,10 +8,7 @@ let srv;
 test.beforeAll(async () => { srv = await startServer(); });
 test.afterAll(async () => { if (srv) await srv.close(); });
 
-/**
- * Record engine calls in the page. (FakeEngine.calls can lose entries when calls overlap: its supersession
- * bookkeeping pops the last entry, which may belong to another call.)
- */
+/** Record the P11-relevant engine calls in the page (a log of their own, independent of FakeEngine.calls). */
 const spy = (page) => page.evaluate(() => {
   const e = __siftFake;
   window.__p11calls = [];
@@ -260,5 +257,92 @@ test('Back / forward walk through searches (⌘[ / ⌘])', async ({ page }) => {
   await expect(page.locator('#search-input')).toHaveValue('invoice');
   await page.keyboard.press(`${mod}+BracketRight`);
   await expect(page.locator('#search-input')).toHaveValue('passport');
+  expect(app.errors).toEqual([]);
+});
+
+test('Home refreshes every time it becomes visible again: a search saved meanwhile shows under Saved', async ({ page }) => {
+  const app = await boot(page, { kind: 'mac' });
+  const saved = page.locator('.view-home .home-line', { hasText: 'Saved' });
+  await expect(saved).toContainText('Tax receipts');
+  await page.evaluate(() => __siftFake.saveSearch('review-zzz', 'invoice'));
+  await search(page, 'invoice');
+  await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
+  // ◆ Sift → Home re-reads engine.home() (no library event happened)
+  await page.locator('.tb-brand').click();
+  await expect(saved).toContainText('review-zzz');
+  // back to the search and Home again via Esc in the field: a renamed saved search shows its new name
+  await page.evaluate(() => __siftFake.renameSaved(2, 'renamed-zzz'));
+  await search(page, 'passport');
+  await expect(page.locator('#results-list [role=option]').first()).toBeVisible();
+  await page.fill('#search-input', '');
+  await expect(saved).toContainText('renamed-zzz');
+  // a sheet closing over Home (Settings → saved searches deleted) refreshes it too
+  await page.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: {} }));
+  await page.evaluate(() => __siftFake.deleteSaved(2));
+  await page.evaluate(() => __sift.store.set({ sheet: null }));
+  await expect(saved).not.toContainText('renamed-zzz');
+  // debounced: one home() per return, not one per store change
+  const homes = await page.evaluate(() => __siftFake.calls.filter((c) => c.method === 'home').length);
+  expect(homes).toBeLessThanOrEqual(5);
+  expect(app.errors).toEqual([]);
+});
+
+/** n canned text files that all match "memo", newest first by id. */
+const memos = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, rel: `Notes/memo-${String(i + 1).padStart(3, '0')}.txt`, kind: 'text', ext: 'txt',
+  size: 100, ago: i + 1, content: `memo number ${i + 1}` }));
+/** The page's search controller: live refresh without the 5 s throttle, and a log of its 'live' outcomes. */
+const liveCtl = (page) => page.evaluate(async () => {
+  const { controller } = await import(new URL('ui/views/preview/_search.js', document.baseURI).href);
+  const ctl = controller({ store: __sift.store, engine: __sift.engine });
+  ctl.setTiming({ liveRefreshMs: 0 });
+  window.__live = [];
+  ctl.on((type, data) => { if (type === 'live') window.__live.push(data.added.length); });
+});
+const addMemo = (page, id) => page.evaluate((nid) => {
+  const e = __siftFake;
+  const f = JSON.parse(JSON.stringify(e.state.files[0]));
+  Object.assign(f, { id: nid, name: `memo-new-${nid}.txt`, relPath: `Notes/memo-new-${nid}.txt`, path: `${f.folder}/memo-new-${nid}.txt`, date: e.opts.now, mtime: e.opts.now });
+  f.text.content = 'memo brand new';
+  e.state.files.push(f);
+  e.emit('library', { added: 1, changed: 0, removed: 0, ids: [nid] });
+}, id);
+
+test('live update: an older match re-ranked into the loaded rows is not counted as a new match', async ({ page }) => {
+  const app = await boot(page, { kind: 'mac', files: memos(70) });
+  await liveCtl(page);
+  await search(page, 'memo');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('result') && __sift.store.get('result').hits.length)).toBe(50);
+  // starring file 60 (not loaded) lifts it to the top of the relevance order; it matched all along
+  await page.evaluate(() => __siftFake.setFavorite([60], true));
+  await expect.poll(() => page.evaluate(() => window.__live)).toEqual([0]);
+  expect(await page.evaluate(() => __sift.store.get('newMatches'))).toBe(0);
+  await expect(page.locator('.res-newpill')).toBeHidden();
+  // a file that really is new still shows the pill
+  await addMemo(page, 500);
+  await expect.poll(() => page.evaluate(() => window.__live)).toEqual([0, 1]);
+  await expect(page.locator('.res-newpill')).toHaveText(/1 new match/);
+  expect(app.errors).toEqual([]);
+});
+
+test('live update: applying new matches keeps a list paged past 200 rows at its depth', async ({ page }) => {
+  const app = await boot(page, { kind: 'mac', files: memos(260) });
+  await liveCtl(page);
+  await search(page, 'memo');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('result') && __sift.store.get('result').hits.length)).toBe(50);
+  await page.evaluate(async () => {
+    const { controller } = await import(new URL('ui/views/preview/_search.js', document.baseURI).href);
+    const ctl = controller({ store: __sift.store, engine: __sift.engine });
+    while (__sift.store.get('result').hits.length < 250) await ctl.loadMore();
+  });
+  expect(await page.evaluate(() => __sift.store.get('result').hits.length)).toBe(250);
+  await addMemo(page, 900);
+  await expect(page.locator('.res-newpill')).toHaveText(/1 new match/);
+  const live = await page.evaluate(() => window.__p11calls.filter((c) => c.method === 'search' && c.args[1].channel === 'live').map((c) => [c.args[1].offset, c.args[1].limit]));
+  expect(live).toEqual([[0, 200], [200, 50]]);
+  await page.locator('.res-newpill').click();
+  await expect.poll(() => page.evaluate(() => __sift.store.get('result').hits[0].id)).toBe(900);
+  // the same 250 rows deep (not cut back to the 200 of one live fetch); paging continues from there
+  expect(await page.evaluate(() => __sift.store.get('result').hits.length)).toBe(250);
+  expect(await page.evaluate(() => __sift.store.get('result').total)).toBe(261);
   expect(app.errors).toEqual([]);
 });

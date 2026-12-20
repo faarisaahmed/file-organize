@@ -11,7 +11,8 @@ import { windowRange, ROW_H } from '../../../site/app/ui/views/results.js';
 import { statusPill, pillAlternatives } from '../../../site/app/ui/views/topbar.js';
 import { showExamples, shelfIcon } from '../../../site/app/ui/views/home.js';
 import { moduleFor } from '../../../site/app/ui/views/preview.js';
-import { openCopySafe } from '../../../site/app/ui/views/preview/_common.js';
+import * as common from '../../../site/app/ui/views/preview/_common.js';
+import { openRule } from '../../../site/app/engine/web/web-engine.js';
 import { effectiveMarks } from '../../../site/app/ui/views/preview/doc.js';
 import { boxStyle } from '../../../site/app/ui/views/preview/image.js';
 import { firstPage } from '../../../site/app/ui/views/preview/pdf.js';
@@ -266,24 +267,33 @@ test.describe('layout, status, home, preview routing', () => {
   });
 });
 
-test.describe('Open copy allowlist (§3.13, G8)', () => {
-  test('images except SVG, audio, video, PDF and plain text open; everything else downloads', () => {
-    expect(openCopySafe('image/png', 'png')).toBe(true);
-    expect(openCopySafe('image/jpeg', 'jpg')).toBe(true);
-    expect(openCopySafe('audio/mpeg', 'mp3')).toBe(true);
-    expect(openCopySafe('video/mp4', 'mp4')).toBe(true);
-    expect(openCopySafe('application/pdf', 'pdf')).toBe(true);
-    expect(openCopySafe('text/plain', 'txt')).toBe(true);
-    expect(openCopySafe('text/plain; charset=utf-8', 'txt')).toBe(true);
-    expect(openCopySafe('image/svg+xml', 'svg')).toBe(false);
-    expect(openCopySafe('image/png', 'svg')).toBe(false);
-    expect(openCopySafe('text/html', 'html')).toBe(false);
-    expect(openCopySafe('application/xhtml+xml', 'xhtml')).toBe(false);
-    expect(openCopySafe('text/xml', 'xml')).toBe(false);
-    expect(openCopySafe('text/markdown', 'md')).toBe(false);
-    expect(openCopySafe('application/javascript', 'js')).toBe(false);
-    expect(openCopySafe(null, 'py')).toBe(false);
-    expect(openCopySafe('', '')).toBe(false);
+test.describe('Open copy (§3.13, G8): one rule, inside engine.open', () => {
+  test('the UI keeps no allowlist of its own (openFile always calls engine.open)', () => {
+    expect(common.openCopy).toBeUndefined();
+    expect(common.openCopySafe).toBeUndefined();
+    expect(typeof common.openFile).toBe('function');
+  });
+  test('WebEngine rule: browser-viewable images, audio, video, PDF and plain text open; everything else downloads', () => {
+    const tab = (ext, mime, kind) => openRule({ ext, mime, kind }).mode === 'tab';
+    expect(tab('png', 'image/png')).toBe(true);
+    expect(tab('jpg', 'image/jpeg')).toBe(true);
+    expect(tab('mp3', 'audio/mpeg')).toBe(true);
+    expect(tab('mp4', 'video/mp4')).toBe(true);
+    expect(tab('pdf', 'application/pdf')).toBe(true);
+    expect(tab('txt', 'text/plain')).toBe(true);
+    expect(tab('txt', 'text/plain; charset=utf-8')).toBe(true);
+    // images a tab cannot show download instead of opening a blank tab
+    expect(tab('heic', 'image/heic')).toBe(false);
+    expect(tab('tiff', 'image/tiff')).toBe(false);
+    expect(tab('svg', 'image/svg+xml')).toBe(false);
+    expect(tab('svg', 'image/png')).toBe(false);
+    expect(tab('html', 'text/html')).toBe(false);
+    expect(tab('xhtml', 'application/xhtml+xml')).toBe(false);
+    expect(tab('xml', 'text/xml')).toBe(false);
+    expect(tab('md', 'text/markdown')).toBe(false);
+    expect(tab('js', 'application/javascript')).toBe(false);
+    expect(tab('py', null)).toBe(false);
+    expect(tab('', '')).toBe(false);
   });
 });
 

@@ -28,7 +28,7 @@ import * as shortcuts from './views/shortcuts.js';
 /** Fixed mount order. */
 export const VIEWS = Object.freeze({ topbar, chips, home, results, preview, selection, tagging, organize, welcome,
   activity, settings, helpers, banners, toasts, shortcuts });
-export const NARROW_PX = 900;
+export const NARROW_PX = 1000;          // §3.1: under 1,000 px the preview is a slide-over
 
 /** Event -> store mapping (§3.14). Exported for tests. */
 export function applyEvent(st, type, data) {

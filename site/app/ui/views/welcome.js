@@ -9,8 +9,9 @@ import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, qui
 
 export const KEYS = [];
 
-// SPEC-GAP: the UI does not know the home folder; standard folders are sent as "~/<name>" and the Mac addRoot
-// (P02, callee) expands a leading "~/" to the user's home.
+// The UI does not know the home folder: standard folders are sent as "~/<name>" and the Mac addRoot expands a
+// leading "~/" to the user's home. A folder that is already a source (picked twice, or a standard folder picked by
+// its full path) comes back as E_CONFLICT {reason:'same_root'}: shown as "already included", never as an error.
 export const MAC_FOLDERS = [
   { name: 'Desktop', on: true }, { name: 'Documents', on: true }, { name: 'Downloads', on: true },
   { name: 'Pictures', on: true }, { name: 'Movies', on: true }, { name: 'Music', on: false },
@@ -24,6 +25,36 @@ export function bundleInfo(models) {
   const speech = want.find((m) => /whisper|speech/i.test(`${m.id} ${m.label}`));
   const labels = want.find((m) => /clip|label/i.test(`${m.id} ${m.label}`));
   return { want, bytes, host, speech: Boolean(speech), labels: Boolean(labels), downloading: (models || []).some((m) => m.bundle && ['downloading', 'verifying', 'preparing'].includes(m.state)) };
+}
+
+/** addRoot refused because the folder is already a source (§6.4 E_CONFLICT, details.reason 'same_root'). */
+export function isSameRoot(e) {
+  return Boolean(e && e.code === 'E_CONFLICT' && e.details && e.details.reason === 'same_root');
+}
+
+/** "Documents is already included." / "Documents and Pictures are already included." */
+export function alreadyText(names) {
+  const list = [...new Set(names)];
+  const joined = list.length <= 1 ? (list[0] || 'This folder') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+  return `${joined} ${list.length > 1 ? 'are' : 'is'} already included.`;
+}
+
+/**
+ * The browser picker refused a system-sensitive folder (§3.9 "Browser folder blocked"): the web engine reports it as
+ * E_PERMISSION {reason:'refused'}; 'blocked' and a raw SecurityError mean the same.
+ */
+export function isFolderBlocked(e) {
+  if (!e) return false;
+  if (e.name === 'SecurityError') return true;
+  const reason = e.details && e.details.reason;
+  return reason === 'refused' || reason === 'blocked';
+}
+
+/** §3.9 text, naming the refused folder when the engine knows it. */
+export function blockedText(e) {
+  const name = e && e.details && (e.details.name || e.details.folder);
+  const what = name ? `your whole ${name} folder` : 'that folder';
+  return `Chrome doesn't let websites open ${what}. Pick a folder inside it, or use the Mac app for whole-Mac search.`;
 }
 
 /** Walk dropped DataTransfer items into RootSources (browser). Files get webkitRelativePath like the input gives. */
@@ -134,26 +165,30 @@ export function mount(ctx) {
       try { await downloadHelpers(engine, store, ['bundle']); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
     };
 
+    const nameOf = (src) => (src && src.path ? String(src.path).split('/').filter(Boolean).pop() : (src && (src.name || (src.handle && src.handle.name)))) || 'Folder';
+    /** Add each source; one that is already a source is "already included" (a success), not an error. */
     const addSources = async (sources) => {
       const added = [];
+      const already = [];
       for (const src of sources) {
         try {
           added.push(await engine.addRoot(src));
         } catch (e) {
           if (quiet(e)) continue;
-          if (e && e.code === 'E_CONFLICT' && e.details && e.details.reason === 'same_root') continue;
+          if (isSameRoot(e)) { already.push(nameOf(src)); continue; }
           throw e;
         }
       }
-      return added;
+      return { added, already };
     };
 
-    const finish = (added) => {
+    const finish = (added, already = []) => {
       if (!alive) return;
       store.set({ sheet: null });
       const denied = added.filter((r) => r && r.state === 'needs_permission').map((r) => r.name);
       if (denied.length) pushToast(store, `macOS didn't allow ${denied.join(', ')}. Sift will show how to turn it on.`);
       else if (added.length) pushToast(store, `Finding files in ${added.length === 1 ? added[0].name : plural(added.length, 'folder')}… Names are searchable in a few seconds.`);
+      else if (already.length) pushToast(store, alreadyText(already));
     };
 
     // ---- drop zone (both)
@@ -171,16 +206,18 @@ export function mount(ctx) {
         if (mac()) {
           for (const s of sources) addExtra(s, true);
           setStatus('Adding the dropped folders…');
-          const added = await addSources(sources);
+          const { added, already } = await addSources(sources);
           if (!alive) return;
-          for (const r of added) markAdded(r);
-          setStatus(added.length ? `Added ${added.map((r) => r.name).join(', ')}.` : '');
+          for (const r of added) markAdded(r.name);
+          for (const n of already) markAdded(n, true);
+          setStatus([added.length ? `Added ${added.map((r) => r.name).join(', ')}.` : '', added.length && already.length ? ' ' : '',
+            already.length ? alreadyText(already) : ''].join(''), (added.length || already.length) ? 'ok' : undefined);
           busy = false;
         } else {
           setStatus('Adding…');
-          const added = await addSources(sources);
+          const { added, already } = await addSources(sources);
           await startDownload();
-          finish(added);
+          finish(added, already);
         }
       } catch (e) {
         busy = false;
@@ -200,9 +237,19 @@ export function mount(ctx) {
       extras.push(e);
       folderGrid.insertBefore(tile(e, true), folderGrid.querySelector('.folder-add'));
     };
-    const markAdded = (r) => {
-      const e = extras.find((x) => x.name === r.name);
-      if (e) { e.added = true; const t = folderGrid.querySelector(`[data-folder="${CSS.escape(e.name)}"]`); if (t) t.classList.add('is-added'); }
+    /** Mark a tile (standard or extra) as added, or as already included. */
+    const markAdded = (name, already) => {
+      const e = extras.find((x) => x.name === name);
+      if (e) e.added = true;
+      const t = folderGrid.querySelector(`[data-folder="${CSS.escape(name)}"]`);
+      if (!t) return;
+      t.classList.add('is-added');
+      if (already) t.classList.add('is-included');
+      const cb = t.querySelector('input[type="checkbox"]');
+      if (cb) cb.disabled = true;
+      let badge = t.querySelector('.folder-badge');
+      if (!badge) { badge = h('span', { class: 'folder-badge' }); t.appendChild(badge); }
+      badge.textContent = already ? 'Already included' : 'Added';
     };
     const tile = (f, extra) => {
       const id = uid('fd');
@@ -220,7 +267,9 @@ export function mount(ctx) {
       addBtn.addEventListener('click', async () => {
         try {
           const picked = await engine.pickFolders();
-          for (const s of picked || []) if (!extras.some((x) => x.src.path === s.path) && !MAC_FOLDERS.some((m) => s.path === `~/${m.name}`)) addExtra(s);
+          // the same folder picked twice is listed once; a folder that is already a source (e.g. Documents picked
+          // by its full path) is sorted out by addRoot (same_root → "already included")
+          for (const s of picked || []) if (!extras.some((x) => x.src.path === s.path)) addExtra(s);
         } catch (e) { if (!quiet(e)) setStatus(errorText(e), 'error'); }
       });
       put(folderGrid, addBtn);
@@ -235,6 +284,7 @@ export function mount(ctx) {
         const queue = [...folders.filter((f) => f.on).map((f) => ({ name: f.name, src: { source: 'path', path: `~/${f.name}` } })),
           ...extras.filter((x) => x.on && !x.added).map((x) => ({ name: x.name, src: x.src }))];
         const added = [];
+        const already = [];
         const problems = [];
         for (const item of queue) {
           if (!alive) return;
@@ -242,8 +292,10 @@ export function mount(ctx) {
           try {
             const r = await engine.addRoot(item.src);
             added.push(r);
+            markAdded(item.name);
           } catch (e) {
-            if (quiet(e) || (e && e.code === 'E_CONFLICT' && e.details && e.details.reason === 'same_root')) continue;
+            if (quiet(e)) continue;
+            if (isSameRoot(e)) { already.push(item.name); markAdded(item.name, true); continue; }
             problems.push(`${item.name}: ${errorText(e)}`);
           }
         }
@@ -255,7 +307,7 @@ export function mount(ctx) {
           leftover = added;
           return;
         }
-        finish(added);
+        finish(added, already);
       });
       put(frame.body, 
         h('p', { class: 'sheet-lede' }, 'Sift reads files where they are, on this Mac. Nothing is uploaded and nothing is moved.'),
@@ -279,24 +331,29 @@ export function mount(ctx) {
           const sources = await getSources();
           if (!sources || !sources.length) { busy = false; choose.disabled = false; return; }
           setStatus('Adding…');
-          const added = await addSources(sources);
+          const { added, already } = await addSources(sources);
           await startDownload();
-          finish(added);
+          finish(added, already);
         } catch (e) {
           busy = false; choose.disabled = false;
           if (!alive || quiet(e)) return;
-          const blocked = e && (e.name === 'SecurityError' || (e.details && e.details.reason === 'blocked'));
-          setStatus(blocked
-            ? `Chrome doesn't let websites open your whole ${(e.details && e.details.name) || 'home'} folder. Pick a folder inside it, or use the Mac app for whole-Mac search.`
-            : errorText(e), 'error');
+          if (isFolderBlocked(e)) {
+            // §3.9 "Browser folder blocked": the picker refused a system-sensitive folder
+            const again = h('button', { type: 'button', class: 'btn welcome-again' }, 'Choose a folder');
+            again.addEventListener('click', pick);
+            setStatus([blockedText(e), ' ', again], 'error');
+            return;
+          }
+          setStatus(errorText(e), 'error');
         }
       };
       // pickFolders must run inside the click (user activation): call it synchronously from the handler.
-      choose.addEventListener('click', () => {
+      const pick = () => {
         if (snapshot) { dirInput.click(); return; }
         const p = engine.pickFolders();
         run(() => p);
-      });
+      };
+      choose.addEventListener('click', pick);
       dirInput.addEventListener('change', () => { const files = dirInput.files; run(async () => sourcesFromInput(files)); dirInput.value = ''; });
 
       const restoreInput = h('input', { type: 'file', class: 'p12-offscreen', accept: '.json,application/json', tabindex: '-1', 'aria-hidden': 'true' });

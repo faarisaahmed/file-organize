@@ -6,6 +6,7 @@
 
 import { effectiveMarks, stepper, reveal } from './doc.js';
 import { cpToUtf16 } from './_common.js';
+import { cpLength } from '../../../engine/core/cp.js';
 
 const MAX_HIGHLIGHT = 300000;          // characters; larger files are shown plain
 const MAX_LINES = 20000;
@@ -154,7 +155,7 @@ export async function render(api) {
         h('span', { class: 'pv-symname' }, s.name), h('span', { class: 'muted' }, ` line ${s.line}`)))));
     parts.push(h('details', { class: 'pv-symbols', open: syms.length <= 12 }, h('summary', null, `Outline (${fmt.count(syms.length)})`), list));
   }
-  if (slice.truncated) parts.push(h('p', { class: 'muted' }, `Showing the first ${fmt.count(text.length)} characters.`));
+  if (slice.truncated) parts.push(h('p', { class: 'muted' }, `Showing the first ${fmt.count(cpLength(text))} characters of ${fmt.count(slice.total)}.`));
   parts.push(code);
   const el = h('div', { class: 'pv-kind-code' }, parts);
   const reasonLine = file.reason && file.reason.line;

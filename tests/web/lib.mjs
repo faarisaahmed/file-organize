@@ -314,8 +314,12 @@ export class FakeEngine {
     const key = method + '\u0000' + channel;
     const mine = ++this.seq;
     this.channels.set(key, mine);
-    await this._enter(method, []);
-    this.calls.pop();
+    // _enter logs a bookkeeping entry synchronously; remove exactly that entry (by identity: overlapping calls may
+    // have logged theirs after it, so popping the last entry would drop someone else's)
+    const p = this._enter(method, []);
+    const entry = this.calls[this.calls.length - 1];
+    const drop = () => { const i = this.calls.indexOf(entry); if (i >= 0) this.calls.splice(i, 1); };
+    try { await p; } finally { drop(); }
     if (this.channels.get(key) !== mine) throw this._err(ERRS.SUPERSEDED, 'superseded');
     return fn();
   }
@@ -351,7 +355,7 @@ export class FakeEngine {
       snapshotRoots: !mac, organize: true, renameFiles: true, moveFiles: true, systemTrash: mac, siftTrash: !mac,
       revealInFileManager: mac, openWithDefaultApp: mac, quickLook: mac, ocrImages: true, imageLabels: true, videoText: true,
       transcribeAudio: true, pdfPageRender: true, frameExtraction: true, threads: true, webgpu: false, offline: true,
-      serviceWorker: !mac, jobsSurviveReload: true, privacyNetLog: true, exportIndex: true, autoBackupFile: mac,
+      serviceWorker: !mac, jobsSurviveReload: true, privacyNetLog: true, exportIndex: true, autoBackupFile: !mac,
     };
     return { ...c, ...(this.opts.caps || {}) };
   }
@@ -397,7 +401,8 @@ export class FakeEngine {
   async addRoot(src) {
     await this._enter('addRoot', [src && src.source]);
     if (!src || !['path', 'handle', 'files'].includes(src.source)) throw this._err(ERRS.BAD_REQUEST, 'bad root source');
-    const path = src.source === 'path' ? src.path : null;
+    // the Mac engine expands a leading "~/" (Welcome sends standard folders as "~/<name>")
+    const path = src.source === 'path' ? String(src.path || '').replace(/^~\//, this.kind === 'mac' ? '/Users/u/' : '/') : null;
     const name = path ? path.split('/').filter(Boolean).pop() : (src.name || (src.handle && src.handle.name) || 'Folder');
     const same = this.state.roots.find((r) => r.path && path && r.path === path);
     if (same) throw this._err(ERRS.CONFLICT, 'already added', { reason: 'same_root', rootId: same.id });
@@ -761,9 +766,27 @@ export class FakeEngine {
   async open(id) {
     await this._enter('open', [id]);
     const f = this._get(id);
-    const risky = ['html', 'svg', 'command', 'app', 'sh'].includes(f.ext);
+    if (f.status === 'offline') throw this._err('E_OFFLINE', 'The disk with this file is not connected.', { id: f.id });
+    if (f.status !== 'ok') throw this._err(ERRS.NOT_FOUND, 'This file was moved or deleted.', { id: f.id });
+    if (this.kind === 'mac') {
+      // Mac: risky types are revealed instead (§9.7); the UI calls markOpened itself
+      const risky = ['html', 'svg', 'command', 'app', 'sh'].includes(f.ext);
+      return { opened: !risky, revealed: risky };
+    }
+    // browser "Open copy" (§3.13), done inside engine.open like WebEngine.open: a typed blob in a new tab for images
+    // (not SVG/HEIC/TIFF), audio, video, PDF and plain text; everything else downloads and is never navigated to.
+    // Also marks the file opened (WebEngine.open does).
+    const tab = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'pdf', 'txt', 'mp3', 'm4a', 'wav', 'ogg', 'flac', 'mp4', 'm4v', 'mov', 'webm'].includes(f.ext);
+    const url = URL.createObjectURL(new Blob([f.text.content || f.name], { type: tab ? (f.mime || 'text/plain') : 'application/octet-stream' }));
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (tab) globalThis.open(url, '_blank', 'noopener');
+    else {
+      const a = globalThis.document.createElement('a');
+      a.href = url; a.download = f.name; a.rel = 'noopener'; a.hidden = true;
+      globalThis.document.body.appendChild(a); a.click(); a.remove();
+    }
     f.lastOpened = this.opts.now;
-    return this.kind === 'mac' ? { opened: !risky, revealed: risky } : { opened: true, revealed: false, downloaded: risky };
+    return { opened: tab, revealed: false, downloaded: !tab };
   }
   async reveal(id) { await this._enter('reveal', [id]); this._get(id); }
   async quickLook(id) { await this._enter('quickLook', [id]); this._get(id); }
@@ -864,40 +887,111 @@ export class FakeEngine {
     return ids.map((id) => this._suggest(id));
   }
 
+  /**
+   * §11.6 request shapes: rename {items:[{id,newName}]} (an empty newName skips the file; a name taken in the folder
+   * gets " (2)", status 'renamed') or legacy {ids, names?}; move {ids, dest:{path}|{rootId, rel}|string, template?};
+   * trash {ids}; dedupe {keepId}|{strategy:'oldest'|'newest'|'notDownloads'}|{}; undo {batchId}.
+   */
   async planOrganize(req = {}) {
     await this._enter('planOrganize', [req]);
     const op = req.op || 'rename';
-    if (!['rename', 'move', 'trash', 'dedupe'].includes(op)) throw this._err(ERRS.BAD_REQUEST, 'bad op', { op });
-    const ids = op === 'dedupe' ? this.state.files.filter((f) => f.dupOf).map((f) => f.id) : (req.ids || []);
+    if (!['rename', 'move', 'trash', 'dedupe', 'undo'].includes(op)) throw this._err(ERRS.BAD_REQUEST, 'bad op', { op });
+    if (op === 'undo') return this._planUndo(req);
+    let ids;
+    let names = req.names || {};
+    const fromItems = op === 'rename' && Array.isArray(req.items);
+    if (fromItems) {
+      ids = req.items.map((i) => Number(i.id));
+      names = Object.fromEntries(req.items.map((i) => [Number(i.id), String(i.newName ?? '')]));
+    } else if (op === 'dedupe') {
+      ids = this._dedupeTrash(req);
+    } else ids = (req.ids || []).map(Number);
     const items = [];
     let seq = 0, bytes = 0, skipped = 0;
+    const skip = (it, reason) => { items.push({ ...it, dst: null, displayDst: null, status: 'skip', reason }); skipped += 1; };
     for (const id of ids) {
       const f = this._get(id);
       seq += 1;
-      if (f.status !== 'ok') { items.push({ seq, id, kind: op, src: f.path, dst: null, displaySrc: f.relPath, displayDst: null, status: 'skip', reason: 'missing' }); skipped += 1; continue; }
-      let dst = null, kind = op;
+      const base = { seq, id, kind: op === 'dedupe' ? 'trash' : op, src: f.path, displaySrc: f.relPath };
+      if (f.status !== 'ok') { skip(base, 'missing'); continue; }
+      let dst = null, status = 'ok';
       if (op === 'rename') {
-        const name = (req.names && req.names[id]) || this._suggest(id).suggested || f.name;
+        let name = fromItems ? names[id].trim() : ((names[id]) || this._suggest(id).suggested || f.name);
+        if (!name) { skip(base, 'empty name'); continue; }
+        if (name === f.name) { skip(base, 'same name'); continue; }
+        if (this.state.files.some((x) => x !== f && x.folder === f.folder && fold(x.name) === fold(name))) {
+          const dot = name.lastIndexOf('.');
+          name = dot > 0 ? `${name.slice(0, dot)} (2)${name.slice(dot)}` : `${name} (2)`;
+          status = 'renamed';
+        }
         dst = f.folder + '/' + name;
       } else if (op === 'move') {
-        const dest = req.dest || (this.kind === 'mac' ? '/Users/u/Documents/Sorted' : 'Sorted');
-        dst = (dest.startsWith('/') ? dest : f.folder.split('/').slice(0, 2).join('/') + '/' + dest) + '/' + f.name;
-      } else if (op === 'dedupe' || op === 'trash') {
-        kind = 'trash';
-        dst = null;
+        const d = req.dest;
+        let dir;
+        if (d && typeof d === 'object' && d.path) dir = d.path;
+        else if (d && typeof d === 'object') dir = f.folder.split('/').slice(0, 2).join('/') + (d.rel ? '/' + d.rel : '');
+        else {
+          const dest = d || (this.kind === 'mac' ? '/Users/u/Documents/Sorted' : 'Sorted');
+          dir = dest.startsWith('/') ? dest : f.folder.split('/').slice(0, 2).join('/') + '/' + dest;
+        }
+        if (req.template) {
+          const dt = new Date(f.date * 1000);
+          dir += '/' + String(req.template).replace('{yyyy}', String(dt.getUTCFullYear())).replace('{mm}', String(dt.getUTCMonth() + 1).padStart(2, '0'));
+        }
+        dst = dir + '/' + f.name;
       }
       bytes += f.size;
-      items.push({ seq, id, kind, src: f.path, dst, displaySrc: f.relPath, displayDst: dst ? dst.split('/').slice(-2).join('/') : null,
-        status: 'ok', note: op === 'dedupe' ? 'tags and ☆ move to the kept file' : undefined });
+      const it = { ...base, dst, displayDst: dst ? dst.split('/').slice(-2).join('/') : null, status };
+      if (op === 'dedupe') it.note = 'tags and ☆ move to the kept file';
+      items.push(it);
     }
-    for (const it of items) if (it.note === undefined) delete it.note;
+    return this._storePlan(op, items, bytes, skipped);
+  }
+
+  _storePlan(op, items, bytes, skipped, title) {
+    const n = items.length - skipped;
     const planId = 'P' + String(++this.seq).padStart(25, '0');
-    const plan = { planId, planHash: 'fakehash' + this.seq, op, title: `${op[0].toUpperCase()}${op.slice(1)} ${items.length - skipped} file${items.length - skipped === 1 ? '' : 's'}`,
-      items, totals: { count: items.length - skipped, bytes, skipped },
-      warnings: skipped ? [{ code: 'missing', message: 'Some files are missing and will be skipped', count: skipped }] : [],
+    const plan = { planId, planHash: 'fakehash' + this.seq, op, title: title || `${op[0].toUpperCase()}${op.slice(1)} ${n} file${n === 1 ? '' : 's'}`,
+      items, totals: { count: n, bytes, skipped },
+      warnings: items.some((i) => i.reason === 'missing') ? [{ code: 'missing', message: 'Some files are missing and will be skipped', count: items.filter((i) => i.reason === 'missing').length }] : [],
       expiresAt: this.opts.now + 900 };
     this.state.plans.set(planId, plan);
     return clone(plan);
+  }
+
+  /** Ids a dedupe request would trash: {keepId} → the other copies of that file; {strategy} → all but one per group. */
+  _dedupeTrash(req) {
+    const groups = new Map();
+    for (const f of this.state.files) {
+      const key = f.dupOf || (this.state.files.some((x) => x.dupOf === f.id) ? f.id : null);
+      if (key == null) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(f);
+    }
+    const out = [];
+    for (const members of groups.values()) {
+      let keep;
+      if (req.keepId != null) {
+        keep = members.find((f) => f.id === Number(req.keepId));
+        if (!keep) continue;
+      } else if (req.strategy === 'newest') keep = [...members].sort((a, b) => b.date - a.date || a.id - b.id)[0];
+      else if (req.strategy === 'notDownloads') keep = members.find((f) => !/^Downloads\//.test(f.relPath)) || members[0];
+      else keep = [...members].sort((a, b) => a.date - b.date || a.id - b.id)[0];
+      for (const f of members) if (f !== keep) out.push(f.id);
+    }
+    if (req.keepId != null && !out.length) throw this._err(ERRS.NOT_FOUND, 'no duplicates of that file', { keepId: req.keepId });
+    return out;
+  }
+
+  /** Undo plan of a batch: one item per done op; the last one (when more than one) changed since and is skipped. */
+  _planUndo(req) {
+    const b = this.state.batches.find((x) => x.id === req.batchId);
+    if (!b) throw this._err(ERRS.NOT_FOUND, 'no such batch', { batchId: req.batchId });
+    const n = b.counts.done || 1;
+    const items = Array.from({ length: n }, (_, i) => ({ seq: i + 1, id: 100 + i, kind: 'move', src: `/x/new-${i}`, dst: `/x/old-${i}`,
+      displaySrc: `new-${i}`, displayDst: `old-${i}`, status: 'ok' }));
+    if (n > 1) Object.assign(items[n - 1], { status: 'skip', reason: 'changed since', note: 'changed since, will not be undone', dst: null, displayDst: null });
+    return this._storePlan('undo', items, 0, n > 1 ? 1 : 0, `Undo: ${b.title}`);
   }
 
   async applyPlan(planId, planHash) {

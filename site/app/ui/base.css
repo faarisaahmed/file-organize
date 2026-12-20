@@ -39,7 +39,7 @@ code, pre, kbd { font-family: var(--mono); }
 .app-main { overflow: auto; padding: var(--s4); display: grid; gap: var(--s4); align-content: start; }
 .view-preview { background: var(--bg-sunk); border-left: 1px solid var(--line); overflow: auto; padding: var(--s4); }
 .app-bottom { border-top: 1px solid var(--line); padding: var(--s2) var(--s4); }
-@media (max-width: 900px) {
+@media (max-width: 999px) {            /* §3.1 narrow: < 1,000 px (app.js NARROW_PX) */
   .app-body { grid-template-columns: 1fr; }
   .view-preview { display: none; }
 }

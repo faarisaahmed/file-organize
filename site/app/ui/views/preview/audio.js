@@ -5,6 +5,7 @@
 
 import { canPlay, segmentRows, cantPlay, timeline, seek, firstHitT } from './_media.js';
 import { act } from './_common.js';
+import { cpLength } from '../../../engine/core/cp.js';
 
 /** Plain-language state of a missing transcript (§3.9 "Model needed"). null when nothing to say. */
 export function transcriptState(file, caps) {
@@ -44,7 +45,7 @@ export async function render(api) {
   if (file.textStats && file.textStats.transcript > 0) {
     const slice = await engine.getText(file.id, { col: 'transcript', ...(api.q ? { q: api.q } : {}) });
     rows = segmentRows(slice);
-    if (!rows.length && slice.text) rows = [{ t: 0, text: slice.text, charStart: 0, charEnd: slice.text.length, hit: (slice.marks || []).length > 0, marks: slice.marks || [] }];
+    if (!rows.length && slice.text) rows = [{ t: 0, text: slice.text, charStart: 0, charEnd: cpLength(slice.text), hit: (slice.marks || []).length > 0, marks: slice.marks || [] }];
     tl = timeline(api, rows, {
       label: 'Transcript', play: Boolean(audio),
       onPick: (r) => { if (audio) seek(audio, Math.max(0, (r.t || 0)), true); tl.jumpT(r.t || 0); },

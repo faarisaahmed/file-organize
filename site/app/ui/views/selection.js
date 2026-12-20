@@ -4,6 +4,7 @@
 import { applyCapabilities } from '../../engine/contract.js';
 import { put, bind, popoverFrame, showLayer, placePopover, plural, pushToast, errorText, quiet, typingIn } from './toasts.js';
 import { applyAndTrack, reportDone } from './organize.js';
+import { tokenize, SCOPE_FIELDS } from './preview/_query.js';
 
 export const KEYS = [
   { combo: 'T', scope: 'list', label: 'Tag' },
@@ -14,6 +15,29 @@ export const KEYS = [
 ];
 
 const POPOVERS = ['trash', 'save', 'rename'];
+
+/** Free text of a query without filters (`type:pdf`, `-in:x`, chips like `last week`); scope prefixes become words. */
+export function withoutFilters(s, chips) {
+  let t = tokenize(String(s || '')).map((tk) => {
+    if (tk.type !== 'field') return tk.raw;
+    return SCOPE_FIELDS[tk.field] && tk.value && !tk.neg ? tk.value : '';
+  }).join('');
+  for (const c of chips || []) if (c && c.raw && c.key !== 'scope') t = t.split(c.raw).join(' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Name prefilled in the Save search popover (§11.1: the query text minus filters): the free text of the field
+ * (store `text`, pills already apart), else q with its filter tokens removed; a filter-only query falls back to
+ * the pill labels.
+ */
+export function saveName({ text, q, pills, chips } = {}) {
+  const fromText = withoutFilters(text, chips);
+  if (fromText) return fromText;
+  const fromQ = withoutFilters(q, chips);
+  if (fromQ) return fromQ;
+  return (pills || []).filter((p) => p && p.label && p.key !== 'scope').map((p) => p.label).join(' · ');
+}
 const base = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
 
 export function mount(ctx) {
@@ -149,8 +173,10 @@ export function mount(ctx) {
 
   function renderSave(frame, args, isAlive) {
     const query = String(args.query || store.get('q') || '').trim();
-    const input = h('input', { type: 'text', class: 'pop-input', value: query.slice(0, 80), 'aria-label': 'Name of the saved search', 'data-autofocus': '', 'data-select': '', maxlength: '80', spellcheck: 'false' });
-    input.value = query.slice(0, 80);
+    const res = store.get('result');
+    const name0 = saveName({ text: store.get('text'), q: query, pills: store.get('pills'), chips: res && res.q === query ? res.chips : null });
+    const input = h('input', { type: 'text', class: 'pop-input', value: name0.slice(0, 80), 'aria-label': 'Name of the saved search', 'data-autofocus': '', 'data-select': '', maxlength: '80', spellcheck: 'false' });
+    input.value = name0.slice(0, 80);
     const status = h('p', { class: 'pop-status', role: 'status' });
     const save = h('button', { type: 'submit', class: 'btn primary' }, 'Save');
     const form = h('form', { class: 'pop-form' },

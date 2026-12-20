@@ -2,6 +2,8 @@
 // Reading view (max 70ch) from getText(id, {col, q}): RAW text + code-point marks, built with text nodes and <mark>
 // elements only (ui/dom.js markedNodes, never innerHTML). Scrolled to the first mark; [ / ] step through marks.
 
+import { cpLength } from '../../../engine/core/cp.js';
+
 /** Sorted, non-overlapping mark ranges exactly as dom.markedNodes renders them (one <mark> per entry). */
 export function effectiveMarks(marks) {
   const ranges = (marks || []).map(([a, b]) => [Math.max(0, a | 0), Math.max(0, b | 0)]).filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
@@ -81,7 +83,8 @@ export async function readingView(api, col, opts = {}) {
   const body = h('div', { class: 'pv-read-text pv-scrollbox', tabindex: '0', 'aria-label': opts.label || 'Text' });
   body.appendChild(dom.markedNodes(text, slice.marks || []));
   el.appendChild(body);
-  if (slice.truncated) el.appendChild(h('p', { class: 'muted pv-trunc' }, `Showing the first ${fmt.count(text.length)} characters of ${fmt.count(slice.total)}.`));
+  // slice.total and marks count code points (§6.9); so does this line
+  if (slice.truncated) el.appendChild(h('p', { class: 'muted pv-trunc' }, `Showing the first ${fmt.count(cpLength(text))} characters of ${fmt.count(slice.total)}.`));
   const marks = [...body.querySelectorAll('mark')];
   const starts = effectiveMarks(slice.marks).map((r) => r[0] + (slice.offset || 0));
   const st = stepper(marks, starts);

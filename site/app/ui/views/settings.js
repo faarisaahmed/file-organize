@@ -217,6 +217,14 @@ export function mount(ctx) {
         h('div', { class: 'privacy-hero' }, h('span', { class: 'hero-icon', 'aria-hidden': 'true' }, dom.icon('lock')),
           h('div', null, h('p', { class: 'hero-title' }, 'What leaves this device: nothing.'),
             h('p', { class: 'hero-text' }, 'Sift makes no network connections except the helper downloads you start.'))))];
+      // §7.7 names-only defaults (privacy.sensitiveDefaults, both engines)
+      out.push(group('Private files', toggle(h, {
+        id: 'set-sensitive', label: 'Keep likely-secret files names-only (.env, keys, .ssh, …)',
+        hint: 'Sift lists them by name but never reads what is inside. Changing this rescans your folders.',
+        checked: s['privacy.sensitiveDefaults'] !== false, onchange: (on, ev) => {
+          engine.setSettings({ 'privacy.sensitiveDefaults': on }).catch((e) => { if (!quiet(e)) { flash(errorText(e), 'error'); ev.target.checked = !on; } });
+        },
+      })));
       out.push(group('Where Sift keeps its data', locs));
       if (!isMac) {
         const st = store.get('storage');

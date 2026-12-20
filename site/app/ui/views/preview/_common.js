@@ -259,67 +259,33 @@ export function act(ctx, name, ...args) {
   } catch { return null; }
 }
 
-// ------------------------------------------------------------------ Open / Open copy (§3.13, G8)
-const SAFE_EXACT = new Set(['application/pdf', 'text/plain']);
-
+// ------------------------------------------------------------------ Open / Open copy (§3.13, §6.2)
 /**
- * Types the browser may show in a new tab (§3.13): images except SVG, audio, video, PDF and plain text.
- * Everything else downloads.
- */
-export function openCopySafe(mime, ext) {
-  const m = String(mime || '').toLowerCase().split(';')[0].trim();
-  const e = String(ext || '').toLowerCase().replace(/^\./, '');
-  if (!m) return false;
-  if (e === 'svg' || e === 'svgz' || m === 'image/svg+xml' || m.includes('xml') || m.includes('html')) return false;
-  if (m.startsWith('image/') || m.startsWith('audio/') || m.startsWith('video/')) return true;
-  return SAFE_EXACT.has(m);
-}
-
-/**
- * Open a file. Mac (openWithDefaultApp): engine.open(id); a revealed risky type shows the toast "Shown in Finder".
- * Browser: "Open copy" (openCopy below) — allowlisted types open in a new tab, every other type downloads and is
- * never navigated to. Both: markOpened(id).
- * @returns {Promise<'opened'|'revealed'|'tab'|'download'|'unavailable'>}
+ * Open a file through engine.open(id) on both engines (§6.2). Mac: the default app; a risky type is revealed
+ * instead and the toast says "Shown in Finder"; the UI then calls markOpened(id). Browser: the "Open copy" rules
+ * live inside WebEngine.open (typed blob in a new tab for the allowlisted types, a download for everything else,
+ * markOpened included), so the page never builds or leaks the blob URL itself. A failure (file moved, drive not
+ * connected…) shows the engine's message as a toast; it never rejects.
+ * @returns {Promise<'opened'|'revealed'|'tab'|'download'|'failed'>}
  */
 export async function openFile(ctx, id, file) {
   const { engine } = ctx;
   const caps = engine.capabilities || {};
-  let outcome = 'opened';
+  let r;
+  try {
+    r = await engine.open(id);
+  } catch (e) {
+    const name = (file && file.name) || 'this file';
+    toast(ctx, (e && e.message && e.message !== e.code) ? e.message : `Couldn't open ${name}.`);
+    return 'failed';
+  }
   if (caps.openWithDefaultApp) {
-    const r = await engine.open(id);
-    if (r && r.revealed) { outcome = 'revealed'; toast(ctx, 'Shown in Finder'); }
-  } else {
-    const f = file && file.mime !== undefined ? file : await engine.getFile(id);
-    const url = await engine.mediaUrl(id);
-    if (!url) {
-      toast(ctx, f && f.status === 'offline' ? 'Connect the drive to open this file.' : 'Drop the folder again to open the original.');
-      return 'unavailable';
-    }
-    outcome = openCopy(url, f);
+    Promise.resolve().then(() => engine.markOpened(id)).catch(() => {});
+    if (r && r.revealed) { toast(ctx, 'Shown in Finder'); return 'revealed'; }
+    return 'opened';
   }
-  Promise.resolve(engine.markOpened(id)).catch(() => {});
-  return outcome;
-}
-
-/**
- * Open-copy rules (exported for tests). The page cannot re-read a blob: URL to re-type it — the app CSP's
- * connect-src 'self' blocks fetch(blob:) (and every attempt would count as a CSP violation) — so:
- *  - allowlisted types open the engine's URL in a new tab (WebEngine creates it with the explicit type from
- *    filetypes.json; SPEC-GAP recorded in docs/progress/P11.md);
- *  - every other type is saved through <a download>, which downloads and never navigates to the file.
- * @returns {'tab'|'download'}
- */
-export function openCopy(url, f) {
-  const safe = openCopySafe(f && f.mime, f && f.ext);
-  if (safe) {
-    globalThis.open(url, '_blank', 'noopener');
-    return 'tab';
-  }
-  const a = h('a', { href: url, download: (f && f.name) || 'file', rel: 'noopener', class: 'p11-offscreen' });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  return 'download';
+  if (r && r.downloaded) return 'download';
+  return r && r.opened ? 'tab' : 'opened';
 }
 
 /** Shared filetypes.json (groups, typeAliases) — fetched once, same origin. */

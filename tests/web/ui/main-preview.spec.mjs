@@ -153,30 +153,78 @@ test('video: moment strip of frames at the matches, timeline of speech and on-sc
   expect(app.errors).toEqual([]);
 });
 
-test('"Open copy" (browser): allowlisted types open in a tab, others download, nothing navigates (G8)', async ({ page }) => {
+test('"Open copy" (browser): engine.open decides tab or download, nothing navigates (G8)', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'web' } });
   await page.evaluate(() => {
-    window.__opened = []; window.__downloads = [];
+    window.__opened = []; window.__downloads = []; window.__openCalls = [];
     window.open = (url) => { window.__opened.push(String(url)); return null; };
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { window.__downloads.push(this.getAttribute('download')); return; } return click.call(this); };
     const e = __siftFake;
-    e.mediaUrl = async (id) => `blob:${location.origin}/fake-${id}`;
+    const open = e.open.bind(e);
+    e.open = (id) => { window.__openCalls.push(id); return open(id); };
   });
   const url0 = page.url();
+  const openBtn = page.locator('.view-preview .pv-open');
   await search(page, 'invoice');
   // PDF → new tab
   await page.locator('#results-list [role=option]', { hasText: 'Invoice_March' }).click();
-  await expect(page.locator('.view-preview .pv-open')).toHaveText('Open copy');
-  await page.locator('.view-preview .pv-open').click();
+  await expect(openBtn).toHaveText('Open copy');
+  await openBtn.click();
   await expect.poll(() => page.evaluate(() => window.__opened.length)).toBe(1);
+  expect(await page.evaluate(() => window.__openCalls)).toEqual([4]);
   // Python source → download, never opened
   await page.locator('#results-list [role=option]', { hasText: 'parse_invoice' }).click();
   await expect(page.locator('#pv-title')).toContainText('parse_invoice');
-  await page.locator('.view-preview .pv-open').click();
+  await openBtn.click();
   await expect.poll(() => page.evaluate(() => window.__downloads)).toEqual(['parse_invoice.py']);
   expect(await page.evaluate(() => window.__opened.length)).toBe(1);
+  // HEIC (a tab cannot show it) → download through the engine's rule, not a blank tab
+  await search(page, 'sunset');
+  await page.locator('#results-list [role=option][data-id="3"]').click();
+  await expect(page.locator('#pv-title')).toContainText('Sunset');
+  await openBtn.click();
+  await expect.poll(() => page.evaluate(() => window.__downloads)).toEqual(['parse_invoice.py', 'IMG_4822.HEIC']);
+  expect(await page.evaluate(() => window.__opened.length)).toBe(1);
+  expect(await page.evaluate(() => window.__openCalls)).toEqual([4, 6, 3]);
+  // openFile itself never asks for a media URL (nothing to release) and never toasts on success
+  const direct = await page.evaluate(async () => {
+    const { openFile } = await import(new URL('ui/views/preview/_common.js', document.baseURI).href);
+    const log = [];
+    const engine = { capabilities: { openWithDefaultApp: false },
+      open: async (id) => { log.push(['open', id]); return { opened: false, revealed: false, downloaded: true }; },
+      mediaUrl: async (id) => { log.push(['mediaUrl', id]); return 'blob:x'; }, getFile: async (id) => { log.push(['getFile', id]); return {}; },
+      markOpened: async (id) => { log.push(['markOpened', id]); } };
+    const out = await openFile({ engine, actions: { toast: (m) => log.push(['toast', m]) } }, 23);
+    return { out, log };
+  });
+  expect(direct).toEqual({ out: 'download', log: [['open', 23]] });
+  // the engine refuses (file gone) → its message as a toast, nothing opened
+  await page.evaluate(() => { __siftFake.opts.fail = { open: { code: 'E_NOT_FOUND', message: 'This file was moved or deleted.' } }; });
+  await openBtn.click();
+  await expect(page.locator('.toast').last()).toContainText('This file was moved or deleted.');
+  expect(await page.evaluate(() => window.__downloads.length)).toBe(2);
+  expect(await page.evaluate(() => window.__opened.length)).toBe(1);
   expect(page.url()).toBe(url0);
+  expect(app.errors).toEqual([]);
+});
+
+test('Open (Mac): engine.open then markOpened; a revealed risky type says "Shown in Finder"', async ({ page }) => {
+  const app = await openApp(page, srv, { fake: { kind: 'mac' } });
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const open = e.open.bind(e);
+    e.open = async (id) => (id === 6 ? (await open(id), { opened: false, revealed: true }) : open(id));
+  });
+  await search(page, 'invoice');
+  await page.locator('#results-list [role=option]', { hasText: 'Invoice_March' }).click();
+  await page.locator('.view-preview .pv-open').click();
+  await expect.poll(() => page.evaluate(() => __siftFake.calls.filter((c) => c.method === 'markOpened').map((c) => c.args[0]))).toEqual([4]);
+  await page.locator('#results-list [role=option]', { hasText: 'parse_invoice' }).click();
+  await expect(page.locator('#pv-title')).toContainText('parse_invoice');
+  await page.locator('.view-preview .pv-open').click();
+  await expect(page.locator('.toast').last()).toContainText('Shown in Finder');
+  expect(await page.evaluate(() => __siftFake.calls.filter((c) => c.method === 'open').map((c) => c.args[0]))).toEqual([4, 6]);
   expect(app.errors).toEqual([]);
 });
 
@@ -206,5 +254,41 @@ test('narrow window: preview is a slide-over; → opens it, ← closes it', asyn
   await page.locator('#results-list').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('body')).not.toHaveClass(/preview-open/);
+  expect(app.errors).toEqual([]);
+});
+
+test('narrow is < 1,000 px (§3.1): at 950 px the preview is a slide-over and Esc closes it', async ({ page }) => {
+  await page.setViewportSize({ width: 950, height: 760 });
+  const app = await openApp(page, srv, { fake: { kind: 'mac' } });
+  expect(await page.evaluate(async () => (await import(new URL('ui/app.js', document.baseURI).href)).NARROW_PX)).toBe(1000);
+  await search(page, 'invoice');
+  await pick(page);
+  await expect(page.locator('body')).toHaveClass(/preview-open/);
+  expect(await page.locator('.view-preview').evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+  await page.locator('#results-list').focus();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).toBeNull();
+  // the selection survives: Esc closed the slide-over first
+  expect(await page.evaluate(() => __sift.store.get('selection').size)).toBe(1);
+  expect(app.errors).toEqual([]);
+});
+
+test('the ⌘K hint follows keys.isMac (the key actually bound), not the engine kind or the user agent', async ({ page }) => {
+  await openApp(page, srv, { fake: { kind: 'mac' } });
+  const isMac = await page.evaluate(async () => (await import(new URL('ui/keys.js', document.baseURI).href)).isMac);
+  await expect(page.locator('.tb-kbd')).toHaveText(isMac ? '⌘K' : 'Ctrl K');
+});
+
+test('"Showing the first N characters of M" counts code points (§6.9)', async ({ page }) => {
+  const app = await openApp(page, srv, { fake: { kind: 'mac' } });
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const orig = e.getText.bind(e);
+    // 3 emoji = 6 UTF-16 units but 3 code points, out of 10 code points in all
+    e.getText = async (id, opts) => (id === 12 ? { text: '😀😀😀', marks: [], segments: [], offset: 0, truncated: true, total: 10 } : orig(id, opts));
+  });
+  await search(page, 'ferry');
+  await page.locator('#results-list [role=option][data-id="12"]').click();
+  await expect(page.locator('.view-preview .pv-trunc')).toHaveText('Showing the first 3 characters of 10.');
   expect(app.errors).toEqual([]);
 });

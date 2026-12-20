@@ -97,8 +97,7 @@ test('Reading: Mac CJK toggles put the language first; battery and video toggles
 });
 
 test('Privacy (browser): locations, storage, auto backup, export, import, Technical details', async ({ page }) => {
-  // autoBackupFile: the spec's browser value (the fake has it the other way round, SPEC-GAP in P12.md)
-  const app = await open(page, srv, { kind: 'web', caps: { autoBackupFile: true } });
+  const app = await open(page, srv, { kind: 'web' });
   await openSettings(page, 'privacy');
   const p = panel(page);
   await expect(p).toContainText('What leaves this device: nothing.');
@@ -130,7 +129,7 @@ test('Privacy (browser): locations, storage, auto backup, export, import, Techni
 });
 
 test('Privacy (Mac): network log in Technical details, export path toast, no auto-backup when the cap is off', async ({ page }) => {
-  await open(page, srv, { kind: 'mac', caps: { autoBackupFile: false } });
+  await open(page, srv, { kind: 'mac' });
   await openSettings(page, 'privacy');
   const p = panel(page);
   await expect(p).toContainText('~/Library/Application Support/Sift');
@@ -207,6 +206,11 @@ test('shortcuts sheet: ? toggles it, not while typing; keys follow the platform'
   await expect(s).toContainText('Undo the last change');
   await expect(s).toContainText('Move to Trash (asks first)');
   await expect(s.locator('kbd', { hasText: isMac ? '⌘' : 'Ctrl' }).first()).toBeVisible();
+  // §3.10: play-pause is K or ⌥Space (Alt Space outside macOS); J / L seek
+  const play = s.locator('dt', { has: page.locator('kbd', { hasText: /^Space$/ }) }).filter({ hasText: /^K or / });
+  await expect(play).toHaveText(isMac ? 'K or ⌥Space' : 'K or AltSpace');
+  await expect(play.locator('+ dd')).toHaveText('Play / pause');
+  await expect(s.locator('dt', { has: page.locator('kbd', { hasText: /^J$/ }) }).locator('+ dd')).toHaveText('Back 5 s / forward 5 s');
   await expect(s).toContainText('"wifi password"');
   await page.keyboard.press('Shift+Slash');
   await expect(s).toHaveCount(0);
@@ -217,4 +221,32 @@ test('shortcuts sheet: ? toggles it, not while typing; keys follow the platform'
     await page.keyboard.type('what?');
     await expect(s).toHaveCount(0);
   }
+});
+
+for (const kind of ['mac', 'web']) {
+  test(`Privacy (${kind}): "Keep likely-secret files names-only" toggles privacy.sensitiveDefaults, default on`, async ({ page }) => {
+    const app = await open(page, srv, { kind });
+    await openSettings(page, 'privacy');
+    const p = panel(page);
+    const sw = p.getByRole('switch', { name: /Keep likely-secret files names-only \(\.env, keys, \.ssh, …\)/ });
+    await expect(sw).toBeChecked();
+    await expect(p).toContainText('Changing this rescans your folders.');
+    await sw.uncheck();
+    await expect.poll(async () => (await calls(page, 'setSettings')).map((c) => c.args[0])).toEqual([{ 'privacy.sensitiveDefaults': false }]);
+    expect(await page.evaluate(() => __siftFake.state.settings['privacy.sensitiveDefaults'])).toBe(false);
+    await sw.check();
+    await expect.poll(async () => (await calls(page, 'setSettings')).length).toBe(2);
+    expect((await calls(page, 'setSettings'))[1].args[0]).toEqual({ 'privacy.sensitiveDefaults': true });
+    expect(app.errors).toEqual([]);
+  });
+}
+
+test('Privacy: a refused privacy.sensitiveDefaults change flips the switch back and says why', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', settings: { 'privacy.sensitiveDefaults': false }, fail: { setSettings: { code: 'E_BUSY', message: 'busy' } } });
+  await openSettings(page, 'privacy');
+  const sw = panel(page).getByRole('switch', { name: /Keep likely-secret files names-only/ });
+  await expect(sw).not.toBeChecked();
+  await sw.click();
+  await expect(panel(page).locator('.settings-flash')).not.toBeEmpty();
+  await expect(sw).not.toBeChecked();
 });

@@ -33,6 +33,10 @@ function createController(ctx) {
   let lastLiveAt = 0;
   let pendingLive = null;
   let loadingMore = false;
+  // Live-update baseline (§3.5): what the applied result is known to contain, so a quiet re-run counts as "new" only
+  // files that were not matches before. `known` = every id seen for it (loaded pages, quiet re-runs without news);
+  // `baseTotal` = its total; `touched` = ids named by library events since (null = an event named none).
+  let base = { known: new Set(), total: 0, touched: new Set() };
   let noCorrect = false;
   let layoutOverride = null;          // 'list' | 'grid' | null for the current query
   let committed = { q: '', sort: store.get('sort'), layout: 'list' };
@@ -73,6 +77,10 @@ function createController(ctx) {
   }
 
   // ---------------------------------------------------------------- results
+  function rebase(res) {
+    base = { known: new Set(((res && res.hits) || []).map((x) => x.id)), total: (res && res.total) || 0, touched: new Set() };
+  }
+
   function applyResult(res, mode) {
     const q = store.get('q');
     if (!String(q).trim() && res.q !== '') return;               // user cleared the field meanwhile
@@ -85,6 +93,7 @@ function createController(ctx) {
     }
     pendingLive = null;
     patch.newMatches = 0;
+    rebase(res);
     store.set(patch);
     applyLayout(res);
     if (res.q === committed.q) committed = { ...committed, q: store.get('q'), layout: store.get('layout') };
@@ -309,6 +318,7 @@ function createController(ctx) {
         if (cur !== res) return null;                       // a newer result replaced it meanwhile
         const seen = new Set(cur.hits.map((x) => x.id));
         const hits = [...cur.hits, ...more.hits.filter((x) => !seen.has(x.id))];
+        for (const x of more.hits) base.known.add(x.id);
         const total = more.hits.length < limit ? Math.max(hits.length, Math.min(cur.total, hits.length)) : cur.total;
         store.set({ result: { ...cur, hits, total, __derived: true } });
         return more;
@@ -323,10 +333,21 @@ function createController(ctx) {
 
     get loadingMore() { return loadingMore; },
 
-    /** A `library` event: re-run the open query quietly, at most every liveRefreshMs (§3.5 Live updates). */
-    libraryChanged() {
+    /**
+     * A `library` event (ids: the files it named, or null): re-run the open query quietly, at most every
+     * liveRefreshMs (§3.5 Live updates). The re-run fetches as deep as the user has scrolled (pages of 200, the
+     * engine's limit), so applying it never truncates the list. A fresh id not on screen is a new match only when it
+     * was not a match before: certain when the whole previous result was known or the file was untouched by the
+     * library events since; otherwise (a changed file, or events without ids) at most as many as the total grew.
+     * Relevance re-ordering that brings older matches into the loaded depth is therefore never counted as new.
+     */
+    libraryChanged(ids) {
       const res = store.get('result');
       if (!res) return;
+      if (base.touched) {
+        if (Array.isArray(ids)) for (const id of ids) base.touched.add(id);
+        else base.touched = null;
+      }
       if (liveTimer) return;
       const wait = Math.max(0, lastLiveAt + T.liveRefreshMs - Date.now());
       liveTimer = setTimeout(async () => {
@@ -335,13 +356,21 @@ function createController(ctx) {
         const cur = store.get('result');
         if (!cur) return;
         try {
-          const limit = Math.min(200, Math.max(T.pageSize, cur.hits.length));
-          const fresh = await engine.search(cur.q, { mode: 'submit', sort: sortFor(), offset: 0, limit, channel: 'live', ...(noCorrect ? { noCorrect: true } : {}) });
+          const depth = Math.min(T.maxRows, Math.max(T.pageSize, cur.hits.length));
+          const fresh = await fetchDepth(cur.q, depth);
           const now = store.get('result');
           if (!now || now.q !== fresh.q) return;
           const have = new Map(now.hits.map((x) => [x.id, x]));
           const byId = new Map(fresh.hits.map((x) => [x.id, x]));
-          const added = fresh.hits.filter((x) => !have.has(x.id)).map((x) => x.id);
+          const unseen = fresh.hits.filter((x) => !have.has(x.id)).map((x) => x.id);
+          const complete = base.known.size >= base.total;
+          const grew = Math.max(0, fresh.total - base.total);
+          let added;
+          if (complete) added = unseen.filter((id) => !base.known.has(id));
+          else {
+            const maybe = unseen.filter((id) => !base.known.has(id) && (!base.touched || base.touched.has(id)));
+            added = maybe.slice(0, grew);
+          }
           // changed rows already shown update in place; new ids are not inserted
           const hits = now.hits.map((x) => byId.get(x.id) || x);
           const patched = { ...now, hits, pending: fresh.pending, __derived: true };
@@ -349,7 +378,12 @@ function createController(ctx) {
             pendingLive = fresh;
             store.set({ result: patched, newMatches: added.length });
           } else {
-            store.set({ result: { ...patched, total: Math.max(fresh.total, hits.length) } });
+            // nothing new: what the re-run showed is now part of the baseline
+            pendingLive = null;
+            for (const x of fresh.hits) base.known.add(x.id);
+            base.total = fresh.total;
+            base.touched = new Set();
+            store.set({ result: { ...patched, total: Math.max(fresh.total, hits.length) }, newMatches: 0 });
           }
           emit('live', { added });
         } catch (e) {
@@ -363,6 +397,7 @@ function createController(ctx) {
       if (!pendingLive) { store.set({ newMatches: 0 }); return false; }
       const res = pendingLive;
       pendingLive = null;
+      rebase(res);
       store.set({ result: res, newMatches: 0 });
       applyLayout(res);
       emit('result', res);
@@ -375,6 +410,23 @@ function createController(ctx) {
     get noCorrect() { return noCorrect; },
     autoLayout,
   };
+
+  /** The first `depth` rows of q on the live channel, in pages of at most 200 (§8.10 limit), as one result. */
+  async function fetchDepth(q, depth) {
+    const PAGE = 200;
+    let first = null;
+    const hits = [];
+    const seen = new Set();
+    for (let offset = 0; offset < depth;) {
+      const limit = Math.min(PAGE, depth - offset);
+      const r = await engine.search(q, { mode: 'submit', sort: sortFor(), offset, limit, channel: 'live', ...(noCorrect ? { noCorrect: true } : {}) });
+      if (!first) first = r;
+      for (const x of r.hits) if (!seen.has(x.id)) { seen.add(x.id); hits.push(x); }
+      offset += limit;
+      if (r.hits.length < limit || offset >= r.total) break;
+    }
+    return { ...first, hits, offset: 0, limit: hits.length || first.limit };
+  }
 
   function pushBackFromCommitted() {
     const back = [...store.get('back'), { ...committed }].slice(-BACK_MAX);

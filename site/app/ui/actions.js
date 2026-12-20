@@ -41,9 +41,12 @@ async function guarded(fn) {
   }
 }
 
-/** Open a plan in the Organize preview sheet. `req` lets the sheet re-plan (edited names, template, strategy). */
-function openPlan(ctx, plan, req) {
-  ctx.store.set({ popover: null, sheet: 'organize', sheetArgs: { plan, req } });
+/**
+ * Open a plan in the Organize preview sheet. `req` (exactly the §11.6 request) lets the sheet re-plan (edited names,
+ * template, strategy); `extra` holds UI-only data kept next to it in sheetArgs (rename suggestions), never sent.
+ */
+function openPlan(ctx, plan, req, extra = {}) {
+  ctx.store.set({ popover: null, sheet: 'organize', sheetArgs: { ...extra, plan, req } });
   return plan;
 }
 
@@ -92,7 +95,7 @@ export async function rename(fileIds, anchorEl) {
     const items = sugg.map((s) => ({ id: s.id, newName: s.suggested || s.current }));
     const req = { op: 'rename', items };
     const plan = await ctx.engine.planOrganize(req);
-    return openPlan(ctx, plan, { ...req, suggestions: sugg });
+    return openPlan(ctx, plan, req, { suggestions: sugg });
   });
 }
 
