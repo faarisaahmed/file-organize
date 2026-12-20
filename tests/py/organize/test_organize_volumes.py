@@ -18,6 +18,21 @@ def test_capability_probes_on_the_boot_volume(tmp_path):
     assert fsops.key_func(False)("Caf\u0065\u0301.TXT") == fsops.key_func(False)("caf\u00e9.txt")
 
 
+def test_resolve_conflict_uses_the_volume_key():
+    cs, ci = fsops.key_func(True), fsops.key_func(False)
+    # case-sensitive volume: only "Photo.jpg" exists → "Photo.jpg" is taken, "photo.jpg" is free
+    taken = {cs("Photo.jpg")}
+    assert fsops.resolve_conflict("Photo.jpg", taken, cs) == "Photo (2).jpg"
+    assert fsops.resolve_conflict("photo.jpg", taken, cs) == "photo.jpg"
+    assert fsops.resolve_conflict("Photo.jpg", taken | {cs("Photo (2).jpg")}, cs) == "Photo (3).jpg"
+    assert fsops.resolve_conflict("Photo.jpg", taken | {cs("photo (2).jpg")}, cs) == "Photo (2).jpg"
+    # case-insensitive volume: casefold + NFC
+    taken = {ci("PHOTO.JPG"), ci("photo (2).jpg")}
+    assert fsops.resolve_conflict("Photo.jpg", taken, ci) == "Photo (3).jpg"
+    assert fsops.resolve_conflict("Caf\u0065\u0301", {ci("caf\u00e9")}, ci) == "Caf\u0065\u0301 (2)"
+    assert fsops.resolve_conflict("README", set(), ci) == "README"
+
+
 def test_quick_hash_matches_the_shared_vectors(tmp_path):
     import base64
     import json
@@ -58,6 +73,35 @@ def test_case_sensitive_volume_conflicts(tmp_path, cs_volume):
         c = env.add("misc/c.txt", "c")
         _, cb = env.run({"op": "rename", "items": [{"id": c, "newName": "C.txt"}]})
         assert cb["state"] == "done" and "C.txt" in os.listdir(env.path("misc"))
+    finally:
+        env.close()
+
+
+@pytest.mark.slow
+def test_case_sensitive_volume_mixed_case_conflict_alone(tmp_path, cs_volume):
+    """Only a mixed-case name holds the target (no lower-case twin): the plan must suffix it, and so must the
+    executor when the name appears between preview and apply. Never 'ok' with dst = an existing file."""
+    files = cs_volume / ("csm-" + uuid.uuid4().hex[:8])
+    env = Env(tmp_path, files, cs_volume / (files.name + "-Trash")).open()
+    try:
+        env.add("pics/Photo.jpg", "existing")
+        a = env.add("pics/a.jpg", "a")
+        b = env.add("pics/b.jpg", "b")
+        p = env.plan({"op": "rename", "items": [{"id": a, "newName": "Photo.jpg"}]})
+        assert p["items"][0]["status"] == "renamed" and os.path.basename(p["items"][0]["dst"]) == "Photo (2).jpg"
+        bt = env.apply(p)
+        assert bt["state"] == "done", env.ops(bt["id"])
+        # the name appears after the preview: the executor picks the suffix with the volume's key
+        p = env.plan({"op": "rename", "items": [{"id": b, "newName": "Shot.JPG"}]})
+        assert p["items"][0]["status"] == "ok"
+        with open(env.path("pics/Shot.JPG"), "w") as f:
+            f.write("made meanwhile")
+        bt = env.apply(p)
+        assert bt["state"] == "done", env.ops(bt["id"])
+        assert listing(env.path("pics")) == ["Photo (2).jpg", "Photo.jpg", "Shot (2).JPG", "Shot.JPG"]
+        assert open(env.path("pics/Shot.JPG")).read() == "made meanwhile"
+        assert open(env.path("pics/Photo.jpg")).read() == "existing"
+        assert env.row(b)["path"] == env.path("pics/Shot (2).JPG")
     finally:
         env.close()
 

@@ -190,6 +190,21 @@ def key_func(case_sensitive: bool) -> Callable[[str], str]:
     return naming.name_key
 
 
+def resolve_conflict(name: str, taken: set, keyf: Callable[[str], str]) -> str:
+    """`name`, or 'stem (2).ext', 'stem (3).ext' … whose conflict key under the volume's `keyf` is not in `taken`.
+    core.naming.resolve_conflict always compares casefolded keys, which never matches a case-sensitive volume's
+    NFC-only keys of mixed-case names (SPEC-GAP 15 in docs/progress/P06.md); same suffix rule, volume's key."""
+    if keyf(name) not in taken:
+        return name
+    stem, ext = naming.split_name(name)
+    n = 2
+    while True:
+        cand = f"{stem} ({n})" + (f".{ext}" if ext else "")
+        if keyf(cand) not in taken:
+            return cand
+        n += 1
+
+
 def is_case_sensitive(path: str) -> bool:
     """pathconf(_PC_CASE_SENSITIVE) of the volume holding `path` (or its nearest existing ancestor)."""
     p = existing_ancestor(path)

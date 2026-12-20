@@ -51,9 +51,11 @@ def sc_case_only(env):
 
 
 def sc_suffix_at_execution(env):
+    # mixed-case names: on a case-sensitive volume the conflict key is NFC only (no casefold), so the suffix
+    # must be chosen with the volume's key, not core.naming.name_key
     ids = [env.add(f"{n}.txt", f"content {n}") for n in "abc"]
-    return ({"op": "rename", "items": [{"id": i, "newName": f"{n}.txt"} for i, n in zip(ids, "xyz")]},
-            [["y.txt", "created between preview and apply"]])
+    return ({"op": "rename", "items": [{"id": i, "newName": f"{n}.txt"} for i, n in zip(ids, "XYZ")]},
+            [["Y.txt", "created between preview and apply"]])
 
 
 def sc_undo_restore(env):
@@ -78,6 +80,15 @@ def _dirs(tmp_path, volume, name):
 
 def _layout(env):
     return listing(env.root), listing(str(env.trash_dir))
+
+
+def _dirs_of(env):
+    """Every folder under the root (catches a leftover '.<name>.sift-<seq>' temp folder or a folder that an undo
+    removed although Sift did not create it)."""
+    out = []
+    for dp, dn, _ in os.walk(env.root):
+        out += [os.path.relpath(os.path.join(dp, n), env.root) for n in dn]
+    return sorted(out)
 
 
 def _check_index(env):
@@ -110,18 +121,18 @@ def _reference_run(tmp_path, volume, scenario):
             with open(env.path(rel), "w") as f:
                 f.write(content)
         env.apply(p)
-        return _layout(env)
+        return _layout(env), _dirs_of(env)
     finally:
         env.close()
 
 
-def _crash_case(tmp_path, volume, scenario, seq, phase):
-    ref_layout = _reference(tmp_path, volume, scenario)
+def _crash_case(tmp_path, volume, scenario, seq, phase, before_restart=None):
+    ref_layout, ref_dirs = _reference(tmp_path, volume, scenario)
     files, trash = _dirs(tmp_path, volume, "run")
     base = tmp_path / "run"
     env = Env(base, files, trash).open()
     req, between = SCENARIOS[scenario](env)
-    start_layout = _layout(env)
+    start_layout, start_dirs = _layout(env), _dirs_of(env)
     env.close()
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"base": str(base), "files": str(files), "trash": str(trash), "req": req,
@@ -130,6 +141,9 @@ def _crash_case(tmp_path, volume, scenario, seq, phase):
     r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
                        text=True, env=envv, timeout=120)
     assert r.returncode == 137, (r.returncode, r.stdout, r.stderr[-2000:])
+    if before_restart is not None:
+        # something the user does while Sift is not running; returns the folders the user made (they survive undo)
+        start_dirs = sorted(set(start_dirs) | set(before_restart(files)))
 
     env = Env(base, files, trash).open()
     try:
@@ -151,6 +165,7 @@ def _crash_case(tmp_path, volume, scenario, seq, phase):
         fb = env.apply(fin)
         assert fb["id"] == bid and fb["state"] == "done", env.ops(bid)
         assert _layout(env) == ref_layout
+        assert _dirs_of(env) == ref_dirs
         assert tree_hashes(env.root, str(env.trash_dir)) == hashes
         _check_index(env)
         assert env.org.pending_recovery() == []
@@ -167,6 +182,7 @@ def _crash_case(tmp_path, volume, scenario, seq, phase):
         else:
             assert root_files == expect_root, (root_files, expect_root)
             assert trash_files == start_layout[1]
+        assert _dirs_of(env) == start_dirs, (_dirs_of(env), start_dirs)
         _check_index(env)
         return done_after_crash
     finally:
@@ -181,10 +197,34 @@ def test_fault_injection(tmp_path, scenario, phase, monkeypatch):
     _crash_case(tmp_path, None, scenario, seq, phase)
 
 
-def test_suffix_chosen_at_execution_survives_a_crash(tmp_path, monkeypatch):
+@pytest.mark.parametrize("seq", [1, 2])
+@pytest.mark.parametrize("phase", PHASES)
+def test_fault_injection_mkdir_ops(tmp_path, seq, phase, monkeypatch):
+    """Kill during a journaled mkdir op (move: seq 1 = out, seq 2 = out/deeper)."""
     monkeypatch.delenv("SIFT_FAULT", raising=False)
-    done = _crash_case(tmp_path, None, "suffix_at_execution", 2, "after_op")
-    assert done == 2                               # op 2 (→ "y (2).txt") was found by identity and counted done
+    _crash_case(tmp_path, None, "move", seq, phase)
+
+
+@pytest.mark.parametrize("phase", ["after_intent", "after_op"])
+def test_folder_made_by_the_user_during_a_crash_is_not_removed_by_undo(tmp_path, phase, monkeypatch):
+    """Crash during mkdir of 'out'. If Sift had not made it yet (after_intent), the user makes 'out' before the
+    relaunch: recovery must record created=false, so the undo after finish leaves the user's folder alone."""
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+
+    def user_makes_out(files):
+        if not os.path.isdir(os.path.join(files, "out")):
+            os.mkdir(os.path.join(files, "out"))
+            return ["out"]
+        return []
+    _crash_case(tmp_path, None, "move", 1, phase, before_restart=user_makes_out)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+def test_suffix_chosen_at_execution_survives_a_crash(tmp_path, phase, monkeypatch):
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    done = _crash_case(tmp_path, None, "suffix_at_execution", 2, phase)
+    if phase == "after_op":
+        assert done == 2                           # op 2 (→ "Y (2).txt") was found by identity and counted done
 
 
 def test_crash_between_trash_and_record_finds_the_item_by_inode(tmp_path, monkeypatch):
@@ -229,6 +269,7 @@ def test_trash_item_not_found_needs_the_user(tmp_path, monkeypatch):
     try:
         n = env.org.pending_recovery()[0]
         assert n["data"]["failed"] == 1 and len(n["data"]["needsAttention"]) == 1
+        assert "Nothing was lost" not in n["message"] and "1 could not be found" in n["message"]
         bid = n["data"]["batchId"]
         assert env.ops(bid)[1]["state"] == "failed"
         assert env.org.recover(bid, "leave") is None
@@ -265,15 +306,50 @@ def test_recover_undo_of_an_interrupted_batch(tmp_path, monkeypatch):
         env.close()
 
 
+def test_recover_undo_with_nothing_done_settles_the_batch(tmp_path, monkeypatch):
+    """Crash before the first file op (only the mkdir ops ran): recoverBatch undo has 0 items, but applying it
+    still settles the original batch (no notice at the next launch) and removes the folders Sift made."""
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    base = tmp_path / "run"
+    env = Env(base).open()
+    req, _ = sc_move(env)
+    start, start_dirs = _layout(env), _dirs_of(env)
+    env.close()
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"base": str(base), "files": str(env.files), "trash": str(env.trash_dir), "req": req}))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "crash_child.py"), str(spec)], capture_output=True,
+                       env=dict(os.environ, SIFT_FAULT="3:before_intent"), timeout=120)
+    assert r.returncode == 137
+    env = Env(base, env.files, env.trash_dir).open()
+    try:
+        env.state.notices.update({n["id"]: n for n in env.org.pending_recovery()})
+        bid = env.org.journal.applying()[0]["id"]
+        assert env.state.notices[f"organize_interrupted:{bid}"]["data"]["done"] == 0
+        assert "out/deeper" in _dirs_of(env)
+        plan = env.org.recover(bid, "undo")
+        assert plan["totals"]["count"] == 0
+        ub = env.apply(plan)
+        assert ub["state"] == "done"
+        assert env.org.journal.batch(bid)["state"] == "undone"
+        assert [o["state"] for o in env.ops(bid) if o["kind"] != "mkdir"] == ["skipped"] * 3
+        assert env.state.notices == {}
+        assert env.org.pending_recovery() == []        # the next launch does not ask again
+        assert _layout(env) == start and _dirs_of(env) == start_dirs
+    finally:
+        env.close()
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("scenario", ["rename", "move", "trash", "dedupe", "case_only", "undo_restore"])
+@pytest.mark.parametrize("scenario", ["rename", "move", "trash", "dedupe", "case_only", "undo_restore",
+                                      "suffix_at_execution", "mkdir"])
 def test_fault_injection_case_sensitive_apfs(tmp_path, cs_volume, scenario, monkeypatch):
     monkeypatch.delenv("SIFT_FAULT", raising=False)
-    seq = 3 if scenario == "move" else 2
-    for phase in PHASES:
-        sub = tmp_path / phase
-        sub.mkdir()
-        _crash_case(sub, cs_volume, scenario, seq, phase)
+    seqs = {"move": [3], "mkdir": [1, 2]}.get(scenario, [2])
+    for seq in seqs:
+        for phase in PHASES:
+            sub = tmp_path / f"{seq}-{phase}"
+            sub.mkdir()
+            _crash_case(sub, cs_volume, "move" if scenario == "mkdir" else scenario, seq, phase)
 
 
 # ------------------------------------------------------------------ _resolve_op unit cases (every intent state)
@@ -316,9 +392,27 @@ def test_resolve_intent_states(env):
     with open(p("zz.txt"), "w") as f:
         f.write("aaa")
     assert recovery._resolve_op(org, op)[0] == "failed"
-    # mkdir
-    assert recovery._resolve_op(org, {"kind": "mkdir", "src": p("newdir"), "result_path": p("newdir"),
-                                      "temp_path": None, "pre": {}})[0] == "pending"
+    # mkdir: nothing made yet → pending
+    def mk(name, inode=None):
+        return {"kind": "mkdir", "src": p(name), "result_path": p(name), "temp_path": p(f".{name}.sift-0001"),
+                "pre": {}, "post": {"inode": inode} if inode is not None else None}
+    assert recovery._resolve_op(org, mk("newdir"))[0] == "pending"
+    # somebody else made the folder (no temp folder, inode unknown or different) → done, created false
     os.mkdir(p("newdir"))
-    assert recovery._resolve_op(org, {"kind": "mkdir", "src": p("newdir"), "result_path": p("newdir"),
-                                      "temp_path": None, "pre": {}})[0] == "done"
+    assert recovery._resolve_op(org, mk("newdir")) == ("done", {"result_path": p("newdir"),
+                                                                "post": {"created": False}})
+    assert recovery._resolve_op(org, mk("newdir", os.lstat(p("newdir")).st_ino + 1))[1]["post"] == {"created": False}
+    # the folder carries the journaled inode → Sift made it
+    ino = os.lstat(p("newdir")).st_ino
+    assert recovery._resolve_op(org, mk("newdir", ino))[1]["post"] == {"created": True, "inode": ino}
+    # Sift's temp folder is still there → renamed into place, created true
+    os.mkdir(p(".made.sift-0001"))
+    ino = os.lstat(p(".made.sift-0001")).st_ino
+    state, extra = recovery._resolve_op(org, mk("made", ino))
+    assert state == "done" and extra["post"] == {"created": True, "inode": ino}
+    assert os.path.isdir(p("made")) and not os.path.exists(p(".made.sift-0001"))
+    # temp folder there, but somebody else's folder took the name meanwhile → temp removed, created false
+    os.mkdir(p(".theirs.sift-0001"))
+    os.mkdir(p("theirs"))
+    assert recovery._resolve_op(org, mk("theirs"))[1]["post"] == {"created": False}
+    assert not os.path.exists(p(".theirs.sift-0001")) and os.path.isdir(p("theirs"))

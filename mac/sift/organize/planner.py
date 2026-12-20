@@ -538,7 +538,7 @@ class Planner:
             o.case_only = same_folder and keyf(src_name) == keyf(want)
             if same_folder:
                 taken.discard(keyf(src_name))       # the file's own name (and its index row) is not a conflict
-            name = naming.resolve_conflict(want, taken) if keyf(want) in taken else want
+            name = fsops.resolve_conflict(want, taken, keyf)
             if keyf(name) != keyf(want):
                 o.case_only = False
                 o.status = "renamed"

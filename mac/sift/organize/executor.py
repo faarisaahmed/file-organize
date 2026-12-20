@@ -110,14 +110,7 @@ class Executor:
     def _run_op(self, o: Op) -> str:
         seq = self._seq(o)
         if o.kind == "mkdir":
-            self._fault(seq, "before_intent")
-            self.journal.set_op(self.batch_id, seq, state="intent", result_path=o.src, at=time.time())
-            self._fault(seq, "after_intent")
-            created = fsops.make_dir(o.src)
-            self._fault(seq, "after_op")
-            self.journal.set_op(self.batch_id, seq, state="done", post={"created": created}, at=time.time())
-            self._fault(seq, "after_done")
-            return "done"
+            return self._mkdir(o, seq)
         # a. preflight
         code = self._preflight(o)
         if code:
@@ -126,6 +119,45 @@ class Executor:
         if o.kind == "trash":
             return self._trash(o, seq)
         return self._rename(o, seq)
+
+    def _mkdir(self, o: Op, seq: int) -> str:
+        """A destination folder, made so that recovery can tell a folder Sift created from one somebody else made
+        (only the former is removed again by an undo): the folder is created under the temp name
+        '.<name>.sift-<seq>' (journaled with the intent), its inode is journaled, and it is renamed into place
+        with RENAME_EXCL. A folder already there (or one that appears meanwhile) is used as is: created false."""
+        self._fault(seq, "before_intent")
+        final = o.src
+        if os.path.isdir(final) and not os.path.islink(final):
+            self.journal.set_op(self.batch_id, seq, state="done", result_path=final, post={"created": False},
+                                at=time.time())
+            return "done"
+        temp = os.path.join(os.path.dirname(final), fsops.temp_name_for(os.path.basename(final), f"{seq:04d}"))
+        self.journal.set_op(self.batch_id, seq, state="intent", result_path=final, temp_path=temp, post=None,
+                            at=time.time())
+        self._fault(seq, "after_intent")
+        try:
+            fsops.make_dir(temp)
+            st = fsops.lstat(temp)
+            self.journal.set_op(self.batch_id, seq, post={"inode": st.st_ino if st else None})
+            try:
+                fsops.rename_excl(temp, final)
+                created = True
+            except FileExistsError:
+                fsops.rmdir_if_empty(temp)
+                if not (os.path.isdir(final) and not os.path.islink(final)):
+                    return self._fail(o, "E_CONFLICT")       # a file is in the way
+                created = False
+        except OSError as e:
+            _LOG.warning("organize mkdir failed: errno %s", e.errno)
+            fsops.rmdir_if_empty(temp)
+            return self._fail(o, "E_IO")
+        self._fault(seq, "after_op")
+        post = {"created": created}
+        if created and st is not None:
+            post["inode"] = st.st_ino
+        self.journal.set_op(self.batch_id, seq, state="done", post=post, at=time.time())
+        self._fault(seq, "after_done")
+        return "done"
 
     def _preflight(self, o: Op) -> Optional[str]:
         st = fsops.lstat(o.src)
@@ -170,7 +202,7 @@ class Executor:
         if planned and keyf(planned) not in taken:
             return planned
         want = o.want or planned
-        name = naming.resolve_conflict(want, taken | {keyf(planned)})
+        name = fsops.resolve_conflict(want, taken | {keyf(planned)}, keyf)
         stem, ext = naming.split_name(name)
         if stem.endswith(")") and " (" in stem:
             try:
@@ -350,13 +382,16 @@ class Executor:
         else:
             state = "partial"
         self.journal.set_batch(self.batch_id, state=state, counts=c, finished_at=time.time())
-        if self.plan.undo_of and c["done"] > 0:
-            orig = self.journal.batch(self.plan.undo_of)
-            if orig is not None:
-                if orig["state"] == "applying":
-                    self.journal.skip_pending(orig["id"], "undone", time.time())
-                self.journal.set_batch(orig["id"], state="undone", counts=self.journal.op_counts(orig["id"]))
-                self._remove_created_dirs(orig["id"])
+        orig = self.journal.batch(self.plan.undo_of) if self.plan.undo_of else None
+        if orig is not None and (c["done"] > 0 or orig["state"] == "applying"):
+            # recoverBatch(id, 'undo') of an interrupted batch always settles it, even when nothing had to be
+            # undone (0 ops done): otherwise it would stay 'applying' and the notice would return at every launch
+            if orig["state"] == "applying":
+                self.journal.skip_pending(orig["id"], "undone", time.time())
+            oc = self.journal.op_counts(orig["id"])
+            self.journal.set_batch(orig["id"], state="undone",
+                                   counts=oc, finished_at=orig.get("finished_at") or time.time())
+            self._remove_created_dirs(orig["id"])
         self._event(force=True, state=state)
         ids = sorted(self.changed_ids | self.removed_ids)
         if ids:

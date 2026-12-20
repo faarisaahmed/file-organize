@@ -86,9 +86,29 @@ def test_suggest_names(env):
     import re
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2} Quarterly kestrel budget review\.txt", out[doc]["suggested"])
     assert out[doc]["reason"] == "From the first line of text"
-    assert out[4242] == {"id": 4242, "current": None, "suggested": None, "reason": "File not found"}
+    assert out[4242] == {"id": 4242, "current": "", "suggested": None, "reason": "File not found"}  # §6.2: string
     with pytest.raises(SiftError):
         _call(env, "suggestNames", "1")
+
+
+def test_userdata_change_schedules_the_debounced_snapshot(env):
+    """§11.1: tag/star changes (the dedupe union) schedule the 5 s debounced userdata snapshot; no snapshot is
+    written synchronously on the organize thread."""
+    calls = []
+
+    class FakeUserdata:
+        def schedule(self, delay=None):
+            calls.append("schedule")
+
+        def snapshot(self):
+            calls.append("snapshot")
+    env.state.services["userdata"] = FakeUserdata()
+    keep = env.add("a/same.bin", "same bytes", content_hash="e" * 64, mtime=1_700_000_000)
+    dup = env.add("b/same.bin", "same bytes", content_hash="e" * 64, mtime=1_700_000_001)
+    env.tag([dup], ["work"])
+    _, b = env.run({"op": "dedupe", "keepId": keep})
+    assert b["state"] == "done" and env.tags(keep) == ["work"]
+    assert calls == ["schedule"]
 
 
 def _boot(port, nonce):

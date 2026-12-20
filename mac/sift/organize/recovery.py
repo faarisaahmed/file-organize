@@ -8,7 +8,9 @@ never by existence alone** (identity = inode + size, plus the volume UUID when b
 - trash with a NULL result_path ("crash between trash and record"): src still has the identity → 'pending';
   otherwise the volume's Trash folders are searched (top level) for the inode → 'done' with that path; not
   found → 'failed' (needs the user; listed in the notice data);
-- mkdir: the folder exists → 'done', else 'pending'.
+- mkdir: the temp folder ('.<name>.sift-<seq>') is still there → renamed into place ('done', created) or removed
+  when somebody else's folder now holds the name; the folder exists → 'done', created only when its inode is the
+  journaled one (otherwise somebody else made it and an undo leaves it alone); else 'pending'.
 Then the index is brought in line with every 'done' op of the batch (idempotent), and a notice
 `organize_interrupted` (data {batchId, done, total}, actions recoverBatch undo / finish / leave) is returned.
 """
@@ -75,9 +77,7 @@ def _post(env: Any, path: str) -> dict:
 def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
     kind, src, res, tmp, pre = op["kind"], op["src"], op["result_path"], op["temp_path"], op["pre"] or {}
     if kind == "mkdir":
-        if os.path.isdir(src):
-            return "done", {"post": {"created": True}, "result_path": src}
-        return "pending", {}
+        return _resolve_mkdir(op)
     if kind == "trash":
         if res and _present(env, res, pre) and not _present(env, src, pre):
             return "done", {"result_path": res, "post": _post(env, res)}
@@ -100,9 +100,8 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
         want = os.path.basename(res) if res else os.path.basename(src)
         keyf = fsops.key_func(fsops.is_case_sensitive(folder))
         taken = fsops.list_keys(folder, keyf)
-        from sift.core import naming
         for _ in range(100):
-            name = want if keyf(want) not in taken else naming.resolve_conflict(want, taken)
+            name = fsops.resolve_conflict(want, taken, keyf)
             target = os.path.join(folder, name)
             try:
                 fsops.rename_excl(tmp, target)
@@ -117,6 +116,34 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
         except OSError:
             return "failed", {"error": "E_IO"}
     return "failed", {"error": "E_NOT_FOUND"}
+
+
+def _isdir(path: str | None) -> bool:
+    return bool(path) and os.path.isdir(path) and not os.path.islink(path)
+
+
+def _resolve_mkdir(op: dict) -> tuple[str, dict]:
+    """The executor makes the folder as temp_path, journals its inode in post_json, then renames it to src.
+    `created` is true only when the folder is provably Sift's (the temp folder, or src with the journaled inode),
+    so an undo never removes a folder somebody else made."""
+    src, tmp, inode = op["src"], op.get("temp_path"), (op.get("post") or {}).get("inode")
+    if _isdir(tmp):
+        if not os.path.lexists(src):
+            try:
+                fsops.rename_excl(tmp, src)
+                st = fsops.lstat(src)
+                return "done", {"result_path": src, "post": {"created": True, "inode": st.st_ino if st else None}}
+            except OSError:
+                pass
+        fsops.rmdir_if_empty(tmp)
+        if _isdir(src):
+            return "done", {"result_path": src, "post": {"created": False}}
+        return ("pending", {"post": None}) if not os.path.lexists(tmp) else ("failed", {"error": "E_IO"})
+    if _isdir(src):
+        st = fsops.lstat(src)
+        mine = inode is not None and st is not None and st.st_ino == int(inode)
+        return "done", {"result_path": src, "post": {"created": True, "inode": st.st_ino} if mine else {"created": False}}
+    return "pending", {"post": None}
 
 
 def _fix_index(env: Any, batch: dict) -> None:
@@ -148,10 +175,12 @@ def notice_for(env: Any, batch: dict, needs_user: list[str]) -> dict:
     data = {"batchId": bid, "done": done, "total": total, "failed": c["failed"]}
     if needs_user:
         data["needsAttention"] = [display(p, roots) for p in needs_user[:20]]
-    msg = (f"Sift stopped in the middle of \u201c{batch['title']}\u201d. {done:,} of {total:,} were done. "
-           f"Nothing was lost.")
+    msg = f"Sift stopped in the middle of \u201c{batch['title']}\u201d. {done:,} of {total:,} were done."
     if needs_user:
-        msg += f" {len(needs_user):,} could not be found and need a look."
+        msg += (f" {len(needs_user):,} could not be found where Sift left them and need a look"
+                f" (check the Trash).")
+    else:
+        msg += " Nothing was lost."
     return {"id": f"organize_interrupted:{bid}", "level": "warn", "code": "organize_interrupted", "message": msg,
             "data": data, "at": time.time(),
             "actions": [{"label": f"Undo the {done:,}", "method": "recoverBatch", "args": [bid, "undo"]},

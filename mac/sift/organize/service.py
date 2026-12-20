@@ -146,12 +146,17 @@ class Organizer:
             return t is not None and t.is_alive()
 
     def userdata_changed(self) -> None:
+        """Tags/star moved by organize (dedupe union): schedule the debounced userdata snapshot (§11.1, 5 s)."""
         ud = (getattr(self.state, "services", None) or {}).get("userdata")
-        if ud is not None and hasattr(ud, "snapshot"):
-            try:
+        if ud is None:
+            return
+        try:
+            if hasattr(ud, "schedule"):
+                ud.schedule()
+            elif hasattr(ud, "snapshot"):
                 ud.snapshot()
-            except Exception as e:  # noqa: BLE001
-                _LOG.warning("userdata snapshot failed: %s", log.exc_summary(e))
+        except Exception as e:  # noqa: BLE001
+            _LOG.warning("userdata snapshot failed: %s", log.exc_summary(e))
 
     # ================================================================== service API
     def _gc_plans(self, now: float) -> None:
@@ -331,7 +336,7 @@ class Organizer:
         for i in ids:
             r = rows.get(i)
             if r is None:
-                out.append({"id": i, "current": None, "suggested": None, "reason": "File not found"})
+                out.append({"id": i, "current": "", "suggested": None, "reason": "File not found"})
                 continue
             item = {"id": i, "current": r["name"], "suggested": None, "reason": ""}
             if r["status"] != "ok":
