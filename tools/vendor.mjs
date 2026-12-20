@@ -6,7 +6,12 @@
 //                                    site/app/vendor/manifest.json or from the files on disk (CI)
 //   node tools/vendor.mjs --hljs     refresh the committed site/app/lib/hljs/ from @highlightjs/cdn-assets
 //
-// Manifest (tools/vendor.d/<name>.json): {"name", "items":[…], "licenses":[{"package","file"}]}. Item kinds:
+// Manifest (tools/vendor.d/<name>.json): {"name", "items":[…], "licenses":[…]}. A licence entry is
+//   {"package", "file"?, "spdx"?}           text read from node_modules/<package>/<file> (default LICENSE), or, for
+//                                            packages that ship no licence file, one override:
+//   {"package", "repoFile":"LICENSES/x.txt"} text read from a repo-relative file (must stay inside the repo), or
+//   {"package", "text":"…"}                  inline text.
+// A licence text that cannot be found fails the run (and --check). Item kinds:
 //   {"from":"node_modules/pkg/file.js", "to":"pkg/file.js"}          copy one file ('*' allowed in the last
 //                                                                      path component when it matches exactly one)
 //   {"from":"node_modules/pkg/dir/", "to":"pkg/dir/", "dir":true,
@@ -145,6 +150,25 @@ function lockVersion(pkg) {
   return e ? e.version : '?';
 }
 
+/** The licence text of one manifest licence entry (see the header): inline `text`, a repo-relative `repoFile`, or
+ * node_modules/<package>/<file>. Throws when it cannot be found, so a missing licence never ships silently. */
+export function licenceText(l, root = ROOT) {
+  if (typeof l.text === 'string') {
+    if (!l.text.trim()) throw new Error(`licence for ${l.package}: empty inline text`);
+    return l.text.trim();
+  }
+  let file;
+  if (l.repoFile) {
+    file = path.resolve(root, l.repoFile);
+    const rel = path.relative(root, file);
+    if (path.isAbsolute(l.repoFile) || rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new Error(`licence for ${l.package}: repoFile must be a path inside the repo: ${l.repoFile}`);
+    }
+  } else file = path.join(root, 'node_modules', l.package, l.file || 'LICENSE');
+  if (!fs.existsSync(file)) throw new Error(`licence for ${l.package}: ${path.relative(root, file)} not found`);
+  return fs.readFileSync(file, 'utf8').trim();
+}
+
 export function thirdPartyMarkdown(manifests) {
   const lines = [
     '# Third-party software in Sift',
@@ -159,10 +183,9 @@ export function thirdPartyMarkdown(manifests) {
     for (const l of m.licenses || []) {
       if (seen.has(l.package)) continue;
       seen.add(l.package);
-      const file = path.join(ROOT, 'node_modules', l.package, l.file || 'LICENSE');
       lines.push(`### ${l.package} ${lockVersion(l.package)} (${m.name})`, '');
       if (l.spdx) lines.push(`License: ${l.spdx}`, '');
-      lines.push('```', fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : `(licence file ${l.file} not found)`, '```', '');
+      lines.push('```', licenceText(l), '```', '');
     }
   }
   if (!seen.size) lines.push('(none yet)', '');

@@ -18,6 +18,6 @@
     {"package": "tesseract.js-core", "file": "LICENSE", "spdx": "Apache-2.0 (tessdata_fast 4.1.0 eng.traineddata: Apache-2.0)"},
     {"package": "mediabunny", "file": "LICENSE", "spdx": "MPL-2.0"},
     {"package": "@huggingface/transformers", "file": "LICENSE", "spdx": "Apache-2.0"},
-    {"package": "onnxruntime-web", "file": "LICENSE", "spdx": "MIT (Copyright (c) Microsoft Corporation; the npm package ships no LICENSE file)"}
+    {"package": "onnxruntime-web", "repoFile": "LICENSES/onnxruntime-web-MIT.txt", "spdx": "MIT (Copyright (c) Microsoft Corporation; the npm package ships no LICENSE file, text kept in LICENSES/onnxruntime-web-MIT.txt)"}
   ]
 }
