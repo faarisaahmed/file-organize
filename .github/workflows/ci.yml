@@ -1,18 +1,20 @@
 # CI on every push and pull request (docs/SPEC.md §13.5). Owner: P15.
 #
 #   lint           node --check, compileall, tools/lint_mutations.py (§12 G1/G3), actionlint
-#   unit-py        pytest tests/py + tests/audit on macos-14 (Apple Vision, sandbox-exec, textutil are macOS only)
+#   unit-py        pytest tests/py + tests/audit on macos-15 (Apple Vision, sandbox-exec, textutil are macOS only)
 #   unit-js        node --test (pure JS ports, engine units, audit tool tests)
 #   build          vendor --check, build-site --models (pinned SHA-256, models cached by models-web.json hash),
 #                  Pages size gates and the external-URL scan; uploads dist/
-#   web            Playwright specs (tests/web) against the real site in Chromium
+#   fixtures       tools/make_fixtures.py once (ffmpeg + espeak-ng), shared as a tarball with the jobs below
+#   web            Playwright specs (tests/web) against the real site in Chromium (macos-15)
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
-#   mac-e2e        tests/e2e/test_mac_e2e.py + test_offline.py on macos-14 (real headless Mac engine)
+#   mac-e2e        tests/e2e/test_mac_e2e.py + test_offline.py on macos-15 (real headless Mac engine)
 #   network-audit  tests/audit/network-audit.mjs (with and without the service worker, negative controls) and
 #                  tests/audit/csp.mjs on the built dist/ (§12.1, §14.6)
 #
 # Actions are pinned by commit SHA (§13.5). Nothing here deploys: pages.yml does.
+# SPEC-GAP: §13.5 names macos-14; GitHub no longer offers that runner image, so the macOS jobs use macos-15 (arm64).
 name: CI
 
 on:
@@ -60,7 +62,7 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
 
   unit-py:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,8 +124,33 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  web:
+  fixtures:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - name: Fixtures (tools/make_fixtures.py with ffmpeg + espeak-ng)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+          grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
+          python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
+          python tools/make_fixtures.py
+      - run: tar -czf "$RUNNER_TEMP/fixtures.tgz" -C tests/_generated fixtures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures.tgz
+          retention-days: 3
+
+  web:
+    # macOS like the developers' machines: on Linux the Chromium headless shell does not report a renderer killed by
+    # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs)
+    needs: fixtures
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,9 +158,18 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
       - run: npm ci --no-audit --no-fund
       - run: node tools/vendor.mjs
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures
+      - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
+        run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
       - name: Playwright (tests/web)
         run: npx playwright test tests/web
       - if: failure()
@@ -146,7 +182,7 @@ jobs:
           retention-days: 7
 
   web-e2e:
-    needs: build
+    needs: [build, fixtures]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -168,13 +204,12 @@ jobs:
           key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
       - name: Fill the model cache if needed (build time, pinned SHA-256)
         run: node tools/build-site.mjs --out "$RUNNER_TEMP/models-build" --models
-      - name: Fixtures (tools/make_fixtures.py with ffmpeg + espeak-ng)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
-          grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
-          python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
-          python tools/make_fixtures.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures
+      - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
+        run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
       - name: Browser end-to-end (Google Chrome)
         env:
           SIFT_PW_CHANNEL: chrome
@@ -189,7 +224,7 @@ jobs:
           retention-days: 7
 
   mac-e2e:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -219,7 +254,7 @@ jobs:
           retention-days: 7
 
   network-audit:
-    needs: build
+    needs: [build, fixtures]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -233,13 +268,12 @@ jobs:
           python-version: "3.10"
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: Fixtures (tools/make_fixtures.py with ffmpeg + espeak-ng)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
-          grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
-          python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
-          python tools/make_fixtures.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures
+      - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
+        run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist

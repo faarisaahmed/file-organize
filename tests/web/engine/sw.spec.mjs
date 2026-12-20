@@ -64,8 +64,9 @@ test('install-first boot: verified precache, controlled + cross-origin isolated 
 
 test('the COI reload guard is cleared once isolated, and a wipe in the same tab gets the one reload again', async ({ page }) => {
   await boot(page);
-  // isolated: the guard has done its job and is gone
-  expect(await page.evaluate(() => sessionStorage.getItem('sift.coiReload'))).toBe(null);
+  // isolated: the guard has done its job and is gone (boot.js clears it once setupServiceWorker runs in the isolated
+  // page, which can be a moment after crossOriginIsolated turns true)
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('sift.coiReload')), { timeout: 10000 }).toBe(null);
   // a guard left over from earlier in this tab, then the page half of wipeAll (SW registration, Sift caches, ...)
   await page.evaluate(async () => {
     sessionStorage.setItem('sift.coiReload', '1');
