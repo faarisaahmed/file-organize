@@ -37,3 +37,4 @@
 .welcome-note.is-warn { background: color-mix(in srgb, var(--warn) 9%, transparent); }
 .welcome-status { min-height: 1.35em; }
 .welcome-status strong { font-weight: 600; color: var(--text); }
+.welcome-sheet .sheet-foot .link-btn { white-space: nowrap; }

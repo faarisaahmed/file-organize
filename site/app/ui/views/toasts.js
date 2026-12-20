@@ -111,12 +111,18 @@ export function quiet(e) { return e && (e.code === 'E_CANCELLED' || e.code === '
 
 // ------------------------------------------------------------------------------------------------ queries
 /**
- * Run a query from a P12 view (Activity [Show], History…). SPEC-GAP: §3.14 gives `q/pills/text` to P11's topbar
- * and offers no "run this query" action; P12 sets q and text the way pasting raw syntax would (§3.2: chips become
- * pills after the next result) and closes the sheet. P11's topbar must react to an external `q` change.
+ * Run a query from a P12 view (Activity [Show]) and close the sheet. SPEC-GAP: §3.14 gives `q/pills/text` to P11
+ * and offers no "run this query" action, so this calls P11's search controller (`views/preview/_search.js`
+ * `controller(ctx).setQuery`); without it, it falls back to setting q/text like pasted raw syntax.
  */
-export function runQuery(store, q) {
+export async function runQuery(store, q) {
   store.set({ sheet: null, popover: null });
+  // P11's search controller (one per store) runs the search and updates q/pills/text the way typing would.
+  try {
+    const c = getCtx();
+    const mod = await import('./preview/_search.js');
+    if (c && c.store === store && mod && typeof mod.controller === 'function') { await mod.controller(c).setQuery(q); return; }
+  } catch (e) { if (!quiet(e) && !(e && e.code)) console.warn('runQuery', e); }
   store.set({ pills: [], text: q, q });
 }
 

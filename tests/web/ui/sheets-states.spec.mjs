@@ -117,7 +117,8 @@ test('Activity: indexing rows, model needed → Download, couldn’t read → Re
   await expect.poll(async () => (await calls(page, 'retry')).length).toBe(1);
   await row(page, 'private').getByRole('button', { name: 'Show' }).click();
   await expect(page.locator('.activity-sheet')).toHaveCount(0);
-  expect(await page.evaluate(() => __sift.store.get('q'))).toBe('is:private');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('q'))).toBe('is:private');
+  await expect.poll(() => page.evaluate(() => __sift.store.get('result') != null)).toBe(true);   // the search ran
   expect(app.errors).toEqual([]);
 });
 
