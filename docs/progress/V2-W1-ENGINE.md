@@ -14,7 +14,7 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   control chars, special tokens); int8 table vs fp32 reference cosine >= 0.99993; vocab.txt line order equals
   tokenizer.json ids; JS and Python give bit-identical vectors on the real table. `quantize_safetensors` on the
   potion `model.safetensors` gives a file byte-identical to W1-INFRA's pinned `embeddings.int8.bin` (same SHA-256).
-- Browser engine hooks (commits 80bef22, stub gate in the follow-up):
+- Browser engine hooks (commits 80bef22, 8c67628, eef67d5):
   - `providers/index.js` = [semantic, visual]; `semantic.js` / `visual.js` are stubs of the §7.5 shape (capabilities
     all false, candidates -> []). semantic declares potion-base-8M primary; visual declares nothing yet (TinyCLIP is
     declared by W2-PHOTOS, so Helpers does not list an 89 MB model that does nothing).
@@ -52,6 +52,15 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
 - Local runs (no browser): node --test js/web/audit 168/169 (the one failure is pre-existing, see requests),
   pytest tests/py/core 560 passed, tests/audit 44 passed, Node-only Playwright specs (providers node part, writer,
   services, core-fixes, fs) 67 passed, lint_mutations clean.
+
+## CI
+- Pushes to main kept cancelling each other's `web` job, so a `workflow_dispatch` run (shots_only=false, sets=shell)
+  checked eef67d5: run 50688622645. All 16 providers.spec tests (Node and browser parts) and the writer.spec additions
+  passed; network-audit, web-e2e, lint, build, mac-e2e and fixtures green. Not caused by this package: unit-js
+  "catalog" (W1-INFRA's models-web.json, see requests), v2-shell.spec footer test (W1-SHELL), and flaky retries
+  (browser crashes in lifecycle/tabs-wipe, thumbs.spec).
+- The first push (80bef22) failed network-audit through the auto potion fetch after "add folder"; fixed in 8c67628
+  (stub gate). The first browser run of providers.spec failed on fixture timing; fixed in eef67d5.
 
 ## Precision rules (for W1-INFRA derive_model.py `static-int8` and W2-MEANING's parity test)
 - scale = float32(max|x| / 127) computed in double from the float32 inputs (1.0 for an all-zero row);
