@@ -12,8 +12,9 @@ landing page does not exist).
 |---|---|
 | `site/app/engine/demo-engine.js` | `DemoEngine`: the full §6.2 interface over ~55 sample files; in-memory search; SVG thumbnails / pages / frames drawn from the sample text; the "Preview with sample files" banner |
 | `.github/workflows/pages.yml` | **interim** Pages deploy (push to main + manual dispatch). **P15 replaces it** with the gated workflow of §13.5 |
-| `tests/js/preview/demo-engine.test.mjs` | node unit tests |
-| `docs/screenshots/*.png` | screenshots of the live preview (1440×900, light and dark) |
+| `tests/js/preview/demo-engine.test.mjs` | node unit tests (16) |
+| `tests/web/preview/shoot-demo.mjs` | Playwright script: opens the demo (live or local), checks console errors + third-party requests, runs the showcase searches, writes the screenshots |
+| `docs/screenshots/preview-*.png` | screenshots of the live preview (1440×900, light and dark) |
 | `docs/progress/PREVIEW.md` | this file |
 
 ## Done
@@ -38,7 +39,12 @@ landing page does not exist).
   that fails) → `tools/build-site.mjs --out dist` → interim `dist/index.html` (meta-refresh + links to
   `app/?demo`, generated only when `site/index.html` does not exist) and `dist/404.html` (only when missing) →
   configure-pages / upload-pages-artifact / deploy-pages (pinned SHAs from §13.5). No model downloads.
-- Pages enabled with `build_type=workflow`.
+- Pages enabled with `build_type=workflow`; deploy runs green (build ~20 s, vendoring included, dist ≈ 40 MB).
+- Live verification (Playwright, headless Chromium, 1440×900): the site root lands on `app/?demo`; no console
+  errors or warnings, no failed requests, 0 requests to any origin other than faarisaahmed.github.io (data: URLs
+  only for images); searches "wifi password" (text in a photo, boxed line), "blue drawer" (said at 2:05),
+  "quota exceeded" (on screen at 0:41), "lang:python invoice", "type:photo" (grid) all work.
+  Screenshots: `docs/screenshots/preview-0{1..6}-*.png`.
 
 ## Wiring change in a P00 file (recorded as required)
 
@@ -72,5 +78,6 @@ Note: `?demo=0` also selects the demo (only the presence of the key is checked);
 ```sh
 node --test tests/js/preview/demo-engine.test.mjs          # unit tests
 node tools/dev-server.mjs --root site --port 8765          # then open http://127.0.0.1:8765/file-organize/app/?demo
+node tests/web/preview/shoot-demo.mjs 'https://faarisaahmed.github.io/file-organize/app/?demo' docs/screenshots
 gh run list --workflow pages.yml                            # deploys
 ```
