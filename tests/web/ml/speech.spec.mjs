@@ -111,3 +111,16 @@ test('long audio: mediabunny + WebCodecs in 30 s windows (speech across window e
   expect(Date.now() - t0).toBeLessThan(5000);
   expect((await call(page, 'debug')).speech.alive).toBe(false);
 });
+
+test('WebKit guard: opus/webm refused (E_CODEC) before any decode; AAC is probed in the worker first', async () => {
+  test.setTimeout(180000);
+  await call(page, 'configure', { webkit: true });
+  await page.evaluate(() => { window.__p09.decodeAudioCalls = 0; });
+  await call(page, 'ready');
+  const e = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4, mime: 'audio/webm' }).catch((x) => String(x));
+  expect(String(e)).toMatch(/can.t safely decode/);
+  expect(await page.evaluate(() => window.__p09.decodeAudioCalls)).toBe(0);
+  expect((await call(page, 'debug')).speech.spawned).toBe(0);       // refused before a worker even started
+  const r = await callWithFile(page, 'transcribe', 'audio/New Recording 12.m4a', { duration: 3.3, mime: 'audio/mp4' });
+  expect(wer(SPEECH_TEXT, r.text)).toBeLessThanOrEqual(0.25);
+});

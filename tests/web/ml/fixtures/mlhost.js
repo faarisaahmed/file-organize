@@ -14,7 +14,9 @@ const host = { call: (method, params, opts) => rpc.call(method, [params], opts |
 
 function client() {
   if (!ml) {
-    ml = createMlClient({ spawnWorker, host, modelUrl: (id) => new URL(`../models/${id}/`, import.meta.url).href, settings: {}, ...cfg });
+    const { fakeQuota, pageImage, ...opts } = cfg;
+    if (fakeQuota != null) opts.storage = { estimate: async () => ({ quota: fakeQuota, usage: 0 }) };
+    ml = createMlClient({ spawnWorker, host, modelUrl: (id) => new URL(`../models/${id}/`, import.meta.url).href, settings: {}, ...opts });
     ml.on('models', (s) => rpc.emit('ml', { type: 'models', id: s.id, state: s.state, received: s.received ?? null, error: s.error ?? null, downloadBytes: s.downloadBytes }));
     ml.on('modelReady', (id) => rpc.emit('ml', { type: 'modelReady', id }));
   }
@@ -80,6 +82,16 @@ const handlers = {
     return { applies, priority: s.priorityFor(row), timeoutMs: s.timeoutMs(row), result };
   },
   debug() { return client()._debug(); },
+  async cacheTamper([url]) {
+    const c = await caches.open('sift-models-v1');
+    const key = new URL(url, import.meta.url).href;
+    const res = await c.match(key);
+    if (!res) return false;
+    const b = new Uint8Array(await res.arrayBuffer());
+    b[b.length >> 1] ^= 0xff;
+    await c.put(key, new Response(b));
+    return true;
+  },
   async cachePut([url, text]) { const c = await caches.open('sift-models-v1'); await c.put(new URL(url, import.meta.url).href, new Response(text)); return true; },
   async cacheKeys() { const c = await caches.open('sift-models-v1'); return (await c.keys()).map((r) => r.url); },
   async fetchStatus([url, headers]) { try { const r = await fetch(new URL(url, import.meta.url).href, { headers: headers || {} }); await r.arrayBuffer(); return r.status; } catch (e) { return String(e); } },
