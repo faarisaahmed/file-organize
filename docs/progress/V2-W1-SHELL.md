@@ -62,11 +62,12 @@ Package brief: docs/V2-PLAN.md §11.2 (W1-SHELL), §3 (visual refresh), §7.8 (s
 - `tests/e2e/shots/shell.mjs` + `tests/e2e/shots/assets/icon-sheet.html` (design-system sheet: app mark sizes, all
   glyphs, kind tiles at 28/44/72, controls, surfaces, colour). Reviewed run 50682570819: 21 PNGs, no failed step,
   no console errors, no external requests. Fixed after review: fixed-position menus stretched to the right edge
-  (v1 `.menu { right: 0 }`), tag counts fall back to `home.tags`, phone toolbar gives the search field the room.
+  (v1 `.menu { right: 0 }`), tag counts fall back to `home.tags`, phone toolbar gives the search field the room,
+  toasts start right of the sidebar column (they covered its footer). Re-reviewed in run 50685302047.
 
-## Left
-- Library counts and the languages list fill in once the engines return `home.kinds` / `home.langs` (W1-CORE /
-  W1-ENGINE); the sidebar already renders them.
+## Left / ideas
+- The languages disclosure lists every language `home.langs` returns (13 on the fixtures); a "Show all" cap like
+  Tags could follow if libraries with many languages make it long.
 
 ## Requests
 - FakeEngine (`tests/web/lib.mjs`, unowned): `DEFAULT_SETTINGS` should know the v2 keys (`ui.sidebar`,
@@ -77,5 +78,8 @@ Package brief: docs/V2-PLAN.md §11.2 (W1-SHELL), §3 (visual refresh), §7.8 (s
 
 ## CI runs
 - 50682570819 (dispatch, sets=shell): screenshots green, reviewed.
+- 50685302047 (dispatch, full, d312ecb): v2-shell 13/13, sheets-actions, review-ui, p00-smoke, main-flow green;
+  screenshots green (20 PNGs, max 175 KB, no console errors, no external requests). Still red, not this package:
+  `tests/web/engine/providers.spec.mjs` 849/909 (W1-ENGINE) and unit-js `catalog: models-web.json` (W1-INFRA).
 - Push runs on 7e5aa9a / 88ec0b8 were cancelled by later pushes of other packages; the unit-js failure in
   50682029548 is W1-INFRA's model catalogue test (`catalog: models-web.json`), not this package.
