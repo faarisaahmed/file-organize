@@ -176,8 +176,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>invoice</mark>_camera <mark>invoice</mark> camera InvoiceCamera <mark>invoice</mark> camera",
-       "symbol": "invoice"
+       "symbol": "invoice_camera"
       },
       "relPath": "code/kestrel/invoice_30.py",
       "rootId": 1,
@@ -2036,8 +2037,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "project_<mark>lighthouse</mark> project <mark>lighthouse</mark> ProjectLighthouse project <mark>lighthouse</mark>",
-       "symbol": "lighthouse"
+       "symbol": "project_lighthouse"
       },
       "relPath": "code/sift/project_50.py",
       "rootId": 1,
@@ -3797,8 +3799,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "train_<mark>harbour</mark> train <mark>harbour</mark> TrainHarbour train <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "train_harbour"
       },
       "relPath": "code/tools/train_15.py",
       "rootId": 1,
@@ -3829,8 +3832,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "receipt_<mark>harbour</mark> receipt <mark>harbour</mark> ReceiptHarbour receipt <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "receipt_harbour"
       },
       "relPath": "code/kestrel/receipt_44.rb",
       "rootId": 1,
@@ -3861,8 +3865,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "album_<mark>harbour</mark> album <mark>harbour</mark> AlbumHarbour album <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "album_harbour"
       },
       "relPath": "code/kestrel/album_55.py",
       "rootId": 1,
@@ -27852,8 +27857,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>invoice</mark>_camera <mark>invoice</mark> camera InvoiceCamera <mark>invoice</mark> camera",
-       "symbol": "invoice"
+       "symbol": "invoice_camera"
       },
       "relPath": "code/kestrel/invoice_30.py",
       "rootId": 1,
@@ -28478,8 +28484,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "math_<mark>passport</mark> math <mark>passport</mark> MathPassport math <mark>passport</mark>",
-       "symbol": "passport"
+       "symbol": "math_passport"
       },
       "relPath": "code/kestrel/math_35.py",
       "rootId": 1,
@@ -28510,8 +28517,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "contract_<mark>passport</mark> contract <mark>passport</mark> ContractPassport contract <mark>passport</mark>",
-       "symbol": "passport"
+       "symbol": "contract_passport"
       },
       "relPath": "code/kestrel/contract_49.rb",
       "rootId": 1,
@@ -30371,8 +30379,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "camera_<mark>deposit</mark> camera <mark>deposit</mark> CameraDeposit camera <mark>deposit</mark>",
-       "symbol": "deposit"
+       "symbol": "camera_deposit"
       },
       "relPath": "code/tools/camera_18.rs",
       "rootId": 1,
@@ -55413,8 +55422,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "booking_<mark>album</mark> booking <mark>album</mark> BookingAlbum booking <mark>album</mark>",
-       "symbol": "album"
+       "symbol": "booking_album"
       },
       "relPath": "code/kestrel/booking_53.rs",
       "rootId": 1,
@@ -55445,8 +55455,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>album</mark>_renewal <mark>album</mark> renewal AlbumRenewal <mark>album</mark> renewal",
-       "symbol": "album"
+       "symbol": "album_renewal"
       },
       "relPath": "code/tools/album_14.rb",
       "rootId": 1,
@@ -55477,8 +55488,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>album</mark>_harbour <mark>album</mark> harbour AlbumHarbour <mark>album</mark> harbour",
-       "symbol": "album"
+       "symbol": "album_harbour"
       },
       "relPath": "code/kestrel/album_55.py",
       "rootId": 1,
@@ -58162,8 +58174,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "cake_<mark>cat</mark> cake <mark>cat</mark> CakeCat cake <mark>cat</mark>",
-       "symbol": "cat"
+       "symbol": "cake_cat"
       },
       "relPath": "code/tools/cake_25.py",
       "rootId": 1,
@@ -59180,8 +59193,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "quota_<mark>lisbon</mark> quota <mark>lisbon</mark> QuotaLisbon quota <mark>lisbon</mark>",
-       "symbol": "lisbon"
+       "symbol": "quota_lisbon"
       },
       "relPath": "code/sift/quota_10.py",
       "rootId": 1,
@@ -60162,8 +60176,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>receipt</mark>_harbour <mark>receipt</mark> harbour ReceiptHarbour <mark>receipt</mark> harbour",
-       "symbol": "receipt"
+       "symbol": "receipt_harbour"
       },
       "relPath": "code/kestrel/receipt_44.rb",
       "rootId": 1,
@@ -60745,8 +60760,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "medical_<mark>math</mark> medical <mark>math</mark> MedicalMath medical <mark>math</mark>",
-       "symbol": "math"
+       "symbol": "medical_math"
       },
       "relPath": "code/tools/medical_13.rs",
       "rootId": 1,
@@ -60871,8 +60887,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>math</mark>_passport <mark>math</mark> passport MathPassport <mark>math</mark> passport",
-       "symbol": "math"
+       "symbol": "math_passport"
       },
       "relPath": "code/kestrel/math_35.py",
       "rootId": 1,
@@ -64352,8 +64369,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "train_<mark>harbour</mark> train <mark>harbour</mark> TrainHarbour train <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "train_harbour"
       },
       "relPath": "code/tools/train_15.py",
       "rootId": 1,
@@ -64384,8 +64402,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "receipt_<mark>harbour</mark> receipt <mark>harbour</mark> ReceiptHarbour receipt <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "receipt_harbour"
       },
       "relPath": "code/kestrel/receipt_44.rb",
       "rootId": 1,
@@ -64416,8 +64435,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "album_<mark>harbour</mark> album <mark>harbour</mark> AlbumHarbour album <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "album_harbour"
       },
       "relPath": "code/kestrel/album_55.py",
       "rootId": 1,
@@ -64901,8 +64921,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>confirmation</mark>_cake <mark>confirmation</mark> cake ConfirmationCake <mark>confirmation</mark> cake",
-       "symbol": "confirmation"
+       "symbol": "confirmation_cake"
       },
       "relPath": "code/tools/confirmation_40.py",
       "rootId": 1,
@@ -65944,8 +65965,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>error</mark>_birthday <mark>error</mark> birthday ErrorBirthday <mark>error</mark> birthday",
-       "symbol": "error"
+       "symbol": "error_birthday"
       },
       "relPath": "code/tools/error_29.rb",
       "rootId": 1,
@@ -67615,8 +67637,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "deploy_<mark>beach</mark> deploy <mark>beach</mark> DeployBeach deploy <mark>beach</mark>",
-       "symbol": "beach"
+       "symbol": "deploy_beach"
       },
       "relPath": "code/sift/deploy_4.rb",
       "rootId": 1,
@@ -70046,8 +70069,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>medical</mark>_math <mark>medical</mark> math MedicalMath <mark>medical</mark> math",
-       "symbol": "medical"
+       "symbol": "medical_math"
       },
       "relPath": "code/tools/medical_13.rs",
       "rootId": 1,
@@ -70110,8 +70134,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>medical</mark>_budget <mark>medical</mark> budget MedicalBudget <mark>medical</mark> budget",
-       "symbol": "medical"
+       "symbol": "medical_budget"
       },
       "relPath": "code/tools/medical_54.rb",
       "rootId": 1,
@@ -70142,8 +70167,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>medical</mark>_insurance <mark>medical</mark> insurance MedicalInsurance <mark>medical</mark> insurance",
-       "symbol": "medical"
+       "symbol": "medical_insurance"
       },
       "relPath": "code/sift/medical_19.rb",
       "rootId": 1,
@@ -73278,8 +73304,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "camera_<mark>renewal</mark> camera <mark>renewal</mark> CameraRenewal camera <mark>renewal</mark>",
-       "symbol": "renewal"
+       "symbol": "camera_renewal"
       },
       "relPath": "code/tools/camera_33.rs",
       "rootId": 1,
@@ -73378,8 +73405,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "forest_<mark>renewal</mark> forest <mark>renewal</mark> ForestRenewal forest <mark>renewal</mark>",
-       "symbol": "renewal"
+       "symbol": "forest_renewal"
       },
       "relPath": "code/kestrel/forest_0.py",
       "rootId": 1,
@@ -73410,8 +73438,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "album_<mark>renewal</mark> album <mark>renewal</mark> AlbumRenewal album <mark>renewal</mark>",
-       "symbol": "renewal"
+       "symbol": "album_renewal"
       },
       "relPath": "code/tools/album_14.rb",
       "rootId": 1,
@@ -74862,8 +74891,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "medical_<mark>budget</mark> medical <mark>budget</mark> MedicalBudget medical <mark>budget</mark>",
-       "symbol": "budget"
+       "symbol": "medical_budget"
       },
       "relPath": "code/tools/medical_54.rb",
       "rootId": 1,
@@ -74894,8 +74924,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "exceeded_<mark>budget</mark> exceeded <mark>budget</mark> ExceededBudget exceeded <mark>budget</mark>",
-       "symbol": "budget"
+       "symbol": "exceeded_budget"
       },
       "relPath": "code/kestrel/exceeded_34.rb",
       "rootId": 1,
@@ -75784,8 +75815,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>camera</mark>_deposit <mark>camera</mark> deposit CameraDeposit <mark>camera</mark> deposit",
-       "symbol": "camera"
+       "symbol": "camera_deposit"
       },
       "relPath": "code/tools/camera_18.rs",
       "rootId": 1,
@@ -75816,8 +75848,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>camera</mark>_renewal <mark>camera</mark> renewal CameraRenewal <mark>camera</mark> renewal",
-       "symbol": "camera"
+       "symbol": "camera_renewal"
       },
       "relPath": "code/tools/camera_33.rs",
       "rootId": 1,
@@ -76012,8 +76045,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "invoice_<mark>camera</mark> invoice <mark>camera</mark> InvoiceCamera invoice <mark>camera</mark>",
-       "symbol": "camera"
+       "symbol": "invoice_camera"
       },
       "relPath": "code/kestrel/invoice_30.py",
       "rootId": 1,
@@ -76496,8 +76530,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>contract</mark>_travel <mark>contract</mark> travel ContractTravel <mark>contract</mark> travel",
-       "symbol": "contract"
+       "symbol": "contract_travel"
       },
       "relPath": "code/kestrel/contract_58.rs",
       "rootId": 1,
@@ -76596,8 +76631,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>contract</mark>_passport <mark>contract</mark> passport ContractPassport <mark>contract</mark> passport",
-       "symbol": "contract"
+       "symbol": "contract_passport"
       },
       "relPath": "code/kestrel/contract_49.rb",
       "rootId": 1,
@@ -76659,8 +76695,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "agreement_<mark>contract</mark> agreement <mark>contract</mark> AgreementContract agreement <mark>contract</mark>",
-       "symbol": "contract"
+       "symbol": "agreement_contract"
       },
       "relPath": "code/kestrel/agreement_23.rs",
       "rootId": 1,
@@ -77238,8 +77275,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>project</mark>_lighthouse <mark>project</mark> lighthouse ProjectLighthouse <mark>project</mark> lighthouse",
-       "symbol": "project"
+       "symbol": "project_lighthouse"
       },
       "relPath": "code/sift/project_50.py",
       "rootId": 1,
@@ -77301,8 +77339,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>project</mark>_birthday <mark>project</mark> birthday ProjectBirthday <mark>project</mark> birthday",
-       "symbol": "project"
+       "symbol": "project_birthday"
       },
       "relPath": "code/kestrel/project_48.rs",
       "rootId": 1,
@@ -79045,8 +79084,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>booking</mark>_album <mark>booking</mark> album BookingAlbum <mark>booking</mark> album",
-       "symbol": "booking"
+       "symbol": "booking_album"
       },
       "relPath": "code/kestrel/booking_53.rs",
       "rootId": 1,
@@ -79790,8 +79830,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "travel_<mark>chemistry</mark> travel <mark>chemistry</mark> TravelChemistry travel <mark>chemistry</mark>",
-       "symbol": "chemistry"
+       "symbol": "travel_chemistry"
       },
       "relPath": "code/tools/travel_24.rb",
       "rootId": 1,
@@ -79822,8 +79863,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "cake_<mark>chemistry</mark> cake <mark>chemistry</mark> CakeChemistry cake <mark>chemistry</mark>",
-       "symbol": "chemistry"
+       "symbol": "cake_chemistry"
       },
       "relPath": "code/kestrel/cake_43.rs",
       "rootId": 1,
@@ -82384,8 +82426,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "math_<mark>passport</mark> math <mark>passport</mark> MathPassport math <mark>passport</mark>",
-       "symbol": "passport"
+       "symbol": "math_passport"
       },
       "relPath": "code/kestrel/math_35.py",
       "rootId": 1,
@@ -82416,8 +82459,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "contract_<mark>passport</mark> contract <mark>passport</mark> ContractPassport contract <mark>passport</mark>",
-       "symbol": "passport"
+       "symbol": "contract_passport"
       },
       "relPath": "code/kestrel/contract_49.rb",
       "rootId": 1,
@@ -83150,8 +83194,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>forest</mark>_renewal <mark>forest</mark> renewal ForestRenewal <mark>forest</mark> renewal",
-       "symbol": "forest"
+       "symbol": "forest_renewal"
       },
       "relPath": "code/kestrel/forest_0.py",
       "rootId": 1,
@@ -83731,8 +83776,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>quota</mark>_lisbon <mark>quota</mark> lisbon QuotaLisbon <mark>quota</mark> lisbon",
-       "symbol": "quota"
+       "symbol": "quota_lisbon"
       },
       "relPath": "code/sift/quota_10.py",
       "rootId": 1,
@@ -84459,8 +84505,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "error_<mark>birthday</mark> error <mark>birthday</mark> ErrorBirthday error <mark>birthday</mark>",
-       "symbol": "birthday"
+       "symbol": "error_birthday"
       },
       "relPath": "code/tools/error_29.rb",
       "rootId": 1,
@@ -84491,8 +84538,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "project_<mark>birthday</mark> project <mark>birthday</mark> ProjectBirthday project <mark>birthday</mark>",
-       "symbol": "birthday"
+       "symbol": "project_birthday"
       },
       "relPath": "code/kestrel/project_48.rs",
       "rootId": 1,
@@ -85498,8 +85546,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>invoice</mark>_camera <mark>invoice</mark> camera InvoiceCamera <mark>invoice</mark> camera",
-       "symbol": "invoice"
+       "symbol": "invoice_camera"
       },
       "relPath": "code/kestrel/invoice_30.py",
       "rootId": 1,
@@ -87056,8 +87105,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>invoice</mark>_camera <mark>invoice</mark> camera <mark>InvoiceCamera</mark> <mark>invoice</mark> camera",
-       "symbol": "invoice"
+       "symbol": "invoice_camera"
       },
       "relPath": "code/kestrel/invoice_30.py",
       "rootId": 1,
@@ -89318,8 +89368,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "train_<mark>harbour</mark> train <mark>harbour</mark> TrainHarbour train <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "train_harbour"
       },
       "relPath": "code/tools/train_15.py",
       "rootId": 1,
@@ -89350,8 +89401,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "receipt_<mark>harbour</mark> receipt <mark>harbour</mark> ReceiptHarbour receipt <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "receipt_harbour"
       },
       "relPath": "code/kestrel/receipt_44.rb",
       "rootId": 1,
@@ -89382,8 +89434,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "album_<mark>harbour</mark> album <mark>harbour</mark> AlbumHarbour album <mark>harbour</mark>",
-       "symbol": "harbour"
+       "symbol": "album_harbour"
       },
       "relPath": "code/kestrel/album_55.py",
       "rootId": 1,
@@ -89994,8 +90047,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "project_<mark>lighthouse</mark> project <mark>lighthouse</mark> ProjectLighthouse project <mark>lighthouse</mark>",
-       "symbol": "lighthouse"
+       "symbol": "project_lighthouse"
       },
       "relPath": "code/sift/project_50.py",
       "rootId": 1,
@@ -93117,8 +93171,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "<mark>receipt</mark>_harbour <mark>receipt</mark> harbour ReceiptHarbour <mark>receipt</mark> harbour",
-       "symbol": "receipt"
+       "symbol": "receipt_harbour"
       },
       "relPath": "code/kestrel/receipt_44.rb",
       "rootId": 1,
@@ -93893,8 +93948,9 @@
       "reason": {
        "col": "symbols",
        "kind": "code",
+       "line": 1,
        "snippetHtml": "revenue_<mark>recipe</mark> revenue <mark>recipe</mark> RevenueRecipe revenue <mark>recipe</mark>",
-       "symbol": "recipe"
+       "symbol": "revenue_recipe"
       },
       "relPath": "code/tools/revenue_39.rb",
       "rootId": 1,

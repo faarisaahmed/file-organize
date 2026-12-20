@@ -302,3 +302,16 @@ def test_gen_vectors_is_deterministic_and_committed():
     files = gen_vectors.generate()
     for name, text in files.items():
         assert (VEC / name).read_text(encoding="utf-8") == text, f"{name} differs: run python tools/gen_vectors.py"
+
+
+def test_matches_give_one_hit_per_place(corpus_db, shared):
+    """P13: a multi-word query whose words sit in the same OCR line / transcript segment / code line is one entry in
+    "Why it matched" (both words are marked in its snippet), never the same line repeated once per word."""
+    for e in load("matches.json"):
+        out = search_flow.run_matches(corpus_db, e["id"], e["q"], e["limit"], NOW, shared)
+        seen = []
+        for m in out:
+            place = (m["col"], m.get("t"), m.get("page"), m.get("line"), tuple(m.get("box") or ()), m.get("symbol"))
+            for p, start in seen:
+                assert not (p == place and m["charStart"] - start < 120), (e["q"], out)
+            seen.append((place, m["charStart"]))

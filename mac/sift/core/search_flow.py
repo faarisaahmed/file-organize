@@ -599,9 +599,17 @@ def run_matches(db: Any, id: int, q: str, limit: int = 5, now: float = 0.0, shar
         seg_list = segs.get("symbol" if col == "symbols" else col) or []
         locs = _segments.locate(marked, col, seg_list, r["kind"])
         raw_idx = [i for i, ch in enumerate(marked) if ch == OPEN]
+        prev: Optional[tuple] = None             # (place, charStart) of the last match emitted for this column
         for k, loc in enumerate(locs):
+            # one match per place: the words of a multi-word query in the same OCR line, transcript segment, code
+            # line or page (and within half a snippet of each other) are one hit, already marked in its snippet
+            place = tuple(tuple(v) if isinstance(v, list) else v for v in
+                          (loc.get("t"), loc.get("page"), loc.get("line"), loc.get("box"), loc.get("symbol")))
+            if prev is not None and prev[0] == place and int(loc["charStart"]) - prev[1] < max_cp // 2:
+                continue
             if len(out) >= limit:
                 return out
+            prev = (place, int(loc["charStart"]))
             text = _window_at(marked, raw_idx[k], max_cp) if col in TEXT_COLS else marked
             row = {"kind": r["kind"], "cats": r["cats"], "folder": r["folder"], "tags": tags}
             m: dict[str, Any] = {"kind": _snippet._reason_kind(col, row, loc),

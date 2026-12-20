@@ -6,6 +6,7 @@ import bisect
 from typing import Any, Optional
 
 OPEN, CLOSE = "\x02", "\x03"
+_WS = frozenset(" \t\n\r\f\v")       # word separators in the symbols column (same set in segments.js)
 
 
 def marker_offsets(marked: str) -> list[tuple[int, str]]:
@@ -49,10 +50,22 @@ def locate(marked_full_text: str, col: str, segs: list[dict], kind: Optional[str
     if col == "symbols":
         sym_rows = sorted([s for s in segs or [] if s.get("symbol")], key=lambda s: (s.get("line") or 0,
                                                                                       s.get("char_start") or 0))
+        text = marked_full_text.replace(OPEN, "").replace(CLOSE, "")
         for off, tok in hits:
             h: dict = {"charStart": off, "symbol": tok}
-            for s in sym_rows:
-                if str(s["symbol"]).casefold() == tok.casefold():
+            # The column holds each name followed by its split words ("parse_invoice parse invoice"), and FTS
+            # tokenizes "parse_invoice" as two words: a plain-word query marks only "parse". The whitespace-
+            # delimited word around the marker is the symbol name the hit belongs to.
+            a = off
+            while a > 0 and text[a - 1] not in _WS:
+                a -= 1
+            b = off + len(tok)
+            while b < len(text) and text[b] not in _WS:
+                b += 1
+            word = text[a:b]
+            for want in dict.fromkeys((tok.casefold(), word.casefold())):
+                s = next((s for s in sym_rows if str(s["symbol"]).casefold() == want), None)
+                if s is not None:
                     h["symbol"] = s["symbol"]
                     if s.get("line") is not None:
                         h["line"] = int(s["line"])

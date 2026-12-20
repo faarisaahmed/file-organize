@@ -58,6 +58,21 @@ def test_locate_code_lines_counts_newlines():
     assert hits[0]["line"] == 3 and hits[0]["charStart"] == 4
 
 
+def test_locate_symbols_maps_a_word_hit_to_the_symbol_it_belongs_to():
+    # "parse invoice" marks the two FTS tokens of "parse_invoice" (and its split words); why-it-matched must name
+    # the symbol and its definition line, not the bare word (P13 e2e: `berth allocation` in harbour_master.py)
+    segs = [{"symbol": "InvoiceTotals", "line": 10}, {"symbol": "parse_invoice", "line": 4}]
+    marked = "\x02parse\x03_\x02invoice\x03 \x02parse\x03 \x02invoice\x03 InvoiceTotals invoice totals"
+    hits = segments.locate(marked, "symbols", segs, "code")
+    assert hits[0] == {"charStart": 0, "symbol": "parse_invoice", "line": 4}
+    assert hits[1]["symbol"] == "parse_invoice" and hits[1]["line"] == 4
+    # a standalone split word with no symbol of that name keeps the word, without a line
+    assert hits[2] == {"charStart": 14, "symbol": "parse"}
+    # an exact symbol token still wins over its surroundings; code points, not UTF-16 units
+    hits = segments.locate("𝔸 \x02InvoiceTotals\x03", "symbols", segs, "code")
+    assert hits == [{"charStart": 2, "symbol": "InvoiceTotals", "line": 10}]
+
+
 def test_resolve_conflict_never_returns_taken_key():
     taken = {naming.name_key(n) for n in ["a.txt", "a (2).txt", "a (3).txt"]}
     out = naming.resolve_conflict("A.TXT", set(taken))
