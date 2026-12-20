@@ -109,3 +109,10 @@ Package brief: docs/V2-PLAN.md §11.2 (W1-SHELL), §3 (visual refresh), §7.8 (s
   `tests/web/engine/providers.spec.mjs` 849/909 (W1-ENGINE) and unit-js `catalog: models-web.json` (W1-INFRA).
 - Push runs on 7e5aa9a / 88ec0b8 were cancelled by later pushes of other packages; the unit-js failure in
   50682029548 is W1-INFRA's model catalogue test (`catalog: models-web.json`), not this package.
+- Review round 2 (5050b07, 4e7c194, ddb889c): screenshots run 50688584455 (sets=shell) green, 20 PNGs, no failed
+  step, no console errors, no external requests; looked at Home/tags, results with the pane (one current row), the
+  900 px drawer. Full dispatch 50691723240 on ddb889c: v2-shell 20/20 and sheets-actions, main-flow, p00-smoke,
+  review-ui green; network-audit, web-e2e, mac-e2e, build, screenshots green. Still red, not this package:
+  unit-js `catalog: models-web.json` (W1-INFRA), web `providers.spec:986` (W1-ENGINE) and
+  `organize-opfs.spec:171` (failed twice in this run, passed in 50690071632; engine-only spec, no UI); lifecycle:74,
+  thumbs:61 flaky (passed on retry).
