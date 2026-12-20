@@ -78,16 +78,14 @@
       <li>Python 3.10: the <a href="https://www.python.org/downloads/release/python-31011/" rel="noreferrer">python.org 3.10.11 macOS installer</a>, or <code>brew install python@3.10</code></li>
       <li class="optional">Optional, for speech and text in videos: ffmpeg, <code>brew install ffmpeg</code> (needs Homebrew)</li>
     </ul>
-    <p>Paste into Terminal. It downloads Sift into a folder called <code>Sift</code> in your home folder, installs its pinned, hash-checked Python packages there, and opens the app. No developer tools or git are needed.</p>
+    <p>Paste into Terminal. It downloads Sift into a folder called <code>Sift</code> in your home folder, checks that your Mac has what Sift needs (and says exactly what to install if not), installs its pinned, hash-checked Python packages there, and opens the app. No git is needed.</p>
 <pre><code>mkdir -p ~/Sift &amp;&amp; cd ~/Sift
 curl -fsSL https://github.com/faarisaahmed/file-organize/archive/refs/heads/main.tar.gz | tar xz --strip-components 1
-python3.10 -m venv .venv
-.venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
-cd mac &amp;&amp; ../.venv/bin/python -m sift</code></pre>
-    <p>Next time, open it with <code>cd ~/Sift/mac &amp;&amp; ../.venv/bin/python -m sift</code>. A one-line installer and a double-clickable Sift app come with the first release.</p>
+scripts/setup.sh &amp;&amp; scripts/run.sh</code></pre>
+    <p>Next time, run <code>~/Sift/scripts/run.sh</code>. If your Mac has Apple's Command Line Tools, setup also puts a double-clickable Sift app in <code>~/Applications</code>. A one-line installer comes with the first release.</p>
     <details>
       <summary>Uninstall</summary>
-      <p>In Sift, Settings → Privacy → "Delete all Sift data", then delete the <code>~/Sift</code> folder. Or delete these folders by hand: <code>~/Sift</code>, <code>~/Library/Application Support/Sift</code>, <code>~/Library/Caches/Sift</code> and <code>~/Library/Logs/Sift</code>. (macOS manages its own Quick Look thumbnail cache.)</p>
+      <p>Run <code>~/Sift/scripts/uninstall.sh</code>, then delete the <code>~/Sift</code> folder. Or delete by hand: <code>~/Sift</code>, <code>~/Applications/Sift.app</code>, <code>~/Library/Application Support/Sift</code>, <code>~/Library/Caches/Sift</code>, <code>~/Library/Logs/Sift</code> and <code>~/Library/WebKit/local.sift.app</code>. (macOS manages its own Quick Look thumbnail cache.)</p>
     </details>
   </section>
 </main>
