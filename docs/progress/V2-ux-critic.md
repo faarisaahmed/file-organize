@@ -12,3 +12,7 @@ Task: audit the shared UI (site/app/ui) for interaction and usability; no produc
 
 Note for others: pushes to main share CI's concurrency group with workflow_dispatch runs, so any push cancels a
 running screenshots job. Dispatch after your push, and check that nobody else pushed in the ~25 minutes it takes.
+
+2026-12-20 18:11 UTC: dispatched CI run 50661415132 on the temporary branch `ci-audit-shots` (= main at eb7ed5b, all
+three audit sets: design `a-*`, interaction `ux-*`, first-impression `delight-*`), so pushes to main cannot cancel it.
+Others can fetch it with `gh run download 50661415132 -n screenshots`. The branch is deleted once the run is done.
