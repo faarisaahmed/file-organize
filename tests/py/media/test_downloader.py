@@ -98,7 +98,8 @@ def test_redirect_to_hf_cdn_is_followed(tmp_path):
 
 
 @pytest.mark.parametrize("target", ["https://evil.example.com/x", "https://hf.co.evil.com/x", "http://us.aws.cdn.hf.co/x",
-                                    "https://user:pw@us.aws.cdn.hf.co/x", "https://us.aws.cdn.hf.co:8443/x"])
+                                    "https://user:pw@us.aws.cdn.hf.co/x", "https://us.aws.cdn.hf.co:8443/x",
+                                    "https://huggingface.co/other/path"])
 def test_redirect_outside_the_rule_is_refused(tmp_path, target):
     fn = FakeNet({("https", "huggingface.co", "/ggerganov/whisper.cpp/resolve/abc/ggml-base.bin"): redirect(target)})
     with pytest.raises(SiftError) as ei:
@@ -218,8 +219,10 @@ def test_check_url_rules():
     D.check_url("https://huggingface.co/x", HF_RULE, first=True)
     D.check_url("https://us.aws.cdn.hf.co/x", HF_RULE, first=False)
     D.check_url("https://cdn-lfs.huggingface.co/x", HF_RULE, first=False)
+    # §6.10.5: redirect targets must END in a suffix; the exact host is only for the first request
     for bad, first in (("https://hf.co/x", False), ("https://xhf.co/x", False), ("http://huggingface.co/x", True),
-                       ("ftp://huggingface.co/x", True), ("https://us.aws.cdn.hf.co/x", True)):
+                       ("ftp://huggingface.co/x", True), ("https://us.aws.cdn.hf.co/x", True),
+                       ("https://huggingface.co/x", False), ("https://HuggingFace.co./x", False)):
         with pytest.raises(SiftError):
             D.check_url(bad, HF_RULE, first=first)
 
@@ -270,7 +273,9 @@ def test_end_to_end_against_a_local_server(tmp_path):
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
     try:
-        rule = {"exact": ["127.0.0.1"], "suffixes": [], "maxRedirects": 3, "https": False, "ports": [port]}
+        # redirect targets must end in a suffix (the exact host is only for the first hop): ".0.0.1" lets the
+        # local server's own /redirect -> /file hop through
+        rule = {"exact": ["127.0.0.1"], "suffixes": [".0.0.1"], "maxRedirects": 3, "https": False, "ports": [port]}
         final = tmp_path / "m.bin"
         D.part_path(final).write_bytes(BODY[:4096])
         _Handler.log.clear()

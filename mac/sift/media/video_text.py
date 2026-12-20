@@ -332,7 +332,9 @@ def video_text(path: str, *, languages: Optional[list[str]] = None, cancelled: O
                on_progress: Optional[Callable[[float], None]] = None, info: Optional[dict] = None,
                timeout: float = 3600.0, stats: Optional[dict] = None, **opts: Any) -> list[dict]:
     """On-screen text -> [{t_start, t_end, text, box}]. Raises SiftError E_CODEC when no frame decodes,
-    E_CORRUPT for unreadable files, E_CANCELLED when `cancelled()` turns true. [] for files without video."""
+    E_CORRUPT for unreadable files, E_CANCELLED when `cancelled()` turns true, E_TIMEOUT (or E_IO) when ffmpeg was
+    stopped by its time limit (or failed to run) before the end of the video - never a partial result. [] for files
+    without video."""
     import numpy as np
     from sift.media import vision as V
 
@@ -550,8 +552,13 @@ def video_text(path: str, *, languages: Optional[list[str]] = None, cancelled: O
 
     if was_cancelled:
         raise SiftError(E_CANCELLED, "cancelled")
-    if isinstance(stream.error, SiftError) and stream.error.code not in (E_CANCELLED,) and cnt["sampled"] == 0:
-        raise stream.error
+    if stream.error is not None and not (isinstance(stream.error, SiftError) and stream.error.code == E_CANCELLED):
+        # ffmpeg did not finish (its time limit, or it could not run): the frames sampled so far cover only part of
+        # the video. StageResult has no truncation flag (§6.7), so the partial text is NOT reported as the video's
+        # text: E_TIMEOUT is retried, anything else is E_IO.
+        if isinstance(stream.error, SiftError):
+            raise stream.error
+        raise SiftError(E_IO, "ffmpeg could not run")
     if cnt["sampled"] == 0:
         if use_hw:
             return video_text(path, languages=langs, cancelled=cancelled, on_progress=on_progress, info=info,

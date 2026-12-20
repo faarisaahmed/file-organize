@@ -134,3 +134,53 @@ def test_to_doc_offsets_are_code_points():
     assert text == "Café 😀 menu\n𠀋 second"
     assert rows[1]["char_start"] == len("Café 😀 menu") + 1
     assert text[rows[1]["char_start"]:rows[1]["char_end"]] == "𠀋 second"
+
+
+class _FakeStream:
+    """Stands in for FFStream: yields `frames` raw frames, then EOF with `error` set (as when sift.ffmpeg.run raised
+    E_TIMEOUT after ffmpeg's time limit, or could not run at all)."""
+
+    def __init__(self, frames, error, frame_bytes):
+        self.frames, self.error, self.frame_bytes = frames, error, frame_bytes
+        self.returncode, self.stderr_tail = None, ""
+
+    def readinto(self, mv):
+        if self.frames <= 0:
+            return 0
+        self.frames -= 1
+        mv[:] = bytes(len(mv))
+        return len(mv)
+
+    def close(self, wait=10.0):
+        pass
+
+
+def _fake_video(monkeypatch, frames, error):
+    from sift.media import video_text as VT
+    from sift.media import vision as V
+    info = {"ok": True, "has_video": True, "duration": 60.0,
+            "video": {"width": 64, "height": 48, "codec": "h264", "stream_index": 0, "duration": 60.0}}
+    monkeypatch.setattr(VT, "FFStream", lambda args, **kw: _FakeStream(frames, error, 64 * 48 * 3))
+    monkeypatch.setattr(V, "ocr_raw", lambda *a, **k: [{"text": "Quarterly kestrel report", "box": [0.1, 0.1, 0.5, 0.1]}])
+    return VT, info
+
+
+@pytest.mark.parametrize("error, code", [(SiftError("E_TIMEOUT", "ffmpeg took too long"), "E_TIMEOUT"),
+                                         (FileNotFoundError("ffmpeg not found"), "E_IO")])
+def test_stream_error_after_frames_is_not_a_partial_success(monkeypatch, tmp_path, error, code):
+    """ffmpeg stopped (its time limit) after 2 sampled frames: the text of those 2 frames is NOT stored as the
+    video's text (StageResult has no truncation flag): E_TIMEOUT (retried) or E_IO."""
+    VT, info = _fake_video(monkeypatch, 2, error)
+    with pytest.raises(SiftError) as ei:
+        VT.video_text(str(tmp_path / "clip.mp4"), languages=["en-US"], info=info, gate="none", hwaccel=False)
+    assert ei.value.code == code
+    # through the stage: a retryable error, never a done result with partial text
+    from sift.media import stagekit as K
+    res = K.from_exception(ei.value, None, "p")
+    assert res.error["code"] == code and res.error["retry"] is True and res.doc is None
+
+
+def test_stream_without_error_returns_its_lines(monkeypatch, tmp_path):
+    VT, info = _fake_video(monkeypatch, 2, None)
+    segs = VT.video_text(str(tmp_path / "clip.mp4"), languages=["en-US"], info=info, gate="none", hwaccel=False)
+    assert [s["text"] for s in segs] == ["Quarterly kestrel report"]

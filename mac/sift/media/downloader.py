@@ -48,8 +48,9 @@ def _ssl_context() -> ssl.SSLContext:
 
 
 def check_url(url: str, rule: dict, first: bool) -> SplitResult:
-    """Raise SiftError(E_DOWNLOAD) unless `url` may be fetched under `rule` (first hop: an exact host; redirect
-    hops: a suffix host or an exact host). HTTPS only when rule["https"] (default true); no credentials in the
+    """Raise SiftError(E_DOWNLOAD) unless `url` may be fetched under `rule` (§6.10.5: the first request goes to an
+    exact host; every redirect target's hostname must END in one of the suffixes - the exact host itself is not a
+    redirect target). HTTPS only when rule["https"] (default true); no credentials in the
     URL; only the scheme's default port unless the rule lists `ports` (tests)."""
     p = urlsplit(url)
     want_https = rule.get("https", True)
@@ -62,7 +63,7 @@ def check_url(url: str, rule: dict, first: bool) -> SplitResult:
     if first:
         ok = host in exact
     else:
-        ok = host in exact or net.host_allowed(host, {"suffixes": rule.get("suffixes", [])})
+        ok = net.host_allowed(host, {"suffixes": rule.get("suffixes", [])})
     if not ok:
         raise SiftError(E_DOWNLOAD, "refused a download host outside the allowed list", {"host": host})
     try:
