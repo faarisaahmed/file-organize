@@ -469,9 +469,10 @@ test('footer: with only a file input (no folder picker), Add folder opens the fo
   await writeFile(join(dir, 'notes.txt'), 'hello');
   try {
     await fc.setFiles(dir);
-    await expect.poll(async () => (await calls(page, 'addRoot')).map((a) => a[0] && a[0].name)).toEqual(['Holiday']);
+    // the fake records only the source kind; the root it adds carries the folder's name
+    await expect.poll(() => calls(page, 'addRoot')).toEqual([['files']]);
+    await expect.poll(() => page.evaluate(() => __siftFake.state.roots.map((r) => r.name))).toContain('Holiday');
   } finally { await rm(tmp, { recursive: true, force: true }); }
-  expect((await calls(page, 'addRoot'))[0][0].source).toBe('files');
   expect(app.errors).toEqual([]);
 });
 
