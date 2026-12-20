@@ -1,11 +1,15 @@
 // Screenshots of the real browser app over the real fixture library (docs/SPEC.md §14.7, P13 browser). Owner: P13.
 //
-//   node tests/e2e/screenshots.mjs [outDir=docs/screenshots] [--channel chrome]
+//   node tests/e2e/screenshots.mjs [outDir=docs/screenshots] [--channel chrome] [--final]
 //
 // Builds the site (tools/build-site.mjs), serves it with tools/dev-server.mjs, opens the real app (real BrowserEngine,
 // service worker, self-hosted models) in Playwright Chromium at 1440x900, drops the generated fixture folder
 // (tools/make_fixtures.py) on the Welcome sheet with the "speech and photos" checkbox on, waits until every file is
 // read (OCR, speech, video text, labels), then shoots each scene in light and dark as <outDir>/web-<nn>-<scene>-<theme>.png.
+// With --final it shoots instead the curated README set, light theme only, as <outDir>/final-<n>-<scene>.png: the
+// landing page, text in a photo, said in a recording, on screen in a video, a code search with a language filter and a
+// grid of photos and videos (posters, text pictures fitted in the tile). The CI workflow's `screenshots` job
+// (workflow_dispatch) runs it in Google Chrome on macOS and uploads the PNGs.
 // Fixtures only, never real user data. Fails (exit 1) on console errors, on any request that leaves the origin, or on a
 // PNG of 400 KB or more.
 import { chromium } from 'playwright';
@@ -17,6 +21,7 @@ import {
 
 const args = process.argv.slice(2);
 const channel = args.includes('--channel') ? args[args.indexOf('--channel') + 1] : (process.env.SIFT_PW_CHANNEL || undefined);
+const FINAL = args.includes('--final');
 const out = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--channel') || path.join(ROOT, 'docs/screenshots'));
 mkdirSync(out, { recursive: true });
 
@@ -29,6 +34,14 @@ const SCENES = [
   ['code-symbol', 'berth allocation', 'code/harbour_master.py'],
   ['language-filter', 'lang:python', 'code/run-backup'],      // an extension-less script, Python by its shebang
   ['photos-grid', 'type:photo', null],
+];
+// --final: [file name, query, fixture to select | null]
+const FINAL_SCENES = [
+  ['final-1-web-text-in-photo', 'wifi password', 'photos/IMG_4821.jpg'],
+  ['final-2-web-said-in-recording', 'spare key', 'audio/Kitchen memo.m4a'],
+  ['final-3-web-on-screen-in-video', 'disk quota', 'video/Screen Recording 2024-06-02.mov'],
+  ['final-4-web-code-search', 'lang:python berth allocation', 'code/harbour_master.py'],
+  ['final-8-web-grid-photos-videos', 'type:photo,video', null],
 ];
 
 /** Type a query into an empty search field (filters typed earlier became pills: Backspace removes them). */
@@ -50,10 +63,10 @@ try {
   const page = await context.newPage();
   const errors = collectErrors(page);
   const shoot = async (name) => {
-    for (const theme of ['light', 'dark']) {
+    for (const theme of FINAL ? ['light'] : ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme });
       await page.waitForTimeout(400);
-      const file = path.join(out, `web-${name}-${theme}.png`);
+      const file = path.join(out, FINAL ? `${name}.png` : `web-${name}-${theme}.png`);
       await page.screenshot({ path: file });
       const kb = Math.round(statSync(file).size / 1024);
       report.shots.push(`${path.relative(ROOT, file)} (${kb} KB)`);
@@ -62,9 +75,15 @@ try {
     await page.emulateMedia({ colorScheme: 'light' });
   };
 
+  if (FINAL) {
+    await page.goto(env.srv.url);                 // the landing page (static, no service worker)
+    await page.locator('#open-web').waitFor({ timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready);
+    await shoot('final-0-landing');
+  }
   await openRealApp(page, env.srv);
   await page.locator('.welcome-speech input[type="checkbox"]').waitFor({ timeout: 30000 });
-  await shoot('01-welcome');
+  if (!FINAL) await shoot('01-welcome');
 
   // drop the real fixture folder on the Welcome sheet (a live File System Access handle, real file dates)
   const zone = await page.locator('.drop-zone').first().boundingBox();
@@ -80,10 +99,10 @@ try {
   // close whatever sheet is still open (the Welcome "done" step) and let Home settle
   for (let i = 0; i < 3 && await page.locator('[role="dialog"]:visible').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   await page.waitForTimeout(800);
-  await shoot('02-home');
+  if (!FINAL) await shoot('02-home');
 
   let n = 3;
-  for (const [scene, q, rel] of SCENES) {
+  for (const [scene, q, rel] of FINAL ? FINAL_SCENES : SCENES) {
     await search(page, q);
     await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
     if (rel) {
@@ -92,8 +111,8 @@ try {
       if (!hit) throw new Error(`${q}: ${rel} not found`);
       await page.locator(`#hit-${hit.id}`).click();
       await page.waitForTimeout(1500);          // preview: page render / frame / transcript
-    } else await page.waitForTimeout(1500);      // grid thumbnails
-    await shoot(`${String(n++).padStart(2, '0')}-${scene}`);
+    } else await page.waitForTimeout(3000);      // grid thumbnails and video posters
+    await shoot(FINAL ? scene : `${String(n++).padStart(2, '0')}-${scene}`);
   }
   report.errors.push(...errors);
   report.external = net.external().map((e) => e.url);

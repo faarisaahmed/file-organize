@@ -10,6 +10,8 @@
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
 #   mac-e2e        tests/e2e/test_mac_e2e.py + test_offline.py on macos-15 (real headless Mac engine)
+#   screenshots    workflow_dispatch only: tests/e2e/screenshots.mjs --final (README set) in Google Chrome on macOS over
+#                  the fixtures, real BrowserEngine and self-hosted models; uploads the PNGs as `screenshots`
 #   network-audit  tests/audit/network-audit.mjs (with and without the service worker, negative controls) and
 #                  tests/audit/csp.mjs on the built dist/ (§12.1, §14.6)
 #
@@ -227,6 +229,49 @@ jobs:
           path: |
             playwright-report
             test-results
+          retention-days: 7
+
+  screenshots:
+    # Manual (Actions > CI > Run workflow): refreshes docs/screenshots/final-*.png without a local browser.
+    # macOS so the shots use the system fonts the app is designed with; Google Chrome for the H.264/AAC fixtures.
+    if: github.event_name == 'workflow_dispatch'
+    needs: fixtures
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/vendor.mjs
+      - name: Google Chrome (preinstalled on the runner image, else installed by Playwright)
+        run: test -d "/Applications/Google Chrome.app" || npx playwright install chrome
+      - name: Model cache (keyed by models-web.json)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/sift-models
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+      - name: Fill the model cache if needed (build time, pinned SHA-256)
+        run: node tools/build-site.mjs --out "$RUNNER_TEMP/models-build" --models
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures
+      - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
+        run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
+      - name: Screenshots (README set)
+        run: node tests/e2e/screenshots.mjs test-results/screenshots --channel chrome --final
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: test-results/screenshots
+          if-no-files-found: ignore
           retention-days: 7
 
   mac-e2e:
