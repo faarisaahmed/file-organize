@@ -984,7 +984,9 @@ def proj_ml(p: Plan, P: str) -> None:
         many(p, f"{P}/ml_exp.egg-info", 1, "txt", "bulk", names=["PKG-INFO", "SOURCES", "requires"])
     with p.push("skip", "gitignore"):
         for run in range(p.n(12)):
-            many(p, f"{P}/wandb/run-2024{p.r(1000, 9999)}-{p.hexs(8)}/files", 8, "json", "bulk")
+            d = f"{P}/wandb/run-2024{p.r(1000, 9999)}-{p.hexs(8)}/files"
+            for k in range(8):          # a fixed number per run: the run count scales, not both
+                p.bulk(f"{d}/{p.ident(1)}-{k}.json")
         many(p, f"{P}/checkpoints", 10, "pt", "bulk")
         many(p, f"{P}/outputs/2024-05-01", 30, "png", "bulk")
 
