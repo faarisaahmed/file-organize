@@ -1,40 +1,194 @@
-// SQL plans (mac/sift/core/plan.py)
-// stub->P01: created by P00 with the exact exports of docs/SPEC.md §6.8; bodies throw E_NOT_IMPLEMENTED until P01
-// ports the Python source of truth (mac/sift/core/) and passes tests/vectors/*.json.
-import { notImplemented } from '../contract.js';
+// SQL plans for search (docs/SPEC.md §8.2, §8.8, §6.8). Owner: P01.
+// Port of mac/sift/core/plan.py (vectors: tests/vectors/plan.json).
+// Every function returns [sql, params] (planPage: plus tier). `cq` is a CompiledQuery or its toJSON() object.
+// SQL text is fixed; ids and user values are bound parameters.
+// SPEC-GAP (Python twin; additions to the §6.8 list used by search_flow): planFiles(ids), planNamesHl(cq, ids),
+// planTags(ids), planPending(), planVocab(); planFacets takes `now`.
+import { bucketStarts } from './dates.js';
 
-/** planCount(cq) -> [sql, params] */
-export function planCount(...args) { throw notImplemented('plan.js planCount'); }
+export const FTS_COLUMNS = Object.freeze(['name', 'title', 'tags', 'labels', 'path', 'symbols', 'meta', 'content', 'ocr', 'transcript']);
+export const SHORT_COLS = Object.freeze(['name', 'title', 'tags', 'labels', 'path']);
+export const FULL_COLS = Object.freeze(['content', 'ocr', 'transcript']);
+export const FILE_COLS = Object.freeze(['id', 'root_id', 'name', 'smart_title', 'junk_name', 'kind', 'ext', 'lang', 'folder',
+  'rel_path', 'size', 'best_date', 'mtime', 'duration', 'width', 'height', 'favorite', 'status', 'error', 'cats',
+  'sensitivity', 'last_opened']);
+const DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')";
+const ORDER_NEWEST = 'f.best_date DESC, f.id DESC';
 
-/** planPage(cq, total, opts, shared) -> [sql, params, tier] */
-export function planPage(...args) { throw notImplemented('plan.js planPage'); }
+const qs = (n) => new Array(n).fill('?').join(', ');
+const int = (v) => Math.trunc(Number(v));
 
-/** planNames(cq, opts) -> [sql, params] | null */
-export function planNames(...args) { throw notImplemented('plan.js planNames'); }
+function C(shared, dotted, dflt) {
+  let cur = shared?.constants;
+  for (const p of dotted.split('.')) {
+    if (cur === null || typeof cur !== 'object' || !(p in cur)) return dflt;
+    cur = cur[p];
+  }
+  return cur;
+}
 
-/** planSegCols(ids) -> [sql, params] */
-export function planSegCols(...args) { throw notImplemented('plan.js planSegCols'); }
+function likeEscape(s) {
+  return s.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
 
-/** planDecorate(cq, ids, segCols, shared) -> [sql, params] */
-export function planDecorate(...args) { throw notImplemented('plan.js planDecorate'); }
+function weights(shared) {
+  const w = C(shared, 'search.bm25Weights', [10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6]);
+  return w.map((x) => String(Number(x))).join(', ');
+}
 
-/** planSegments(ids, cols) -> [sql, params] */
-export function planSegments(...args) { throw notImplemented('plan.js planSegments'); }
+export function planCount(cq) {
+  const m = cq.match, w = cq.where, p = [...cq.params];
+  if (m) return [`SELECT count(*) AS n FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
+  return [`SELECT count(*) AS n FROM files f WHERE ${w}`, p];
+}
 
-/** planFacets(cq, now, shared, kindsOnly) -> [facet, sql, params][] */
-export function planFacets(...args) { throw notImplemented('plan.js planFacets'); }
+/** opts: {limit, offset, sort}. Ranked rows carry s (bm25) and the rescore inputs. */
+export function planPage(cq, total, opts = null, shared = null) {
+  const o = opts || {};
+  const limit = int(o.limit ?? 50), offset = int(o.offset ?? 0);
+  const sort = o.sort || 'relevance';
+  const m = cq.match, w = cq.where, p = [...cq.params];
+  const rankCap = int(C(shared, 'search.rankCap', 20000));
+  if (!m) return [`SELECT f.id FROM files f WHERE ${w} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [...p, limit, offset], 'recent'];
+  const tier = total <= rankCap ? 'ranked' : 'recent';
+  if (tier === 'ranked' && sort !== 'newest') {
+    const top = Math.max(int(C(shared, 'search.rescoreTopN', 200)), offset + limit);
+    return [`SELECT f.id, bm25(fts_docs, ${weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, ` +
+      `f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
+      `WHERE fts_docs MATCH ? AND ${w} ORDER BY s, f.id DESC LIMIT ?`, [m, ...p, top], tier];
+  }
+  return [`SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w} ` +
+    `ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [m, ...p, limit, offset], tier];
+}
 
-/** planFiles(ids) -> [sql, params]   (SPEC-GAP addition, see plan.py) */
-export function planFiles(...args) { throw notImplemented('plan.js planFiles'); }
+/** Names tier / names merge: trigram MATCH over fts_names for namesMatch, and a LIKE on ' ' || doc_text.name for
+ * the short (< 3 chars) prefix. opts: {limit, offset, count}. null when there is nothing to match. */
+export function planNames(cq, opts = null) {
+  const o = opts || {};
+  const nm = cq.namesMatch, npre = cq.namesPrefix;
+  const w = cq.where, p = [...cq.params];
+  if (!nm && !npre) return null;
+  let frm = 'files f';
+  const conds = [], params = [];
+  if (nm) {
+    frm = 'fts_names JOIN files f ON f.id = fts_names.rowid';
+    conds.push('fts_names MATCH ?');
+    params.push(nm);
+  }
+  if (npre) {
+    conds.push("f.id IN (SELECT d.file_id FROM doc_text d WHERE (' ' || d.name) LIKE ? ESCAPE '\\')");
+    params.push('% ' + likeEscape(npre) + '%');
+  }
+  const where = [...conds, w].join(' AND ');
+  if (o.count) return [`SELECT count(*) AS n FROM ${frm} WHERE ${where}`, [...params, ...p]];
+  return [`SELECT f.id FROM ${frm} WHERE ${where} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`,
+    [...params, ...p, int(o.limit ?? 50), int(o.offset ?? 0)]];
+}
 
-/** planNamesHl(cq, ids) -> [sql, params] | null   (SPEC-GAP addition) */
-export function planNamesHl(...args) { throw notImplemented('plan.js planNamesHl'); }
+export function planSegCols(ids) {
+  return [`SELECT DISTINCT file_id, col FROM segments WHERE file_id IN (${qs(ids.length)})`, [...ids]];
+}
 
-/** planTags(ids) -> [sql, params]   (SPEC-GAP addition) */
-export function planTags(...args) { throw notImplemented('plan.js planTags'); }
+function fileSelect() {
+  const cols = FILE_COLS.map((c) => `f.${c}`).join(', ');
+  return `${cols}, EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state IN (0, 1, 5) ` +
+    `AND t.stage IN ${DEEP_STAGES}) AS pending_deep`;
+}
 
-/** planPending() -> [sql, params]   (SPEC-GAP addition) */
-export function planPending(...args) { throw notImplemented('plan.js planPending'); }
+export function planFiles(ids) {
+  return [`SELECT ${fileSelect()} FROM files f WHERE f.id IN (${qs(ids.length)})`, [...ids]];
+}
 
-/** planVocab(minLen, minDocs) -> [sql, params][]   (SPEC-GAP addition) */
-export function planVocab(...args) { throw notImplemented('plan.js planVocab'); }
+const segColsHas = (cols, c) => (cols instanceof Set ? cols.has(c) : (cols || []).includes(c));
+function segColsEntries(segCols) {
+  if (!segCols) return [];
+  if (segCols instanceof Map) return [...segCols.entries()];
+  return Object.entries(segCols);
+}
+
+/** files columns + per FTS column highlight (short) / snippet (long) + full highlight for content/ocr/transcript
+ * of the ids whose segCols contain that column ('symbol' counts for content). segCols: {id: Set|array} or Map. */
+export function planDecorate(cq, ids, segCols, shared = null) {
+  const m = cq.match;
+  if (!m) return planFiles(ids);
+  const tok = int(C(shared, 'search.snippetTokens', 24));
+  const symTok = int(C(shared, 'search.symbolSnippetTokens', 12));
+  const parts = [fileSelect()];
+  const params = [];
+  FTS_COLUMNS.forEach((c, i) => {
+    if (SHORT_COLS.includes(c)) parts.push(`highlight(fts_docs, ${i}, char(2), char(3)) AS hl_${c}`);
+    else parts.push(`snippet(fts_docs, ${i}, char(2), char(3), '\u2026', ${c === 'symbols' ? symTok : tok}) AS hl_${c}`);
+  });
+  for (const c of FULL_COLS) {
+    const want = segColsEntries(segCols)
+      .filter(([, cols]) => segColsHas(cols, c) || (c === 'content' && segColsHas(cols, 'symbol')))
+      .map(([i]) => int(i)).sort((a, b) => a - b);
+    if (want.length) {
+      const i = FTS_COLUMNS.indexOf(c);
+      parts.push(`CASE WHEN f.id IN (${qs(want.length)}) THEN highlight(fts_docs, ${i}, char(2), char(3)) END AS full_${c}`);
+      params.push(...want);
+    }
+  }
+  const sql = `SELECT ${parts.join(', ')} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
+    `WHERE fts_docs MATCH ? AND fts_docs.rowid IN (${qs(ids.length)})`;
+  return [sql, [...params, m, ...ids]];
+}
+
+export function planNamesHl(cq, ids) {
+  const nm = cq.namesMatch;
+  if (!nm || !ids || !ids.length) return null;
+  return [`SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl FROM fts_names ` +
+    `WHERE fts_names MATCH ? AND rowid IN (${qs(ids.length)})`, [nm, ...ids]];
+}
+
+export function planSegments(ids, cols) {
+  return [`SELECT file_id, col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments ` +
+    `WHERE file_id IN (${qs(ids.length)}) AND col IN (${qs(cols.length)}) ORDER BY file_id, col, char_start`, [...ids, ...cols]];
+}
+
+export function planTags(ids) {
+  return [`SELECT ft.file_id, t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id ` +
+    `WHERE ft.file_id IN (${qs(ids.length)}) ORDER BY ft.file_id, t.name COLLATE NOCASE`, [...ids]];
+}
+
+export function planPending() {
+  return ["SELECT stage, count(*) AS n FROM tasks WHERE state IN (0, 1, 5) AND stage IN " +
+    "('text', 'ocr', 'speech', 'video') GROUP BY stage", []];
+}
+
+export function idSet(cq) {
+  const m = cq.match, w = cq.where, p = [...cq.params];
+  if (m) return [`SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
+  return [`SELECT f.id FROM files f WHERE ${w}`, p];
+}
+
+/** -> [[facet, sql, params], …] */
+export function planFacets(cq, now, shared = null, kindsOnly = false) {
+  const [base, bp] = idSet(cq);
+  const top = int(C(shared, 'search.facets.top', 5));
+  const out = [['kinds', `SELECT f.kind AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) GROUP BY f.kind`, bp]];
+  if (kindsOnly) return out;
+  const b = bucketStarts(now);
+  out.push(['dates',
+    `SELECT CASE WHEN f.best_date >= ? THEN 'today' WHEN f.best_date >= ? THEN 'week' ` +
+    `WHEN f.best_date >= ? THEN 'month' WHEN f.best_date >= ? THEN 'year' ELSE 'older' END AS value, ` +
+    `count(*) AS n FROM files f WHERE f.id IN (${base}) GROUP BY value`,
+    [b.today, b.week, b.month, b.year, ...bp]]);
+  out.push(['folders', `SELECT f.folder AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) ` +
+    `GROUP BY f.folder ORDER BY n DESC, value LIMIT ${top}`, bp]);
+  out.push(['langs', `SELECT f.lang AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) ` +
+    `AND f.lang IS NOT NULL GROUP BY f.lang ORDER BY n DESC, value LIMIT ${top}`, bp]);
+  out.push(['tags', `SELECT t.name AS value, count(*) AS n FROM file_tags ft JOIN tags t ON t.id = ft.tag_id ` +
+    `WHERE ft.file_id IN (${base}) GROUP BY t.id ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ${top}`, bp]);
+  const bits = [0, 1, 2, 3, 4, 5, 6].map((k) => `coalesce(sum((f.cats & ${1 << k}) <> 0), 0) AS c${1 << k}`).join(', ');
+  out.push(['cats', `SELECT ${bits} FROM files f WHERE f.id IN (${base})`, bp]);
+  return out;
+}
+
+/** The maintenance statements that rebuild vocab/vocab_tri (§7.8); used by both harnesses on corpus.json. */
+export function planVocab(minLen = 3, minDocs = 2) {
+  return [['DELETE FROM vocab', []],
+    ['INSERT INTO vocab(term, docs) SELECT term, doc FROM fts_docs_vocab WHERE length(term) >= ? AND doc >= ? ' +
+      "AND term NOT GLOB '*[0-9]*' ORDER BY doc DESC, term", [minLen, minDocs]],
+    ["INSERT INTO vocab_tri(vocab_tri) VALUES ('rebuild')", []]];
+}
