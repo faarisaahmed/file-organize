@@ -1,6 +1,36 @@
 {
   "name": "formats",
-  "_owner": "stub->P08: P08 adds pdfjs-dist, music-metadata, mp4box, postal-mime, entities, fflate, exifr, libheif-js, utif (docs/SPEC.md §13.1)",
-  "items": [],
-  "licenses": []
+  "_owner": "P08 (docs/SPEC.md §13.1, §13.2). Browser-only format libraries used by site/app/engine/web/extract/. pdf.js is the LEGACY build on purpose: the modern 6.x build calls Map.prototype.getOrInsertComputed / Math.sumPrecise / Uint8Array.fromBase64, which not every supported browser has (web-formats spike). quickjs (PDF scripting) is not shipped.",
+  "items": [
+    {"from": "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs", "to": "pdfjs/pdf.min.mjs"},
+    {"from": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "to": "pdfjs/pdf.worker.min.mjs"},
+    {"from": "node_modules/pdfjs-dist/cmaps/", "to": "pdfjs/cmaps/", "dir": true, "include": [".bcmap"]},
+    {"from": "node_modules/pdfjs-dist/standard_fonts/", "to": "pdfjs/standard_fonts/", "dir": true, "include": [".pfb", ".ttf", ".otf"]},
+    {"from": "node_modules/pdfjs-dist/iccs/", "to": "pdfjs/iccs/", "dir": true, "include": [".icc"]},
+    {"from": "node_modules/pdfjs-dist/wasm/openjpeg.wasm", "to": "pdfjs/wasm/openjpeg.wasm"},
+    {"from": "node_modules/pdfjs-dist/wasm/openjpeg_nowasm_fallback.js", "to": "pdfjs/wasm/openjpeg_nowasm_fallback.js"},
+    {"from": "node_modules/pdfjs-dist/wasm/jbig2.wasm", "to": "pdfjs/wasm/jbig2.wasm"},
+    {"from": "node_modules/pdfjs-dist/wasm/jbig2_nowasm_fallback.js", "to": "pdfjs/wasm/jbig2_nowasm_fallback.js"},
+    {"from": "node_modules/pdfjs-dist/wasm/qcms_bg.wasm", "to": "pdfjs/wasm/qcms_bg.wasm"},
+    {"bundle": "music-metadata", "entry": "node_modules/music-metadata/lib/core.js", "to": "music-metadata.js", "format": "esm"},
+    {"bundle": "mp4box", "entry": "node_modules/mp4box/dist/mp4box.all.mjs", "to": "mp4box.js", "format": "esm"},
+    {"bundle": "postal-mime", "entry": "node_modules/postal-mime/dist/esm/postal-mime.js", "to": "postal-mime.js", "format": "esm"},
+    {"bundle": "entities", "entry": "node_modules/entities/dist/decode.js", "to": "entities.js", "format": "esm"},
+    {"bundle": "fflate", "entry": "node_modules/fflate/esm/browser.js", "to": "fflate.js", "format": "esm"},
+    {"bundle": "utif", "entry": "node_modules/utif/UTIF.js", "to": "utif.js", "format": "esm"},
+    {"from": "node_modules/exifr/dist/full.esm.mjs", "to": "exifr.js"},
+    {"from": "node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs", "to": "libheif/libheif-bundle.mjs"}
+  ],
+  "licenses": [
+    {"package": "pdfjs-dist", "file": "LICENSE", "spdx": "Apache-2.0"},
+    {"package": "music-metadata", "file": "LICENSE.txt", "spdx": "MIT"},
+    {"package": "mp4box", "file": "LICENSE", "spdx": "BSD-3-Clause"},
+    {"package": "postal-mime", "file": "LICENSE.txt", "spdx": "MIT-0"},
+    {"package": "entities", "file": "LICENSE", "spdx": "BSD-2-Clause"},
+    {"package": "fflate", "file": "LICENSE", "spdx": "MIT"},
+    {"package": "utif", "file": "LICENSE", "spdx": "MIT"},
+    {"package": "pako", "file": "LICENSE", "spdx": "MIT AND Zlib"},
+    {"package": "exifr", "file": "LICENSE", "spdx": "MIT"},
+    {"package": "libheif-js", "file": "LICENSE", "spdx": "LGPL-3.0"}
+  ]
 }
