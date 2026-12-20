@@ -75,7 +75,7 @@ const SAMPLE = [
   // ---------------------------------------------------------------- photos & screenshots
   { rel: 'Pictures/2026/IMG_4821.jpg', kind: 'image', ext: 'jpg', size: 2871203, ago: 41, dims: [4032, 3024], junk: true,
     title: 'Guest Wi-Fi card on the fridge', camera: 'iPhone 15 Pro', gps: true, scene: 'card', cats: ['photo'],
-    ocr: ['GUEST WI-FI', 'Network: Pelican-Guest', 'WiFi password: sunflower-2291', 'Please ask before streaming'], at: [0.2, 0.28, 0.062, 0.045],
+    ocr: ['GUEST WI-FI', 'Network: Pelican-Guest', 'WiFi password: sunflower-2291', 'Please ask before streaming'], at: [0.24, 0.3, 0.052, 0.042],
     labels: [['text', 0.91], ['paper', 0.74]], tags: ['home'] },
   { rel: 'Desktop/Screenshot 2026-12-14 at 09.12.44.png', kind: 'image', ext: 'png', size: 512338, ago: 6, dims: [2880, 1800], junk: true,
     title: 'Screenshot: Error 507 — storage quota exceeded', scene: 'screen', cats: ['screenshot'],
