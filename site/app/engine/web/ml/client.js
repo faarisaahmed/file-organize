@@ -150,6 +150,7 @@ export function createMlClient(opts = {}) {
     },
 
     async labels(image, o = {}) {
+      await store.ready;
       if (!store.isReady(LABELS_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo labels helper is not installed.', { model: LABELS_MODEL });
       await enterHeavy(ml);
       try {
@@ -161,6 +162,7 @@ export function createMlClient(opts = {}) {
     },
 
     async transcribe(file, info = {}, o = {}) {
+      await store.ready;
       const id = speechModel();
       if (!id) throw new SiftError(ERR.UNSUPPORTED, 'The speech helper is not installed.', { model: 'whisper-tiny.en' });
       const name = (file && file.name) || info.name || '';
