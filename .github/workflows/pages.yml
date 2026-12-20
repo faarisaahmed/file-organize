@@ -1,19 +1,19 @@
-# INTERIM GitHub Pages deploy (docs/progress/PREVIEW.md). P15 replaces this file with the gated pages.yml of
-# docs/SPEC.md §13.5 (tags + manual dispatch, needs build + network-audit, models via actions/cache).
+# GitHub Pages deploy (docs/SPEC.md §13.5, §13.6, §4.1). Owner: P15. Replaces the interim preview workflow.
 #
-# Publishes https://faarisaahmed.github.io/file-organize/ on every push to main and on manual dispatch:
-#   dist/            built by tools/build-site.mjs from site/ (+ site/app/vendor/ built from npm packages)
-#   dist/index.html  P15's landing page when site/index.html exists; until then an interim page generated here
-#                    that sends visitors to the sample-files preview (app/?demo)
-# No model downloads: the opt-in browser models (§10.7) are not part of this interim build.
-#
-# One-time setup (Pages source must be "GitHub Actions"):
-#   gh api -X POST repos/faarisaahmed/file-organize/pages -f build_type=workflow    # or PUT if it exists
-name: Deploy preview to GitHub Pages
+# Publishes https://faarisaahmed.github.io/file-organize/ on version tags (v*) and on manual dispatch
+# (`gh workflow run pages.yml --ref main`). The deploy runs only when the build and the network audit are green:
+#   build          vendor --check → build-site --models (self-hosted models fetched at build time from the commit-pinned
+#                  URLs in models-web.json, SHA-256 verified, cached by the manifest's hash; every file < 95 MB,
+#                  dist < 600 MB, shell < 3 MB gzip, no third-party URLs) → dist artifact + Pages artifact.
+#                  On a tag with a release tarball (release.yml), dist/install.sh is rendered with its tag and SHA-256.
+#   network-audit  tests/audit/network-audit.mjs and tests/audit/csp.mjs on exactly that dist/
+#   deploy         actions/deploy-pages
+# One-time setup: Settings → Pages → Source "GitHub Actions" (gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow).
+name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -23,90 +23,111 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  FORCE_COLOR: "0"
+
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-
-      # Vendored libraries come from the pinned npm packages (tools/vendor.mjs, §13.2). If that fails the
-      # site is still published without them: the sample-files preview (app/?demo) does not need them.
-      - name: Build site
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Vendor (pinned npm packages + SHA-256-pinned downloads) and check
         run: |
-          set +e
-          npm ci --ignore-scripts --no-audit --no-fund && node tools/vendor.mjs
-          vendor_ok=$?
-          set -e
-          if [ "$vendor_ok" -eq 0 ]; then
-            node tools/build-site.mjs --out dist --no-vendor-check
+          node tools/vendor.mjs
+          node tools/vendor.mjs --check
+      - name: Model cache (keyed by models-web.json)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/sift-models
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+      - name: Release tarball for install.sh (tags only, when release.yml published one)
+        id: release
+        if: github.ref_type == 'tag' && hashFiles('site/install.sh.tmpl') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          asset="sift-mac-${TAG}.tar.gz"
+          for _ in $(seq 1 60); do
+            if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP" 2>/dev/null; then break; fi
+            echo "waiting for $asset (release.yml)…"; sleep 30
+          done
+          test -f "$RUNNER_TEMP/$asset"
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/$asset" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Build site with models (size gates, URL scan)
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ steps.release.outputs.sha256 }}
+        run: |
+          if [ -n "$SHA" ]; then
+            node tools/build-site.mjs --out dist --models --tag "$TAG" --sha256 "$SHA"
           else
-            echo "::warning::vendoring failed; publishing without site/app/vendor (the real browser engine will not start)"
-            rm -rf site/app/vendor
-            node tools/build-site.mjs --out dist --allow-missing-vendor
+            node tools/build-site.mjs --out dist --models
           fi
-
-      - name: Interim root page (until P15's site/index.html exists)
-        run: |
-          if [ ! -f site/index.html ]; then
-            cat > dist/index.html <<'HTML'
-          <!doctype html>
-          <html lang="en">
-          <head>
-          <meta charset="utf-8">
-          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <meta name="referrer" content="no-referrer">
-          <meta http-equiv="refresh" content="0; url=app/?demo">
-          <title>Sift - find any file by what's in it</title>
-          </head>
-          <body>
-          <h1>Sift</h1>
-          <p>Find any file by what's in it: text in photos and videos, words in recordings, code by language.</p>
-          <p><a href="app/?demo">Open the preview with sample files</a> - nothing from your computer is used.</p>
-          <p><a href="app/">Open Sift in your browser</a> (work in progress) · <a href="https://github.com/faarisaahmed/file-organize">Source on GitHub</a></p>
-          </body>
-          </html>
-          HTML
-          fi
-          if [ ! -f dist/404.html ]; then
-            cat > dist/404.html <<'HTML'
-          <!doctype html>
-          <html lang="en">
-          <head>
-          <meta charset="utf-8">
-          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
-          <title>Not found - Sift</title>
-          </head>
-          <body>
-          <h1>Page not found</h1>
-          <p><a href="/file-organize/">Sift home</a> · <a href="/file-organize/app/?demo">Preview with sample files</a></p>
-          </body>
-          </html>
-          HTML
-          fi
-          ls -la dist
-          du -sh dist
-
+          du -sh dist dist/app/models
+          ls dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          include-hidden-files: true
+          retention-days: 7
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
-  deploy:
+  network-audit:
     needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Fixtures (tools/make_fixtures.py with ffmpeg + espeak-ng)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+          grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
+          python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
+          python tools/make_fixtures.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Network audit of the build to deploy
+        run: node tests/audit/network-audit.mjs --dist dist --out test-results/network-audit.json
+      - name: CSP audit of the build to deploy
+        run: node tests/audit/csp.mjs --dist dist
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: network-audit
+          path: test-results/network-audit.json
+          retention-days: 30
+
+  deploy:
+    needs: [build, network-audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:

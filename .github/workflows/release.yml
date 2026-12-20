@@ -1,0 +1,54 @@
+# Mac release (docs/SPEC.md §13.3, §13.5). Owner: P15. Runs on version tags only.
+#
+# Builds the Sift.app launcher from mac/launcher/stub.m (P14; ad-hoc signed, no paths inside), assembles
+# sift-mac-<tag>.tar.gz with the files the Mac app needs at run time (mac/, site/app/ without vendor/ and models/,
+# scripts/, requirements.lock.txt, LICENSES/, the built Sift.app) and uploads it to the GitHub Release of the tag.
+# pages.yml (same tag) waits for this asset and renders dist/install.sh with its tag and SHA-256.
+name: Release (Mac)
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - name: Build the launcher (Sift.app, ad-hoc signed)
+        run: |
+          if [ ! -f mac/launcher/stub.m ] || [ ! -f mac/launcher/make_launcher.py ]; then
+            echo "::error::mac/launcher/ (P14) is not in this tag: nothing to release"; exit 1
+          fi
+          python mac/launcher/make_launcher.py
+          test -d mac/launcher/Sift.app
+          codesign -dv mac/launcher/Sift.app
+      - name: Assemble sift-mac-${{ github.ref_name }}.tar.gz
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          out="$RUNNER_TEMP/sift-mac-${TAG}"
+          mkdir -p "$out"
+          rsync -a --exclude '__pycache__' --exclude '*.pyc' mac scripts requirements.lock.txt LICENSES LICENSE README.md "$out/"
+          mkdir -p "$out/site"
+          rsync -a --exclude 'vendor/' --exclude 'models/' site/app "$out/site/"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/sift-mac-${TAG}.tar.gz" "sift-mac-${TAG}"
+          shasum -a 256 "$RUNNER_TEMP/sift-mac-${TAG}.tar.gz"
+      - name: Upload to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Sift $TAG" --notes "Mac app $TAG. Install: see https://faarisaahmed.github.io/file-organize/#mac"
+          gh release upload "$TAG" "$RUNNER_TEMP/sift-mac-${TAG}.tar.gz" --clobber

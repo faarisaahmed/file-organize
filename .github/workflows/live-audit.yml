@@ -1,0 +1,81 @@
+# Live audit (docs/SPEC.md §12.1, §13.5). Owner: P15.
+#
+# The network audit against the deployed site, weekly and after every successful deploy (pages.yml), plus the
+# non-gating live Mac model download smoke test. Same harness as CI: every request of the session is recorded and
+# anything that leaves https://faarisaahmed.github.io is reported.
+name: Live audit
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-audit
+  cancel-in-progress: false
+
+env:
+  FORCE_COLOR: "0"
+  SITE_URL: https://faarisaahmed.github.io/file-organize/
+
+jobs:
+  network-audit:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Fixtures (tools/make_fixtures.py with ffmpeg + espeak-ng)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+          grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
+          python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
+          python tools/make_fixtures.py
+      - name: Network audit of the live site
+        run: node tests/audit/network-audit.mjs --url "$SITE_URL" --out test-results/live-network-audit.json
+      - name: CSP audit of the live site
+        run: node tests/audit/csp.mjs --url "$SITE_URL"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-network-audit
+          path: test-results/live-network-audit.json
+          retention-days: 30
+
+  mac-model-download:
+    # informative: a real download from Hugging Face through the Mac downloader's pinned URLs and redirect rules
+    if: github.event_name != 'workflow_run'
+    continue-on-error: true
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock.txt
+            requirements-dev.txt
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
+          .venv/bin/pip install -r requirements-dev.txt
+      - name: Live model download smoke test
+        run: .venv/bin/python -m pytest tests/py/media/test_downloader.py -m live -q -p no:cacheprovider
