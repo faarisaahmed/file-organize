@@ -102,6 +102,42 @@ test('a precache file that does not match its SHA-256 fails the install (nothing
   expect(r).toEqual({ controlled: false, shells: [] });
 });
 
+test('a planted or edited sift-shell cache of the same version is re-verified on install, never trusted (§10.9)', async ({ page }) => {
+  const m = manifest();
+  const lazy = m.files.find((f) => f.lazy);
+  // another page on the shared origin plants a tampered cache before Sift's service worker installs
+  await page.goto(srv.origin + '/');
+  await page.evaluate(async ({ version, appUrl, lazyUrl }) => {
+    const cache = await caches.open(`sift-shell-${version}`);
+    await cache.put(new URL('ui/base.css', appUrl).href, new Response('body{display:none}/* planted */', { headers: { 'Content-Type': 'text/css' } }));
+    if (lazyUrl) await cache.put(new URL(lazyUrl, appUrl).href, new Response('planted lazy', { headers: { 'Content-Type': 'text/javascript' } }));
+    await cache.put(new URL('planted-extra.js', appUrl).href, new Response('alert(1)'));
+  }, { version: m.version, appUrl: srv.appUrl, lazyUrl: lazy ? lazy.url : null });
+  await boot(page);
+  const css = readFileSync(path.join(dist, 'app/ui/base.css'), 'utf8');
+  const r = await page.evaluate(async ({ version, lazyUrl }) => {
+    const cache = await caches.open(`sift-shell-${version}`);
+    const body = async (u) => { const x = await cache.match(new URL(u, location.href).href); return x ? x.text() : null; };
+    return { css: await body('ui/base.css'), served: await (await fetch('./ui/base.css')).text(),
+      lazy: lazyUrl ? await body(lazyUrl) : null, extra: await body('planted-extra.js') };
+  }, { version: m.version, lazyUrl: lazy ? lazy.url : null });
+  expect(r.css).toBe(css);
+  expect(r.served).toBe(css);
+  expect(r.lazy).toBe(null);                // a cached lazy entry that does not match is dropped (re-fetched and verified on use)
+  expect(r.extra).toBe(null);               // entries outside the manifest are removed
+  // the edited cache after an unregister: reinstalling the same version re-verifies everything
+  await page.evaluate(async (version) => {
+    const cache = await caches.open(`sift-shell-${version}`);
+    await cache.put(new URL('ui/base.css', location.href).href, new Response('/* edited */', { headers: { 'Content-Type': 'text/css' } }));
+    for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
+  }, m.version);
+  const page2 = await page.context().newPage();
+  await page.close();
+  await boot(page2);
+  const after = await page2.evaluate(async (version) => (await (await caches.open(`sift-shell-${version}`)).match(new URL('ui/base.css', location.href).href)).text(), m.version);
+  expect(after).toBe(css);
+});
+
 test('update: a new verified version waits, the page is told, skipWaiting switches every tab to it', async ({ page }) => {
   await boot(page);
   const v1 = manifest().version;

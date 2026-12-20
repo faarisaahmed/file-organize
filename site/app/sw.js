@@ -1,8 +1,8 @@
 /* Sift service worker (docs/SPEC.md §10.6). Owner: P07. Lifted from docs/spikes/web-deploy/site/app/sw.js.
  * One classic worker, scope = its directory (/file-organize/app/), four jobs:
- *   1. App shell: install fetches every NON-lazy entry of precache-manifest.js with the HTTP cache bypassed, checks
- *      its SHA-256 and stores it in `sift-shell-<version>` (all-or-nothing: any mismatch fails the install and the old
- *      version keeps running). Lazy entries (pdf.js, tesseract, ORT wasm, mediabunny, libheif, hljs grammars) are
+ *   1. App shell: EVERY install fetches every NON-lazy entry of precache-manifest.js with the HTTP cache bypassed,
+ *      checks its SHA-256 and stores it in `sift-shell-<version>` (all-or-nothing: any mismatch fails the install and
+ *      the old version keeps running; an existing cache of the same version is re-verified, never trusted). Lazy entries (pdf.js, tesseract, ORT wasm, mediabunny, libheif, hljs grammars) are
  *      fetched, verified and cached on first use. Stored without validators and with `Cache-Control: no-cache`.
  *   2. Models (./models/...): a hit in `sift-models-v1` is served whatever the request headers; a miss goes to the
  *      network ONLY when the request carries `X-Sift-Model-Download: 1` (the P09 fetcher, which verifies and caches
@@ -42,20 +42,30 @@ async function fetchVerified(f) {
 }
 
 // ------------------------------------------------------------------ install: atomic, verified
+// §10.9: shell files are re-verified on EVERY install, also when a `sift-shell-<version>` cache already exists (another
+// page on the shared origin could have planted or edited it). Every non-lazy entry is fetched from the network and
+// checked before anything is written; only when all of them verify are they put in the cache, so a failed install
+// leaves the cache as it was. Lazy entries already in the cache are re-hashed and dropped when they do not match
+// (they are fetched and verified again on first use), and entries that are not in the manifest are removed.
+async function verifyCached(cache, f) {
+  const key = abs(f.url);
+  const hit = await cache.match(key);
+  if (!hit) return;
+  let ok = false;
+  try { ok = hex(await crypto.subtle.digest('SHA-256', await hit.arrayBuffer())) === f.sha256; } catch { ok = false; }
+  if (!ok) await cache.delete(key);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const existed = await caches.has(SHELL);
+    const shell = (M.files || []).filter((f) => !f.lazy);
+    const fresh = await Promise.all(shell.map(async (f) => [abs(f.url), await fetchVerified(f)]));   // throws on any mismatch
     const cache = await caches.open(SHELL);
-    try {
-      await Promise.all((M.files || []).filter((f) => !f.lazy).map(async (f) => {
-        const key = abs(f.url);
-        if (existed && (await cache.match(key))) return;
-        await cache.put(key, await fetchVerified(f));
-      }));
-    } catch (err) {
-      if (!existed) await caches.delete(SHELL);
-      throw err;
+    for (const req of await cache.keys()) {
+      if (!FILES.has(req.url)) await cache.delete(req);
     }
+    await Promise.all((M.files || []).filter((f) => f.lazy).map((f) => verifyCached(cache, f)));
+    await Promise.all(fresh.map(([key, res]) => cache.put(key, res)));
     // no skipWaiting(): an update waits until the page asks; a first install has nothing to wait for
   })());
 });
