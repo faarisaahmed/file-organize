@@ -47,6 +47,20 @@ the JS ports match it byte for byte (all search-family vectors, incl. the new fu
   round trip, B1 event, fusion/zero-result/home property tests (tests/js/core/search_flow.test.mjs), vector checks
   in both ports.
 
+## CI
+- Commits f21aabd (contract) and 9d5e5b1 (core). The push runs for them were cancelled by newer pushes; run
+  50684042846 (workflow_dispatch at 6439be2, includes both) is green on unit-py, mac-e2e, fixtures, lint, build,
+  web-e2e, screenshots and network-audit. In `web`, tests/web/core/search_flow.spec.mjs (search family vectors on
+  sqlite-wasm in Chromium) and tests/web/engine/app.spec.mjs (Home keys) pass.
+- Failures not from W1-CORE: unit-js `catalog: models-web.json ... pinned` (models catalogue); web
+  v2-shell.spec (Esc order, footer), thumbs.spec (contain/cover), and "browser has been closed" infra flakes.
+- tests/web/engine/providers.spec.mjs (W1-ENGINE), browser part: the trace shows `search('landlord')` -> total 0,
+  `missing: ['landlord']`, so fts_docs did not yet hold the text when the search ran (the v1 lexical count, before
+  any fusion). `boot()` waits on `doc_text ... LIKE '%landlord%'` through `waitForFunction(async () => ...)`; that
+  returned after 3 ms, before the scan had indexed the files. 'kitchen pipe' -> Lease first is the same cause: with no
+  lexical hit, only the meaning list is left. Request to W1-ENGINE: poll with `expect.poll(...)` or wait for
+  `engine.search('landlord')` to return a hit.
+
 ## Notes for other packages
 - W1-ENGINE (`engine/web/search.js`): `flow.runSearch(a, query, op, now(), shared, extra)`.
 - W2-RESULTS: `result.tier === 'closest'` + `result.missing` drive "No file has all these words. Closest matches:" and
