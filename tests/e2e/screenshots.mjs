@@ -102,7 +102,26 @@ try {
   await page.waitForTimeout(800);
   if (!FINAL) await shoot('02-home');
 
-  // every video's thumbnail and a frame through the real engine, timed (the grid's posters and the preview's still)
+  let n = 3;
+  for (const [scene, q, rel] of FINAL ? FINAL_SCENES : SCENES) {
+    await search(page, q);
+    await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+    if (rel) {
+      const res = await runQuery(page, q);
+      const hit = res.hits.find((h) => h.relPath === rel);
+      if (!hit) throw new Error(`${q}: ${rel} not found`);
+      await page.locator(`#hit-${hit.id}`).click();
+      // preview: page render / frame / transcript (the media module replaces .pv-loading when it is done)
+      await page.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => report.errors.push(`${q}: preview still loading after 30 s`));
+      await page.waitForTimeout(1500);
+    }
+    // thumbnails in view: wait until each has arrived (at most 20 s: a file that has none keeps its kind icon)
+    await page.waitForFunction(() => [...document.querySelectorAll('#results-list .thumb[data-thumb-id]')]
+      .every((t) => t.classList.contains('has-img')), null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    await shoot(FINAL ? scene : `${String(n++).padStart(2, '0')}-${scene}`);
+  }
+  // after the shots (so the UI renders its own): every video's thumbnail and a frame through the engine, timed
   for (const hit of (await runQuery(page, 'type:video')).hits) {
     const d = await page.evaluate(async (id) => {
       const e = globalThis.__sift.engine;
@@ -118,21 +137,6 @@ try {
     console.error('video render', hit.relPath, JSON.stringify(d));
   }
 
-  let n = 3;
-  for (const [scene, q, rel] of FINAL ? FINAL_SCENES : SCENES) {
-    await search(page, q);
-    await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
-    if (rel) {
-      const res = await runQuery(page, q);
-      const hit = res.hits.find((h) => h.relPath === rel);
-      if (!hit) throw new Error(`${q}: ${rel} not found`);
-      await page.locator(`#hit-${hit.id}`).click();
-      // preview: page render / frame / transcript (the media module replaces .pv-loading when it is done)
-      await page.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => report.errors.push(`${q}: preview still loading after 30 s`));
-      await page.waitForTimeout(1500);
-    } else await page.waitForTimeout(4000);      // grid thumbnails and video posters
-    await shoot(FINAL ? scene : `${String(n++).padStart(2, '0')}-${scene}`);
-  }
   report.errors.push(...errors);
   report.external = net.external().map((e) => e.url);
 } finally {
