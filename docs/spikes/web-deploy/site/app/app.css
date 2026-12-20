@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+#splash { display: grid; place-items: center; height: 100vh; opacity: .6; }
+#update-banner { background: #2563eb; color: #fff; padding: .5rem 1rem; }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; gap: .6rem; align-items: baseline; margin-bottom: 1rem; }
+.badge { font-size: .75rem; padding: .1rem .45rem; border-radius: 1rem; border: 1px solid currentColor; }
+.muted { opacity: .65; font-size: .85rem; }
+button, .btn { font: inherit; padding: .35rem .8rem; border-radius: .45rem; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; display: inline-block; }
+#q { width: 100%; box-sizing: border-box; font: inherit; padding: .55rem .7rem; margin: 1rem 0 .5rem; border-radius: .5rem; border: 1px solid #8886; }
+#results { list-style: none; padding: 0; margin: 0; }
+#results li { display: flex; gap: .7rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #8883; }
+#results img { width: 40px; height: 40px; object-fit: cover; border-radius: .3rem; background: #8882; }
+#results .name { flex: 1; }
+progress { vertical-align: middle; }

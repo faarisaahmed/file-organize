@@ -1,0 +1,4 @@
+[
+  { "dest": "app/models/toy-model-v1/weights.bin", "url": "generate:8388608:sift-toy-model-v1",
+    "sha256": "36faf074b68c2366156ab4e1cc669b1459edf8a294db72222442d1a43471d4f8", "bytes": 8388608 }
+]

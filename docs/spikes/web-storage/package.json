@@ -1,0 +1,19 @@
+{
+  "name": "web-storage",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "playwright": "^1.57.0",
+    "pyodide": "^314.0.8",
+    "wa-sqlite": "^1.0.0"
+  }
+}

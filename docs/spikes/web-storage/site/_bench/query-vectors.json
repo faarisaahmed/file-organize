@@ -1,0 +1,267 @@
+[
+ {
+  "q": "zanzibar",
+  "match": "\"zanzibar\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "passport",
+  "match": "\"passport\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "invoice",
+  "match": "\"invoice\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "the",
+  "match": "\"the\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "budget forecast",
+  "match": "\"budget\" AND \"forecast\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "\"quarterly budget forecast\"",
+  "match": "\"quarterly budget forecast\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "\"renew the passport\"",
+  "match": "\"renew the passport\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "\"kubernetes migration plan\"",
+  "match": "\"kubernetes migration plan\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "kube*",
+  "match": "\"kube\"*",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "inv*",
+  "match": "\"inv\"*",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "pa*",
+  "match": "\"pa\"*",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "invoice OR receipt -draft",
+  "match": "((\"invoice\" OR \"receipt\")) NOT (\"draft\")",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "(kubernetes OR docker) deploy -python",
+  "match": "((\"kubernetes\" OR \"docker\") AND \"deploy\") NOT (\"python\")",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "passport NOT lisbon",
+  "match": "(\"passport\") NOT (\"lisbon\")",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "\"passport lisbon\"~8",
+  "match": "NEAR(\"passport\" \"lisbon\", 8)",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "said:passport",
+  "match": "{transcript}: \"passport\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "ocr:total",
+  "match": "{ocr}: \"total\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "name:scan",
+  "match": "{name}: \"scan\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "symbol:\"compound interest\"",
+  "match": "{symbols}: \"compound interest\"",
+  "where": "1",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "invoice type:pdf",
+  "match": "\"invoice\"",
+  "where": "(f.ext IN (?))",
+  "params": [
+   "pdf"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "report size:>1mb",
+  "match": "\"report\"",
+  "where": "f.size > ?",
+  "params": [
+   1000000
+  ],
+  "warnings": []
+ },
+ {
+  "q": "tag:receipts total",
+  "match": "\"total\"",
+  "where": "f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?))",
+  "params": [
+   "receipts"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "function lang:javascript",
+  "match": "\"function\"",
+  "where": "f.lang IN (?)",
+  "params": [
+   "javascript"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "meeting type:audio after:2025",
+  "match": "\"meeting\"",
+  "where": "(f.kind IN (?)) AND f.mtime >= ?",
+  "params": [
+   "audio",
+   1735707600.0
+  ],
+  "warnings": []
+ },
+ {
+  "q": "budget in:Taxes",
+  "match": "\"budget\"",
+  "where": "(f.folder || '/') LIKE ? ESCAPE '\\'",
+  "params": [
+   "%/Taxes/%"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "deadline -type:image date:2026",
+  "match": "\"deadline\"",
+  "where": "NOT ((f.kind IN (?))) AND (f.mtime >= ? AND f.mtime < ?)",
+  "params": [
+   "image",
+   1767243600.0,
+   1798779600.0
+  ],
+  "warnings": []
+ },
+ {
+  "q": "type:video",
+  "match": null,
+  "where": "(f.kind IN (?))",
+  "params": [
+   "video"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "tag:travel ext:pdf",
+  "match": null,
+  "where": "f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?)) AND f.ext IN (?)",
+  "params": [
+   "travel",
+   "pdf"
+  ],
+  "warnings": []
+ },
+ {
+  "q": "is:duplicate",
+  "match": null,
+  "where": "f.content_hash IN (SELECT content_hash FROM files WHERE content_hash IS NOT NULL GROUP BY content_hash HAVING COUNT(*) > 1)",
+  "params": [],
+  "warnings": []
+ },
+ {
+  "q": "name~ ylophon",
+  "kind": "names",
+  "text": "ylophon"
+ },
+ {
+  "q": "name~ creenshot 2024-0",
+  "kind": "names",
+  "text": "creenshot 2024-0"
+ },
+ {
+  "q": "name~ IMG_48",
+  "kind": "names",
+  "text": "IMG_48"
+ },
+ {
+  "q": "name~ boarding pa",
+  "kind": "names",
+  "text": "boarding pa"
+ },
+ {
+  "q": "name~ final-v",
+  "kind": "names",
+  "text": "final-v"
+ },
+ {
+  "q": "infix voic",
+  "kind": "expand",
+  "text": "voic"
+ },
+ {
+  "q": "infix ubernet",
+  "kind": "expand",
+  "text": "ubernet"
+ },
+ {
+  "q": "infix assp",
+  "kind": "expand",
+  "text": "assp"
+ }
+]

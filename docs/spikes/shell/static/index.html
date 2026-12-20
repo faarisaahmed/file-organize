@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sift-csrf" content="{{CSRF}}">
+<title>Sift shell spike</title>
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Sift</h1>
+  <span id="status" class="pill">starting</span>
+  <button id="pick">Add folder</button>
+</header>
+<main>
+  <section id="drop" class="drop">Drop files or folders here</section>
+  <p id="dropped" class="muted"></p>
+  <p class="muted">Indexed: <b id="count">0</b> &middot; SSE events: <b id="sse">0</b> &middot; CSP violations: <b id="csp">0</b></p>
+  <ul id="files"></ul>
+  <video id="player" controls preload="metadata"></video>
+  <img id="pic" alt="">
+</main>
+</body>
+</html>

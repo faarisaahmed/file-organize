@@ -1,0 +1,22 @@
+{
+  "name": "web-speech",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@transcribe/shout": "^1.0.7",
+    "@transcribe/transcriber": "^3.0.1",
+    "coi-serviceworker": "^0.1.7",
+    "mediabunny": "^1.66.8",
+    "playwright": "^1.57.0"
+  },
+  "private": true
+}

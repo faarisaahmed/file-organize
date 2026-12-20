@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  CSP delivered by <meta> because GitHub Pages cannot send response headers. It MUST be the first
+  thing after the charset: a policy only applies to elements parsed after it.
+    default-src 'none'            deny everything not listed
+    script-src 'self' 'wasm-unsafe-eval'   own scripts + WebAssembly compilation (NOT JS eval)
+    worker-src 'self' blob:       module workers from our files; blob: only because some vendored
+                                  libraries (tesseract.js, onnxruntime-web) spawn workers from blobs
+    connect-src 'self'            fetch / XHR / WebSocket / EventSource / sendBeacon: same origin only
+    img-src / media-src blob:     previews and thumbnails are object URLs in the browser engine
+  Ignored when delivered by <meta> (need a real header): frame-ancestors, report-uri/report-to, sandbox.
+  sw.js re-sends this policy as a real header (plus frame-ancestors) once it controls the page.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2563eb">
+<title>Sift</title>
+<!-- every URL is relative: the same files work at /file-organize/app/ (Pages) and at / (Mac app, local dev) -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<div id="splash">Starting Sift...</div>
+<div id="update-banner" hidden>A new version is ready. <button id="update-now">Reload to update</button></div>
+<main id="app" hidden>
+  <header>
+    <strong>Sift</strong>
+    <span id="engine-kind" class="badge"></span>
+    <span id="status" class="muted"></span>
+  </header>
+  <section id="sources">
+    <label data-cap="fileInput" class="btn">Add files<input id="file-input" type="file" multiple hidden></label>
+    <button id="add-folder" data-cap="nativeFolderDialog">Add folder...</button>
+    <button id="index-start">Index</button>
+    <button id="index-cancel" hidden>Cancel</button>
+    <progress id="index-progress" value="0" max="1" hidden></progress>
+    <span id="index-label" class="muted"></span>
+  </section>
+  <section>
+    <input id="q" type="search" placeholder="Search everything" autocomplete="off">
+    <ul id="results"></ul>
+  </section>
+</main>
+</body>
+</html>

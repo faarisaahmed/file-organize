@@ -1,0 +1,20 @@
+# Sift "formats" layer - the set the implementers should use (all verified: fresh venv on Python 3.10.13 / macOS 13.5.2 arm64,
+# then run_all.py passes 102/102). Wheels only, no compiler and no Homebrew package needed.
+filetype==1.2.0                 # magic bytes, pure python, MIT
+chardet==7.7.0                  # legacy 8-bit / CJK encodings (0BSD)
+charset-normalizer==3.5.3       # fallback detector (MIT)
+pypdfium2==5.15.2               # PDF text + page rendering (PDFium; BSD-3 / Apache-2.0)
+pypdf==7.4.2                    # pure-python PDF fallback (BSD-3)
+pillow==12.3.0                  # images, EXIF, thumbnails (MIT-CMU)
+pillow_heif==1.8.1              # HEIC/HEIF (+AVIF) for Pillow (BSD-3; bundles libheif LGPL-3 + libde265 LGPL-3 + x265 GPL-2 encoder)
+mutagen==1.48.1                 # audio tags (GPL-2.0-or-later !)
+selectolax==1.0.2               # HTML -> text (lexbor backend) (MIT)
+olefile==0.47                   # OLE2 stream listing: tell .doc/.xls/.ppt/.msg apart (BSD-2)
+xlrd==2.0.2                     # legacy .xls (BSD)
+striprtf==0.0.35                # RTF fallback when textutil fails (BSD-3)
+cramjam==2.11.0                 # raw Snappy for iWork .iwa (MIT)
+Pygments==2.21.0                # long-tail language names (optional; BSD-2)
+pyobjc-core==12.2.2             # already required by pywebview on macOS (MIT)
+pyobjc-framework-Cocoa==12.2.2
+pyobjc-framework-Quartz==12.2.2
+pyobjc-framework-QuickLookThumbnailing==12.2.2   # in-process Quick Look thumbnails

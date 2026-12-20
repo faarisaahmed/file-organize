@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Landing page: static, no JavaScript, no service worker, nothing stored. It is NOT part of the app
+     shell (the Mac app never serves it). All links are relative so it works at /file-organize/ and at /. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Sift: a private file organizer with powerful search. Finds text inside photos, video and speech. Your files never leave your device.">
+<title>Sift - find anything, privately</title>
+<link rel="icon" href="./app/icons/icon-192.png">
+<link rel="stylesheet" href="./landing.css">
+</head>
+<body>
+<main>
+  <img src="./app/icons/icon-192.png" width="72" height="72" alt="">
+  <h1>Sift</h1>
+  <p class="lede">Find any file by what is in it: words in photos, text in video frames, things people said, code by language. No long file names needed.</p>
+  <p class="privacy">Everything runs on your device. Your files are never uploaded, there are no accounts and no analytics, and the app works offline.</p>
+  <p class="cta">
+    <a class="primary" id="open-web" href="./app/">Open the web app</a>
+    <a id="get-mac" href="https://github.com/faarisaahmed/file-organize/releases/latest">Get the Mac app</a>
+  </p>
+  <p class="small">The web app works best in Chrome or Edge on a computer. The Mac app is faster and can move, rename and reveal files in Finder.</p>
+</main>
+</body>
+</html>
