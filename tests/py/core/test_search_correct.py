@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import NOW
+from engine_helper import NOW
 from sift.core import plan, search_flow
 from sift.db import repo
 

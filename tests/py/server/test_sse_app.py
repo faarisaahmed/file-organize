@@ -5,7 +5,7 @@ import http.client
 import json
 import sqlite3
 
-from conftest import Engine
+from engine_helper import Engine
 from sift.server import sse
 
 

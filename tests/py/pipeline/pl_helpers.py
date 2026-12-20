@@ -204,8 +204,8 @@ def close_state(st: FakeState) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ fixtures
-# (Not in a conftest.py: the server tests do `from conftest import Engine`, which a second conftest module on
-# sys.path would shadow. Test modules import these fixtures by name.)
+# (Not in a conftest.py: every conftest.py is imported as the top-level module `conftest`, so a second one here
+# would shadow the others. Test modules import these fixtures by name.)
 
 @pytest.fixture
 def pstate(data_dir):

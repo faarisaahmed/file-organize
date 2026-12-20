@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from conftest import MAC, Engine
+from engine_helper import MAC, Engine
 
 
 class Client:

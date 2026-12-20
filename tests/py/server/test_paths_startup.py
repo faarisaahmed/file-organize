@@ -6,7 +6,7 @@ import logging.handlers
 import os
 import subprocess
 
-from conftest import Engine
+from engine_helper import Engine
 from sift import paths
 
 XATTR = "com.apple.metadata:com_apple_backup_excludeItem"
