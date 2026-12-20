@@ -129,10 +129,11 @@ test('watchdog: a hanging file is killed at its timeout, the worker restarts, th
   await openHarness(page, srv);
   const out = await page.evaluate(async () => {
     const url = new URL('./hang-worker.js', location.href).href;
-    const x = __p08.createExtractClient({ spawnWorker: __p08.spawnWorker, count: 1, workerUrl: url, timeouts: { extract: 1500 } });
+    const x = __p08.createExtractClient({ spawnWorker: __p08.spawnWorker, count: 1, workerUrl: url });
+    await x.extract(new File(['warm'], 'warm.txt'), {});           // worker booted: the timing below is the watchdog's alone
     const t0 = performance.now();
     let err = null;
-    try { await x.extract(new File(['x'], 'hang.txt'), { name: 'hang.txt' }); } catch (e) { err = e.code; }
+    try { await x.extract(new File(['x'], 'hang.txt'), { name: 'hang.txt' }, { timeoutMs: 1500 }); } catch (e) { err = e.code; }
     const took = performance.now() - t0;
     const after = await x.extract(new File(['print("ok after restart")\n'], 'ok.py'), { name: 'ok.py' });
     const ac = new AbortController();
@@ -160,6 +161,30 @@ test('watchdog: a hanging file is killed at its timeout, the worker restarts, th
   expect(out.stats.killed).toBeGreaterThanOrEqual(3);
   expect(out.stats.timeouts).toBe(1);
   expect(out.closed).toBe('E_CANCELLED');
+});
+
+test('scheduling: one job per worker, interactive renders jump queued extracts, workers recycle', async ({ page }) => {
+  await openHarness(page, srv);
+  const out = await page.evaluate(async () => {
+    const x = __p08.createExtractClient({ spawnWorker: __p08.spawnWorker, count: 1, maxJobsPerWorker: 3 });
+    const pdf = await __p08.file('docs/Lease agreement - Draft 2.pdf');
+    const img = await __p08.file('local:rot6.jpg');
+    const done = [];
+    const ps = [
+      x.extract(pdf, {}).then(() => done.push('e1')), x.extract(pdf, {}).then(() => done.push('e2')),
+      x.extract(pdf, {}).then(() => done.push('e3')), x.imageSize(img, {}).then(() => done.push('size')),
+    ];
+    const during = x.stats();
+    await Promise.all(ps);
+    const after = x.stats();
+    x.close();
+    return { done, during, after };
+  });
+  expect(out.done[0]).toBe('e1');
+  expect(out.done[1]).toBe('size');
+  expect(out.during).toMatchObject({ workers: 1, busy: 1, queued: 3 });
+  expect(out.after.recycled).toBe(1);
+  expect(out.after.spawned).toBe(2);
 });
 
 test('kinds agree with tests/vectors/filetypes.json and lang.json', async ({ page }) => {
@@ -235,8 +260,13 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
     const top = [...g.getImageData(Math.floor(bmp.width / 2), 5, 1, 1).data];
     const bottom = [...g.getImageData(Math.floor(bmp.width / 2), bmp.height - 5, 1, 1).data];
     const small = await x.decodeImage(shot, {}, 320);
+    const rs = await x.decodeImage(rot, {}, 20);                 // resized AND rotated: the long side is the displayed height
+    const c2 = new OffscreenCanvas(rs.width, rs.height);
+    const g2 = c2.getContext('2d');
+    g2.drawImage(rs, 0, 0);
+    const rsTop = [...g2.getImageData(Math.floor(rs.width / 2), 1, 1, 1).data];
     return { size, hugeBmp, hugeThumb, rot: { w: bmp.width, h: bmp.height, isBitmap: bmp instanceof ImageBitmap, top, bottom },
-      small: { w: small.width, h: small.height } };
+      small: { w: small.width, h: small.height }, rs: { w: rs.width, h: rs.height, top: rsTop } };
   });
   expect(out.size.huge).toEqual({ width: 12000, height: 12000 });
   expect(out.size.rot).toEqual({ width: 40, height: 80 });
@@ -251,6 +281,8 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
   expect(out.rot.top[2]).toBeLessThan(60);
   expect(out.rot.bottom[2]).toBeGreaterThan(200);
   expect(Math.max(out.small.w, out.small.h)).toBe(320);
+  expect([out.rs.w, out.rs.h]).toEqual([10, 20]);
+  expect(out.rs.top[0]).toBeGreaterThan(180);
 });
 
 test('thumbnails and page renders: HEIC, TIFF, JPEG, PDF, office thumbnail; video/svg null', async ({ page }) => {

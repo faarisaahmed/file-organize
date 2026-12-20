@@ -180,8 +180,7 @@ async function fontMeta(blob) {
 
 async function audioMetaOf(blob, mime) {
   const { audioMeta } = await import('./formats/media.js');
-  const r = await audioMeta(blob, mime);
-  return r;
+  return audioMeta(blob, mime);
 }
 
 const MP4ISH = new Set(['video/mp4', 'video/quicktime', 'video/3gpp', 'audio/mp4', 'video/x-m4v']);
@@ -212,9 +211,7 @@ async function videoMeta(blob, det) {
     if (vt && vt.width) { out.width = vt.width; out.height = vt.height; }
     for (const k of ['title', 'artist', 'album', 'comment', 'genre']) if (m[k]) out.meta[k] = m[k];
     out.title = r.title || null;
-    if (/matroska|webm/i.test(m.container || det.mime || '') && tracks.some((t) => /^S_TEXT/.test(t.codec || ''))) {
-      try { cues = (await media.mkvSubtitles(blob)).cues || []; } catch { cues = []; }
-    } else if (/matroska|webm/i.test(det.mime || '')) {
+    if (/matroska|webm/i.test(`${m.container || ''} ${det.mime || ''}`)) {          // S_TEXT tracks (EBML walker)
       try { cues = (await media.mkvSubtitles(blob)).cues || []; } catch { cues = []; }
     }
   }
