@@ -163,6 +163,22 @@ export async function requestPermission(handle, mode = 'read') {
   }
 }
 
+/**
+ * True when the folder behind a directory handle no longer exists (§7.6 NotFoundError on the root). Permission
+ * queries do not check that: a deleted folder still answers 'granted', so the listing is what tells.
+ */
+export async function handleMissing(handle) {
+  if (!handle || typeof handle.keys !== 'function') return false;
+  try {
+    const it = handle.keys();
+    await it.next();
+    if (typeof it.return === 'function') await it.return();
+    return false;
+  } catch (e) {
+    return Boolean(e && e.name === 'NotFoundError');
+  }
+}
+
 /** Chromium auto backup (§10.8): pick the backup file once (inside a click). */
 export async function pickBackupFile() {
   if (typeof globalThis.showSaveFilePicker !== 'function') return null;

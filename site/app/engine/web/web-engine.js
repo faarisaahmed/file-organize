@@ -8,7 +8,7 @@
 import { ERR, EVENTS, RPC_METHODS, SiftError, WEB_UNSUPPORTED, toSiftError } from '../contract.js';
 import { createRpc } from '../rpc.js';
 import { spawnWorker } from './worker-boot.js';
-import { hostHandlers, pickFolders as pagePickFolders, pickWithInput, requestPermission, pickBackupFile, battery as readBattery } from './host.js';
+import { hostHandlers, pickFolders as pagePickFolders, pickWithInput, requestPermission, pickBackupFile, handleMissing } from './host.js';
 import { hideTabScreen, showTabScreen } from './tabs.js';
 import { wipePageSide } from './storage.js';
 import { idbGet, idbPut } from './fs.js';
@@ -186,8 +186,8 @@ export class WebEngine {
       try { handle = await idbGet('handles', Number(rootId)); } catch { handle = null; }
       if (handle) {
         const p = await requestPermission(handle, 'read');
-        if (p === 'missing') {
-          // NotFoundError on the root handle (§7.6): re-pick the folder
+        if (p === 'missing' || (p === 'granted' && (await handleMissing(handle)))) {
+          // NotFoundError on the root handle (§7.6; a deleted folder still reports 'granted'): re-pick the folder
           const picked = await pagePickFolders();
           if (!picked.length) return this._call('reconnectRoot', [rootId]);
           source = picked[0];

@@ -213,6 +213,49 @@ test('NotFoundError on the root handle -> needs_permission, never deletion; reco
   expect(r.n).toBe(3);
 });
 
+test('Reconnect without a handle (the UI path) re-picks a deleted root folder; a present folder is only re-checked (§7.6, §10.5)', async ({ page }) => {
+  await openHarness(page, srv);
+  await startEngine(page);
+  const r = await page.evaluate(async () => {
+    const p = window.__p07;
+    const dir = await p.tree('Del', { 'x.txt': 'x marks', 'y.txt': 'y' });
+    const root = await p.engine.addRoot({ source: 'handle', handle: dir });
+    await p.flush();
+    // a folder that still exists: Reconnect does not open the picker
+    let picks = 0;
+    window.showDirectoryPicker = async () => { picks++; return p.tree('Del3', { 'x.txt': 'x marks' }); };
+    await p.engine.reconnectRoot(root.id);
+    await p.flush();
+    const picksWhilePresent = picks;
+    // the folder is deleted; queryPermission still says 'granted' for its handle
+    await (await p.dirAt('p07')).removeEntry('Del', { recursive: true });
+    const stillGranted = await dir.queryPermission({ mode: 'read' });
+    await p.engine.rescan(root.id);
+    await p.flush();
+    const before = (await p.engine.status()).roots[0].state;
+    // the user cancels the picker: the root stays waiting, nothing is deleted
+    window.showDirectoryPicker = async () => { picks++; throw new DOMException('cancelled', 'AbortError'); };
+    const cancelled = await p.engine.reconnectRoot(root.id);
+    // the user picks the folder again
+    window.showDirectoryPicker = async () => { picks++; return p.tree('Del2', { 'x.txt': 'x marks', 'y.txt': 'y', 'z.txt': 'new' }); };
+    const after = await p.engine.reconnectRoot(root.id);
+    await p.flush();
+    return { picksWhilePresent, stillGranted, before, cancelled: cancelled.state, picks, id: after.id,
+      state: (await p.engine.status()).roots[0].state,
+      ok: (await p.q("SELECT count(*) AS n FROM files WHERE status = 'ok'"))[0].n,
+      ids: (await p.q("SELECT id FROM files WHERE rel_path IN ('x.txt', 'y.txt') ORDER BY id")).map((x) => x.id) };
+  });
+  expect(r.picksWhilePresent).toBe(0);
+  expect(r.stillGranted).toBe('granted');
+  expect(r.before).toBe('needs_permission');
+  expect(r.cancelled).toBe('needs_permission');
+  expect(r.picks).toBe(2);
+  expect(r.id).toBe(1);
+  expect(r.state).toBe('ok');
+  expect(r.ok).toBe(3);
+  expect(r.ids).toEqual([1, 2]);
+});
+
 test('overlapping handles: inside_root and same_root refused, a parent absorbs its child roots keeping ids', async ({ page }) => {
   await openHarness(page, srv);
   await startEngine(page);

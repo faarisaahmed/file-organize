@@ -30,10 +30,14 @@ function dirHandle(name, tree, state) {
   };
 }
 function fileHandle(name, body) {
-  return { kind: 'file', name, async getFile() { return new File([body], name, { lastModified: 1700000000000 }); } };
+  return { kind: 'file', name, async getFile() {
+    if (body === '!locked') throw Object.assign(new Error('locked'), { name: 'NotReadableError' });
+    return new File([body], name, { lastModified: 1700000000000 });
+  } };
 }
 
-function mkFs(state, store = new Map()) {
+function mkFs(state, store = new Map(), sharedOverride = null) {
+  const shared = sharedOverride || sharedData();
   const db = dbs.index;
   const repo = W.createRepo({ deps, shared });
   const writer = W.createWriter({ db, constants: shared.constants });
@@ -153,4 +157,44 @@ test('Root.attention survives a restart (persisted with the root state); acceptM
   expect(again.listRoots()[0]).toMatchObject({ state: 'ok', attention: null });
   expect(mkFs(state, store).fs.listRoots()[0].attention).toBe(null);
   expect(db.value("SELECT count(*) FROM files WHERE status = 'missing'")).toBe(55);
+});
+
+test('a listed file that cannot be read (NotReadableError) keeps its row and state; the root does not need attention (§7.6)', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const tree = {};
+  for (let i = 0; i < 60; i++) tree[`f${i}.txt`] = `file ${i}`;
+  const { db, fs } = mkFs(state);
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', tree, state) });
+  await fs.idle();
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'ok'")).toBe(60);
+  // most files are locked by another app for this scan (more than the mass-missing share)
+  for (let i = 0; i < 55; i++) tree[`f${i}.txt`] = '!locked';
+  tree['new-locked.txt'] = '!locked';
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'ok', attention: null });
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'ok'")).toBe(60);
+  expect(db.value("SELECT count(*) FROM files WHERE rel_path = 'new-locked.txt'")).toBe(0);   // picked up once readable
+  expect(F.diffScan([{ id: 1, rel_path: 'a', size: 1, mtime: 1, status: 'ok', sensitivity: 0 }], [], [], ['a']).gone).toEqual([]);
+});
+
+test('a walk truncated at web.maxFiles neither marks rows missing nor flags many vanished (§3.9, §7.6)', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const tree = {};
+  for (let i = 0; i < 120; i++) tree[`f${String(i).padStart(3, '0')}.txt`] = `file ${i}`;
+  const big = sharedData();
+  const { db, fs } = mkFs(state, new Map(), big);
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', tree, state) });
+  await fs.idle();
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'ok'")).toBe(120);
+  fs.close();
+  // the budget shrinks below what the index already holds: the walk stops after 40 files
+  const small = sharedData();
+  small.constants = { ...small.constants, web: { ...small.constants.web, maxFiles: 40 } };
+  const again = mkFs(state, new Map([['handles:' + root.id, dirHandle('Docs', tree, state)]]), small);
+  await again.fs.rescan(root.id);
+  await again.fs.idle();
+  expect(again.fs.listRoots()[0]).toMatchObject({ state: 'ok', attention: null });
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'missing'")).toBe(0);
+  expect(again.notices.map((n) => n.code)).toContain('too_many_files');
 });

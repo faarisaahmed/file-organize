@@ -162,9 +162,11 @@ export function walkFiles(files, paths, o) {
 /**
  * Pure diff of a scan against the index rows of one root (§7.6).
  * known: [{id, rel_path, size, mtime, quick_hash, status, sensitivity}]; found: [{rel, size, mtime, sens}].
- * Returns {added, changed, sensChanged, reappeared, gone, unchanged} (gone excludes rows under failedDirs).
+ * Returns {added, changed, sensChanged, reappeared, gone, unchanged}. Rows under failedDirs (unlistable folders) and
+ * rows whose file was listed but could not be read (`unreadable`, e.g. NotReadableError on a locked file) keep their
+ * state: they are neither gone nor changed.
  */
-export function diffScan(known, found, failedDirs = []) {
+export function diffScan(known, found, failedDirs = [], unreadable = []) {
   const byRel = new Map(known.map((k) => [k.rel_path, k]));
   const seen = new Set();
   const added = [];
@@ -183,7 +185,8 @@ export function diffScan(known, found, failedDirs = []) {
     else unchanged++;
   }
   const under = (rel) => failedDirs.some((d) => rel === d || rel.startsWith(d + '/'));
-  const gone = known.filter((k) => !seen.has(k.rel_path) && k.status === 'ok' && !under(k.rel_path));
+  const keep = new Set(unreadable);
+  const gone = known.filter((k) => !seen.has(k.rel_path) && k.status === 'ok' && !under(k.rel_path) && !keep.has(k.rel_path));
   return { added, changed, sensChanged, reappeared, gone, unchanged };
 }
 
@@ -572,12 +575,13 @@ export function createFs(o) {
   async function reconcile(row, res, opts) {
     const t = now();
     const known = db.all('SELECT id, rel_path, size, mtime, quick_hash, status, sensitivity FROM files WHERE root_id = ?', [row.id]);
-    const diff = diffScan(known, res.files, res.failedDirs);
+    const diff = diffScan(known, res.files, res.failedDirs, res.unreadable || []);
     const prio = Number(K.priorities.metaText);
     const changedIds = [];
     // 1. moves: pair new paths with gone rows by (size, quick_hash) among rows already known gone
     const goneBySize = new Map();
-    for (const g of diff.gone) if (g.quick_hash && g.size > 0) {
+    // (a truncated walk did not see every file, so a "gone" row may just lie past web.maxFiles: no pairing then)
+    for (const g of res.truncated ? [] : diff.gone) if (g.quick_hash && g.size > 0) {
       if (!goneBySize.has(g.size)) goneBySize.set(g.size, []);
       goneBySize.get(g.size).push(g);
     }
@@ -604,7 +608,8 @@ export function createFs(o) {
     const okCount = known.filter((k) => k.status === 'ok').length;
     const share = Number(K.missing.massShare);
     const massMin = Number(K.missing.massMin);
-    const mass = vanished.length > share * okCount && vanished.length > massMin;
+    // a walk truncated at web.maxFiles did not see every file: nothing is known to have vanished (and nothing is marked)
+    const mass = !res.truncated && vanished.length > share * okCount && vanished.length > massMin;
     let state = 'ok';
     if (mass && !opts.acceptMissing) { state = 'needs_attention'; attention.set(row.id, { vanished: vanished.length, reason: 'many_vanished' }); }
     else attention.delete(row.id);
@@ -664,18 +669,19 @@ export function createFs(o) {
     if (skippedIds.size) await writer.submit((d) => repo.deleteFiles(d, [...skippedIds]), { weight: skippedIds.size });
     // 8. missing (guarded)
     const missing = vanished.map((g) => g.id);
-    if (missing.length && state !== 'needs_attention' && !res.truncated) {
+    const marked = state !== 'needs_attention' && !res.truncated ? missing.length : 0;
+    if (marked) {
       await writer.submit((d) => repo.markMissing(d, missing, t), { weight: missing.length });
     }
     await writer.submit((d) => {
       const n = d.value("SELECT count(*) FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]) || 0;
       d.run('UPDATE roots SET state = ?, last_scan_at = ?, file_count = ? WHERE id = ?', [state, t, n, row.id]);
       persistAttention(d);
-      repo.addActivity(d, 'scan_done', null, { rootId: row.id, added: added.length, changed: diff.changed.length, missing: missing.length, moved: moves.length });
+      repo.addActivity(d, 'scan_done', null, { rootId: row.id, added: added.length, changed: diff.changed.length, missing: marked, moved: moves.length });
     }, { urgent: true });
     if (changedIds.length && o.onFilesChanged) o.onFilesChanged(changedIds, 'content');
     rootsChanged();
-    return { added: added.length, changed: changedIds.length, moved: moves.length, missing: state === 'needs_attention' ? 0 : missing.length, attention: state === 'needs_attention' };
+    return { added: added.length, changed: changedIds.length, moved: moves.length, missing: marked, attention: state === 'needs_attention' };
   }
 
   async function fileForRel(row, rel) {
