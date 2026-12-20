@@ -74,3 +74,18 @@ test('detectEngine: mac / web / garbage / offline', async () => {
 test('static engine.json says web', () => {
   assert.deepEqual(JSON.parse(readFileSync(path.join(ROOT, 'site/app/engine.json'), 'utf8')), { engine: 'web' });
 });
+
+test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, FakeEngine', async () => {
+  const { HttpEngine } = await import('../../../site/app/engine/mac/http-engine.js');
+  const { WebEngine } = await import('../../../site/app/engine/web/web-engine.js');
+  const { FakeEngine } = await import('../../web/lib.mjs');
+  const AsyncFunction = (async () => {}).constructor;
+  for (const [label, cls] of [['HttpEngine', HttpEngine], ['WebEngine', WebEngine], ['FakeEngine', FakeEngine]]) {
+    for (const m of [...C.RPC_METHODS, ...C.PAGE_METHODS]) {
+      if (m === 'on') continue;
+      const fn = cls.prototype[m];
+      assert.equal(typeof fn, 'function', `${label}.${m} exists`);
+      assert.ok(fn instanceof AsyncFunction, `${label}.${m} is async`);
+    }
+  }
+});

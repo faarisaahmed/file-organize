@@ -38,12 +38,38 @@ def log_dir() -> Path:
     return ensure_private_dir(o / "logs" if o else Path.home() / "Library" / "Logs" / APP_NAME)
 
 
+_backup_excluded: set[str] = set()
+
+
 def models_dir() -> Path:
-    return ensure_private_dir(data_dir() / "models")
+    """Downloaded models; never backed up (§5.5: backup-exclude xattr, set once per process and path)."""
+    p = ensure_private_dir(data_dir() / "models")
+    if str(p) not in _backup_excluded:
+        exclude_from_backup(p)
+        _backup_excluded.add(str(p))
+    return p
 
 
 def tmp_dir() -> Path:
     return ensure_private_dir(cache_dir() / "tmp")
+
+
+def clear_tmp() -> int:
+    """Empty tmp_dir() (§5.5: "cleared at start"). Never follows symlinks; returns the number of entries removed.
+    Best effort: an entry that can't be removed is left alone."""
+    import shutil
+    root = tmp_dir()
+    n = 0
+    for entry in os.scandir(root):
+        try:
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path)
+            else:
+                os.unlink(entry.path)
+            n += 1
+        except OSError:
+            pass
+    return n
 
 
 def userdata_dir() -> Path:

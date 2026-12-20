@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,33 @@ def _error(code: str, message: str, details: dict | None = None) -> JSONResponse
                         status_code=http_status(code), headers={"Cache-Control": "no-store"})
 
 
+def _fold(name: str) -> str:
+    """Compare names the way case-insensitive, normalization-insensitive APFS does (casefold also maps look-alikes
+    such as U+017F LONG S and U+212A KELVIN SIGN onto their ASCII letters)."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFD", name).casefold())
+
+
+_BLOCKED_DIRS_F = tuple(_fold(p.rstrip("/")) for p in BLOCKED_PREFIXES)
+_BLOCKED_FILES_F = tuple(_fold(f) for f in BLOCKED_FILES)
+
+
+def _is_blocked_name(parts: list[str]) -> bool:
+    return _fold(parts[0]) in _BLOCKED_DIRS_F or (len(parts) == 1 and _fold(parts[0]) in _BLOCKED_FILES_F)
+
+
+def _same(st: os.stat_result, other: Path) -> bool:
+    try:
+        o = os.stat(other)
+    except OSError:
+        return False
+    return (st.st_dev, st.st_ino) == (o.st_dev, o.st_ino)
+
+
 def _static_file(rel: str) -> Path | None:
+    """Map a URL path to a file of site/app, or None (404). Never serves vendor/, models/, boot.js or sw.js
+    (§4.1, §9.1) whatever the spelling: the name check folds case/normalization like APFS does, and the resolved
+    file and each of its parent directories are also compared by inode with the blocked entries. Symlinks are
+    refused (the final component must not be one and the resolved path must stay inside site/app)."""
     rel = rel.lstrip("/")
     if not rel:
         rel = "index.html"
@@ -51,7 +78,7 @@ def _static_file(rel: str) -> Path | None:
     parts = rel.split("/")
     if any(p in ("", ".", "..") or p.startswith(".") for p in parts):
         return None
-    if rel.startswith(BLOCKED_PREFIXES) or rel in BLOCKED_FILES:
+    if _is_blocked_name(parts):
         return None
     root = paths.static_dir().resolve()
     p = (root / rel)
@@ -61,6 +88,22 @@ def _static_file(rel: str) -> Path | None:
         return None
     if root not in real.parents or not real.is_file() or p.is_symlink():
         return None
+    try:
+        rel_real = real.relative_to(root).parts
+    except ValueError:
+        return None
+    if _is_blocked_name(list(rel_real)):
+        return None
+    blocked = [root / d.rstrip("/") for d in BLOCKED_PREFIXES] + [root / f for f in BLOCKED_FILES]
+    cur = root
+    for comp in rel_real:
+        cur = cur / comp
+        try:
+            st = os.stat(cur)
+        except OSError:
+            return None
+        if any(_same(st, b) for b in blocked):
+            return None
     return real
 
 

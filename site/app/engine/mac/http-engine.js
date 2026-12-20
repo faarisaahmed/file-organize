@@ -72,7 +72,7 @@ export class HttpEngine {
     const w = [600, 1200, 2400].includes(opts.width) ? opts.width : 1200;
     return new URL(`page/${encodeURIComponent(id)}/${Math.max(1, page | 0)}?w=${w}`, this.base).href;
   }
-  releaseUrl(_url) { /* no-op on the Mac: URLs are server routes, not blobs */ }
+  async releaseUrl(_url) { /* no-op on the Mac: URLs are server routes, not blobs */ }
 
   // ------------------------------------------------------------------ events
   /** @param {string} type one of EVENTS @param {(data:any)=>void} fn @returns {() => void} */
@@ -131,7 +131,8 @@ export class HttpEngine {
     this._emit('bye', { reason: 'lost' });
   }
 
-  close() {
+  /** Every engine method is async (§6.2); the state flips synchronously, before the first await. */
+  async close() {
     this._closed = true;
     this._closeEvents();
     this._listeners.clear();

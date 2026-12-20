@@ -164,9 +164,9 @@ class Settings:
         patch = validate(patch)
         with self._lock:
             changed = {k: v for k, v in patch.items() if self._values.get(k) != v}
-            self._values.update(patch)
             if changed and self._persist is not None:
-                self._persist(changed)
+                self._persist(changed)          # may raise (read-only index): then nothing changes
+            self._values.update(patch)
             if any(k in BOOT_KEYS for k in changed):
                 for k in BOOT_KEYS:
                     self._boot[k] = self._values[k]

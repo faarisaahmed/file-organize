@@ -130,6 +130,10 @@ def _open_index(state: AppState) -> None:
         conn = connection.open_writer(path)
         migrate.migrate(conn, paths.shared_dir() / "schema.sql", paths.shared_dir() / "migrations")
     except SiftError:
+        try:
+            conn.close()  # type: ignore[possibly-undefined]
+        except Exception:
+            pass
         state.readonly = True
         state.add_notice({"id": "index_newer", "level": "error", "code": "E_READONLY_INDEX",
                           "message": "This index was made by a newer version of Sift."})
@@ -152,6 +156,38 @@ def _open_index(state: AppState) -> None:
     state.index_conn = conn
 
 
+def _attach_index(state: AppState) -> None:
+    """Writer + ReaderPool + DB-backed settings for the index opened by _open_index. A newer-version index
+    (state.readonly, §5.4) is opened read-only: readers work (search, getFile, ...), the writer is a
+    ReadOnlyWriter that answers every write E_READONLY_INDEX, and a settings change that would have to be stored
+    in the index is refused with E_READONLY_INDEX (boot keys still go to settings.json)."""
+    from sift import constants, settings as settings_mod
+    from sift.db import connection, repo, writer
+    from sift.errors import E_READONLY_INDEX, SiftError
+    nreaders = int(constants.get("mac.readers", 4))
+    if state.index_conn is not None:
+        state.writer = writer.Writer(state.index_conn)
+        state.writer.start()
+        rows = state.writer.run(lambda c: repo.all_settings(c))
+        state.settings.attach_db(rows, lambda patch: state.writer.submit(
+            lambda c: [repo.set_setting(c, k, v) for k, v in patch.items()], urgent=True))
+        state.readers = connection.ReaderPool(paths.index_db(), nreaders)
+        return
+    state.writer = writer.ReadOnlyWriter()
+    state.readers = connection.ReaderPool(paths.index_db(), nreaders)
+    try:
+        with state.readers.read() as c:
+            rows = repo.all_settings(c)
+    except Exception:  # noqa: BLE001 - a newer schema may have changed the settings table
+        rows = {}
+
+    def refuse(patch: dict) -> None:
+        if any(k not in settings_mod.BOOT_KEYS for k in patch):
+            raise SiftError(E_READONLY_INDEX, "This index was made by a newer version of Sift; settings can't be saved.")
+
+    state.settings.attach_db(rows, refuse)
+
+
 def _startup(state: AppState, port: int) -> None:
     from sift import capabilities, constants, events, log, net, settings as settings_mod
     from sift.db import connection, migrate, repo, writer
@@ -160,6 +196,8 @@ def _startup(state: AppState, port: int) -> None:
 
     for d in (paths.data_dir(), paths.cache_dir(), paths.log_dir(), paths.tmp_dir()):
         paths.ensure_private_dir(d)
+    paths.clear_tmp()                              # §5.5: worker scratch is cleared at start (single instance held)
+    paths.models_dir()                             # created with the backup-exclude xattr (§5.5)
     state.bus = events.bus
     state.settings = settings_mod.Settings(bus=state.bus)
     log.setup(state.settings.get("log.level"))
@@ -185,13 +223,7 @@ def _startup(state: AppState, port: int) -> None:
             tz = None
     repo.set_timezone(tz)
     _open_index(state)
-    if state.index_conn is not None:
-        state.writer = writer.Writer(state.index_conn)
-        state.writer.start()
-        rows = state.writer.run(lambda c: repo.all_settings(c))
-        state.settings.attach_db(rows, lambda patch: state.writer.submit(
-            lambda c: [repo.set_setting(c, k, v) for k, v in patch.items()], urgent=True))
-        state.readers = connection.ReaderPool(paths.index_db(), int(constants.get("mac.readers", 4)))
+    _attach_index(state)
     state.caps = capabilities.compute(state)
     for name in PACKAGES:
         try:
@@ -212,7 +244,7 @@ def _startup(state: AppState, port: int) -> None:
     app = http.create_app(state)
     state.server = ServerThread(app, sock)
     state.server.start()
-    for name in ("roots", "scheduler"):
+    for name in (() if state.readonly else ("roots", "scheduler", "models")):  # read-only index: no indexing
         svc = state.services.get(name)
         if svc is not None and hasattr(svc, "start"):
             try:

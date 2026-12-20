@@ -172,6 +172,8 @@ class CompiledQuery:
     scope: Optional[str]
     plain_terms: list = field(default_factory=list)   # positive top-level plain words (fuzzy, exact-name boost)
     q: str = ""
+    # §8.3 step 1: the plain_terms that are neither phrases nor prefixes (spell-correction input; not in to_json)
+    fuzzy_terms: list = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
         # SPEC-GAP: §6.8 lists nine keys; `namesPrefix` (the dropped 1-2 letter prefix that plan_names matches
@@ -981,7 +983,8 @@ def compile_query(pq: ParsedQuery) -> CompiledQuery:
     return CompiledQuery(match=match, where=" AND ".join(where) if where else "1", params=params,
                          names_match=names_match, names_prefix=names_prefix, warnings=list(pq.warnings),
                          chips=pq.chips, terms=terms, sort_hint=sort_hint, scope=scope,
-                         plain_terms=[t.text for t in plain if not t.prefix or len(t.text) >= MIN_PREFIX], q=pq.q)
+                         plain_terms=[t.text for t in plain if not t.prefix or len(t.text) >= MIN_PREFIX], q=pq.q,
+                         fuzzy_terms=[t.text for t in plain if not t.prefix and not t.phrase])
 
 
 def build(q: str, now: Optional[float] = None, home: Optional[str] = None, natural_dates: bool = True,

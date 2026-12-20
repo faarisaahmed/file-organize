@@ -29,7 +29,9 @@ def known_sql(term: str) -> tuple[str, list]:
 
 
 def doc_count_sql(stem: str) -> tuple[str, list]:
-    return "SELECT docs FROM vocab WHERE term = ? LIMIT 1", [stem]
+    """The term's own document count for §8.3 step 7. Read from fts5vocab, not `vocab`: `vocab` drops terms in
+    fewer than 2 documents, which would make every rare word look unknown (0) and always get a didYouMean."""
+    return "SELECT doc AS docs FROM fts_docs_vocab WHERE term = ? LIMIT 1", [stem]
 
 
 def trigrams(s: str) -> list[str]:

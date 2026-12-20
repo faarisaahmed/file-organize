@@ -66,7 +66,12 @@ test('page URLs are server routes with clamped parameters', async () => {
   assert.equal(await e.thumbnailUrl(7, { size: 33 }), 'http://127.0.0.1:5/thumb/7?s=256');
   assert.equal(await e.frameUrl(7, 12.345), 'http://127.0.0.1:5/frame/7?t=12300');
   assert.equal(await e.pageUrl(7, 0, { width: 2400 }), 'http://127.0.0.1:5/page/7/1?w=2400');
-  assert.equal(e.releaseUrl('x'), undefined);
+  const r = e.releaseUrl('x');
+  assert.ok(r instanceof Promise, 'releaseUrl is async (§6.2)');
+  assert.equal(await r, undefined);
+  const c = e.close();
+  assert.ok(c instanceof Promise, 'close is async (§6.2)');
+  await c;
 });
 
 class FakeES {

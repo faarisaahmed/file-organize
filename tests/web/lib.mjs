@@ -333,7 +333,7 @@ export class FakeEngine {
     return () => { const s = this.listeners.get(type); if (s) s.delete(fn); };
   }
 
-  close() { this.closed = true; this.listeners.clear(); }
+  async close() { this.closed = true; this.listeners.clear(); }
 
   _get(id) {
     const f = this.state.files.find((x) => x.id === Number(id));
@@ -755,7 +755,7 @@ export class FakeEngine {
     const w = [600, 1200, 2400].includes(opts && opts.width) ? opts.width : 1200;
     return this._svg(`Page ${Math.max(1, page | 0)} of ${f.pages}`, w, Math.round(w * 1.414), 40);
   }
-  releaseUrl(url) { this.urls.delete(url); }
+  async releaseUrl(url) { this.urls.delete(url); }
 
   // ------------------------------------------------------------------ actions
   async open(id) {

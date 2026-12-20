@@ -31,7 +31,8 @@ def setup(level: str = "info") -> logging.Logger:
         h: logging.Handler = logging.StreamHandler(sys.stderr)
     else:
         f = paths.ensure_private_file(paths.log_dir() / "sift.log")
-        h = logging.handlers.RotatingFileHandler(f, maxBytes=2 * 1024 * 1024, backupCount=5, encoding="utf-8")
+        # §5.5 "rotated 5 × 2 MB": sift.log plus 4 rotated files
+        h = logging.handlers.RotatingFileHandler(f, maxBytes=2 * 1024 * 1024, backupCount=4, encoding="utf-8")
     h.setFormatter(fmt)
     root.addHandler(h)
     root.propagate = False

@@ -1,6 +1,7 @@
 """The localhost security layer end to end (docs/SPEC.md §9.6, §14.1 P00). Lifted from
 docs/spikes/shell/tests/test_security.py and adapted to the v1 engine: bootstrap 303, CSRF on POST /api/* only,
-no frames at all, OPTIONS 405, RPC envelope. Media-route checks live with P05 (tests/py/search/)."""
+no frames at all, OPTIONS 405, RPC envelope. Media-route checks live with P05 (tests/py/api/). Static-file blocklist, traversal and symlink
+escapes at unit level: test_static.py."""
 from __future__ import annotations
 
 import http.client
@@ -220,7 +221,10 @@ def test_20_csp_and_hardening_headers(S):
 def test_21_route_inventory(S):
     assert json.loads(S.c.req("GET", "/engine.json")[2]) == {"engine": "mac", "version": "0.1.0", "api": 1}
     for p in ("/boot.js", "/sw.js", "/vendor/sqlite/sqlite3.mjs", "/models/x/y", "/.git/config", "/../../etc/passwd",
-              "/%2e%2e/%2e%2e/etc/passwd", "/ui/..%2f..%2fapp.py", "//etc/passwd", "/shared/../../mac/sift/app.py"):
+              "/%2e%2e/%2e%2e/etc/passwd", "/ui/..%2f..%2fapp.py", "//etc/passwd", "/shared/../../mac/sift/app.py",
+              # case-insensitive APFS: other spellings resolve to the same files and must be refused too (§9.1)
+              "/VENDOR/manifest.json", "/Vendor/sqlite/sqlite3.mjs", "/SW.JS", "/Boot.js", "/MODELS/x/y",
+              "/%56endor/manifest.json", "/model%C5%BF/x/y"):
         st, _, body = S.c.req("GET", p)
         assert st in (400, 403, 404), p
         assert b"root:" not in body and b"import" not in body, p

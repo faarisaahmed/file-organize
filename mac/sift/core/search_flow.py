@@ -259,7 +259,7 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
 def _fuzzy_terms(cq: Any, shared: dict) -> list[str]:
     min_letters = int(_C(shared, "search.fuzzy.minLetters", 4))
     out = []
-    for t in cq.plain_terms:
+    for t in getattr(cq, "fuzzy_terms", None) or []:   # positive plain terms: not phrase, not prefix (§8.3 step 1)
         if len(t) >= min_letters and _ALPHA.match(t) and " " not in t:
             out.append(t)
     return out

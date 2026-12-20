@@ -1187,7 +1187,7 @@
     "total": 107,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "type:photos"
      }
     ]
@@ -1312,7 +1312,7 @@
     "total": 60,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "type:code"
      }
     ]
@@ -1401,7 +1401,7 @@
     "total": 12,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "lang:python"
      }
     ]
@@ -1590,7 +1590,7 @@
     "total": 14,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:receipts"
      }
     ]
@@ -1727,7 +1727,7 @@
     "total": 9,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:\"tax 2023\""
      }
     ]
@@ -1853,7 +1853,7 @@
     "total": 7,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:taxes-2024"
      }
     ]
@@ -1966,7 +1966,7 @@
     "total": 3,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:café"
      }
     ]
@@ -2085,7 +2085,7 @@
     "total": 4,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:c#"
      }
     ]
@@ -2168,7 +2168,7 @@
     "total": 2,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "tag:日本"
      }
     ]
@@ -2239,7 +2239,7 @@
     "total": 9,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "label:dog"
      }
     ]
@@ -2345,7 +2345,7 @@
     "total": 18,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "in:Taxes"
      }
     ]
@@ -2400,7 +2400,7 @@
       "value": "today"
      },
      {
-      "count": 33,
+      "count": 35,
       "label": "This week",
       "raw": "date:this-week",
       "value": "week"
@@ -2458,7 +2458,7 @@
     ],
     "kinds": [
      {
-      "count": 126,
+      "count": 128,
       "label": "Documents",
       "raw": "type:documents",
       "value": "documents"
@@ -2564,7 +2564,7 @@
       "value": "taxes-2024"
      }
     ],
-    "total": 382,
+    "total": 384,
     "withoutChip": []
    },
    "q": "in:~/Documents"
@@ -2657,7 +2657,7 @@
     "total": 35,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "in:Screenshots"
      }
     ]
@@ -2843,7 +2843,7 @@
     "total": 101,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "date:2024"
      }
     ]
@@ -3017,7 +3017,7 @@
     "total": 41,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "last month"
      }
     ]
@@ -3072,7 +3072,7 @@
       "value": "today"
      },
      {
-      "count": 33,
+      "count": 35,
       "label": "This week",
       "raw": "date:this-week",
       "value": "week"
@@ -3124,7 +3124,7 @@
     ],
     "kinds": [
      {
-      "count": 65,
+      "count": 67,
       "label": "Documents",
       "raw": "type:documents",
       "value": "documents"
@@ -3230,10 +3230,10 @@
       "value": "work"
      }
     ],
-    "total": 182,
+    "total": 184,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "this year"
      }
     ]
@@ -3353,7 +3353,7 @@
     "total": 10,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "today"
      }
     ]
@@ -3532,7 +3532,7 @@
     "total": 253,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "size:>10mb"
      }
     ]
@@ -3639,7 +3639,7 @@
     "total": 39,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "has:speech"
      }
     ]
@@ -3782,7 +3782,7 @@
     "total": 67,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "has:ocr"
      }
     ]
@@ -3901,7 +3901,7 @@
     "total": 29,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "has:gps"
      }
     ]
@@ -4099,7 +4099,7 @@
     "total": 40,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "has:tags"
      }
     ]
@@ -4175,7 +4175,7 @@
     "total": 9,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:favorite"
      }
     ]
@@ -4270,7 +4270,7 @@
     "total": 35,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:screenshot"
      }
     ]
@@ -4395,7 +4395,7 @@
     "total": 60,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:photo"
      }
     ]
@@ -4472,7 +4472,7 @@
     "total": 25,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:recording"
      }
     ]
@@ -4579,7 +4579,7 @@
     "total": 25,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:music"
      }
     ]
@@ -4662,7 +4662,7 @@
     "total": 14,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:screen-recording"
      }
     ]
@@ -4701,7 +4701,7 @@
     "total": 1,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:missing"
      }
     ]
@@ -4868,7 +4868,7 @@
     "total": 168,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:unnamed"
      }
     ]
@@ -4907,7 +4907,7 @@
     "total": 1,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:unreadable"
      }
     ]
@@ -4964,7 +4964,7 @@
     "total": 2,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:private"
      }
     ]
@@ -5009,7 +5009,7 @@
     "total": 2,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:duplicate"
      }
     ]
@@ -5064,7 +5064,7 @@
       "value": "today"
      },
      {
-      "count": 31,
+      "count": 33,
       "label": "This week",
       "raw": "date:this-week",
       "value": "week"
@@ -5122,7 +5122,7 @@
     ],
     "kinds": [
      {
-      "count": 112,
+      "count": 114,
       "label": "Documents",
       "raw": "type:documents",
       "value": "documents"
@@ -5197,10 +5197,10 @@
      }
     ],
     "tags": [],
-    "total": 342,
+    "total": 344,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:untagged"
      }
     ]
@@ -5398,7 +5398,7 @@
     "total": 40,
     "withoutChip": [
      {
-      "count": 382,
+      "count": 384,
       "raw": "is:tagged"
      }
     ]

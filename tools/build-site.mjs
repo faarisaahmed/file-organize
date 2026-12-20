@@ -77,9 +77,23 @@ function copySite(out, base, opts) {
   const tmpl = path.join(site, 'install.sh.tmpl');
   if (fs.existsSync(tmpl)) {
     if (!opts.tag || !opts.sha256) console.warn('build-site: install.sh.tmpl present but --tag/--sha256 not given; install.sh not rendered');
-    else fs.writeFileSync(path.join(out, 'install.sh'),
-      fs.readFileSync(tmpl, 'utf8').replaceAll('{{TAG}}', opts.tag).replaceAll('{{SHA256}}', opts.sha256), { mode: 0o755 });
+    else fs.writeFileSync(path.join(out, 'install.sh'), renderInstallSh(fs.readFileSync(tmpl, 'utf8'), opts.tag, opts.sha256), { mode: 0o755 });
   }
+}
+
+/** site/install.sh.tmpl -> dist/install.sh (§4: placeholders @TAG@ and @SHA256@, §13.3). Refuses a malformed tag or
+ *  hash, a template without both placeholders, and any placeholder left over, so the curl|bash installer can never
+ *  ship without its pinned tag and SHA-256 check. */
+export function renderInstallSh(tmpl, tag, sha256) {
+  if (!/^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(String(tag))) throw new Error(`build-site: bad --tag ${JSON.stringify(tag)} (want vX.Y.Z)`);
+  if (!/^[0-9a-f]{64}$/.test(String(sha256))) throw new Error('build-site: --sha256 must be 64 lower-case hex digits');
+  for (const ph of ['@TAG@', '@SHA256@']) {
+    if (!tmpl.includes(ph)) throw new Error(`build-site: install.sh.tmpl has no ${ph} placeholder`);
+  }
+  const outText = tmpl.replaceAll('@TAG@', tag).replaceAll('@SHA256@', sha256);
+  const left = outText.match(/@[A-Z0-9_]+@|\{\{[A-Z0-9_]+\}\}/);
+  if (left) throw new Error(`build-site: install.sh still contains the placeholder ${left[0]}`);
+  return outText;
 }
 
 function copyVendor(out, opts) {

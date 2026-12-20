@@ -37,14 +37,14 @@ export class WebEngine {
   async thumbnailUrl(id, opts) { return null; }
   async frameUrl(id, t) { return null; }
   async pageUrl(id, page, opts) { return null; }
-  releaseUrl(url) { if (this._urls.delete(url)) URL.revokeObjectURL(url); }
+  async releaseUrl(url) { if (this._urls.delete(url)) URL.revokeObjectURL(url); }
 
   on(type, fn) {
     if (!EVENTS.includes(type)) throw new SiftError(ERR.BAD_REQUEST, `unknown event ${type}`);
     return this._rpc.on(type, fn);
   }
 
-  close() {
+  async close() {
     for (const u of this._urls) URL.revokeObjectURL(u);
     this._urls.clear();
     this._rpc.close();

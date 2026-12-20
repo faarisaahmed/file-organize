@@ -8,7 +8,7 @@ import inspect
 import pkgutil
 from typing import Any, Callable, Iterator
 
-from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, SiftError
+from sift.errors import E_BAD_REQUEST, E_INTERNAL, E_NOT_FOUND, E_READONLY_INDEX, SiftError
 
 Handler = Callable[..., Any]
 
@@ -34,11 +34,17 @@ class RpcContext:
 
     @contextlib.contextmanager
     def read(self) -> Iterator[Any]:
+        if getattr(self.state, "readers", None) is None:
+            raise SiftError(E_INTERNAL, "the index is not open")
         with self.state.readers.read() as conn:
             yield conn
 
     def write(self, fn: Callable[[Any], Any], urgent: bool = True, timeout: float = 60.0) -> Any:
-        return self.state.writer.submit(fn, urgent=urgent).result(timeout)
+        """Runs fn(conn) in the writer and waits. A read-only (newer-version) index answers E_READONLY_INDEX."""
+        w = getattr(self.state, "writer", None)
+        if w is None:
+            raise SiftError(E_READONLY_INDEX, "This index was made by a newer version of Sift.")
+        return w.submit(fn, urgent=urgent).result(timeout)
 
 
 def discover(package: str = "sift.rpc") -> dict[str, Handler]:

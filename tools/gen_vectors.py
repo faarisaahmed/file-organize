@@ -1047,6 +1047,11 @@ def build_corpus() -> dict:
     for fid in ids[100:106]:
         conn.execute("INSERT INTO tasks(file_id, stage, state, priority, attempts, updated_at) VALUES (?, 'ocr', 0, 2, 0, ?)",
                      (fid, NOW - DAY))
+    # §8.3 step 7 (didYouMean): rare misspellings in 1-2 documents whose neighbours ('receipt', 'forecast') are
+    # in >= 10x as many documents, plus a rare word with no neighbour. Appended last so earlier ids are unchanged.
+    for rel, content in [("Downloads/reciept.txt", "Reciept zebracorn forcast"), ("Downloads/quokka.txt", "Forcast quokka")]:
+        fid = add(1, rel, "text", "txt", mtime=NOW - 2 * DAY, size=len(content))
+        repo.set_doc(conn, fid, content=content)
     conn.execute("COMMIT")
     tables = []
     for t in ("roots", "files", "doc_text", "segments", "file_labels", "tags", "file_tags", "saved_searches", "settings", "tasks"):
@@ -1121,6 +1126,13 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
             search.append({"q": q, "opts": o3, "out": norm(_strip_took(search_flow.run_search(db, q, o3, NOW, SH)))})
     for q in ["pa", "inv", "IMG_4", "scr", "harb", "lighth", "a", "ke", "tag:receipts in", "deploy sta"]:
         o = {"mode": "typing", "sort": "relevance", "offset": 0, "limit": 20}
+        search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    # spell correction (§8.3): corrected (total 0) and didYouMean (0 < total < 3), incl. noCorrect and misses
+    for q, extra in [("reciept", {}), ("reciepts", {}), ("forcast", {}), ("reciept zebracorn", {}), ("zebracorn", {}),
+                     ("quokka", {}), ("forcast quokka", {}), ("Reciept", {"sort": "newest"}), ("type:text forcast", {}),
+                     ("invoce", {"noCorrect": True}), ("reciept", {"noCorrect": True}), ("recieptt", {}),
+                     ('"reciept"', {}), ("recie*", {}), ('"invoce"', {}), ("pasport*", {}), ("-reciept forcast", {})]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra}
         search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     for o in [{"mode": "submit", "offset": 990, "limit": 50}, {"mode": "submit", "offset": 0, "limit": 500}, {"mode": "submit", "offset": -5, "limit": 0}]:
         search.append({"q": "photo", "opts": o, "out": norm(_strip_took(search_flow.run_search(db, "photo", o, NOW, SH)))})
