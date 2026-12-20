@@ -708,6 +708,32 @@ export function createFs(o) {
     rootsChanged();
   }
 
+  /**
+   * quick_hash for rows that have none (new rows are inserted without reading them; §7.6 move pairing needs the
+   * quick_hash of rows that later disappear). Names-only files are never read. Returns the number written.
+   */
+  async function backfillQuickHashes(limit = 100) {
+    if (closed) return 0;
+    const rows = db.all("SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.mtime, r.kind AS root_kind FROM files f " +
+      "JOIN roots r ON r.id = f.root_id WHERE f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
+      "AND r.state = 'ok' ORDER BY f.id LIMIT ?", [limit]);
+    const out = [];
+    for (const r of rows) {
+      if (closed) break;
+      if (r.root_kind === 'snapshot' && !isSnapshotLive(r.root_id)) continue;
+      try {
+        const f = await getFile(r);
+        if (f.size !== r.size) continue;
+        out.push({ id: r.id, qh: await quickHash(f), size: r.size, mtime: r.mtime });
+      } catch { /* unreadable now: the next scan decides */ }
+    }
+    if (!out.length) return 0;
+    await writer.submit((d) => {
+      for (const x of out) d.run('UPDATE files SET quick_hash = ? WHERE id = ? AND size = ? AND mtime = ? AND quick_hash IS NULL', [x.qh, x.id, x.size, x.mtime]);
+    }, { weight: out.length });
+    return out.length;
+  }
+
   function close() {
     closed = true;
     queue.clear();
@@ -715,6 +741,6 @@ export function createFs(o) {
   }
 
   return { getRootHandle, getFile, listDir, isSnapshotLive, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings,
-    listRoots, toRoot, rootRow, probe, startup, onFocus, idle, close, reconcile,
+    listRoots, toRoot, rootRow, probe, startup, onFocus, idle, close, reconcile, backfillQuickHashes,
     scanning: () => [...scanning.entries()].map(([rootId, s]) => ({ rootId, found: s.found })) };
 }

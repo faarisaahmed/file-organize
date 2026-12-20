@@ -1,0 +1,296 @@
+// P07 leader services on sqlite-wasm in Node (docs/SPEC.md §7.1-§7.5, §8.9, §5.4-§5.6, §10.8): scheduler (claim/run,
+// crash accounting, orderly stop, pause, ML lanes need a SW controller, battery), search adapter + supersession +
+// FileDetail, render cache, user data (snapshot row, rebuild re-import, export/import/pending), settings validation.
+import { test, expect } from 'playwright/test';
+import { memoryDbs, coreDeps, sharedData, fakeStage, mod, addRoot, sleep, until } from './_node.mjs';
+
+let W; let S; let Q; let R; let U; let dbs; let deps; let shared;
+test.beforeAll(async () => {
+  [W, S, Q, R, U] = await Promise.all(['writer', 'scheduler', 'search', 'render', 'storage'].map((m) => mod(`engine/web/${m}.js`)));
+  deps = await coreDeps();
+  shared = sharedData();
+});
+test.beforeEach(async () => { dbs = await memoryDbs(); });
+test.afterEach(() => dbs.close());
+
+function setup({ stages, swControlled = true, isModelReady = () => true, concurrency } = {}) {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared, stages, isModelReady, isRootLive: () => true });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const events = [];
+  const scheduler = S.createScheduler({ db, writer, repo, stages, constants: shared.constants, isModelReady, swControlled,
+    concurrency, emit: (t, d) => events.push([t, d]),
+    ctxFor: (file, t, signal) => ({ getFile: async () => new Blob(['x']), signal, settings: {} }) });
+  const root = addRoot(db);
+  const file = (rel, extra = {}) => repo.upsertFile(db, { root_id: root, rel_path: rel, path: `/Docs/${rel}`, name: rel, kind: 'text', size: 1, mtime: 1, ...extra });
+  return { db, repo, writer, scheduler, events, file };
+}
+
+test('scheduler runs meta -> text through the writer rule; status counts lanes and stages', async () => {
+  const ran = [];
+  const stages = [
+    fakeStage('meta', { run: async (f) => { ran.push(['meta', f.name]); return { files: { lang: null } }; } }),
+    fakeStage('text', { requires: ['meta'], lane: 'extract', run: async (f) => { ran.push(['text', f.name]); return { doc: { content: `body of ${f.name}` } }; } }),
+  ];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const ids = [file('a.txt'), file('b.txt')];
+  for (const id of ids) repo.enqueue(db, id, { meta: 1 });
+  scheduler.start();
+  await until(() => db.value("SELECT count(*) FROM tasks WHERE stage = 'text' AND state = 2") === 2);
+  expect(ran.filter((r) => r[0] === 'meta').length).toBe(2);
+  expect(db.value("SELECT rowid FROM fts_docs WHERE fts_docs MATCH 'body'")).toBeTruthy();
+  const st = scheduler.status();
+  expect(st.stages.text.done).toBe(2);
+  expect(st.lanes.extract.done).toBe(2);
+  expect(st.coverage.text).toBe(2);
+  scheduler.stop();
+});
+
+test('stage errors, timeouts and blocked models', async () => {
+  const stages = [
+    fakeStage('meta', { run: async () => { throw Object.assign(new Error('bad'), { code: 'E_CORRUPT' }); } }),
+    fakeStage('slow', { lane: 'extract', timeoutMs: 50, run: () => new Promise(() => {}) }),
+  ];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.txt');
+  repo.enqueue(db, a, { meta: 1, slow: 1 });
+  scheduler.start();
+  await until(() => db.value("SELECT state FROM tasks WHERE file_id = ? AND stage = 'meta'", [a]) === 3);
+  expect(db.value('SELECT error FROM files WHERE id = ?', [a])).toBe('E_CORRUPT');
+  await until(() => db.value("SELECT attempts FROM tasks WHERE file_id = ? AND stage = 'slow'", [a]) === 1, 3000);
+  expect(db.get("SELECT state, error FROM tasks WHERE file_id = ? AND stage = 'slow'", [a])).toEqual({ state: 0, error: 'E_TIMEOUT' });
+  scheduler.stop();
+});
+
+test('ML lanes start only under a service-worker controller (§10.6); io lanes still run', async () => {
+  let ocrRuns = 0;
+  const stages = [fakeStage('meta'), fakeStage('ocr', { lane: 'ocr', run: async () => { ocrRuns++; return { doc: { ocr: 'x' } }; } })];
+  const { db, repo, scheduler, file } = setup({ stages, swControlled: false });
+  const a = file('a.png', { kind: 'image' });
+  repo.enqueue(db, a, { meta: 1, ocr: 2 });
+  scheduler.start();
+  await until(() => db.value("SELECT state FROM tasks WHERE stage = 'meta'") === 2);
+  await sleep(100);
+  expect(ocrRuns).toBe(0);
+  expect(db.value("SELECT state FROM tasks WHERE stage = 'ocr'")).toBe(0);
+  scheduler.setSwControlled(true);
+  await until(() => ocrRuns === 1);
+  scheduler.stop();
+});
+
+test('battery below 20% and discharging pauses heavy lanes only', async () => {
+  let ocrRuns = 0;
+  const stages = [fakeStage('meta'), fakeStage('ocr', { lane: 'ocr', run: async () => { ocrRuns++; return {}; } })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  scheduler.setBattery({ charging: false, level: 0.1 });
+  const a = file('a.png', { kind: 'image' });
+  repo.enqueue(db, a, { meta: 1, ocr: 2 });
+  scheduler.start();
+  await until(() => db.value("SELECT state FROM tasks WHERE stage = 'meta'") === 2);
+  await sleep(100);
+  expect(ocrRuns).toBe(0);
+  scheduler.setBattery({ charging: true, level: 0.1 });
+  await until(() => ocrRuns === 1);
+  scheduler.stop();
+});
+
+test('pause/resume persist in settings; pause stops claiming', async () => {
+  let runs = 0;
+  const stages = [fakeStage('meta', { run: async () => { runs++; return {}; } })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  scheduler.start();
+  const st = await scheduler.pause({ until: null });
+  expect(st.paused).toBe(true);
+  expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'queue.paused'"))).toBe(true);
+  repo.enqueue(db, file('a.txt'), { meta: 1 });
+  scheduler.wake(0);
+  await sleep(100);
+  expect(runs).toBe(0);
+  await scheduler.resume();
+  await until(() => runs === 1);
+  expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'queue.paused'"))).toBe(false);
+  scheduler.stop();
+});
+
+test('crash accounting (§7.2): unclean session fails heavy suspects with E_TOO_LARGE, others attempts+1; orderly stop is clean', async () => {
+  const stages = [fakeStage('meta'), fakeStage('speech', { lane: 'speech' })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.txt');
+  const b = file('b.m4a', { kind: 'audio' });
+  repo.enqueue(db, a, { meta: 1 });
+  repo.enqueue(db, b, { speech: 5 });
+  db.run('UPDATE tasks SET state = 1');
+  repo.setSetting(db, 'session.clean', 0);
+  const rec = scheduler.recover();
+  expect(rec).toEqual({ suspects: 2, failed: 1 });
+  expect(db.get("SELECT state, attempts FROM tasks WHERE stage = 'meta'")).toEqual({ state: 0, attempts: 1 });
+  expect(db.get("SELECT state, error FROM tasks WHERE stage = 'speech'")).toEqual({ state: 3, error: 'E_TOO_LARGE' });
+  expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'session.clean'"))).toBe(0);
+  // orderly stop: running rows back to queued WITHOUT attempts+1, then session.clean = 1
+  db.run("UPDATE tasks SET state = 1 WHERE stage = 'meta'");
+  scheduler.stop();
+  expect(db.get("SELECT state, attempts FROM tasks WHERE stage = 'meta'")).toEqual({ state: 0, attempts: 1 });
+  expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'session.clean'"))).toBe(1);
+});
+
+test('model ready releases needs_model rows; prioritize moves pending tasks to P0 and include enqueues with force', async () => {
+  const stages = [fakeStage('meta'), fakeStage('video', { lane: 'video', priority: 6 })];
+  const { db, repo, scheduler, file } = setup({ stages });
+  const a = file('a.mp4', { kind: 'video' });
+  repo.enqueue(db, a, { meta: 1 }, null, { blocked: { meta: 'needs_model:x' } });
+  expect(db.value('SELECT state FROM tasks')).toBe(5);
+  await scheduler.modelReady('x');
+  expect(db.value('SELECT state FROM tasks')).toBe(0);
+  await scheduler.prioritize([a], { include: ['video'] });
+  expect(db.all('SELECT stage, priority, args FROM tasks ORDER BY stage')).toEqual([
+    { stage: 'meta', priority: 0, args: null }, { stage: 'video', priority: 0, args: '{"force":true}' }]);
+  const r = await scheduler.retry(null);
+  expect(r).toEqual({ requeued: 0 });
+});
+
+test('search: supersession rejects the older waiting call on the same channel; other channels unaffected', async () => {
+  const calls = [];
+  const flow = {
+    runSearch: (a, q) => { calls.push(q); a.check(); return { q, total: 0, hits: [], tookMs: 0 }; },
+    runFacets: (a, q) => ({ total: 0 }),
+    runHome: () => ({ recent: [] }), runMatches: () => [], runGetText: () => ({ text: '' }),
+  };
+  const writer = W.createWriter({ db: dbs.index, constants: shared.constants });
+  const s = Q.createSearch({ db: dbs.index, flow, shared, writer });
+  const p1 = s.search('a');
+  const p2 = s.search('ab');
+  const p3 = s.search('x', { channel: 'tag' });
+  await expect(p1).rejects.toMatchObject({ code: 'E_SUPERSEDED' });
+  expect((await p2).q).toBe('ab');
+  expect((await p3).q).toBe('x');
+  expect(calls).toEqual(['ab', 'x']);
+  expect(writer.userIdle()).toBe(false);
+  await expect(s.getText(1, { col: 'title' })).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
+});
+
+test('getFile builds a FileDetail (path, tags, labels, stages, duplicates, textStats in code points)', async () => {
+  const db = dbs.index;
+  const { categories } = { categories: await mod('engine/core/categories.js') };
+  const repo = W.createRepo({ deps, shared });
+  const root = addRoot(db);
+  const mk = (rel, extra) => repo.upsertFile(db, { root_id: root, rel_path: rel, path: `/Docs/${rel}`, name: rel.split('/').pop(), kind: 'image', size: 5, mtime: 1, ...extra });
+  const a = mk('Pics/a.jpg', { content_hash: 'h1' });
+  const b = mk('Pics/b.jpg', { content_hash: 'h1' });
+  repo.tagFiles(db, [a], ['holiday']);
+  repo.setLabels(db, a, [{ label: 'dog', confidence: 0.9 }], 'mobileclip');
+  repo.setDoc(db, a, { content: '😀 hi' });
+  repo.enqueue(db, a, { ocr: 2 });
+  const s = Q.createSearch({ db, flow: {}, shared, categories });
+  const d = s.fileDetail(a);
+  expect(d.path).toBe('/Docs/Pics/a.jpg');
+  expect(d.relPath).toBe('Pics/a.jpg');
+  expect(d.group).toBe('photos');
+  expect(d.tags).toEqual(['holiday']);
+  expect(d.labels).toEqual([{ label: 'dog', confidence: 0.9, source: 'mobileclip' }]);
+  expect(d.stages).toEqual({ ocr: 'queued' });
+  expect(d.pendingDeep).toBe(true);
+  expect(d.hasThumb).toBe(true);
+  expect(d.duplicates).toEqual([{ id: b, path: '/Docs/Pics/b.jpg' }]);
+  expect(d.textStats.content).toBe(4);
+  expect(Array.isArray(d.suggestedTags)).toBe(true);
+  expect(() => s.fileDetail(999)).toThrow(/no such file/);
+});
+
+test('render: cache hit, shared in-flight renders, names-only never rendered, invalidate', async () => {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const root = addRoot(db);
+  const a = repo.upsertFile(db, { root_id: root, rel_path: 'a.jpg', path: '/Docs/a.jpg', name: 'a.jpg', kind: 'image', size: 5, mtime: 1 });
+  const p = repo.upsertFile(db, { root_id: root, rel_path: '.ssh/k.png', path: '/Docs/.ssh/k.png', name: 'k.png', kind: 'image', size: 5, mtime: 1, sensitivity: 1 });
+  let renders = 0;
+  const extract = { renderThumb: async () => { renders++; await sleep(20); return { mime: 'image/webp', bytes: new Uint8Array([1, 2, 3]) }; },
+    renderPage: async () => null };
+  const fs = { getFile: async () => new Blob(['x']) };
+  const r = R.createRender({ thumbs: dbs.thumbs, db, fs, extract, waitSec: 2 });
+  const [x, y] = await Promise.all([r.render(a, 's256'), r.render(a, 's256')]);
+  expect(renders).toBe(1);
+  expect([...x.bytes]).toEqual([1, 2, 3]);
+  expect(y.mime).toBe('image/webp');
+  await r.render(a, 's256');
+  expect(renders).toBe(1);
+  expect(await r.render(p, 's256')).toBe(null);
+  expect(await r.render(a, 'bogus')).toBe(null);
+  r.invalidate([a]);
+  await r.render(a, 's256');
+  expect(renders).toBe(2);
+  expect(R.parseVariant('p3w1200')).toEqual({ type: 'page', page: 3, width: 1200 });
+  expect(R.parseVariant('f1500w640')).toEqual({ type: 'frame', ms: 1500, width: 640 });
+});
+
+test('user data: snapshot row rewritten after changes, rebuilt index re-imports it, pending entries match after a scan', async () => {
+  const db = dbs.index;
+  let ud;
+  const repo = W.createRepo({ deps, shared, onUserData: () => ud && ud.touched() });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const constants = { ...shared.constants, userdata: { snapshotDebounceSec: 0.05 } };
+  ud = U.createUserData({ db, journal: dbs.journal, writer, repo, constants });
+  const root = addRoot(db);
+  const a = repo.upsertFile(db, { root_id: root, rel_path: 'Taxes/a.pdf', path: '/Docs/Taxes/a.pdf', name: 'a.pdf', kind: 'pdf', size: 99, mtime: 1, quick_hash: 'q1' });
+  await writer.submit((d) => repo.tagFiles(d, [a], ['tax 2024']));
+  await writer.submit((d) => repo.setFavorite(d, [a], true));
+  await writer.submit((d) => repo.savedCreate(d, 'Taxes', 'tag:"tax 2024"'));
+  await until(() => dbs.journal.get('SELECT doc FROM userdata WHERE id = 1'), 2000);
+  const snap = JSON.parse(dbs.journal.value('SELECT doc FROM userdata WHERE id = 1'));
+  expect(snap.format).toBe('sift-userdata');
+  expect(snap.files).toEqual([{ relPath: 'Taxes/a.pdf', rootName: 'Docs', size: 99, quickHash: 'q1', contentHash: null,
+    tags: ['tax 2024'], favorite: true, dismissedLabels: [] }]);
+  expect(snap.savedSearches).toEqual([{ name: 'Taxes', query: 'tag:"tax 2024"', pinned: true }]);
+
+  // index lost: a fresh index + the same journal
+  const fresh = await memoryDbs();
+  const repo2 = W.createRepo({ deps, shared });
+  const writer2 = W.createWriter({ db: fresh.index, constants: shared.constants });
+  const ud2 = U.createUserData({ db: fresh.index, journal: dbs.journal, writer: writer2, repo: repo2, constants });
+  const out = await ud2.restoreAfterRebuild();
+  expect(out).toEqual({ matched: 0, pending: 1 });
+  expect(repo2.savedList(fresh.index).map((s) => s.name)).toEqual(['Taxes']);
+  // the folder is added again under another name; size + quick_hash match
+  const root2 = addRoot(fresh.index, 'Documents');
+  const id2 = repo2.upsertFile(fresh.index, { root_id: root2, rel_path: 'x/a.pdf', path: '/Documents/x/a.pdf', name: 'a.pdf', kind: 'pdf', size: 99, mtime: 1, quick_hash: 'q1' });
+  expect(await ud2.retryPending()).toEqual({ matched: 1, pending: 0 });
+  expect(fresh.index.value('SELECT favorite FROM files WHERE id = ?', [id2])).toBe(1);
+  expect(repo2.listTags(fresh.index).map((t) => t.name)).toEqual(['tax 2024']);
+  fresh.close();
+});
+
+test('export / import: union tags, OR favorites, unmatched kept as import.pending; bad documents refused', async () => {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const ud = U.createUserData({ db, journal: dbs.journal, writer, repo, constants: shared.constants });
+  const root = addRoot(db);
+  const a = repo.upsertFile(db, { root_id: root, rel_path: 'a.txt', path: '/Docs/a.txt', name: 'a.txt', kind: 'text', size: 1, mtime: 1 });
+  repo.tagFiles(db, [a], ['old']);
+  const doc = { format: 'sift-userdata', version: 1, tags: [{ name: 'new', createdAt: 5 }], savedSearches: [],
+    files: [{ relPath: 'a.txt', rootName: 'Docs', size: 1, tags: ['new'], favorite: true, dismissedLabels: ['receipt'] },
+      { relPath: 'zzz.txt', rootName: 'Gone', size: 7, tags: ['x'] }] };
+  expect(await ud.importDoc(doc)).toEqual({ matched: 1, pending: 1 });
+  expect(db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name', [a]).map((r) => r.name)).toEqual(['new', 'old']);
+  expect(db.value('SELECT favorite FROM files WHERE id = ?', [a])).toBe(1);
+  expect(db.value("SELECT dismissed FROM file_labels WHERE file_id = ? AND label = 'receipt'", [a])).toBe(1);
+  const pending = JSON.parse(db.value("SELECT value FROM settings WHERE key = 'import.pending'"));
+  expect(pending[0]).toMatchObject({ relPath: 'zzz.txt', origin: 'import' });
+  const exported = ud.buildDoc();
+  expect(exported.engine).toBe('web');
+  expect(exported.files[0].tags.sort()).toEqual(['new', 'old']);
+  await expect(ud.importDoc({ format: 'nope' })).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
+  await expect(ud.importDoc('not json')).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
+});
+
+test('settings: defaults, validation, internal keys hidden', () => {
+  const db = dbs.index;
+  expect(U.readSettings(db)['reading.ocrLanguages']).toEqual(['eng']);
+  expect(() => U.validateSettings({ 'import.pending': [] })).toThrow(/unknown setting/);
+  expect(() => U.validateSettings({ 'ui.sort': 'oldest' })).toThrow(/invalid value/);
+  expect(() => U.validateSettings({ 'history.keepDays': 0 })).toThrow();
+  expect(U.validateSettings({ 'ui.sort': 'newest', 'backup.autoExport': true })).toEqual({ 'ui.sort': 'newest', 'backup.autoExport': true });
+  db.run("INSERT INTO settings(key, value) VALUES ('session.clean', '1'), ('ui.sort', '\"newest\"')");
+  const s = U.readSettings(db);
+  expect(s['ui.sort']).toBe('newest');
+  expect('session.clean' in s).toBe(false);
+});

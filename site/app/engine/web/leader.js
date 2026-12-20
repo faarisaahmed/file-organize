@@ -77,6 +77,13 @@ async function loadShared() {
   return { constants, filetypes, languages, labels };
 }
 
+function deepMerge(a, b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return b;
+  const out = { ...(a && typeof a === 'object' ? a : {}) };
+  for (const [k, v] of Object.entries(b)) out[k] = deepMerge(out[k], v);
+  return out;
+}
+
 function sameOriginModule(u) {
   try {
     const url = new URL(String(u), APP_BASE);
@@ -171,7 +178,8 @@ export function startLeader({ port }) {
   }
 
   async function buildServices() {
-    const shared = cfg.shared || (await loadShared());
+    let shared = cfg.shared || (await loadShared());
+    if (cfg.test && cfg.test.constants) shared = { ...shared, constants: deepMerge(shared.constants, cfg.test.constants) };
     const K = shared.constants;
     const hooks = await loadTestHooks();
     const stages = hooks.stages ? hooks.stages.STAGES : STAGES;
@@ -286,6 +294,7 @@ export function startLeader({ port }) {
     checkMlNotice();
     every(60000, () => { storageTick(); });
     every(30000, () => { maintenance(); });
+    every(3000, () => { quickHashTick(); });
     storageTick();
   }
 
@@ -329,6 +338,13 @@ export function startLeader({ port }) {
         ctx.db.run('UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0 WHERE stage = ? AND state = 2 AND version < ?', [stage, Number(ver)]);
       }
     });
+  }
+
+  let qhBusy = false;
+  async function quickHashTick() {
+    if (!ctx || ctx.readonly || state !== 'ready' || qhBusy || ctx.writer.pending() > 50) return;
+    qhBusy = true;
+    try { await ctx.fs.backfillQuickHashes(100); } catch { /* next tick */ } finally { qhBusy = false; }
   }
 
   let docsAtVocab = 0;
@@ -474,12 +490,14 @@ export function startLeader({ port }) {
       return ctx.db.all(`SELECT DISTINCT root_id FROM files WHERE id IN (${ids.map(() => '?').join(', ')})`, ids).map((r) => r.root_id);
     },
     _flush: async () => { await gate(); await ctx.writer.flush(); if (ctx.userdata.snapshotPending) await ctx.userdata.flushSnapshot(); await ctx.fs.idle(); await ctx.writer.flush(); },
+    _maintain: async () => { await gate(); const n = await ctx.fs.backfillQuickHashes(1000); await maintenance(); return { quickHashes: n }; },
     _snapshot: async () => { await gate(); return ctx.userdata.flushSnapshot(); },
     _writeBackup: async () => { await gate(); return ctx.userdata.writeBackup(); },
     _query: async ([sql, params]) => {
       // test/debug only: read-only SQL (query_only for the statement)
       await gate();
       if (!cfg.test) throw new SiftError(ERR.NOT_FOUND, 'unknown method _query');
+      if (!/^\s*(SELECT|WITH|PRAGMA\s+\w+\s*$)/i.test(String(sql))) throw new SiftError(ERR.BAD_REQUEST, '_query is read-only');
       return ctx.db.all(String(sql), params || []);
     },
   });
