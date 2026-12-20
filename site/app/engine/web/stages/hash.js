@@ -1,14 +1,33 @@
-// Browser stage 'hash': content_hash for size collisions (enqueued by the writer, not by applies()) (docs/SPEC.md §6.7, §7.1).
-// stub->P07: created by P00 with the exact exports of docs/SPEC.md; ownership transfers to P07 in wave 1.
-// Until then applies() is false, so the scheduler never runs it.
-import { notImplemented } from '../../contract.js';
+// Browser stage 'hash': full SHA-256 content_hash for files whose size collides with another file
+// (docs/SPEC.md §6.7, §7.1, §11.4). Owner: P07.
+// Enqueued by the writer (repo.enqueueHashes after an upsert that sets size), never by applies(): applies() is false
+// so the generic rule (§6.7 rule 2) never picks it. Files up to constants limits.hashMaxBytesWeb (256 MiB) are hashed
+// with crypto.subtle (core/sha256.js where subtle is missing); larger files are skipped with E_TOO_LARGE (they keep
+// size + quick_hash for duplicate hints). Budget: 10 s per GB (§7.5), min 10 s.
+import { sha256Blob, toHex } from '../../core/sha256.js';
+
+export const HASH_MAX_BYTES = 268435456;
 
 export const stage = {
   name: 'hash', lane: 'io', version: 1, priority: 3,
   requires: [], needsModel: null,
   applies(file) { return false; },
   priorityFor(file) { return this.priority; },
-  cost(file) { return 1; },
-  timeoutMs(file) { return 30000; },
-  async run(file, ctx, args) { throw notImplemented('stage hash'); },
+  cost(file) { return Math.max(1, Number(file.size || 0) / (64 * 1024 * 1024)); },
+  timeoutMs(file) { return Math.max(10000, Math.ceil((Number(file.size || 0) / 1e9) * 10000)); },
+  async run(file, ctx, args) {
+    if (file.sensitivity === 1) return { skip: 'private' };
+    if (!(Number(file.size) > 0)) return { skip: 'empty' };
+    const max = Number(ctx.settings && ctx.settings.hashMaxBytes) || HASH_MAX_BYTES;
+    if (Number(file.size) > max) return { skip: 'E_TOO_LARGE' };
+    const blob = await ctx.getFile();
+    if (blob.size > max) return { skip: 'E_TOO_LARGE' };
+    if (ctx.signal && ctx.signal.aborted) return { error: { code: 'E_CANCELLED', message: 'cancelled', retry: true } };
+    const subtle = globalThis.crypto && globalThis.crypto.subtle;
+    if (subtle) {
+      const hex = toHex(new Uint8Array(await subtle.digest('SHA-256', await blob.arrayBuffer())));
+      return { files: { content_hash: hex }, producer: 'subtle-sha256' };
+    }
+    return { files: { content_hash: await sha256Blob(blob, { signal: ctx.signal }) }, producer: 'js-sha256' };
+  },
 };

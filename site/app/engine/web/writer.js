@@ -1,0 +1,726 @@
+// The browser engine's single writer (docs/SPEC.md §6.6, §6.7, §7.2, §7.3). Owner: P07.
+//
+// Two halves:
+//   createRepo(env)   synchronous index helpers, a port of mac/sift/db/repo.py: upsertFile, setDoc, setSegments,
+//                     setLabels, setFlags (the ONLY writer of derived values, through core/derive.js), enqueue,
+//                     sizeCollisions, markMissing, deleteFiles, moveFileRow, tags/favorites/saved/settings helpers,
+//                     and applyResult (StageResult -> rows, task state, the "who enqueues what" rule of §6.7).
+//   createWriter(o)   the adaptive write queue: jobs run inside one transaction each batch (SAVEPOINT per job, so a
+//                     failing job rolls back alone); <= web.writer.idleRows jobs when the user has not searched for
+//                     web.writer.userIdleMs, else <= activeRows jobs or activeMs; before every transaction it yields
+//                     while searches are pending (§7.3: a 1,000-row transaction would block a search ~1.5 s).
+//
+// Text offsets (§6.9): StageResult segments from JS stages carry UTF-16 offsets into the doc column they belong to
+// (or, for 'symbol' rows, doc.content); applyResult converts them to code points before inserting. A stage that
+// already computed code points sets `offsets: 'cp'` on its StageResult. SPEC-GAP (recorded in docs/progress/P07.md).
+import { ERR, SiftError } from '../contract.js';
+import { utf16ToCp } from '../core/cp.js';
+
+export const DOC_COLUMNS = Object.freeze(['name', 'title', 'tags', 'labels', 'path', 'symbols', 'meta', 'content', 'ocr', 'transcript']);
+const DERIVED_DOC = new Set(['title', 'labels', 'tags']);
+const STAGE_DOC = new Set(['name', 'path', 'symbols', 'meta', 'content', 'ocr', 'transcript']);
+export const SEGMENT_COLS = Object.freeze(['content', 'ocr', 'transcript', 'symbol']);
+export const FILE_WHITELIST = Object.freeze(['kind', 'mime', 'lang', 'ctime', 'taken_at', 'duration', 'width', 'height',
+  'pages', 'gps', 'embedded_title', 'camera', 'audio_tags', 'audio_track', 'subtitles', 'content_hash', 'quick_hash']);
+const LABEL_SOURCES = new Set(['vision', 'mobileclip', 'rule']);
+const TAG_BAD = /["\x00-\x1f\x7f]/;
+const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
+const NO_RETRY = new Set(['E_ENCRYPTED', 'E_CORRUPT', 'E_UNSUPPORTED_FORMAT', 'E_CODEC', 'E_TOO_LARGE', 'E_DATALESS',
+  'E_UNSUPPORTED', 'E_PERMISSION']);
+/** Task states (§7.2). */
+export const T = Object.freeze({ QUEUED: 0, RUNNING: 1, DONE: 2, FAILED: 3, SKIPPED: 4, BLOCKED: 5 });
+
+const qs = (n) => new Array(n).fill('?').join(', ');
+const nfc = (s) => String(s).normalize('NFC');
+const stripMarkers = (s) => (typeof s === 'string' ? s.replace(/[\x02\x03]/g, '') : s);
+
+export function folderOf(path) {
+  const i = path.lastIndexOf('/');
+  const d = i > 0 ? path.slice(0, i) : '';
+  return d || '/';
+}
+export function relFolder(rel) {
+  const i = rel.lastIndexOf('/');
+  return i >= 0 ? rel.slice(0, i) : '';
+}
+export function baseName(rel) {
+  const i = rel.lastIndexOf('/');
+  return i >= 0 ? rel.slice(i + 1) : rel;
+}
+
+/** Convert UTF-16 offsets of `segs` into code points of `text` (§6.9). */
+export function segmentsToCp(segs, text) {
+  if (!segs || !segs.length) return segs || [];
+  const s = String(text || '');
+  if (!/[\uD800-\uDFFF]/.test(s)) return segs;
+  return segs.map((g) => ({ ...g, char_start: utf16ToCp(s, Number(g.char_start)), char_end: utf16ToCp(s, Number(g.char_end)) }));
+}
+
+/** A thrown stage error -> the StageResult.error shape. */
+export function errorOf(e) {
+  const code = (e && typeof e.code === 'string' && e.code.startsWith('E_')) ? e.code : (e && e.name === 'AbortError' ? ERR.TIMEOUT : ERR.INTERNAL);
+  return { code, message: String((e && e.message) || code).slice(0, 300), retry: !NO_RETRY.has(code) };
+}
+
+/**
+ * @param {{deps:{derive:Function, nameText:Function, pathText:Function, nameKey:Function, bestDate:Function},
+ *   shared:object, tz?:string, now?:()=>number, stages?:object[], isModelReady?:(id)=>boolean,
+ *   isRootLive?:(rootId)=>boolean, onUserData?:()=>void}} env
+ */
+export function createRepo(env) {
+  const { deps, shared } = env;
+  const now = env.now || (() => Date.now() / 1000);
+  const C = (path, dflt) => {
+    let cur = shared.constants;
+    for (const p of path.split('.')) { if (cur == null || !(p in cur)) return dflt; cur = cur[p]; }
+    return cur;
+  };
+  const versions = () => C('stageVersions', {});
+  /** change accumulator for the debounced `library` event */
+  const changes = { added: new Set(), changed: new Set(), removed: new Set(), docs: 0 };
+  const touch = (kind, id) => { changes[kind].add(id); };
+  const userData = () => { if (env.onUserData) env.onUserData(); };
+
+  function writeDoc(db, fileId, cols) {
+    const names = Object.keys(cols);
+    db.run(`INSERT INTO doc_text(file_id, ${names.join(', ')}) VALUES (?, ${qs(names.length)}) ` +
+      `ON CONFLICT(file_id) DO UPDATE SET ${names.map((n) => `${n} = excluded.${n}`).join(', ')}`,
+    [fileId, ...names.map((n) => cols[n])]);
+  }
+
+  function nameDoc(name, rel) {
+    return { name: deps.nameText(name), path: deps.pathText(relFolder(rel)) };
+  }
+
+  // ------------------------------------------------------------------ files
+  const UPSERT_COLS = ['root_id', 'rel_path', 'path', 'name', 'ext', 'kind', 'mime', 'lang', 'size', 'mtime', 'ctime',
+    'taken_at', 'inode', 'quick_hash', 'content_hash', 'duration', 'width', 'height', 'pages', 'gps', 'embedded_title',
+    'camera', 'audio_tags', 'audio_track', 'subtitles', 'favorite', 'last_opened', 'sensitivity', 'status', 'error',
+    'missing_since', 'indexed_at'];
+
+  /** Insert or update a files row keyed by (root_id, rel_path); writes doc_text.name/path and calls setFlags. */
+  function upsertFile(db, rec) {
+    if (rec.root_id == null || rec.rel_path == null) throw new SiftError(ERR.BAD_REQUEST, 'upsertFile needs root_id and rel_path');
+    const relPath = nfc(rec.rel_path);
+    const row = db.get('SELECT id, name, rel_path, size FROM files WHERE root_id = ? AND rel_path = ?', [rec.root_id, relPath]);
+    const cols = {};
+    for (const k of UPSERT_COLS) if (k in rec) cols[k] = rec[k];
+    cols.rel_path = relPath;
+    if ('path' in cols) { cols.path = nfc(cols.path); cols.folder = folderOf(cols.path); }
+    if ('name' in cols) { cols.name = nfc(cols.name); cols.name_key = deps.nameKey(cols.name); }
+    let id;
+    if (!row) {
+      for (const k of ['path', 'name', 'kind', 'mtime']) if (!(k in cols)) throw new SiftError(ERR.BAD_REQUEST, `upsertFile needs ${k} for a new row`);
+      if (!('ext' in cols)) cols.ext = '';
+      cols.first_seen = rec.first_seen ?? now();
+      cols.best_date = deps.bestDate(cols);
+      const names = Object.keys(cols);
+      id = db.run(`INSERT INTO files(${names.join(', ')}) VALUES (${qs(names.length)})`, names.map((n) => cols[n])).lastId;
+      touch('added', id);
+    } else {
+      id = row.id;
+      const upd = Object.keys(cols).filter((k) => k !== 'root_id' && k !== 'rel_path');
+      if (upd.length) db.run(`UPDATE files SET ${upd.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...upd.map((k) => cols[k]), id]);
+      touch('changed', id);
+    }
+    const f = db.get('SELECT name, rel_path FROM files WHERE id = ?', [id]);
+    if (!row || row.name !== f.name || row.rel_path !== f.rel_path) writeDoc(db, id, nameDoc(f.name, f.rel_path));
+    setFlags(db, id);
+    return id;
+  }
+
+  /** Stage-owned doc_text columns only; never title/labels/tags (derived). */
+  function setDoc(db, fileId, cols) {
+    const keys = Object.keys(cols || {});
+    for (const k of keys) {
+      if (DERIVED_DOC.has(k)) throw new Error(`setDoc may not write derived column ${k}`);
+      if (!STAGE_DOC.has(k)) throw new Error(`unknown doc_text column ${k}`);
+    }
+    if (!keys.length) return;
+    const clean = {};
+    for (const k of keys) clean[k] = stripMarkers(cols[k] == null ? '' : String(cols[k]));
+    writeDoc(db, fileId, clean);
+    changes.docs++;
+    setFlags(db, fileId);
+  }
+
+  function setSegments(db, fileId, col, segs, { flags = true } = {}) {
+    if (!SEGMENT_COLS.includes(col)) throw new Error(`unknown segment col ${col}`);
+    db.run('DELETE FROM segments WHERE file_id = ? AND col = ?', [fileId, col]);
+    for (const s of segs || []) {
+      let box = s.box;
+      if (Array.isArray(box)) box = JSON.stringify(box.map((x) => Math.round(Number(x) * 1e6) / 1e6));
+      db.run('INSERT OR REPLACE INTO segments(file_id, col, char_start, char_end, t_start, t_end, page, line, box, symbol) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [fileId, col, Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end)), s.t_start ?? null, s.t_end ?? null,
+        s.page ?? null, s.line ?? null, box ?? null, s.symbol ?? null]);
+    }
+    if (flags) setFlags(db, fileId);
+  }
+
+  /** Replace `source`'s labels (top labels.maxPerFile); keeps dismissed rows. */
+  function setLabels(db, fileId, labels, source) {
+    if (!LABEL_SOURCES.has(source)) throw new Error(`unknown label source ${source}`);
+    const maxN = Number(C('labels.maxPerFile', 8));
+    db.run('DELETE FROM file_labels WHERE file_id = ? AND source = ? AND dismissed = 0', [fileId, source]);
+    const best = new Map();
+    for (const l of labels || []) {
+      const lab = String(l.label);
+      best.set(lab, Math.max(best.get(lab) ?? 0, Number(l.confidence)));
+    }
+    const top = [...best.entries()].sort((a, b) => (b[1] - a[1]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).slice(0, maxN);
+    for (const [lab, conf] of top) {
+      db.run('INSERT INTO file_labels(file_id, label, confidence, source, dismissed) VALUES (?, ?, ?, ?, 0) ' +
+        'ON CONFLICT(file_id, label) DO UPDATE SET confidence = excluded.confidence, source = excluded.source', [fileId, lab, conf, source]);
+    }
+    setFlags(db, fileId);
+  }
+
+  function deriveInputs(db, fileId) {
+    const f = db.get('SELECT * FROM files WHERE id = ?', [fileId]);
+    if (!f) return null;
+    const d = db.get('SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?', [fileId]);
+    const doc = d || { content: '', ocr: '', transcript: '' };
+    const segs = {};
+    for (const s of db.all("SELECT col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments " +
+      "WHERE file_id = ? AND col IN ('ocr', 'symbol') ORDER BY col, char_start", [fileId])) {
+      (segs[s.col] ||= []).push(s);
+    }
+    const labels = db.all('SELECT label, confidence, source, dismissed FROM file_labels WHERE file_id = ?', [fileId]);
+    f.speech_done = Boolean(db.get("SELECT 1 AS x FROM tasks WHERE file_id = ? AND stage = 'speech' AND state = 2", [fileId]));
+    return { f, doc, segs, labels };
+  }
+
+  /** Recompute every derived value of one file (pure part: core/derive.js) and write it. */
+  function setFlags(db, fileId) {
+    const inp = deriveInputs(db, fileId);
+    if (!inp) return;
+    const { f, doc, segs, labels } = inp;
+    const o = deps.derive(f, doc, segs, labels, shared, env.tz);
+    db.run('UPDATE files SET best_date = ?, has_text = ?, has_ocr = ?, has_speech = ?, cats = ?, junk_name = ?, smart_title = ? WHERE id = ?',
+      [o.best_date, o.has_text, o.has_ocr, o.has_speech, o.cats, o.junk_name, o.smart_title ?? null, fileId]);
+    const ex = db.get('SELECT title, labels FROM doc_text WHERE file_id = ?', [fileId]);
+    if (!ex) writeDoc(db, fileId, { ...nameDoc(f.name, f.rel_path), title: o.doc_title, labels: o.doc_labels });
+    else if (ex.title !== o.doc_title || ex.labels !== o.doc_labels) {
+      db.run('UPDATE doc_text SET title = ?, labels = ? WHERE file_id = ?', [o.doc_title, o.doc_labels, fileId]);
+    }
+  }
+
+  /**
+   * stage -> priority. New rows queued (or blocked with blocked[stage]). Existing rows: reset when `reset` or the
+   * stage version changed; else a queued/blocked row gets the lower priority and new args. (repo.enqueue)
+   */
+  function enqueue(db, fileId, stages, args = null, { reset = false, blocked = null } = {}) {
+    const f = db.get('SELECT best_date FROM files WHERE id = ?', [fileId]);
+    if (!f) return;
+    const v = versions();
+    const t = now();
+    const r = reset ? 1 : 0;
+    for (const [stage, prio] of Object.entries(stages)) {
+      const a = args && args[stage] != null ? JSON.stringify(sortKeys(args[stage])) : null;
+      const isBlocked = blocked && blocked[stage];
+      db.run(
+        'INSERT INTO tasks(file_id, stage, state, priority, args, version, attempts, not_before, cost, sort_key, error, updated_at) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, 0, 0, 1, ?, ?, ?) ON CONFLICT(file_id, stage) DO UPDATE SET ' +
+        'state = CASE WHEN ? OR tasks.version <> excluded.version THEN excluded.state ELSE tasks.state END, ' +
+        'priority = CASE WHEN ? OR tasks.version <> excluded.version THEN excluded.priority ' +
+        '  WHEN tasks.state IN (0, 5) THEN min(tasks.priority, excluded.priority) ELSE tasks.priority END, ' +
+        'args = CASE WHEN ? OR tasks.version <> excluded.version OR tasks.state IN (0, 5) THEN coalesce(excluded.args, tasks.args) ELSE tasks.args END, ' +
+        'attempts = CASE WHEN ? OR tasks.version <> excluded.version THEN 0 ELSE tasks.attempts END, ' +
+        'not_before = CASE WHEN ? OR tasks.version <> excluded.version THEN 0 ELSE tasks.not_before END, ' +
+        'error = CASE WHEN ? OR tasks.version <> excluded.version THEN excluded.error ELSE tasks.error END, ' +
+        'version = excluded.version, sort_key = excluded.sort_key, updated_at = excluded.updated_at',
+        [fileId, stage, isBlocked ? T.BLOCKED : T.QUEUED, Math.trunc(prio), a, Number(v[stage] ?? 1), -Number(f.best_date || 0),
+          isBlocked || null, t, r, r, r, r, r, r]);
+    }
+  }
+
+  function sizeCollisions(db, fileId) {
+    return db.all("SELECT o.id FROM files o JOIN files f ON f.id = ? WHERE o.size = f.size AND o.size > 0 AND o.id <> f.id " +
+      "AND o.status = 'ok' AND o.content_hash IS NULL ORDER BY o.id", [fileId]).map((r) => r.id);
+  }
+
+  /** §6.7: hash is enqueued by the writer for the file and every size collision without a done hash task. */
+  function enqueueHashes(db, fileId) {
+    const f = db.get('SELECT id, size, sensitivity, status FROM files WHERE id = ?', [fileId]);
+    if (!f || !(f.size > 0) || f.status !== 'ok') return 0;
+    const others = sizeCollisions(db, fileId);
+    if (!others.length) return 0;
+    const prio = Number(C('priorities.hashLabels', 3));
+    let n = 0;
+    for (const id of [fileId, ...others]) {
+      const row = db.get('SELECT f.sensitivity, t.state FROM files f LEFT JOIN tasks t ON t.file_id = f.id AND t.stage = ? WHERE f.id = ?', ['hash', id]);
+      if (!row || row.sensitivity === 1 || row.state === T.DONE || row.state === T.RUNNING || row.state === T.SKIPPED) continue;
+      enqueue(db, id, { hash: prio });
+      n++;
+    }
+    return n;
+  }
+
+  function markMissing(db, ids, at) {
+    ids = [...ids];
+    for (let i = 0; i < ids.length; i += 500) {
+      const part = ids.slice(i, i + 500);
+      db.run(`UPDATE files SET status = 'missing', missing_since = coalesce(missing_since, ?) WHERE id IN (${qs(part.length)})`, [at, ...part]);
+      for (const id of part) touch('removed', id);
+    }
+  }
+
+  function deleteFiles(db, ids) {
+    ids = [...ids];
+    for (let i = 0; i < ids.length; i += 500) {
+      const part = ids.slice(i, i + 500);
+      db.run(`DELETE FROM files WHERE id IN (${qs(part.length)})`, part);
+      for (const id of part) touch('removed', id);
+    }
+    if (env.onDeleted && ids.length) env.onDeleted(ids);
+  }
+
+  function moveFileRow(db, fileId, rootId, relPath, path, status = 'ok') {
+    relPath = nfc(relPath);
+    const name = baseName(relPath);
+    db.run("UPDATE files SET root_id = ?, rel_path = ?, path = ?, folder = ?, name = ?, name_key = ?, status = ?, " +
+      "missing_since = CASE WHEN ? = 'ok' THEN NULL ELSE missing_since END WHERE id = ?",
+    [rootId, relPath, nfc(path), folderOf(nfc(path)), name, deps.nameKey(name), status, status, fileId]);
+    writeDoc(db, fileId, nameDoc(name, relPath));
+    setFlags(db, fileId);
+    touch('changed', fileId);
+  }
+
+  function fileRow(db, id) {
+    const r = db.get('SELECT f.*, r.kind AS root_kind, r.name AS root_name FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [id]);
+    if (!r) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
+    return r;
+  }
+
+  // ------------------------------------------------------------------ stage results (§6.7)
+  /** Can stage `s` be enqueued for file `f` now? Returns null (no), {blocked:reason} or {queued:true}. */
+  function ruleFor(s, f, taskStates) {
+    if (taskStates.has(s.name)) return null;
+    for (const req of s.requires || []) {
+      const st = taskStates.get(req);
+      if (st !== T.DONE && st !== T.SKIPPED) return null;
+    }
+    let ok = false;
+    try { ok = Boolean(s.applies(f)); } catch { ok = false; }
+    if (!ok) return null;
+    if (f.root_kind === 'snapshot' && env.isRootLive && !env.isRootLive(f.root_id)) return { blocked: 'needs_redrop' };
+    if (s.needsModel && !(env.isModelReady && env.isModelReady(s.needsModel))) return { blocked: `needs_model:${s.needsModel}` };
+    return { queued: true };
+  }
+
+  /** Rule 2 of §6.7: enqueue every applicable stage that has no task row yet. Returns the stages enqueued. */
+  function enqueueApplicable(db, fileId) {
+    const stages = env.stages || [];
+    if (!stages.length) return [];
+    let f;
+    try { f = fileRow(db, fileId); } catch { return []; }
+    if (f.status !== 'ok' && f.status !== 'offline') return [];
+    if (f.sensitivity === 1) return [];
+    const taskStates = new Map(db.all('SELECT stage, state FROM tasks WHERE file_id = ?', [fileId]).map((r) => [r.stage, r.state]));
+    const out = [];
+    for (const s of stages) {
+      if (s.name === 'hash') continue;
+      const r = ruleFor(s, f, taskStates);
+      if (!r) continue;
+      let prio = s.priority;
+      try { prio = s.priorityFor ? s.priorityFor(f) : s.priority; } catch { /* default */ }
+      enqueue(db, fileId, { [s.name]: prio }, null, r.blocked ? { blocked: { [s.name]: r.blocked } } : {});
+      taskStates.set(s.name, r.blocked ? T.BLOCKED : T.QUEUED);
+      out.push(s.name);
+    }
+    return out;
+  }
+
+  /**
+   * Apply one StageResult (or a thrown error) for (fileId, stage) in the current transaction. The result is dropped
+   * when the task is no longer running (reset by a content change meanwhile, or the file is gone).
+   * @returns {'done'|'skipped'|'retry'|'failed'|'blocked'|'dropped'}
+   */
+  function applyResult(db, fileId, stageName, result, { producer = null, version = null } = {}) {
+    const task = db.get('SELECT state, attempts FROM tasks WHERE file_id = ? AND stage = ?', [fileId, stageName]);
+    const file = db.get('SELECT id, kind, size FROM files WHERE id = ?', [fileId]);
+    if (!task || !file || task.state !== T.RUNNING) return 'dropped';
+    const t = now();
+    const res = result || {};
+    const ver = version ?? Number(versions()[stageName] ?? 1);
+    if (res.blocked) {
+      db.run('UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?', [String(res.blocked), t, fileId, stageName]);
+      return 'blocked';
+    }
+    if (res.error) {
+      const err = res.error;
+      const code = String(err.code || ERR.INTERNAL);
+      const attempts = Number(task.attempts || 0) + 1;
+      const maxA = Number(C('retry.maxAttempts', 3));
+      if (err.retry && attempts < maxA) {
+        const back = Number(C('retry.backoffBaseSec', 30)) * Math.pow(Number(C('retry.backoffFactor', 4)), attempts);
+        db.run('UPDATE tasks SET state = 0, attempts = ?, not_before = ?, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?',
+          [attempts, t + back, code, t, fileId, stageName]);
+        return 'retry';
+      }
+      db.run('UPDATE tasks SET state = 3, attempts = ?, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?', [attempts, code, t, fileId, stageName]);
+      db.run('UPDATE files SET error = ? WHERE id = ?', [code, fileId]);
+      db.run('INSERT INTO activity(at, kind, file_id, data) VALUES (?, ?, ?, ?)', [t, 'stage_failed', fileId, JSON.stringify({ stage: stageName, code })]);
+      touch('changed', fileId);
+      return 'failed';
+    }
+    // 1. files whitelist, doc, segments, labels, then setFlags
+    const cpMode = res.offsets === 'cp';
+    let privateDrop = false;
+    const doc = res.doc ? { ...res.doc } : null;
+    if (doc) {
+      for (const k of ['content', 'symbols', 'meta', 'ocr', 'transcript']) {
+        if (typeof doc[k] === 'string' && PRIVATE_KEY.test(doc[k])) privateDrop = true;
+      }
+    }
+    if (privateDrop) {
+      // §7.7: extracted text with a private key block keeps the file names-only
+      db.run('UPDATE files SET sensitivity = 1 WHERE id = ?', [fileId]);
+      db.run("UPDATE doc_text SET symbols = '', meta = '', content = '', ocr = '', transcript = '' WHERE file_id = ?", [fileId]);
+      db.run("DELETE FROM segments WHERE file_id = ?", [fileId]);
+      db.run("UPDATE tasks SET state = 4, error = 'private' WHERE file_id = ? AND state IN (0, 5)", [fileId]);
+      db.run('INSERT INTO activity(at, kind, file_id, data) VALUES (?, ?, ?, ?)', [t, 'kept_private', fileId, '{}']);
+    } else {
+      if (res.files) {
+        const cols = Object.keys(res.files).filter((k) => FILE_WHITELIST.includes(k));
+        if (cols.length) {
+          db.run(`UPDATE files SET ${cols.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
+            [...cols.map((k) => { const v = res.files[k]; return typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? null); }), fileId]);
+        }
+      }
+      if (doc) {
+        const clean = {};
+        for (const [k, v] of Object.entries(doc)) if (STAGE_DOC.has(k)) clean[k] = stripMarkers(v == null ? '' : String(v));
+        if (Object.keys(clean).length) { writeDoc(db, fileId, clean); changes.docs++; }
+      }
+      if (res.segments) {
+        for (const [col, segs] of Object.entries(res.segments)) {
+          if (!SEGMENT_COLS.includes(col)) continue;
+          let rows = segs || [];
+          if (!cpMode) {
+            const textCol = col === 'symbol' ? 'content' : col;
+            const text = doc && typeof doc[textCol] === 'string' ? doc[textCol]
+              : db.value(`SELECT ${textCol} FROM doc_text WHERE file_id = ?`, [fileId]);
+            rows = segmentsToCp(rows, text);
+          }
+          setSegments(db, fileId, col, rows, { flags: false });
+        }
+      }
+      if (res.labels) {
+        const bySource = new Map();
+        for (const l of res.labels) {
+          const src = LABEL_SOURCES.has(l.source) ? l.source : 'mobileclip';
+          if (!bySource.has(src)) bySource.set(src, []);
+          bySource.get(src).push(l);
+        }
+        for (const [src, ls] of bySource) setLabels(db, fileId, ls, src);
+      }
+    }
+    // task state
+    const state = res.skip && !privateDrop ? T.SKIPPED : T.DONE;
+    db.run('UPDATE tasks SET state = ?, error = ?, producer = ?, version = ?, updated_at = ? WHERE file_id = ? AND stage = ?',
+      [state, res.skip && !privateDrop ? String(res.skip) : null, res.producer || producer, ver, t, fileId, stageName]);
+    if (stageName === 'text') db.run('UPDATE files SET indexed_at = ? WHERE id = ?', [t, fileId]);
+    if (res.skip === 'E_DATALESS') db.run("UPDATE files SET error = 'E_DATALESS' WHERE id = ?", [fileId]);
+    else if (!db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 3', [fileId])) {
+      db.run('UPDATE files SET error = NULL WHERE id = ? AND error IS NOT NULL', [fileId]);
+    }
+    setFlags(db, fileId);
+    // 2. the generic rule, 3. overrides
+    if (!privateDrop) {
+      enqueueApplicable(db, fileId);
+      if (res.enqueue && Object.keys(res.enqueue).length) enqueue(db, fileId, res.enqueue, res.enqueue_args || null);
+      if (res.files && 'content_hash' in res.files) { /* hash done: nothing else */ }
+    }
+    touch('changed', fileId);
+    return state === T.DONE ? 'done' : 'skipped';
+  }
+
+  // ------------------------------------------------------------------ tags (§11.1)
+  function validateTag(name) {
+    if (typeof name !== 'string') throw new SiftError(ERR.BAD_REQUEST, 'tag names must be strings');
+    const n = nfc(name.trim());
+    const len = [...n].length;
+    if (len < 1 || len > 40 || n.startsWith('#') || TAG_BAD.test(n)) {
+      throw new SiftError(ERR.BAD_REQUEST, 'tags are 1-40 characters, without quotes or a leading #', { name });
+    }
+    return n;
+  }
+
+  function refreshDocTags(db, ids) {
+    for (const fid of new Set(ids)) {
+      const names = db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ' +
+        'ORDER BY ft.added_at, t.name COLLATE NOCASE', [fid]).map((r) => r.name).join(' ');
+      db.run('UPDATE doc_text SET tags = ? WHERE file_id = ? AND tags <> ?', [names, fid, names]);
+      touch('changed', fid);
+    }
+  }
+
+  function tagId(db, name, create, t) {
+    const r = db.get('SELECT id FROM tags WHERE name = ? COLLATE NOCASE', [name]);
+    if (r) return r.id;
+    if (!create) return null;
+    return db.run('INSERT INTO tags(name, created_at) VALUES (?, ?)', [name, t]).lastId;
+  }
+
+  function tagFiles(db, ids, names, at) {
+    const t = at ?? now();
+    const clean = (names || []).map(validateTag);
+    ids = (ids || []).map(Number);
+    for (const n of clean) {
+      const tid = tagId(db, n, true, t);
+      for (const fid of ids) {
+        db.run('INSERT OR IGNORE INTO file_tags(file_id, tag_id, added_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM files WHERE id = ?)', [fid, tid, t, fid]);
+      }
+    }
+    refreshDocTags(db, ids);
+    userData();
+  }
+
+  function dropEmptyTags(db) {
+    db.run('DELETE FROM tags WHERE NOT EXISTS (SELECT 1 FROM file_tags ft WHERE ft.tag_id = tags.id)');
+  }
+
+  function untagFiles(db, ids, names) {
+    ids = (ids || []).map(Number);
+    for (const n of names || []) {
+      const tid = tagId(db, nfc(String(n).trim()), false, 0);
+      if (tid == null || !ids.length) continue;
+      db.run(`DELETE FROM file_tags WHERE tag_id = ? AND file_id IN (${qs(ids.length)})`, [tid, ...ids]);
+    }
+    dropEmptyTags(db);
+    refreshDocTags(db, ids);
+    userData();
+  }
+
+  function listTags(db) {
+    return db.all('SELECT t.id, t.name, count(ft.file_id) AS n FROM tags t LEFT JOIN file_tags ft ON ft.tag_id = t.id ' +
+      'GROUP BY t.id ORDER BY t.name COLLATE NOCASE').map((r) => ({ id: r.id, name: r.name, count: r.n }));
+  }
+
+  function renameTag(db, oldName, newName) {
+    const nn = validateTag(newName);
+    const oid = tagId(db, nfc(String(oldName).trim()), false, 0);
+    if (oid == null) throw new SiftError(ERR.NOT_FOUND, 'no such tag', { name: oldName });
+    const files = db.all('SELECT file_id FROM file_tags WHERE tag_id = ?', [oid]).map((r) => r.file_id);
+    const tid = tagId(db, nn, false, 0);
+    if (tid == null || tid === oid) db.run('UPDATE tags SET name = ? WHERE id = ?', [nn, oid]);
+    else {
+      db.run('INSERT OR IGNORE INTO file_tags(file_id, tag_id, added_at) SELECT file_id, ?, added_at FROM file_tags WHERE tag_id = ?', [tid, oid]);
+      db.run('DELETE FROM tags WHERE id = ?', [oid]);
+    }
+    refreshDocTags(db, files);
+    userData();
+  }
+
+  function deleteTag(db, name) {
+    const tid = tagId(db, nfc(String(name).trim()), false, 0);
+    if (tid == null) return;
+    const files = db.all('SELECT file_id FROM file_tags WHERE tag_id = ?', [tid]).map((r) => r.file_id);
+    db.run('DELETE FROM tags WHERE id = ?', [tid]);
+    refreshDocTags(db, files);
+    userData();
+  }
+
+  function setFavorite(db, ids, on) {
+    ids = (ids || []).map(Number);
+    if (!ids.length) return;
+    db.run(`UPDATE files SET favorite = ? WHERE id IN (${qs(ids.length)})`, [on ? 1 : 0, ...ids]);
+    for (const id of ids) touch('changed', id);
+    userData();
+  }
+
+  function dismissLabel(db, fileId, label) {
+    const l = String(label);
+    const ch = db.run('UPDATE file_labels SET dismissed = 1 WHERE file_id = ? AND label = ?', [fileId, l]).changes;
+    if (!ch) db.run("INSERT OR IGNORE INTO file_labels(file_id, label, confidence, source, dismissed) VALUES (?, ?, 0, 'rule', 1)", [fileId, l]);
+    setFlags(db, fileId);
+    touch('changed', fileId);
+    userData();
+  }
+
+  // ------------------------------------------------------------------ saved searches
+  function savedName(name) {
+    if (typeof name !== 'string' || name.trim().length < 1 || name.trim().length > 80) {
+      throw new SiftError(ERR.BAD_REQUEST, 'saved search names are 1-80 characters');
+    }
+    return nfc(name.trim());
+  }
+  function savedList(db) {
+    return db.all('SELECT id, name, query, pinned FROM saved_searches ORDER BY created_at, id')
+      .map((r) => ({ id: r.id, name: r.name, query: r.query, pinned: Boolean(r.pinned) }));
+  }
+  function savedCreate(db, name, query, at) {
+    const n = savedName(name);
+    if (typeof query !== 'string' || query.length > 2000) throw new SiftError(ERR.BAD_REQUEST, 'invalid query');
+    if (db.get('SELECT 1 AS x FROM saved_searches WHERE name = ? COLLATE NOCASE', [n])) {
+      throw new SiftError(ERR.CONFLICT, 'a saved search with that name exists', { name: n, reason: 'name_exists' });
+    }
+    const id = db.run('INSERT INTO saved_searches(name, query, pinned, created_at) VALUES (?, ?, 1, ?)', [n, query, at ?? now()]).lastId;
+    userData();
+    return id;
+  }
+  function savedRename(db, id, name) {
+    const n = savedName(name);
+    const r = db.get('SELECT id FROM saved_searches WHERE name = ? COLLATE NOCASE', [n]);
+    if (r && r.id !== Number(id)) throw new SiftError(ERR.CONFLICT, 'a saved search with that name exists', { name: n, reason: 'name_exists' });
+    if (!db.run('UPDATE saved_searches SET name = ? WHERE id = ?', [n, Number(id)]).changes) {
+      throw new SiftError(ERR.NOT_FOUND, 'no such saved search', { id });
+    }
+    userData();
+  }
+  function savedDelete(db, id) {
+    db.run('DELETE FROM saved_searches WHERE id = ?', [Number(id)]);
+    userData();
+  }
+
+  // ------------------------------------------------------------------ settings / activity
+  function getSetting(db, key, dflt = null) {
+    const v = db.value('SELECT value FROM settings WHERE key = ?', [key]);
+    if (v === undefined) return dflt;
+    try { return JSON.parse(v); } catch { return dflt; }
+  }
+  function setSetting(db, key, value) {
+    db.run('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, JSON.stringify(value)]);
+  }
+  function addActivity(db, kind, fileId, data, at) {
+    return db.run('INSERT INTO activity(at, kind, file_id, data) VALUES (?, ?, ?, ?)', [at ?? now(), kind, fileId ?? null, JSON.stringify(data || {})]).lastId;
+  }
+  function pruneActivity(db, keep = 2000) {
+    db.run('DELETE FROM activity WHERE id NOT IN (SELECT id FROM activity ORDER BY at DESC, id DESC LIMIT ?)', [keep]);
+  }
+
+  /** Take the accumulated changes (for the debounced `library` event). */
+  function takeChanges() {
+    const out = { added: [...changes.added], changed: [...changes.changed].filter((i) => !changes.added.has(i)), removed: [...changes.removed], docs: changes.docs };
+    changes.added.clear(); changes.changed.clear(); changes.removed.clear(); changes.docs = 0;
+    return out;
+  }
+
+  return { upsertFile, setDoc, setSegments, setLabels, setFlags, deriveInputs, enqueue, enqueueHashes, enqueueApplicable,
+    sizeCollisions, markMissing, deleteFiles, moveFileRow, fileRow, applyResult, validateTag, tagFiles, untagFiles,
+    listTags, renameTag, deleteTag, setFavorite, dismissLabel, savedList, savedCreate, savedRename, savedDelete,
+    getSetting, setSetting, addActivity, pruneActivity, takeChanges, writeDoc, refreshDocTags, C };
+}
+
+function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]));
+  return v;
+}
+
+/**
+ * The adaptive write queue (§7.3). Jobs are synchronous functions fn(db) -> value.
+ * @param {{db:object, constants?:object, now?:()=>number, shouldYield?:()=>boolean, onCommit?:(n:number)=>void,
+ *   setTimeout?:Function}} o
+ */
+export function createWriter(o) {
+  const db = o.db;
+  const w = (o.constants && o.constants.web && o.constants.web.writer) || { idleRows: 1000, activeRows: 100, activeMs: 150, userIdleMs: 5000 };
+  const clock = () => Date.now();
+  const urgentQ = [];
+  const normalQ = [];
+  let lastSearch = 0;
+  let scheduled = false;
+  let draining = false;
+  let closed = false;
+  let yields = 0;
+  const idleWaiters = [];
+  const stats = { transactions: 0, jobs: 0, lastBatch: 0, maxBatch: 0 };
+
+  function schedule(delay = 0) {
+    if (scheduled || closed) return;
+    scheduled = true;
+    setTimeout(drain, delay);
+  }
+
+  function noteSearch() { lastSearch = clock(); }
+  function userIdle() { return clock() - lastSearch >= w.userIdleMs; }
+
+  function drain() {
+    scheduled = false;
+    if (closed || draining) return;
+    if (!urgentQ.length && !normalQ.length) { for (const f of idleWaiters.splice(0)) f(); return; }
+    if (!urgentQ.length && o.shouldYield && o.shouldYield() && yields < 50) { yields++; schedule(0); return; }
+    yields = 0;
+    draining = true;
+    const idle = userIdle();
+    const maxRows = idle ? w.idleRows : w.activeRows;
+    const deadline = idle ? Infinity : clock() + w.activeMs;
+    const batch = [];
+    let rows = 0;
+    while ((urgentQ.length || normalQ.length) && rows < maxRows) {
+      const job = urgentQ.length ? urgentQ.shift() : normalQ.shift();
+      batch.push(job);
+      rows += job.weight;
+    }
+    const results = [];
+    let committed = false;
+    try {
+      if (db.readonly) throw new SiftError(ERR.READONLY_INDEX, 'This index was made by a newer version of Sift.');
+      db.exec('BEGIN');
+      db._depth = (db._depth || 0) + 1;
+      for (let i = 0; i < batch.length; i++) {
+        const job = batch[i];
+        try { results.push({ ok: true, v: db.savepoint(job.fn) }); } catch (e) { results.push({ ok: false, e }); }
+        if (clock() > deadline && i < batch.length - 1) {
+          // out of time: put the rest back at the head (they keep their order)
+          const rest = batch.splice(i + 1);
+          for (let j = rest.length - 1; j >= 0; j--) (rest[j].urgent ? urgentQ : normalQ).unshift(rest[j]);
+          break;
+        }
+      }
+      db._depth--;
+      db.exec('COMMIT');
+      committed = true;
+    } catch (e) {
+      if (db._depth > 0) db._depth--;
+      try { db.exec('ROLLBACK'); } catch { /* none */ }
+      const err = e instanceof SiftError ? e : new SiftError(e.code || ERR.INTERNAL, String(e.message || e));
+      for (let i = 0; i < batch.length; i++) batch[i].reject(err);
+      draining = false;
+      if (urgentQ.length || normalQ.length) schedule(0);
+      return;
+    }
+    draining = false;
+    stats.transactions++;
+    stats.jobs += batch.length;
+    stats.lastBatch = batch.length;
+    stats.maxBatch = Math.max(stats.maxBatch, batch.length);
+    for (let i = 0; i < batch.length; i++) {
+      const r = results[i];
+      if (r.ok) batch[i].resolve(r.v); else batch[i].reject(r.e);
+    }
+    if (committed && o.onCommit) { try { o.onCommit(batch.length); } catch { /* listener */ } }
+    if (urgentQ.length || normalQ.length) schedule(0);
+    else for (const f of idleWaiters.splice(0)) f();
+  }
+
+  return {
+    /** Queue fn(db) for the next transaction. urgent: user actions, head of the queue, committed at once. */
+    submit(fn, { urgent = false, weight = 1 } = {}) {
+      if (closed) return Promise.reject(new SiftError(ERR.CANCELLED, 'writer closed'));
+      return new Promise((resolve, reject) => {
+        const job = { fn, resolve, reject, urgent, weight: Math.max(1, weight) };
+        (urgent ? urgentQ : normalQ).push(job);
+        schedule(0);
+      });
+    },
+    noteSearch,
+    userIdle,
+    /** Resolves when every queued job is committed. */
+    flush() {
+      if (!urgentQ.length && !normalQ.length && !draining) return Promise.resolve();
+      return new Promise((r) => { idleWaiters.push(r); schedule(0); });
+    },
+    pending() { return urgentQ.length + normalQ.length; },
+    stats,
+    close() {
+      closed = true;
+      const err = new SiftError(ERR.CANCELLED, 'writer closed');
+      for (const j of [...urgentQ.splice(0), ...normalQ.splice(0)]) j.reject(err);
+      for (const f of idleWaiters.splice(0)) f();
+    },
+  };
+}

@@ -1,15 +1,41 @@
-// Leader worker (docs/SPEC.md §10.2). Owner: P07. Created by P00 as a wave-0 placeholder so the browser build boots
-// and the worker RPC answers engineInfo/status (P00 smoke test, §15); P07 replaces it with the real leader (Web Lock,
-// sqlite-wasm, scheduler, writer, search, render).
-import { createRpc } from '../rpc.js';
-import { CAPABILITY_FLAGS, NO_CAPABILITIES, SiftError, ERR, emptyQueueStatus } from '../contract.js';
+// Leader worker (docs/SPEC.md §6.7, §7.2, §7.8, §10.2, §10.4). Owner: P07.
+//
+// Runs only in the tab that holds the Web Lock 'sift-db-leader'. Boot (the page calls `_boot(cfg)` first):
+//   1. lock: ifAvailable (or steal when the page asks) -> else the page shows "Sift is open in another tab".
+//   2. sqlite-wasm + opfs-sahpool: index.db / journal.db / thumbs.db (db.js), retries 250 ms -> 2 s for 10 s.
+//   3. writer, scheduler (crash accounting, §7.2), fs (probe + rescan roots), search, render, user data.
+//   4. organize recovery hook (handlers/organize.js `start(ctx)` when P10 exports one), maintenance loop.
+// The merged handler table (core + organize + models; duplicates throw) answers the page; methods prefixed `_` are
+// internal page <-> leader calls of WebEngine (not part of the engine interface).
+import { createRpc, withTransfer } from '../rpc.js';
+import { CAPABILITY_FLAGS, ERR, NO_CAPABILITIES, SiftError, toSiftError } from '../contract.js';
 import { handlers as coreHandlers } from './handlers/core.js';
-import { handlers as organizeHandlers } from './handlers/organize.js';
+import * as organizeModule from './handlers/organize.js';
 import { handlers as modelHandlers } from './handlers/models.js';
+import { STAGES } from './stages/index.js';
+import { spawnWorker } from './worker-boot.js';
+import { createExtractClient } from './extract/client.js';
+import { createMlClient } from './ml/client.js';
+import { openDatabases } from './db.js';
+import { createRepo, createWriter } from './writer.js';
+import { createScheduler, HEAVY_LANES } from './scheduler.js';
+import { createFs } from './fs.js';
+import { createSearch } from './search.js';
+import { createRender } from './render.js';
+import { createUserData, readSettings, storageEstimate, wipeWorkerSide } from './storage.js';
+import { createTabLock } from './tabs.js';
+import { derive, bestDate } from '../core/derive.js';
+import { nameText, pathText } from '../core/identifiers.js';
+import { nameKey } from '../core/naming.js';
+import { classify, isBundle } from '../core/exclusions.js';
+import { suggestTags, catNames } from '../core/categories.js';
+import * as searchFlow from '../core/search_flow.js';
 
-const VERSION = '0.1.0';
+export const VERSION = '0.1.0';
+const APP_BASE = new URL('../../', import.meta.url).href;
 
-function merge(...tables) {
+/** Merge handler tables; a duplicate name throws (§6.7). */
+export function mergeHandlers(...tables) {
   const out = {};
   for (const t of tables) {
     for (const [k, fn] of Object.entries(t)) {
@@ -20,38 +46,449 @@ function merge(...tables) {
   return out;
 }
 
-const table = merge(coreHandlers, organizeHandlers, modelHandlers);
-const ctx = { emit: (type, data) => rpc.emit(type, data), now: () => Date.now() / 1000 };
+export const HANDLERS = mergeHandlers(coreHandlers, organizeModule.handlers, modelHandlers);
 
-function workerCaps() {
+/** Capabilities the worker can see (the page adds window-only ones, web-engine.js). */
+export function workerCaps({ swControlled = false } = {}) {
   const caps = { ...NO_CAPABILITIES };
   caps.fileInput = true;
-  caps.ocrImages = true;
-  caps.imageLabels = true;
-  caps.transcribeAudio = true;
+  caps.snapshotRoots = true;
+  caps.ocrImages = swControlled;
+  caps.imageLabels = swControlled;
+  caps.transcribeAudio = swControlled;
   caps.pdfPageRender = true;
   caps.frameExtraction = typeof globalThis.VideoDecoder === 'function';
-  caps.videoText = caps.frameExtraction;
+  caps.videoText = caps.frameExtraction && swControlled;
   caps.threads = globalThis.crossOriginIsolated === true;
+  caps.webgpu = Boolean(globalThis.navigator && navigator.gpu);
   caps.jobsSurviveReload = true;
   caps.exportIndex = true;
   caps.serviceWorker = true;
   return Object.fromEntries(CAPABILITY_FLAGS.map((f) => [f, Boolean(caps[f])]));
 }
 
-const local = {
-  engineInfo: async () => ({ engine: 'web', version: VERSION, commit: '', capabilities: workerCaps(),
-    limits: { maxFiles: 100000, rankCap: 20000 } }),
-  status: async () => ({ queue: emptyQueueStatus(), roots: [], models: [], notices: [], settings: {} }),
-};
-
-const handlers = {};
-for (const name of new Set([...Object.keys(table), ...Object.keys(local)])) {
-  handlers[name] = (params) => {
-    const fn = local[name] || table[name];
-    if (!fn) throw new SiftError(ERR.NOT_FOUND, `unknown method ${name}`);
-    return local[name] ? fn(...params) : fn(ctx, ...params);
+async function loadShared() {
+  const get = async (n) => {
+    const res = await fetch(new URL(`shared/${n}.json`, APP_BASE).href, { cache: 'no-cache' });
+    if (!res.ok) throw new SiftError(ERR.INTERNAL, `cannot load ${n}.json`);
+    return res.json();
   };
+  const [constants, filetypes, languages, labels] = await Promise.all(['constants', 'filetypes', 'languages', 'labels'].map(get));
+  return { constants, filetypes, languages, labels };
 }
 
-const rpc = createRpc(self, handlers);
+function sameOriginModule(u) {
+  try {
+    const url = new URL(String(u), APP_BASE);
+    return url.origin === new URL(APP_BASE).origin ? url.href : null;
+  } catch { return null; }
+}
+
+/**
+ * Start a leader on `port` (the worker global scope in production).
+ * @param {{port:object}} o
+ */
+export function startLeader({ port }) {
+  let state = 'idle';               // idle | busy | opening | ready | retry_failed | lost | stopped | failed
+  let readyResolve;
+  let readyReject;
+  let ready = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
+  ready.catch(() => {});
+  let cfg = {};
+  let ctx = null;
+  let dbs = null;
+  let services = null;
+  let bootError = null;
+  const timers = new Set();
+
+  let server = null;
+  const emit = (type, data, transfer) => { try { if (server) server.emit(type, data, transfer); } catch { /* closed */ } };
+  const tab = (s, extra = {}) => { state = s; emit('_tab', { state: s, ...extra }); };
+  const lock = createTabLock({ onLost: () => onLost() });
+  const host = { call: (method, params, opts) => server.call(method, [params], opts || {}) };
+
+  // ------------------------------------------------------------------ notices
+  const noticeList = new Map();
+  const notices = {
+    raise(n) {
+      const v = { level: 'info', ...n, id: n.id || n.code, at: Date.now() / 1000 };
+      const prev = noticeList.get(v.id);
+      noticeList.set(v.id, v);
+      if (!prev || prev.message !== v.message) emit('notice', v);
+      return v;
+    },
+    clear(id) { noticeList.delete(id); },
+    dismiss(id) { noticeList.delete(id); },
+    list() { return [...noticeList.values()]; },
+  };
+
+  function every(ms, fn) {
+    const t = setInterval(() => { try { fn(); } catch { /* next tick */ } }, ms);
+    timers.add(t);
+    return t;
+  }
+
+  // ------------------------------------------------------------------ boot
+  async function boot(steal) {
+    if (state === 'opening' || state === 'ready') return ready;
+    tab('opening');
+    let got;
+    try { got = await lock.acquire({ steal }); } catch (e) { got = false; }
+    if (!got) { tab('busy'); return { state: 'busy' }; }
+    const K = cfg.shared ? cfg.shared.constants : null;
+    try {
+      dbs = await openDatabases({ retrySec: (K && K.web && K.web.lockStealRetrySec) || 10, vfs: cfg.vfs });
+    } catch (e) {
+      if (e && e.poolBusy) { tab('retry_failed'); return { state: 'retry_failed' }; }
+      bootError = toSiftError(e);
+      tab('failed', { error: bootError.toJSON() });
+      readyReject(bootError);
+      throw bootError;
+    }
+    try {
+      await buildServices();
+    } catch (e) {
+      bootError = toSiftError(e);
+      tab('failed', { error: bootError.toJSON() });
+      readyReject(bootError);
+      throw bootError;
+    }
+    tab('ready');
+    readyResolve();
+    return { state: 'ready' };
+  }
+
+  async function loadTestHooks() {
+    // Test-only injection (Playwright): same-origin modules replace stages/clients/search_flow. Never used in
+    // production (WebEngine passes cfg.test only when the page set window.__SIFT_TEST__).
+    const t = cfg.test || {};
+    const out = {};
+    for (const k of ['stages', 'extract', 'ml', 'flow', 'organize']) {
+      const href = t[k] && sameOriginModule(t[k]);
+      if (href) out[k] = await import(href);
+    }
+    return out;
+  }
+
+  async function buildServices() {
+    const shared = cfg.shared || (await loadShared());
+    const K = shared.constants;
+    const hooks = await loadTestHooks();
+    const stages = hooks.stages ? hooks.stages.STAGES : STAGES;
+    const flow = hooks.flow || searchFlow;
+    const now = () => Date.now() / 1000;
+    const db = dbs.index;
+    const deps = { derive, bestDate, nameText, pathText, nameKey, classify, isBundle };
+    let userdata = null;
+    let render = null;
+    let scheduler = null;
+    let fs = null;
+
+    const extract = hooks.extract ? hooks.extract.createExtractClient({ spawnWorker, count: 1, limits: K.limits })
+      : createExtractClient({ spawnWorker, count: (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1, limits: K.limits });
+    const modelUrl = (id) => new URL(`models/${encodeURIComponent(id)}/`, APP_BASE).href;
+    let settingsCache = readSettings(db);
+    const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: settingsCache })
+      : createMlClient({ spawnWorker, host, modelUrl, settings: settingsCache });
+    const isModelReady = (id) => { try { return Boolean(ml.isReady(id)); } catch { return false; } };
+
+    const repo = createRepo({
+      deps, shared, now, stages, isModelReady,
+      isRootLive: (rootId) => (fs ? fs.isSnapshotLive(rootId) : false),
+      onUserData: () => { if (userdata) userdata.touched(); },
+      onDeleted: (ids) => { if (render) render.invalidate(ids); },
+    });
+
+    // library event (debounced 1 s) from the writer's commits
+    let libTimer = null;
+    const library = () => {
+      if (libTimer) return;
+      libTimer = setTimeout(() => {
+        libTimer = null;
+        const c = repo.takeChanges();
+        const n = c.added.length + c.changed.length + c.removed.length;
+        if (!n) return;
+        const ev = { added: c.added.length, changed: c.changed.length, removed: c.removed.length };
+        const all = [...c.added, ...c.changed, ...c.removed];
+        if (all.length <= 200) ev.ids = all;
+        emit('library', ev);
+      }, 1000);
+    };
+
+    let searchSvc = null;
+    const writer = createWriter({ db, constants: K, shouldYield: () => Boolean(searchSvc && searchSvc.pending() > 0),
+      onCommit: () => { library(); if (scheduler) scheduler.changed(); } });
+    if (dbs.readonly) db.readonly = true;
+
+    const ctxFor = (file, task, signal) => ({
+      getFile: () => fs.getFile(file), extract, ml, host, settings: settingsCache, signal,
+      modelUrl: (id) => (isModelReady(id) ? modelUrl(id) : null),
+    });
+
+    scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady,
+      isRootLive: (id) => fs.isSnapshotLive(id), swControlled: cfg.swControlled !== false,
+      scanning: () => (fs ? fs.scanning() : []), onSettings: () => { settingsCache = readSettings(db); emit('settings', settingsCache); },
+      onTaskDone: (fileId, stageName, outcome) => {
+        if (outcome === 'done' && (stageName === 'meta' || stageName === 'text')) render && render.invalidate([fileId]);
+      } });
+
+    fs = createFs({ db, writer, repo, deps, shared, now, emit, scheduler,
+      settings: () => settingsCache,
+      notice: (n) => notices.raise(n),
+      onFilesChanged: (ids) => { render.invalidate(ids); },
+      onScanDone: async () => { await userdata.retryPending(); checkMlNotice(); },
+      onFirstRoot: async () => {
+        // §10.8: persist() on the first root (window-only: the page does it); ui.firstRunAt once
+        host.call('persist', {}).catch(() => {});
+        if (readSettings(db)['ui.firstRunAt'] == null) await writer.submit((d) => repo.setSetting(d, 'ui.firstRunAt', now()), { urgent: true });
+      } });
+
+    searchSvc = createSearch({ db, flow, shared, writer, now, settings: () => settingsCache, categories: { suggestTags, catNames } });
+    render = createRender({ thumbs: dbs.thumbs, db, fs, extract, ml, waitSec: K.render.waitSec, now });
+    userdata = createUserData({ db, journal: dbs.journal, writer, repo, constants: K, now, emit,
+      notice: (n) => notices.raise(n) });
+
+    ml.on && ml.on('modelReady', (id) => { scheduler.modelReady(id).catch(() => {}); });
+    ml.on && ml.on('models', (s) => emit('models', s));
+
+    // start-up notices from the database layer
+    for (const n of dbs.notices) {
+      if (n === 'private_window') notices.raise({ code: 'private_window', level: 'warn', message: "Private window: Sift can't keep anything after you close this tab." });
+      if (n === 'readonly_index') notices.raise({ code: 'readonly_index', level: 'error', message: 'This index was made by a newer version of Sift.' });
+      if (n === 'index_rebuilt') notices.raise({ code: 'index_rebuilt', level: 'warn', message: 'Sift rebuilt its index. Your tags were kept.' });
+    }
+
+    ctx = {
+      db, journal: dbs.journal, thumbs: dbs.thumbs, writer, scheduler, fs, shared, emit, extract, ml, host, now,
+      get settings() { return settingsCache; },
+      repo, search: searchSvc, render, userdata, notices, readonly: dbs.readonly, stages,
+      info: () => engineInfo(),
+      storage: () => storageEstimate(),
+      privacy: () => privacyReport(),
+      wipe: () => wipe(),
+      exportIndexFile: () => exportIndexFile(),
+      availability: (row) => availability(row),
+      onSettings: (s) => { settingsCache = s; if (s['backup.autoExport']) userdata.scheduleBackup(); },
+    };
+    services = { stages, K };
+
+    // §7.2 crash accounting, then roots, then the scheduler
+    if (!dbs.readonly) {
+      const rec = scheduler.recover();
+      if (rec.failed) notices.raise({ code: 'crash_recovered', level: 'warn', message: `Sift stopped reading ${rec.failed} file${rec.failed === 1 ? '' : 's'} that crashed the tab.` });
+      if (dbs.rebuilt) await userdata.restoreAfterRebuild().catch(() => {});
+      versionReruns();
+    }
+    // organize recovery (§11.8): P10 may export start(ctx)
+    if (typeof organizeModule.start === 'function') { try { await organizeModule.start(ctx); } catch { /* reported by P10 */ } }
+    fs.startup().catch(() => {});
+    if (!dbs.readonly) scheduler.start();
+    checkMlNotice();
+    every(60000, () => { storageTick(); });
+    every(30000, () => { maintenance(); });
+    storageTick();
+  }
+
+  // ------------------------------------------------------------------ helpers over ctx
+  function engineInfo() {
+    const K = ctx ? ctx.shared.constants : (cfg.shared && cfg.shared.constants);
+    return { engine: 'web', version: VERSION, commit: cfg.commit || '', capabilities: workerCaps({ swControlled: cfg.swControlled !== false }),
+      limits: { maxFiles: (K && K.web.maxFiles) || 100000, rankCap: (K && K.search.rankCap) || 20000 } };
+  }
+
+  function availability(row) {
+    if (row.status === 'missing') return { available: false, reason: 'missing' };
+    if (row.status === 'trashed') return { available: false, reason: 'trashed' };
+    if (row.root_kind === 'snapshot' && !ctx.fs.isSnapshotLive(row.root_id)) return { available: false, reason: 'needs_redrop' };
+    if (row.root_state === 'needs_permission') return { available: false, reason: 'needs_permission' };
+    return { available: true, reason: null };
+  }
+
+  let lastStorage = null;
+  async function storageTick() {
+    const s = await storageEstimate();
+    if (!lastStorage || lastStorage.persisted !== s.persisted || Math.abs(lastStorage.usage - s.usage) > 1e6 || lastStorage.quota !== s.quota) emit('storage', s);
+    lastStorage = s;
+    if (s.quota > 0 && s.usage / s.quota > 0.8) notices.raise({ code: 'storage_full', level: 'warn', message: 'Browser storage is almost full.' });
+    else notices.clear('storage_full');
+  }
+
+  function checkMlNotice() {
+    if (!ctx || cfg.swControlled !== false) return;
+    const heavy = services.stages.filter((s) => HEAVY_LANES.includes(s.lane)).map((s) => s.name);
+    if (!heavy.length) return;
+    const n = ctx.db.value(`SELECT count(*) FROM tasks WHERE state IN (0, 5) AND stage IN (${heavy.map(() => '?').join(', ')})`, heavy) || 0;
+    if (n) notices.raise({ code: 'ml_needs_reload', level: 'info', message: 'Reload Sift to read text in photos, audio and video.' });
+  }
+
+  /** §7.2: done rows of a bumped stage version re-queue at P7 (once per start). */
+  function versionReruns() {
+    const v = services.K.stageVersions || {};
+    ctx.db.tx(() => {
+      for (const [stage, ver] of Object.entries(v)) {
+        ctx.db.run('UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0 WHERE stage = ? AND state = 2 AND version < ?', [stage, Number(ver)]);
+      }
+    });
+  }
+
+  let docsAtVocab = 0;
+  let lastVocab = Date.now();
+  async function maintenance() {
+    if (!ctx || ctx.readonly || state !== 'ready') return;
+    const K = services.K;
+    const t = ctx.now();
+    await ctx.writer.submit((d) => {
+      ctx.repo.pruneActivity(d, 2000);
+      const purge = d.all("SELECT id FROM files WHERE status = 'missing' AND missing_since < ?", [t - Number(K.missing.purgeDays) * 86400]).map((r) => r.id);
+      if (purge.length) ctx.repo.deleteFiles(d, purge);
+    }).catch(() => {});
+    // vocab rebuild after >= 2,000 changed docs or 10 min idle with changes (§7.8)
+    const docsNow = ctx.db.value('SELECT count(*) FROM doc_text') || 0;
+    const changed = Math.abs(docsNow - docsAtVocab);
+    const idle = ctx.writer.pending() === 0 && ctx.writer.userIdle();
+    if (changed >= 2000 || (changed > 0 && idle && Date.now() - lastVocab > 600000)) {
+      await ctx.writer.submit((d) => {
+        d.exec('DELETE FROM vocab');
+        d.exec("INSERT INTO vocab(term, docs) SELECT term, doc FROM fts_docs_vocab WHERE length(term) >= 3 AND doc >= 2 AND term NOT GLOB '*[0-9]*' ORDER BY doc DESC");
+        d.exec("INSERT INTO vocab_tri(vocab_tri) VALUES('rebuild')");
+      }, { weight: 1000 }).catch(() => {});
+      docsAtVocab = docsNow;
+      lastVocab = Date.now();
+    }
+    checkMlNotice();
+  }
+
+  async function privacyReport() {
+    const s = await storageEstimate();
+    return {
+      locations: [
+        { label: 'Index, journal and thumbnails (this browser, OPFS /sift)', path: 'OPFS /sift/pool', bytes: s.usage },
+        { label: 'Folder permissions (IndexedDB "sift")', path: 'IndexedDB sift', bytes: 0 },
+        { label: 'App files and downloaded models (Cache Storage "sift-*")', path: 'Cache Storage sift-*', bytes: 0 },
+      ],
+      network: { allowedHosts: [], log: [] },
+      guard: { engine: 'web', csp: true, sw: cfg.swControlled !== false, crossOriginIsolated: globalThis.crossOriginIsolated === true,
+        violations: 0, sharedOrigin: Boolean(cfg.sharedOrigin) },
+    };
+  }
+
+  async function exportIndexFile() {
+    await ctx.writer.flush();
+    const bytes = dbs.exportIndex();
+    const name = `Sift index ${new Date().toISOString().slice(0, 10)}.sqlite3`;
+    return withTransfer({ bytes, name }, [bytes.buffer]);
+  }
+
+  async function wipe() {
+    state = 'stopped';
+    try { ctx.scheduler.stop(); } catch { /* stopped */ }
+    try { ctx.userdata.close(); } catch { /* closed */ }
+    try { ctx.writer.close(); } catch { /* closed */ }
+    try { ctx.fs.close(); } catch { /* closed */ }
+    try { ctx.extract.close(); } catch { /* closed */ }
+    try { ctx.ml.close(); } catch { /* closed */ }
+    for (const t of timers) clearInterval(t);
+    await wipeWorkerSide({ close: () => dbs.close({ pause: false }), pool: dbs.pool });
+    lock.release();
+  }
+
+  // ------------------------------------------------------------------ stop paths
+  function shutdown({ orderly }) {
+    for (const t of timers) clearInterval(t);
+    timers.clear();
+    if (ctx) {
+      if (orderly) {
+        try { ctx.scheduler.stop(); } catch { /* stopped */ }
+        try { if (ctx.userdata.snapshotPending) ctx.userdata.writeSnapshot(); } catch { /* best effort */ }
+      }
+      try { ctx.userdata.close(); } catch { /* closed */ }
+      try { ctx.writer.close(); } catch { /* closed */ }
+      try { ctx.fs.close(); } catch { /* closed */ }
+      try { ctx.extract.close(); } catch { /* closed */ }
+      try { ctx.ml.close(); } catch { /* closed */ }
+    }
+    try { if (dbs) dbs.close(); } catch { /* closed */ }
+    dbs = null;
+  }
+
+  function onLost() {
+    // another tab stole the lock (§10.4): orderly stop, release the sync access handles, show the screen
+    if (state === 'lost') return;
+    shutdown({ orderly: true });
+    ctx = null;
+    tab('lost');
+    readyReject(new SiftError(ERR.CONFLICT, 'Sift is open in another tab.', { reason: 'other_tab' }));
+    ready = Promise.reject(new SiftError(ERR.CONFLICT, 'Sift is open in another tab.', { reason: 'other_tab' }));
+    ready.catch(() => {});
+  }
+
+  // ------------------------------------------------------------------ handler table
+  const table = {};
+  const gate = async () => {
+    if (state === 'lost') throw new SiftError(ERR.CONFLICT, 'Sift is open in another tab.', { reason: 'other_tab' });
+    if (state === 'stopped') throw new SiftError(ERR.CANCELLED, 'Sift is closing');
+    await ready;
+    if (!ctx) throw new SiftError(ERR.CONFLICT, 'Sift is open in another tab.', { reason: 'other_tab' });
+  };
+  for (const [name, fn] of Object.entries(HANDLERS)) {
+    table[name] = async (params, meta) => {
+      await gate();
+      return fn(ctx, ...(params || []));
+    };
+  }
+  Object.assign(table, {
+    _boot: async ([c]) => {
+      cfg = c || {};
+      if (cfg.shared == null) cfg.shared = null;
+      return boot(Boolean(cfg.steal));
+    },
+    _steal: async () => {
+      if (state === 'retry_failed') {
+        // still holding the lock: retry opening the pool
+        state = 'idle';
+        return boot(false);
+      }
+      return boot(true);
+    },
+    _state: async () => ({ state }),
+    _pagehide: async () => { if (state === 'ready') { state = 'stopped'; shutdown({ orderly: true }); lock.release(); } },
+    _focus: async () => { await gate(); ctx.fs.onFocus(); },
+    _battery: async ([b]) => { if (ctx) ctx.scheduler.setBattery(b || {}); },
+    _original: async ([id]) => {
+      await gate();
+      const row = ctx.repo.fileRow(ctx.db, Number(id));
+      const file = await ctx.fs.getFile(row);
+      return { file, name: row.name, ext: row.ext, kind: row.kind, mime: row.mime, sensitivity: row.sensitivity };
+    },
+    _render: async ([id, variant]) => {
+      await gate();
+      const out = await ctx.render.render(Number(id), String(variant));
+      if (!out) return null;
+      const bytes = out.bytes.slice();
+      return withTransfer({ mime: out.mime, bytes }, [bytes.buffer]);
+    },
+    _rootIdsOf: async ([list]) => {
+      await gate();
+      const ids = (list || []).map(Number).filter(Number.isInteger);
+      if (!ids.length) return [];
+      return ctx.db.all(`SELECT DISTINCT root_id FROM files WHERE id IN (${ids.map(() => '?').join(', ')})`, ids).map((r) => r.root_id);
+    },
+    _flush: async () => { await gate(); await ctx.writer.flush(); if (ctx.userdata.snapshotPending) await ctx.userdata.flushSnapshot(); await ctx.fs.idle(); await ctx.writer.flush(); },
+    _snapshot: async () => { await gate(); return ctx.userdata.flushSnapshot(); },
+    _writeBackup: async () => { await gate(); return ctx.userdata.writeBackup(); },
+    _query: async ([sql, params]) => {
+      // test/debug only: read-only SQL (query_only for the statement)
+      await gate();
+      if (!cfg.test) throw new SiftError(ERR.NOT_FOUND, 'unknown method _query');
+      return ctx.db.all(String(sql), params || []);
+    },
+  });
+
+  server = createRpc(port, table);
+  return { server, get state() { return state; }, get ctx() { return ctx; } };
+}
+
+// auto-start inside the leader worker
+if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope && typeof globalThis.postMessage === 'function') {
+  startLeader({ port: globalThis });
+}

@@ -1,52 +1,326 @@
-// WebEngine: the browser engine's page-side facade (docs/SPEC.md §6.2, §10.1, §10.2).
-// stub->P07: created by P00 with the exact exports; ownership transfers to P07 in wave 1. This wave-0 version
-// spawns the leader worker (blob bootstrap) and forwards every RPC method; WEB_UNSUPPORTED methods reject with
-// E_UNSUPPORTED in the page; page methods (URLs) return null until P07 implements rendering.
+// WebEngine: the browser engine's page-side facade (docs/SPEC.md §6.2, §10.1-§10.6). Owner: P07.
+//
+// Spawns the leader worker (blob bootstrap), serves the host calls it needs from the page (host.js), and adds what
+// only the page can do: pickers and permission prompts inside the user's click, "Open copy", blob URLs for
+// thumbnails/pages/frames/originals, the single-tab screen (tabs.js), page lifecycle (pagehide -> orderly stop,
+// focus -> rescan, battery), the update event (boot.js) and the page half of the wipe. WEB_UNSUPPORTED methods
+// reject with E_UNSUPPORTED here without a request. Every method is async (contract test).
 import { ERR, EVENTS, RPC_METHODS, SiftError, WEB_UNSUPPORTED, toSiftError } from '../contract.js';
 import { createRpc } from '../rpc.js';
 import { spawnWorker } from './worker-boot.js';
+import { hostHandlers, pickFolders as pagePickFolders, pickWithInput, requestPermission, pickBackupFile, battery as readBattery } from './host.js';
+import { hideTabScreen, showTabScreen } from './tabs.js';
+import { wipePageSide } from './storage.js';
+import { idbGet, idbPut } from './fs.js';
+import { thumbVariant } from './render.js';
+
+const STEAL_KEY = 'sift.steal';
+const OPEN_IN_TAB_IMAGE = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/vnd.microsoft.icon']);
+const EXT_TYPE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
+  bmp: 'image/bmp', ico: 'image/x-icon', pdf: 'application/pdf', txt: 'text/plain', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac',
+  wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime',
+  webm: 'video/webm' };
+
+/**
+ * The "Open copy" rule (§3.13): images except SVG, audio, video, PDF and plain text open in a tab from a blob with
+ * that explicit type; everything else downloads as application/octet-stream and is never navigated to.
+ * @returns {{mode:'tab'|'download', type:string}}
+ */
+export function openRule({ ext, kind, mime }) {
+  const e = String(ext || '').toLowerCase();
+  let t = String(mime || '').toLowerCase().split(';')[0].trim();
+  if (!t || t === 'application/octet-stream') t = EXT_TYPE[e] || '';
+  if (t === 'image/svg+xml' || e === 'svg' || e === 'svgz') return { mode: 'download', type: 'application/octet-stream' };
+  if (OPEN_IN_TAB_IMAGE.has(t)) return { mode: 'tab', type: t };
+  if ((t.startsWith('audio/') || t.startsWith('video/')) && /^[a-z]+\/[a-z0-9.+-]+$/.test(t)) return { mode: 'tab', type: t };
+  if (t === 'application/pdf') return { mode: 'tab', type: 'application/pdf' };
+  if (t === 'text/plain' || (e === 'txt' && (kind === 'text' || !kind))) return { mode: 'tab', type: 'text/plain;charset=utf-8' };
+  return { mode: 'download', type: 'application/octet-stream' };
+}
 
 export class WebEngine {
-  /** @param {{base?:string}} [opts] */
+  /** @param {{base?:string, steal?:boolean}} [opts] */
   constructor(opts = {}) {
     this.kind = 'web';
     this.base = opts.base || new URL('../../', import.meta.url).href;
-    this._worker = spawnWorker(new URL('./leader.js', import.meta.url).href, { name: 'sift-leader' });
-    this._rpc = createRpc(this._worker);
-    this._urls = new Set();
     this.info = null;
     this.capabilities = null;
+    this._urls = new Set();
+    this._local = new Map();         // page-emitted events (update)
+    this._planRoots = new Map();     // planId -> [{rootId, handle}]
+    this._violations = 0;
+    this._closed = false;
+    this._batchApplying = false;
+    this._worker = spawnWorker(new URL('./leader.js', import.meta.url).href, { name: 'sift-leader' });
+    this._rpc = createRpc(this._worker, hostHandlers());
+    this._ready = new Promise((res, rej) => { this._readyRes = res; this._readyRej = rej; });
+    this._ready.catch(() => {});
+    this._rpc.on('_tab', (m) => this._onTab(m || {}));
+    this._rpc.on('batch', (b) => { this._batchApplying = Boolean(b && b.state === 'applying'); });
+    this._lifecycle();
+    this._boot(opts);
+  }
+
+  // ------------------------------------------------------------------ boot / tab
+  _cfg(steal) {
+    const g = globalThis;
+    const test = g.__SIFT_TEST__ && typeof g.__SIFT_TEST__ === 'object' ? g.__SIFT_TEST__ : null;
+    const host = g.location ? String(g.location.hostname) : '';
+    return {
+      steal: Boolean(steal),
+      swControlled: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller) || Boolean(test && test.swControlled),
+      sharedOrigin: host.endsWith('.github.io'),
+      test,
+      vfs: test && test.vfs ? String(test.vfs) : undefined,
+    };
+  }
+
+  async _boot(opts) {
+    let steal = Boolean(opts.steal);
+    try { if (globalThis.sessionStorage && sessionStorage.getItem(STEAL_KEY)) { steal = true; sessionStorage.removeItem(STEAL_KEY); } } catch { /* storage blocked */ }
+    try {
+      const r = await this._rpc.call('_boot', [this._cfg(steal)]);
+      this._onTab(r || {});
+    } catch (e) {
+      this._readyRej(toSiftError(e));
+    }
+  }
+
+  _onTab(m) {
+    const s = m.state;
+    if (s === 'ready') { hideTabScreen(); this._readyRes(); return; }
+    if (s === 'busy') { showTabScreen('busy', { onAction: () => this._steal() }); return; }
+    if (s === 'retry_failed') { showTabScreen('retry_failed', { onAction: () => this._steal() }); return; }
+    if (s === 'lost') {
+      showTabScreen('lost', { onAction: () => {
+        try { sessionStorage.setItem(STEAL_KEY, '1'); } catch { /* storage blocked */ }
+        location.reload();
+      } });
+      return;
+    }
+    if (s === 'failed') this._readyRej(new SiftError((m.error && m.error.code) || ERR.INTERNAL, (m.error && m.error.message) || 'Sift could not open its storage'));
+  }
+
+  async _steal() {
+    showTabScreen('starting');
+    const r = await this._rpc.call('_steal', []);
+    this._onTab(r || {});
+  }
+
+  _lifecycle() {
+    const g = globalThis;
+    if (!g.addEventListener || !g.document) return;
+    g.addEventListener('pagehide', () => {
+      this._rpc.call('_pagehide', []).catch(() => {});
+      // a reload with a verified update waiting applies it (SPEC-GAP "update apply")
+      import('../../boot.js').then((b) => { if (!this._batchApplying) b.applyUpdate(); }).catch(() => {});
+    });
+    g.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+    const focus = () => { if (document.visibilityState === 'visible') this._rpc.call('_focus', []).catch(() => {}); };
+    g.addEventListener('focus', focus);
+    document.addEventListener('visibilitychange', focus);
+    document.addEventListener('securitypolicyviolation', () => { this._violations++; });
+    if (typeof navigator.getBattery === 'function') {
+      navigator.getBattery().then((b) => {
+        const send = () => this._rpc.call('_battery', [{ charging: b.charging, level: b.level }]).catch(() => {});
+        b.addEventListener('levelchange', send);
+        b.addEventListener('chargingchange', send);
+        this._ready.then(send, () => {});
+      }).catch(() => {});
+    }
+    import('../../boot.js').then((b) => {
+      b.onUpdate((u) => this._emitLocal('update', { version: (u && u.version) || '' }));
+    }).catch(() => {});
+  }
+
+  _emitLocal(type, data) {
+    for (const fn of [...(this._local.get(type) || [])]) { try { fn(data); } catch (e) { setTimeout(() => { throw e; }); } }
   }
 
   async _call(method, args) {
     if (WEB_UNSUPPORTED.includes(method)) throw new SiftError(ERR.UNSUPPORTED, `${method} is not available in the browser`);
+    if (this._closed) throw new SiftError(ERR.CANCELLED, 'engine closed');
     try { return await this._rpc.call(method, args); } catch (e) { throw toSiftError(e); }
   }
 
+  async _blobUrl(out) {
+    if (!out || !out.bytes) return null;
+    const url = URL.createObjectURL(new Blob([out.bytes], { type: out.mime || 'application/octet-stream' }));
+    this._urls.add(url);
+    return url;
+  }
+
+  // ------------------------------------------------------------------ engine interface (page parts)
   async engineInfo() {
+    await this._ready;
     const info = await this._call('engineInfo', []);
-    const fsa = typeof globalThis.showDirectoryPicker === 'function';
+    const g = globalThis;
+    const fsa = typeof g.showDirectoryPicker === 'function';
     const caps = { ...info.capabilities, directoryPicker: fsa, persistentFolderAccess: fsa, watchFolders: fsa,
-      snapshotRoots: !fsa, organize: fsa, renameFiles: fsa, moveFiles: fsa, siftTrash: fsa,
-      offline: Boolean(globalThis.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
-      autoBackupFile: typeof globalThis.showSaveFilePicker === 'function' };
+      organize: fsa, renameFiles: fsa, moveFiles: fsa, siftTrash: fsa, snapshotRoots: true,
+      offline: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
+      autoBackupFile: typeof g.showSaveFilePicker === 'function' };
     return { ...info, capabilities: caps };
   }
 
-  async mediaUrl(id) { return null; }
-  async thumbnailUrl(id, opts) { return null; }
-  async frameUrl(id, t) { return null; }
-  async pageUrl(id, page, opts) { return null; }
+  async pickFolders() { return pagePickFolders(); }
+
+  async reconnectRoot(rootId, src) {
+    let source = src || null;
+    if (!source) {
+      let handle = null;
+      try { handle = await idbGet('handles', Number(rootId)); } catch { handle = null; }
+      if (handle) {
+        const p = await requestPermission(handle, 'read');
+        if (p === 'missing') {
+          // NotFoundError on the root handle (§7.6): re-pick the folder
+          const picked = await pagePickFolders();
+          if (!picked.length) return this._call('reconnectRoot', [rootId]);
+          source = picked[0];
+        }
+      } else if (typeof globalThis.showDirectoryPicker !== 'function') {
+        const picked = await pickWithInput({ directory: true });
+        if (picked.length) source = { source: 'files', files: picked[0].files };
+      }
+    }
+    return this._call('reconnectRoot', source ? [rootId, source] : [rootId]);
+  }
+
+  async planOrganize(req) {
+    const plan = await this._call('planOrganize', [req]);
+    // remember the plan's roots and their handles so applyPlan can ask for readwrite inside the click (SPEC-GAP:
+    // Plan carries no rootId)
+    try {
+      const ids = (plan && plan.items ? plan.items.map((i) => i.id) : []).filter((x) => x != null);
+      const roots = ids.length ? await this._call('_rootIdsOf', [ids]) : [];
+      const entries = [];
+      for (const rootId of roots) entries.push({ rootId, handle: await idbGet('handles', rootId).catch(() => null) });
+      if (plan && plan.planId) this._planRoots.set(plan.planId, entries);
+    } catch { /* best effort */ }
+    return plan;
+  }
+
+  async applyPlan(planId, planHash) {
+    for (const { handle } of this._planRoots.get(planId) || []) {
+      if (!handle) continue;
+      const p = await requestPermission(handle, 'readwrite');
+      if (p !== 'granted') throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied' });
+    }
+    return this._call('applyPlan', [planId, planHash]);
+  }
+
+  async open(id) {
+    let o;
+    try { o = await this._call('_original', [id]); } catch (e) { throw toSiftError(e); }
+    const rule = openRule(o);
+    const blob = new Blob([o.file], { type: rule.type });
+    const url = URL.createObjectURL(blob);
+    let opened = false;
+    let downloaded = false;
+    if (rule.mode === 'tab') {
+      const w = globalThis.open(url, '_blank', 'noopener');
+      opened = true;
+      if (w === null) { /* noopener returns null; popup blockers also do: nothing else to do */ }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = o.name || 'file';
+      a.rel = 'noopener';
+      a.hidden = true;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      downloaded = true;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    this._call('markOpened', [id]).catch(() => {});
+    return { opened, revealed: false, downloaded };
+  }
+
+  async mediaUrl(id) {
+    try {
+      const o = await this._call('_original', [id]);
+      if (!o || !o.file || o.sensitivity === 1) return null;
+      const rule = openRule(o);
+      const url = URL.createObjectURL(new Blob([o.file], { type: rule.type }));
+      this._urls.add(url);
+      return url;
+    } catch { return null; }
+  }
+
+  async thumbnailUrl(id, opts = {}) {
+    try { return await this._blobUrl(await this._call('_render', [id, thumbVariant(opts && opts.size)])); } catch { return null; }
+  }
+
+  async frameUrl(id, t) {
+    const ms = Math.max(0, Math.round(Number(t || 0) * 1000));
+    try { return await this._blobUrl(await this._call('_render', [id, `f${ms}w640`])); } catch { return null; }
+  }
+
+  async pageUrl(id, page, opts = {}) {
+    const w = Math.max(64, Math.min(2400, Math.round(Number((opts && opts.width) || 1200))));
+    const n = Math.max(1, Math.trunc(Number(page) || 1));
+    try { return await this._blobUrl(await this._call('_render', [id, `p${n}w${w}`])); } catch { return null; }
+  }
+
   async releaseUrl(url) { if (this._urls.delete(url)) URL.revokeObjectURL(url); }
+
+  async setSettings(patch) {
+    if (patch && patch['backup.autoExport'] === true && typeof globalThis.showSaveFilePicker === 'function') {
+      // §10.8: pick the backup file once, inside this click
+      let h = null;
+      try { h = await idbGet('backup', 'file'); } catch { h = null; }
+      if (!h) {
+        h = await pickBackupFile();
+        if (!h) throw new SiftError(ERR.CANCELLED, 'No backup file was chosen.');
+        await idbPut('backup', 'file', h);
+      } else {
+        const p = await requestPermission(h, 'readwrite');
+        if (p !== 'granted') throw new SiftError(ERR.PERMISSION, 'Sift needs your OK to write the backup file.');
+      }
+    }
+    return this._call('setSettings', [patch]);
+  }
+
+  async privacyReport() {
+    const r = await this._call('privacyReport', []);
+    const g = globalThis;
+    const meta = g.document && document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    r.guard = { ...r.guard, engine: 'web', csp: Boolean(meta), violations: this._violations,
+      sw: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
+      crossOriginIsolated: g.crossOriginIsolated === true };
+    return r;
+  }
+
+  async exportIndex() {
+    const out = await this._call('exportIndex', []);
+    const url = URL.createObjectURL(new Blob([out.bytes], { type: 'application/vnd.sqlite3' }));
+    this._urls.add(url);
+    return { blobUrl: url, name: out.name };
+  }
+
+  async wipeAll(confirm) {
+    await this._call('wipeAll', [confirm]);
+    try { this._rpc.close(); this._worker.terminate(); } catch { /* gone */ }
+    this._closed = true;
+    await wipePageSide({ scope: new URL('./', this.base).href });
+    location.reload();
+  }
 
   on(type, fn) {
     if (!EVENTS.includes(type)) throw new SiftError(ERR.BAD_REQUEST, `unknown event ${type}`);
-    return this._rpc.on(type, fn);
+    const offRpc = this._rpc.on(type, fn);
+    if (!this._local.has(type)) this._local.set(type, new Set());
+    this._local.get(type).add(fn);
+    return () => { offRpc(); this._local.get(type).delete(fn); };
   }
 
   async close() {
+    this._closed = true;
     for (const u of this._urls) URL.revokeObjectURL(u);
     this._urls.clear();
+    try { await this._rpc.call('_pagehide', []); } catch { /* gone */ }
     this._rpc.close();
     this._worker.terminate();
   }

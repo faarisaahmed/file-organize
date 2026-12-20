@@ -1,5 +1,158 @@
-// Service worker (docs/SPEC.md §10.6; from web-deploy): precache, models cache, COOP/COEP, CSP headers.
-// stub->P07: created by P00; ownership transfers to P07 in wave 1. Never registered by the wave-0 boot.js; this
-// placeholder only takes control without intercepting anything.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+/* Sift service worker (docs/SPEC.md §10.6). Owner: P07. Lifted from docs/spikes/web-deploy/site/app/sw.js.
+ * One classic worker, scope = its directory (/file-organize/app/), four jobs:
+ *   1. App shell: install fetches every NON-lazy entry of precache-manifest.js with the HTTP cache bypassed, checks
+ *      its SHA-256 and stores it in `sift-shell-<version>` (all-or-nothing: any mismatch fails the install and the old
+ *      version keeps running). Lazy entries (pdf.js, tesseract, ORT wasm, mediabunny, libheif, hljs grammars) are
+ *      fetched, verified and cached on first use. Stored without validators and with `Cache-Control: no-cache`.
+ *   2. Models (./models/...): a hit in `sift-models-v1` is served whatever the request headers; a miss goes to the
+ *      network ONLY when the request carries `X-Sift-Model-Download: 1` (the P09 fetcher, which verifies and caches
+ *      the file itself); anything else gets 403.
+ *   3. Headers GitHub Pages cannot send: COOP same-origin + COEP require-corp + CORP (unless registered with
+ *      ?coi=0) and the CSP (+ frame-ancestors 'none') on documents and worker scripts.
+ *   4. Cross-origin requests that reach it get Response.error().
+ * Updates wait: the page posts 'skipWaiting' (or {type:'SKIP_WAITING'}). {type:'GET_INFO'} answers on a port.
+ */
+try { importScripts('./precache-manifest.js'); } catch (e) { /* dev server: no manifest, network only */ }
+
+const M = self.SIFT_PRECACHE || { version: 'dev', base: '', files: [] };
+const SHELL_PREFIX = 'sift-shell-';
+const SHELL = SHELL_PREFIX + M.version;
+const MODELS = 'sift-models-v1';
+const SCOPE = self.registration.scope;
+const abs = (rel) => new URL(rel, SCOPE).href;
+const FILES = new Map((M.files || []).map((f) => [abs(f.url), f]));
+const MODELS_PREFIX = abs('./models/');
+const COI = new URL(self.location.href).searchParams.get('coi') !== '0';
+
+const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; " +
+  "img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; " +
+  "worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function fetchVerified(f) {
+  const res = await fetch(abs(f.url), { cache: 'no-store', credentials: 'omit' });
+  if (!res.ok) throw new Error(`precache ${f.url}: HTTP ${res.status}`);
+  const buf = await res.arrayBuffer();
+  const got = hex(await crypto.subtle.digest('SHA-256', buf));
+  if (got !== f.sha256) throw new Error(`precache ${f.url}: hash mismatch`);
+  const headers = new Headers({ 'Content-Type': res.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  return new Response(buf, { headers });
+}
+
+// ------------------------------------------------------------------ install: atomic, verified
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const existed = await caches.has(SHELL);
+    const cache = await caches.open(SHELL);
+    try {
+      await Promise.all((M.files || []).filter((f) => !f.lazy).map(async (f) => {
+        const key = abs(f.url);
+        if (existed && (await cache.match(key))) return;
+        await cache.put(key, await fetchVerified(f));
+      }));
+    } catch (err) {
+      if (!existed) await caches.delete(SHELL);
+      throw err;
+    }
+    // no skipWaiting(): an update waits until the page asks; a first install has nothing to wait for
+  })());
+});
+
+// ------------------------------------------------------------------ activate: drop old shells
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(SHELL_PREFIX) && name !== SHELL) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  const msg = event.data;
+  if (msg === 'skipWaiting' || (msg && msg.type === 'SKIP_WAITING')) { self.skipWaiting(); return; }
+  if (msg && msg.type === 'GET_INFO' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: M.version, coi: COI, shellFiles: (M.files || []).length });
+  }
+});
+
+// ------------------------------------------------------------------ fetch
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) { event.respondWith(Response.error()); return; }
+  if (req.method !== 'GET') return;
+  if (!url.href.startsWith(SCOPE)) return;
+  event.respondWith(respond(req, url));
+});
+
+async function respond(req, url) {
+  let key = url.origin + url.pathname;
+  if (key.endsWith('/')) key += 'index.html';
+  let res = null;
+  try {
+    if (key.startsWith(MODELS_PREFIX)) {
+      res = await model(req, key);
+    } else if (FILES.has(key)) {
+      const cache = await caches.open(SHELL);
+      res = await cache.match(key);
+      if (!res) {
+        const f = FILES.get(key);
+        const fresh = await fetchVerified(f).catch(() => null);   // lazy entry (or evicted): verify, then cache
+        if (!fresh) return Response.error();
+        await cache.put(key, fresh.clone()).catch(() => {});
+        res = fresh;
+      }
+      res = await withRange(req, res);
+    } else {
+      res = await fetch(req);
+    }
+  } catch (e) {
+    return Response.error();
+  }
+  return decorate(res, req);
+}
+
+async function model(req, key) {
+  const cache = await caches.open(MODELS);
+  const hit = await cache.match(key);
+  if (hit) return withRange(req, hit);                      // served whatever the request headers (transformers.js)
+  if (req.headers.get('X-Sift-Model-Download') !== '1') {
+    return new Response('Models are downloaded only from Settings → Helpers.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  return fetch(key, { cache: 'no-store', credentials: 'omit' });
+}
+
+async function withRange(req, full) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+  if (!m) return full;
+  const blob = await full.blob();
+  const start = Number(m[1]);
+  const end = m[2] ? Math.min(Number(m[2]), blob.size - 1) : blob.size - 1;
+  if (start >= blob.size || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${blob.size}` } });
+  }
+  return new Response(blob.slice(start, end + 1), {
+    status: 206, statusText: 'Partial Content',
+    headers: { 'Content-Type': full.headers.get('content-type') || 'application/octet-stream',
+      'Content-Range': `bytes ${start}-${end}/${blob.size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' },
+  });
+}
+
+function decorate(res, req) {
+  if (!res || res.type === 'opaque' || res.type === 'error' || res.status === 0) return res;
+  const dest = req.destination;
+  const isDocOrWorker = req.mode === 'navigate' || dest === 'document' || dest === 'iframe' || dest === 'worker' || dest === 'sharedworker';
+  if (!COI && !isDocOrWorker) return res;
+  const headers = new Headers(res.headers);
+  if (COI) {
+    headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+    headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  }
+  if (isDocOrWorker) headers.set('Content-Security-Policy', CSP);
+  const nullBody = res.status === 101 || res.status === 204 || res.status === 205 || res.status === 304;
+  return new Response(nullBody ? null : res.body, { status: res.status, statusText: res.statusText, headers });
+}
