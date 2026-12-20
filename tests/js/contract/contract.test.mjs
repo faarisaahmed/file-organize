@@ -89,3 +89,70 @@ test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, F
     }
   }
 });
+
+// ------------------------------------------------------------------ v2 contract additions (docs/V2-PLAN.md §7.1, W1-CORE)
+const V2_SETTINGS = {
+  'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto',
+  'ui.sidebarCollapsed': [],
+};
+
+test('v2 capability flags: appended in order, both false on the Mac', () => {
+  assert.deepEqual(C.CAPABILITY_FLAGS.slice(-2), ['semanticSearch', 'imageSearch']);
+  const py = readFileSync(path.join(ROOT, 'mac/sift/capabilities.py'), 'utf8');
+  for (const f of ['semanticSearch', 'imageSearch']) assert.match(py, new RegExp(`"${f}": False`), f);
+  assert.equal(C.NO_CAPABILITIES.semanticSearch, false);
+});
+
+test('v2 settings keys: in the contract, the browser defaults and the Mac defaults, with the same values', async () => {
+  const S = await import('../../../site/app/engine/web/storage.js');
+  const keys = Object.keys(V2_SETTINGS);
+  assert.deepEqual(C.SETTINGS_KEYS.slice(-keys.length), keys);
+  assert.deepEqual(Object.keys(S.SETTINGS_DEFAULTS).sort(), [...C.SETTINGS_KEYS].sort());
+  const py = readFileSync(path.join(ROOT, 'mac/sift/settings.py'), 'utf8');
+  const body = py.match(/^DEFAULTS[^=]*= \{([\s\S]*?)^\}/m)[1];
+  assert.deepEqual(new Set([...body.matchAll(/^\s+"([\w.]+)":/gm)].map((m) => m[1])), new Set(C.SETTINGS_KEYS));
+  const pyLit = { true: 'True', false: 'False' };
+  for (const [k, v] of Object.entries(V2_SETTINGS)) {
+    assert.deepEqual(S.SETTINGS_DEFAULTS[k], v, k);
+    const lit = typeof v === 'boolean' ? pyLit[v] : JSON.stringify(v);
+    assert.ok(py.includes(`"${k}": ${lit},`), `settings.py DEFAULTS ${k} = ${lit}`);
+  }
+  // fresh copies: mutating one never changes the defaults
+  const d = S.settingsDefaults();
+  d['search.recent'].push('x');
+  d['saved.seenAt']['1'] = 1;
+  assert.deepEqual(S.SETTINGS_DEFAULTS['search.recent'], []);
+  assert.deepEqual(S.settingsDefaults()['saved.seenAt'], {});
+});
+
+test('v2 settings validators (browser)', async () => {
+  const { validateSettings } = await import('../../../site/app/engine/web/storage.js');
+  const ok = [
+    { 'search.recent': [] }, { 'search.recent': Array.from({ length: 20 }, (_, i) => `q${i}`) },
+    { 'search.rememberRecent': false }, { 'search.meaning': false }, { 'saved.seenAt': { 1: 1797700000, 12: 0.5 } },
+    { 'ui.sidebar': 'hidden' }, { 'ui.sidebar': 'shown' }, { 'ui.sidebarCollapsed': ['tags', 'saved'] },
+  ];
+  for (const p of ok) assert.deepEqual(validateSettings(p), p);
+  const bad = [
+    { 'search.recent': [''] }, { 'search.recent': Array.from({ length: 21 }, (_, i) => `q${i}`) }, { 'search.recent': 'x' },
+    { 'search.recent': [1] }, { 'search.meaning': 1 }, { 'search.rememberRecent': null }, { 'saved.seenAt': [] },
+    { 'saved.seenAt': { x: 1 } }, { 'saved.seenAt': { 1: -1 } }, { 'saved.seenAt': { 1: true } }, { 'saved.seenAt': null },
+    { 'ui.sidebar': 'auto ' }, { 'ui.sidebar': null }, { 'ui.sidebarCollapsed': [''] }, { 'ui.sidebarCollapsed': {} },
+  ];
+  for (const p of bad) assert.throws(() => validateSettings(p), (e) => e.code === 'E_BAD_REQUEST', JSON.stringify(p));
+});
+
+test('search.recent and saved.seenAt are never exported', async () => {
+  const S = await import('../../../site/app/engine/web/storage.js');
+  assert.deepEqual([...C.NEVER_EXPORT_SETTINGS], ['search.recent', 'saved.seenAt']);
+  for (const k of C.NEVER_EXPORT_SETTINGS) {
+    assert.ok(!S.EXPORT_SETTINGS.includes(k), k);
+    assert.ok(!pyList('mac/sift/search/userdata.py', 'EXPORT_SETTINGS').includes(k), k);
+  }
+  assert.deepEqual(pyList('mac/sift/settings.py', 'NEVER_EXPORT'), [...C.NEVER_EXPORT_SETTINGS]);
+});
+
+test('v2 shapes: coverage.embed, thumbnail sizes', () => {
+  assert.equal(C.emptyQueueStatus().coverage.embed, 0);
+  assert.deepEqual([...C.THUMB_SIZES], [96, 256, 512, 1024]);
+});

@@ -12,14 +12,26 @@ const DETAIL_EXTRA = ['path', 'mime', 'ctime', 'takenAt', 'pages', 'gps', 'camer
 const QUEUE_KEYS = ['paused', 'pauseReason', 'pausedUntil', 'throttled', 'lanes', 'stages', 'coverage', 'failed', 'failedByReason',
   'blockedByReason', 'current', 'scanning', 'keptPrivate'];
 
+// v2 additions to the contract (docs/V2-PLAN.md §7.1). tests/web/lib.mjs belongs to no wave-1 package: until its owner
+// adds them, the FakeEngine may lack these (an absent flag counts as false, see applyCapabilities), but it must
+// have every v1 key and nothing unknown. Once the FakeEngine has them, they are checked like the rest.
+const V2_FLAGS = ['semanticSearch', 'imageSearch'];
+const V2_SETTINGS = ['search.recent', 'search.rememberRecent', 'search.meaning', 'saved.seenAt', 'ui.sidebar', 'ui.sidebarCollapsed'];
+function assertKeys(got, all, lagging, what) {
+  const have = new Set(got);
+  for (const k of got) assert.ok(all.includes(k), `${what}: unknown key ${k}`);
+  for (const k of all) if (!lagging.includes(k)) assert.ok(have.has(k), `${what}: missing ${k}`);
+  assert.equal(have.size, got.length, `${what}: duplicate keys`);
+}
+
 test('implements every RPC and page method; unsupported per engine kind', async () => {
   for (const kind of ['mac', 'web']) {
     const e = new FakeEngine({ kind });
     for (const m of [...RPC_METHODS, ...PAGE_METHODS]) assert.equal(typeof e[m], 'function', `${kind}.${m}`);
     for (const m of kind === 'mac' ? MAC_UNSUPPORTED : WEB_UNSUPPORTED) await assert.rejects(e[m](1), (x) => x.code === 'E_UNSUPPORTED');
     const info = await e.engineInfo();
-    assert.deepEqual(Object.keys(info.capabilities).sort(), [...CAPABILITY_FLAGS].sort());
-    assert.deepEqual(Object.keys(await e.getSettings()).sort(), [...SETTINGS_KEYS].sort());
+    assertKeys(Object.keys(info.capabilities), CAPABILITY_FLAGS, V2_FLAGS, `${kind} capabilities`);
+    assertKeys(Object.keys(await e.getSettings()), SETTINGS_KEYS, V2_SETTINGS, `${kind} settings`);
     assert.deepEqual(Object.keys((await e.status()).queue).sort(), [...QUEUE_KEYS].sort());
   }
 });

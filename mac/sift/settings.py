@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import json
 import locale
+import math
 import os
+import re
 import threading
 from typing import Any, Callable
 
@@ -48,13 +50,33 @@ DEFAULTS: dict[str, Any] = {
     "history.keepDays": 90,
     "backup.autoExport": False,
     "log.level": "info",
+    # v2 (docs/V2-PLAN.md §7.1)
+    "search.recent": [],                         # last committed queries, newest first (local only, never exported)
+    "search.rememberRecent": True,
+    "search.meaning": True,                      # also find files with a similar meaning (when the engine can)
+    "saved.seenAt": {},                          # saved search id (string) -> epoch s the user last opened it
+    "ui.sidebar": "auto",
+    "ui.sidebarCollapsed": [],                   # sidebar section ids the user folded
 }
+# local history, not user choices: never written into exportUserData documents
+NEVER_EXPORT = ("search.recent", "saved.seenAt")
+RECENT_MAX = 20
 BOOT_KEYS = ("ui.window", "log.level")
 INTERNAL_KEYS = ("import.pending", "schema.fts_tokenizer_version", "session.clean")
 
 
 def _is_num(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _str_list(v: Any, max_items: int, max_len: int) -> bool:
+    return isinstance(v, list) and len(v) <= max_items and all(isinstance(x, str) and 0 < len(x) <= max_len for x in v)
+
+
+def _seen_at(v: Any) -> bool:
+    return isinstance(v, dict) and len(v) <= 1000 and all(
+        isinstance(k, str) and re.fullmatch(r"[0-9]{1,12}", k) is not None and _is_num(x) and math.isfinite(x) and x >= 0
+        for k, x in v.items())
 
 
 def _window(v: Any) -> bool:
@@ -78,6 +100,12 @@ VALIDATORS: dict[str, Callable[[Any], bool]] = {
     "history.keepDays": lambda v: isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 3650,
     "backup.autoExport": lambda v: isinstance(v, bool),
     "log.level": lambda v: v in ("debug", "info", "warning", "error"),
+    "search.recent": lambda v: _str_list(v, RECENT_MAX, 2000),
+    "search.rememberRecent": lambda v: isinstance(v, bool),
+    "search.meaning": lambda v: isinstance(v, bool),
+    "saved.seenAt": _seen_at,
+    "ui.sidebar": lambda v: v in ("auto", "shown", "hidden"),
+    "ui.sidebarCollapsed": lambda v: _str_list(v, 50, 64),
 }
 assert set(VALIDATORS) == set(DEFAULTS)
 

@@ -8,7 +8,7 @@ CAPABILITY_FLAGS = (
     "organize", "renameFiles", "moveFiles", "systemTrash", "siftTrash", "revealInFileManager", "openWithDefaultApp",
     "quickLook", "ocrImages", "imageLabels", "videoText", "transcribeAudio", "pdfPageRender", "frameExtraction",
     "threads", "webgpu", "offline", "serviceWorker", "jobsSurviveReload", "privacyNetLog", "exportIndex",
-    "autoBackupFile",
+    "autoBackupFile", "semanticSearch", "imageSearch",
 )
 
 MAC_STATIC = {
@@ -18,6 +18,8 @@ MAC_STATIC = {
     "quickLook": True, "ocrImages": True, "imageLabels": True, "pdfPageRender": True, "threads": True,
     "webgpu": False, "offline": True, "serviceWorker": False, "jobsSurviveReload": True, "privacyNetLog": True,
     "exportIndex": True, "autoBackupFile": False,
+    # v2 (docs/V2-PLAN.md §7.1): meaning search arrives on the Mac with W3-MAC; photo search is browser-only in v2
+    "semanticSearch": False, "imageSearch": False,
 }
 
 

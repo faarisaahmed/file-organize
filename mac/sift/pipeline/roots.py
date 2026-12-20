@@ -210,8 +210,15 @@ class RootsService:
         for ch in children:
             self._absorb(rid, real, ch)
         try:
-            if self.state.settings.get("ui.firstRunAt") is None:
-                self.state.settings.update({"ui.firstRunAt": now})
+            st = self.state.settings
+            if st.get("ui.firstRunAt") is None:
+                out = st.update({"ui.firstRunAt": now})
+                # B1 (docs/V2-PLAN.md §4.1): the page must learn about the first run at once (Home's first-run card and
+                # examples read ui.firstRunAt). sift.settings.Settings publishes its own `settings` event; any other
+                # settings store (no bus of its own) gets one published here.
+                bus = getattr(self.state, "bus", None)
+                if getattr(st, "_bus", None) is None and bus is not None:
+                    bus.publish("settings", out if isinstance(out, dict) else st.all())
         except Exception as e:  # noqa: BLE001
             _LOG.warning("could not set ui.firstRunAt: %s", log.exc_summary(e))
         if not denied:

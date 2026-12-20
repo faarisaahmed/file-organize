@@ -13,7 +13,7 @@
 //                                                      'sift.*' + sessionStorage 'sift.coiReload' (page; these
 //                                                      APIs are window-only)
 // Never localStorage.clear(), never another cache, database or registration: the origin is shared (§10.9).
-import { ERR, SETTINGS_KEYS, SiftError } from '../contract.js';
+import { ERR, NEVER_EXPORT_SETTINGS, SETTINGS_KEYS, SiftError } from '../contract.js';
 import { IDB_NAME, idbGet } from './fs.js';
 
 /** sessionStorage key of boot.js's cross-origin-isolation reload guard (removed by the page half of the wipe). */
@@ -25,11 +25,25 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': false,
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false,
   'log.level': 'info',
+  // v2 (docs/V2-PLAN.md §7.1)
+  'search.recent': Object.freeze([]), 'search.rememberRecent': true, 'search.meaning': true,
+  'saved.seenAt': Object.freeze({}), 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': Object.freeze([]),
 });
+/** Most queries kept in search.recent (constants recent.max). */
+export const RECENT_MAX = 20;
+/** A fresh, mutable copy of the defaults (array and object values are never shared). */
+export function settingsDefaults() {
+  return JSON.parse(JSON.stringify(SETTINGS_DEFAULTS));
+}
 export const INTERNAL_KEYS = Object.freeze(['import.pending', 'roots.attention', 'schema.fts_tokenizer_version', 'session.clean', 'session.id', 'userdata.dirty']);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isBool = (v) => typeof v === 'boolean';
+const cpLen = (s) => [...s].length;
+const strList = (v, maxItems, maxLen) => Array.isArray(v) && v.length <= maxItems &&
+  v.every((x) => typeof x === 'string' && cpLen(x) > 0 && cpLen(x) <= maxLen);
+const seenAt = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 1000 &&
+  Object.entries(v).every(([k, x]) => /^[0-9]{1,12}$/.test(k) && isNum(x) && x >= 0);
 const VALIDATORS = {
   'ui.sort': (v) => v === 'relevance' || v === 'newest',
   'ui.window': (v) => v === null || (v && typeof v === 'object' && !Array.isArray(v) &&
@@ -47,6 +61,12 @@ const VALIDATORS = {
   'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
   'backup.autoExport': isBool,
   'log.level': (v) => ['debug', 'info', 'warning', 'error'].includes(v),
+  'search.recent': (v) => strList(v, RECENT_MAX, 2000),
+  'search.rememberRecent': isBool,
+  'search.meaning': isBool,
+  'saved.seenAt': seenAt,
+  'ui.sidebar': (v) => ['auto', 'shown', 'hidden'].includes(v),
+  'ui.sidebarCollapsed': (v) => strList(v, 50, 64),
 };
 
 /** Validate a settings patch (unknown keys and bad values -> E_BAD_REQUEST). */
@@ -61,7 +81,7 @@ export function validateSettings(patch) {
 
 /** All settings from the index settings table (defaults for absent/invalid rows). */
 export function readSettings(db) {
-  const out = { ...SETTINGS_DEFAULTS, 'reading.ocrLanguages': [...SETTINGS_DEFAULTS['reading.ocrLanguages']] };
+  const out = settingsDefaults();
   let rows = [];
   try { rows = db.all('SELECT key, value FROM settings'); } catch { rows = []; }
   for (const r of rows) {
@@ -82,13 +102,15 @@ function readPending(db) {
 
 const PENDING_DAYS = 30;
 const MAX_PENDING = 100000;
-// settings that describe the user's choices: exported in every document (same list as mac/sift/search/userdata.py)
+// settings that describe the user's choices: exported in every document (same list as mac/sift/search/userdata.py).
+// Never NEVER_EXPORT_SETTINGS (search.recent, saved.seenAt: local history); the v2 keys are not exported yet.
 export const EXPORT_SETTINGS = Object.freeze(['ui.sort', 'home.examplesDismissed', 'reading.ocrLanguages', 'reading.pauseOnBattery',
   'reading.videoTextAuto', 'privacy.sensitiveDefaults', 'helpers.cardDismissed', 'history.keepDays', 'backup.autoExport']);
 // applied on import where the current value is still the default (as on the Mac), except: reading.ocrLanguages (the
 // browser reads English only, fixed ["eng"]; Mac values are Vision codes), reading.pauseOnBattery (Mac only) and
 // backup.autoExport (needs a backup file picked inside a click, §10.8)
 export const IMPORT_SETTINGS = Object.freeze(EXPORT_SETTINGS.filter((k) => !['reading.ocrLanguages', 'reading.pauseOnBattery', 'backup.autoExport'].includes(k)));
+if (EXPORT_SETTINGS.some((k) => NEVER_EXPORT_SETTINGS.includes(k))) throw new Error('storage.js: a never-exported setting is in EXPORT_SETTINGS');
 const ENTRY_STRINGS = ['relPath', 'rootName', 'path', 'quickHash', 'contentHash'];
 
 /** A clean import/pending entry (the §5.6 file entry fields plus origin/at), or null when it carries no user data or

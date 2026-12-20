@@ -8,9 +8,14 @@
     "exactName": 1.5, "unavailable": 0.7, "namesMerge": {"limit": 20, "scoreFactor": 0.9},
     "fuzzy": {"minResultsBeforeCorrect": 1, "didYouMeanBelow": 3, "didYouMeanRatio": 10, "maxCandidates": 200, "minLetters": 4},
     "facets": {"top": 5, "folderShare": 0.3},
-    "reasonPriority": ["symbols", "content", "ocr", "transcript", "labels", "tags", "title", "meta", "path", "name"]
+    "reasonPriority": ["symbols", "content", "ocr", "transcript", "labels", "tags", "title", "meta", "path", "name"],
+    "rrfK": 60, "fuseWindow": 200, "extraTop": 50, "providerTimeoutMs": 600, "closestMax": 50
   },
-  "home": {"recentCount": 8, "examplesMax": 4, "examplesDays": 7, "examplesScanFiles": 20, "tagsShown": 5},
+  "semantic": {"minCos": 0.35},
+  "embed": {"chunkChars": 1000, "maxChunks": 64},
+  "recent": {"max": 20},
+  "home": {"recentCount": 8, "examplesMax": 4, "examplesDays": 7, "examplesScanFiles": 20, "tagsShown": 5,
+           "addedMax": 12, "langsMax": 12, "savedCountMax": 12},
   "labels": {"minIndexConfidence": 0.3, "minShowConfidence": 0.6, "minSuggestConfidence": 0.6, "maxPerFile": 8,
              "maxSuggestions": 3, "folderTagShare": 0.5, "folderTagMinFiles": 2},
   "vocab": {"minLen": 3, "minDocs": 2, "noDigits": true, "rebuildAfterChanges": 2000},
