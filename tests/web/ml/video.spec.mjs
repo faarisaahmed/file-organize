@@ -71,3 +71,15 @@ test('frameAt returns a still frame at the requested width; H.264 .mov needs a p
     expect(mov).toMatch(/E_CODEC|decode/);             // open-source Chromium: no H.264 -> E_CODEC, never a hang
   }
 });
+
+test('posterFrame (video thumbnails): skips the fixture\'s blank 10 s lead-in, picks a frame with the text', async () => {
+  test.setTimeout(120000);
+  const f = await callWithFile(page, 'posterFrame', 'video/clip.webm', 256);
+  expect(f).toBeTruthy();
+  expect(f.width).toBe(256);
+  expect(['image/webp', 'image/jpeg']).toContain(f.mime);
+  expect(f.t).toBeGreaterThanOrEqual(10);                      // 0-10 s is a plain near-white screen
+  expect(f.std).toBeGreaterThan(4);                            // not a blank tile
+  // frameAt at 2 s (the old thumbnail time) is the blank lead-in this replaces
+  expect(log.requests.external()).toEqual([]);
+});

@@ -9,7 +9,8 @@ Variants (same names as paths.thumb_path and the browser's thumbs.variant):
 
 Strategy (cheapest reliable source first; docs/spikes/formats/FINDINGS.md §8):
     image -> Pillow (JPEG draft decode, EXIF orientation, HEIC through pillow-heif); RAW/PSD/SVG -> Quick Look
-    pdf -> pypdfium2;  video -> one ffmpeg frame (through sift.ffmpeg);  audio -> embedded cover art
+    pdf -> pypdfium2;  video -> ffmpeg frames (through sift.ffmpeg): the thumbnail is the first frame that is not
+    blank (a black or white lead-in, a fade) of 1 s, 10 %, 25 %, 50 %, 75 % (video_poster);  audio -> embedded cover art
     iWork -> embedded preview.jpg;  epub -> the OPF cover;  office/design/font -> Quick Look
     (QLThumbnailGenerator in-process: `qlmanage -t` hangs forever on unsupported types), then docProps/thumbnail
     text/code/data/archives/apps -> None (the UI shows a snippet or the kind icon)
@@ -41,6 +42,7 @@ PAGE_WIDTHS_MAX = 4000
 MAX_PIXELS = 400_000_000          # refuse to decode bigger images (decompression bombs)
 WEBP_QUALITY = 80
 QL_TIMEOUT = 10.0
+POSTER_FLAT_STD = 4.0             # grey-level standard deviation (0-255) under which a frame is blank (lead-in, fade)
 MIME = "image/webp"
 
 _VARIANT = re.compile(r"s(96|256|1024)|f(\d{1,9})|p(\d{1,5})w(\d{2,5})")
@@ -155,23 +157,86 @@ def _pdf_page(doc, page_no: int, width: Optional[int], max_side: Optional[int]) 
     return _encode(im, max(side, 1))
 
 
+def _grab_frame(path: str, ss: float, max_side: int, timeout: float) -> Optional[bytes]:
+    """One JPEG frame at `ss` through sift.ffmpeg (`-ss` before `-i` = keyframe seek, fast on long films); None past
+    the end. Raises SiftError when ffmpeg cannot run."""
+    from sift import ffmpeg
+    cp = ffmpeg.run(["-frames:v", "1", "-vf", f"scale='min({max_side},iw)':-2", "-f", "image2pipe",
+                     "-vcodec", "mjpeg", "-q:v", "3", "pipe:1"],
+                    input_path=os.path.abspath(path), timeout=timeout, pre_input=["-ss", f"{ss:.3f}"])
+    if cp.returncode == 0 and cp.stdout and len(cp.stdout) > 100:
+        return cp.stdout
+    return None
+
+
 def video_frame(path: str, t_seconds: float, max_side: int, timeout: float = 20.0) -> Optional[bytes]:
-    """One frame through sift.ffmpeg; `-ss` before `-i` = keyframe seek (fast on long films). Falls back to the
-    first frame for clips shorter than t."""
+    """One frame through sift.ffmpeg. Falls back to the first frame for clips shorter than t."""
     from sift import ffmpeg
     if ffmpeg.find() is None:
         return None
     tries = [t_seconds] if t_seconds <= 0 else [t_seconds, 0.0]
     for ss in tries:
         try:
-            cp = ffmpeg.run(["-frames:v", "1", "-vf", f"scale='min({max_side},iw)':-2", "-f", "image2pipe",
-                             "-vcodec", "mjpeg", "-q:v", "3", "pipe:1"],
-                            input_path=os.path.abspath(path), timeout=timeout, pre_input=["-ss", f"{ss:.3f}"])
+            raw = _grab_frame(path, ss, max_side, timeout)
         except SiftError:
             return None
-        if cp.returncode == 0 and cp.stdout and len(cp.stdout) > 100:
-            return _encode_bytes(cp.stdout, max_side)
+        if raw:
+            return _encode_bytes(raw, max_side)
     return None
+
+
+def poster_times(duration: Optional[float]) -> list[float]:
+    """Candidate times of a video's poster frame, in order: 1 s in, then 10 %, 25 %, 50 % and 75 % of the way."""
+    try:
+        d = float(duration or 0)
+    except (TypeError, ValueError):
+        d = 0.0
+    if d <= 0:
+        return [1.0]
+    out: list[float] = []
+    for t in (min(1.0, d / 10), d * 0.10, d * 0.25, d * 0.50, d * 0.75):
+        t = round(t, 3)
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def frame_is_blank(data: bytes) -> bool:
+    """True for a frame with (almost) one colour: a black or white lead-in, a fade, a title card colour."""
+    from PIL import Image, ImageStat
+    with Image.open(io.BytesIO(data)) as im:
+        g = im.convert("L").resize((160, 90), Image.BILINEAR)
+        return ImageStat.Stat(g).stddev[0] < POSTER_FLAT_STD
+
+
+def video_poster(path: str, max_side: int, duration: Optional[float] = None, timeout: float = 15.0) -> Optional[bytes]:
+    """The video's thumbnail: the first frame of poster_times() that is not blank (many recordings start on a plain
+    black or white screen; a blank tile looks broken), else the first frame there is."""
+    from sift import ffmpeg
+    if ffmpeg.find() is None:
+        return None
+    if duration is None:
+        try:
+            duration = media_meta.video_meta(path).get("duration_s")
+        except Exception:
+            duration = None
+    first = None
+    for ss in poster_times(duration):
+        try:
+            raw = _grab_frame(path, ss, max_side, timeout)
+        except SiftError:
+            return None
+        if not raw:
+            continue
+        try:
+            if not frame_is_blank(raw):
+                return _encode_bytes(raw, max_side)
+        except Exception:
+            pass
+        first = first or raw
+    if first:
+        return _encode_bytes(first, max_side)
+    return video_frame(path, 0.0, max_side, timeout)
 
 
 def _zip_member(path: str, candidates, limit: int = 20 << 20) -> Optional[bytes]:
@@ -308,7 +373,8 @@ def ql_thumb(path: str, max_side: int, timeout: float = QL_TIMEOUT) -> Optional[
 
 
 # ------------------------------------------------------------------------------------------------- thumbnails
-def thumbnail(path: str, kind: str, ext: str, mime: Optional[str], max_side: int) -> Optional[bytes]:
+def thumbnail(path: str, kind: str, ext: str, mime: Optional[str], max_side: int,
+              duration: Optional[float] = None) -> Optional[bytes]:
     is_dir = os.path.isdir(path) and not os.path.islink(path)
     svg = ext in ("svg", "svgz") or mime == "image/svg+xml"
     try:
@@ -331,7 +397,7 @@ def thumbnail(path: str, kind: str, ext: str, mime: Optional[str], max_side: int
             except Exception:
                 pass
         elif kind == "video":
-            return video_frame(path, 1.0, max_side)
+            return video_poster(path, max_side, duration)
         elif kind == "audio":
             cover = media_meta.audio_cover(path)
             return _encode_bytes(cover, max_side) if cover else None
@@ -381,7 +447,7 @@ def render(path: str, file_row: Any, variant: str) -> Optional[tuple[str, bytes]
     path = path or _get(file_row, "abspath") or _get(file_row, "path")
     what, a, b = parse_variant(variant)
     if what == "s":
-        data = thumbnail(path, kind, ext, mime, a)
+        data = thumbnail(path, kind, ext, mime, a, _get(file_row, "duration"))
     elif what == "f":
         if kind != "video":
             return None
@@ -393,5 +459,6 @@ def render(path: str, file_row: Any, variant: str) -> Optional[tuple[str, bytes]
     return (MIME, data) if data else None
 
 
-__all__ = ["render", "parse_variant", "thumbnail", "pdf_page", "video_frame", "thumb_image", "ql_thumb",
+__all__ = ["render", "parse_variant", "thumbnail", "pdf_page", "video_frame", "video_poster", "poster_times",
+           "frame_is_blank", "thumb_image", "ql_thumb",
            "svg_thumb", "sanitize_svg", "epub_cover", "office_has_external_refs", "THUMB_SIZES", "MIME"]

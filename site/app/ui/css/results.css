@@ -90,6 +90,13 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 }
 .view-results .thumb-l { width: 160px; height: 150px; border-radius: var(--r); }
 .view-results .thumb-l .thumb-icon { width: 28px; height: 28px; }
+.view-results .thumb-l { position: relative; }
+/* video tiles: play badge over the frame (white on a dark disc reads on light and dark frames) */
+.thumb-play {
+  position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
+  display: grid; place-items: center; background: rgb(0 0 0 / 55%); color: #fff; pointer-events: none;
+}
+.thumb-play .icon { width: 16px; height: 16px; fill: currentColor; stroke: none; margin-left: 2px; }
 .tile.selected .thumb-l { box-shadow: 0 0 0 3px var(--accent); }
 .res-list:focus .tile.active .thumb-l { box-shadow: 0 0 0 2px var(--accent); }
 .tile-cap { font-size: var(--fs-meta); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }

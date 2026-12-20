@@ -72,6 +72,22 @@ const handlers = {
     bmp.close();
     return out;
   },
+  async posterFrame([file, width]) {
+    const r = await client().posterFrame(file, {}, width);
+    if (!r) return null;
+    const bmp = await createImageBitmap(new Blob([r.bytes], { type: r.mime }));
+    // grey standard deviation of the frame (0 = one colour): what a thumbnail tile shows
+    const c = new OffscreenCanvas(160, 90);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bmp, 0, 0, 160, 90);
+    const d = ctx.getImageData(0, 0, 160, 90).data;
+    let sum = 0; let sq = 0;
+    for (let i = 0; i < d.length; i += 4) { const g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; sum += g; sq += g * g; }
+    const n = d.length / 4;
+    const out = { mime: r.mime, t: r.t, width: bmp.width, height: bmp.height, std: Math.sqrt(Math.max(0, sq / n - (sum / n) ** 2)) };
+    bmp.close();
+    return out;
+  },
   async runStage([name, row, file, args, settings, pageImage]) {
     const s = stagesByName[name];
     if (pageImage) cfg.pageImage = pageImage;

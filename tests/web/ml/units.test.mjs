@@ -186,6 +186,21 @@ test('clip.js: labels.json table decodes (512-d int16, unit rows) and rank() sum
 });
 
 // ------------------------------------------------------------------ video gate
+test('frames.js: poster times skip a blank lead-in (1 s, 10 %, 25 %, 50 %, 75 %); blank = one colour', async () => {
+  const { posterTimes, isBlankSignature, SW, SH } = await mod('engine/web/ml/frames.js');
+  assert.deepEqual(posterTimes(20), [1, 2, 5, 10, 15]);
+  assert.deepEqual(posterTimes(4), [0.4, 1, 2, 3]);
+  assert.deepEqual(posterTimes(0), [0]);
+  assert.deepEqual(posterTimes(undefined), [0]);
+  const flat = new Uint8Array(SW * SH).fill(250);
+  assert.equal(isBlankSignature(flat), true);
+  const noisy = flat.map((v, i) => v - (i % 7));                     // compression noise, still blank
+  assert.equal(isBlankSignature(noisy), true);
+  const texty = flat.slice();
+  for (let y = 60; y < 80; y++) for (let x = 30; x < 220; x++) texty[y * SW + x] = 20;   // a line of "text"
+  assert.equal(isBlankSignature(texty), false);
+});
+
 test('frames.js: sample times at 1 fps capped at maxSamples; change gate decisions', async () => {
   const { sampleTimes, createGate, changedBlocks, SW, SH } = await mod('engine/web/ml/frames.js');
   assert.equal(sampleTimes(20).length, 20);
@@ -631,7 +646,7 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   const { createMlClient } = await mod('engine/web/ml/client.js');
   const ml = createMlClient({ spawnWorker: () => { throw new Error('no workers in this test'); }, catalog: [], webkit: false,
     fetch: async () => new Response('{}'), caches: memCaches(), base: BASE, idleMs: 0 });
-  const methods = ['ocr', 'labels', 'transcribe', 'videoText', 'frameAt', 'listModels', 'downloadModels', 'cancelDownload',
+  const methods = ['ocr', 'labels', 'transcribe', 'videoText', 'frameAt', 'posterFrame', 'listModels', 'downloadModels', 'cancelDownload',
     'removeModel', 'isReady', 'on', 'close'];
   for (const m of methods) assert.equal(typeof ml[m], 'function', `MlClient.${m}`);
   await ml.ready();
@@ -645,6 +660,7 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   await assert.rejects(ml.transcribe(new Blob(['x']), { name: 'a.m4a' }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'whisper-tiny.en');
   await assert.rejects(ml.ocr(null), (e) => e.code === 'E_BAD_REQUEST');
   assert.equal(await ml.frameAt(new Blob(['x']), {}, 0, 320), null);           // never rejects
+  assert.equal(await ml.posterFrame(new Blob(['x']), {}, 256), null);
   ml.close();
 });
 

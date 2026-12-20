@@ -63,3 +63,31 @@ export function createGate({ maxGap = 5, sceneFrac = 0.10 } = {}) {
     ocrAt(t) { lastOcrT = t; },
   };
 }
+
+// ------------------------------------------------------------------ poster frame (video thumbnails)
+// Many recordings start on a plain black or white screen (a lead-in, a fade): a thumbnail taken there is a blank
+// tile that looks broken. The thumbnail is the first of these times whose frame is not blank (same rule as the Mac,
+// mac/sift/formats/render.py video_poster), else the first frame there is.
+export const POSTER_FLAT_STD = 4;
+
+/** Candidate poster times (s from the first timestamp): 1 s in, then 10 %, 25 %, 50 %, 75 % of the duration. */
+export function posterTimes(duration) {
+  const d = Math.max(0, Number(duration) || 0);
+  if (!d) return [0];                        // unknown duration: the first frame
+  const out = [];
+  for (const t of [Math.min(1, d / 10), d * 0.1, d * 0.25, d * 0.5, d * 0.75]) {
+    const r = Math.round(t * 1000) / 1000;
+    if (!out.includes(r)) out.push(r);
+  }
+  return out;
+}
+
+/** True when a grey signature (makeSignature) is (almost) one colour: standard deviation < POSTER_FLAT_STD. */
+export function isBlankSignature(sig) {
+  const n = sig.length;
+  if (!n) return true;
+  let sum = 0; let sq = 0;
+  for (let i = 0; i < n; i++) { sum += sig[i]; sq += sig[i] * sig[i]; }
+  const mean = sum / n;
+  return Math.sqrt(Math.max(0, sq / n - mean * mean)) < POSTER_FLAT_STD;
+}

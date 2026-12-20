@@ -72,6 +72,8 @@ export function createRender(o) {
     const file = await o.fs.getFile(row);
     const info = { id: row.id, name: row.name, ext: row.ext, kind: row.kind, size: row.size, mime: row.mime, duration: row.duration };
     if (spec.type === 'thumb') {
+      // video: the first frame that is not blank (a plain lead-in makes a blank tile), ml/frames.js posterTimes
+      if (row.kind === 'video' && o.ml && o.ml.posterFrame) return o.ml.posterFrame(file, info, spec.size);
       if (row.kind === 'video' && o.ml && o.ml.frameAt) {
         const t = Math.min(Math.max(0, Number(row.duration || 0) * 0.1), 10);
         return o.ml.frameAt(file, info, t, spec.size);

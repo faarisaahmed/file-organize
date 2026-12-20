@@ -11,6 +11,7 @@
 //   videoText(file, info, opts)         video worker: 1 fps WebCodecs sampling + frame-difference gate; the frames it
 //                                       wants read come back here and go through the same tesseract pool
 //   frameAt(file, info, t, width)       video worker: one still frame (WebP/JPEG bytes)
+//   posterFrame(file, info, width)      video worker: the thumbnail frame (first frame that is not blank)
 //   listModels / downloadModels / cancelDownload / removeModel / isReady / on('modelReady'|'models')
 // Memory (§7.5): only one model-heavy worker (speech, ml) is alive at a time: entering one waits for the other to
 // finish and terminates it. Speech and ml workers end after web.speechIdleKillSec idle; a cancelled transcription
@@ -209,6 +210,11 @@ export function createMlClient(opts = {}) {
 
     async frameAt(file, info, t, width) {
       try { return await video.call('frameAt', [file, Number(t) || 0, Number(width) || 640]); } catch { return null; }
+    },
+
+    /** The video's thumbnail frame: the first frame that is not blank (video-worker posterFrame). Never rejects. */
+    async posterFrame(file, info, width) {
+      try { return await video.call('posterFrame', [file, Number(width) || 256]); } catch { return null; }
     },
 
     listModels() { return store.list(); },

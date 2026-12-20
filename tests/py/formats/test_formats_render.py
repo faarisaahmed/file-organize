@@ -86,6 +86,49 @@ def test_video_frame(corpus, fixtures_tree):
     assert _render(root / "photo.png", "f1000") is None
 
 
+def test_poster_times_and_blank_frames():
+    assert render.poster_times(20.0) == [1.0, 2.0, 5.0, 10.0, 15.0]
+    assert render.poster_times(4.0) == [0.4, 1.0, 2.0, 3.0]
+    assert render.poster_times(None) == [1.0]
+    assert render.poster_times(0) == [1.0]
+    flat = io.BytesIO()
+    Image.new("RGB", (320, 180), (250, 250, 250)).save(flat, "JPEG")
+    assert render.frame_is_blank(flat.getvalue())
+    from PIL import ImageDraw
+    im = Image.new("RGB", (320, 180), (250, 250, 250))
+    ImageDraw.Draw(im).rectangle((30, 60, 220, 80), fill=(20, 20, 20))       # a line of "text"
+    texty = io.BytesIO()
+    im.save(texty, "JPEG")
+    assert not render.frame_is_blank(texty.getvalue())
+
+
+@pytest.mark.skipif(ffmpeg.find() is None, reason="no ffmpeg")
+@pytest.mark.parametrize("rel", ["video/Screen Recording 2024-06-02.mov", "video/clip.webm"])
+def test_video_thumbnail_skips_a_blank_lead_in(fixtures_tree, rel):
+    """The fixture videos show a plain near-white screen for 10 s, then text: the thumbnail (grid tile) must be a
+    frame with the text, not a blank tile; with or without the duration from the index."""
+    froot, _ = fixtures_tree
+    for kw in ({"duration": 20.0}, {}):
+        mime, data = _render(froot / rel, "s256", **kw)
+        im = Image.open(io.BytesIO(data))
+        assert max(im.size) == 256
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, "JPEG")
+        assert not render.frame_is_blank(buf.getvalue()), f"{rel} thumbnail is a blank frame ({kw})"
+
+
+def test_video_thumbnail_of_an_all_blank_video_is_still_a_frame(tmp_path):
+    """Nothing but one colour: the first frame is used (the UI marks it as a video), never an error."""
+    if ffmpeg.find() is None:
+        pytest.skip("no ffmpeg")
+    import subprocess
+    p = tmp_path / "black.mp4"
+    subprocess.run([ffmpeg.find()[0], "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=3:r=5",
+                    "-pix_fmt", "yuv420p", str(p)], check=True, timeout=60)
+    im = _img(_render(p, "s256", duration=3.0))
+    assert max(im.size) == 256
+
+
 def test_quicklook_fallback(corpus):
     """Formats without an own renderer go through QLThumbnailGenerator (docx, rtf here)."""
     root, _ = corpus

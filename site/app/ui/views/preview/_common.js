@@ -130,7 +130,7 @@ export function invalidateThumbnails(ids) {
 
 /** <span class="thumb"> with the kind icon, replaced by the thumbnail when it arrives. */
 export function thumbBox(engine, hit, size, cls = 'thumb') {
-  const box = h('span', { class: cls, 'aria-hidden': 'true' }, kindIcon(hit.kind, { class: 'thumb-icon' }));
+  const box = h('span', { class: cls, 'aria-hidden': 'true', 'data-kind': hit.kind }, kindIcon(hit.kind, { class: 'thumb-icon' }));
   if (hit.hasThumb) {
     box.dataset.thumbId = String(hit.id);
     box.dataset.thumbSize = String(size);
@@ -147,7 +147,13 @@ export function fillThumb(engine, box) {
   thumbnail(engine, id, size).then((url) => {
     if (!url || !box.isConnected) return;
     const img = h('img', { alt: '', decoding: 'async', draggable: 'false' });
-    img.addEventListener('load', () => { clear(box); box.appendChild(img); box.classList.add('has-img'); }, { once: true });
+    img.addEventListener('load', () => {
+      clear(box);
+      box.appendChild(img);
+      // grid tiles: a play badge on video frames, so a video reads as a video even when its frame is plain
+      if (box.dataset.kind === 'video' && box.classList.contains('thumb-l')) box.appendChild(h('span', { class: 'thumb-play' }, icon('play')));
+      box.classList.add('has-img');
+    }, { once: true });
     img.addEventListener('error', () => thumbnailFailed(id, size), { once: true });
     img.src = url;
   });
