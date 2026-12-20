@@ -4,6 +4,9 @@
 // the footer per capability (folder picker or file input), tag order and Show all, rows that share a query, the drawer's
 // focus trap, homedata's refresh rules (debounce, max wait, skip rule) on a fake clock, no CSP violations.
 import { test, expect } from 'playwright/test';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { startServer, openApp } from '../lib.mjs';
 
 let srv;
@@ -459,8 +462,15 @@ test('footer: with only a file input (no folder picker), Add folder opens the fo
   const fc = await chooser;
   expect(fc.isMultiple()).toBe(true);
   expect((await calls(page, 'pickFolders')).length).toBe(0);
-  await fc.setFiles([{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
-  await expect.poll(async () => (await calls(page, 'addRoot')).map((a) => a[0] && a[0].name)).toEqual(['notes.txt']);
+  // a webkitdirectory input takes a directory path
+  const tmp = await mkdtemp(join(tmpdir(), 'sift-shell-'));
+  const dir = join(tmp, 'Holiday');
+  await mkdir(dir);
+  await writeFile(join(dir, 'notes.txt'), 'hello');
+  try {
+    await fc.setFiles(dir);
+    await expect.poll(async () => (await calls(page, 'addRoot')).map((a) => a[0] && a[0].name)).toEqual(['Holiday']);
+  } finally { await rm(tmp, { recursive: true, force: true }); }
   expect((await calls(page, 'addRoot'))[0][0].source).toBe('files');
   expect(app.errors).toEqual([]);
 });
