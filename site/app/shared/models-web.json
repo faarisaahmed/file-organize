@@ -2,12 +2,259 @@
  "schema": 1,
  "models": [
   {
+   "id": "potion-base-8M",
+   "label": "Meaning search",
+   "purpose": "Finds files by what they mean, not only the words they use",
+   "licence": "MIT",
+   "feature": "meaning",
+   "auto": true,
+   "bundle": false,
+   "host": "this site",
+   "upstream": "https://huggingface.co/minishlab/potion-base-8M",
+   "licenceFile": "LICENSES/models/potion-base-8M.txt",
+   "base": "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "bytes": 30236760,
+     "sha256": "f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2",
+     "serve": false
+    },
+    {
+     "name": "embeddings.int8.bin",
+     "bytes": 7677304,
+     "sha256": "01f6f4b26608ebe1bf21c1a69f11767eb7c3bdd40c3b8a01716adf20bd18e421",
+     "derive": {
+      "op": "static-int8",
+      "from": "model.safetensors",
+      "fromSha256": "f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2",
+      "fromBytes": 30236760,
+      "args": {
+       "tensor": "embeddings"
+      }
+     }
+    },
+    {
+     "name": "vocab.txt",
+     "bytes": 219690,
+     "sha256": "1394523a67ddd404a825428018c0582a6998bcfa044ecbcbf1f4d71adb94c61c"
+    },
+    {
+     "name": "config.json",
+     "bytes": 202,
+     "sha256": "2a6ac0e9aaa356a68a5688070db78fc3a464fefe85d2f06a1905ce3718687553"
+    },
+    {
+     "name": "tokenizer_config.json",
+     "bytes": 1431,
+     "sha256": "6725995e3ab3039857ff5bd99178a7cdf42863abb04449e7bb31feb1f55fe567"
+    }
+   ]
+  },
+  {
+   "id": "tinyclip-39m",
+   "label": "Photo search",
+   "purpose": "Finds photos by what they show (a dog on a beach, a receipt, a whiteboard)",
+   "licence": "MIT",
+   "feature": "photos",
+   "auto": false,
+   "bundle": true,
+   "host": "this site",
+   "upstream": "https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX",
+   "licenceFile": "LICENSES/models/tinyclip-39m.txt",
+   "base": "https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX/resolve/3db5c5bb7947742868eaa7aa12ea4649f9d4f082/",
+   "files": [
+    {
+     "name": "onnx/model_quantized.onnx",
+     "bytes": 84740686,
+     "sha256": "cd682e9bd91142c5bc74ac53ac5cb5a87e0ee16a95ca33ffc902b8d4a3e1283a",
+     "serve": false
+    },
+    {
+     "name": "onnx/vision_model_quantized.onnx",
+     "bytes": 39744624,
+     "sha256": "1b48a61184261af802a2ae7d02598a3ab87e95743cecad5bb9e604219f42ff43",
+     "derive": {
+      "op": "onnx-extract",
+      "from": "onnx/model_quantized.onnx",
+      "fromSha256": "cd682e9bd91142c5bc74ac53ac5cb5a87e0ee16a95ca33ffc902b8d4a3e1283a",
+      "fromBytes": 84740686,
+      "args": {
+       "inputs": [
+        "pixel_values"
+       ],
+       "outputs": [
+        "image_embeds"
+       ]
+      }
+     }
+    },
+    {
+     "name": "onnx/text_model_quantized.onnx",
+     "bytes": 44995911,
+     "sha256": "b6eb189ace49085bd464ead059460ec7c2c90a1f22cc0e1ccb9a10a035efba85",
+     "derive": {
+      "op": "onnx-extract",
+      "from": "onnx/model_quantized.onnx",
+      "fromSha256": "cd682e9bd91142c5bc74ac53ac5cb5a87e0ee16a95ca33ffc902b8d4a3e1283a",
+      "fromBytes": 84740686,
+      "args": {
+       "inputs": [
+        "input_ids",
+        "attention_mask"
+       ],
+       "outputs": [
+        "text_embeds"
+       ]
+      }
+     }
+    },
+    {
+     "name": "tokenizer.json",
+     "bytes": 3642073,
+     "sha256": "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35"
+    },
+    {
+     "name": "preprocessor_config.json",
+     "bytes": 468,
+     "sha256": "5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06"
+    },
+    {
+     "name": "config.json",
+     "bytes": 738,
+     "sha256": "cb09888f0b5fc2a058fbe4a84d15765415fd8220b43825198bcaf705f97ceadc"
+    }
+   ]
+  },
+  {
+   "id": "moonshine-base",
+   "label": "Clearer speech (English)",
+   "purpose": "Turns English speech in recordings and videos into searchable text",
+   "licence": "MIT",
+   "feature": "speech",
+   "auto": false,
+   "bundle": true,
+   "host": "this site",
+   "upstream": "https://huggingface.co/onnx-community/moonshine-base-ONNX",
+   "licenceFile": "LICENSES/models/moonshine-base.txt",
+   "base": "https://huggingface.co/onnx-community/moonshine-base-ONNX/resolve/b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad/",
+   "files": [
+    {
+     "name": "onnx/encoder_model_fp16.onnx",
+     "bytes": 40512679,
+     "sha256": "30eb888737aa9b5fd7e89131ba4efade0364b54ad3e8029e00b607fd8b5acda0"
+    },
+    {
+     "name": "onnx/decoder_model_merged_quantized.onnx",
+     "bytes": 42498870,
+     "sha256": "cc9f3cd6698a369c6008b41aa60aa3fb3322e7f03c9bdf19d8e6b7200afca4f3"
+    },
+    {
+     "name": "tokenizer.json",
+     "bytes": 3761754,
+     "sha256": "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"
+    },
+    {
+     "name": "tokenizer_config.json",
+     "bytes": 135735,
+     "sha256": "edaee394565d428ea98a663ae7209cdcfeefc5585c42d7a570ff7c986df2cd15"
+    },
+    {
+     "name": "config.json",
+     "bytes": 922,
+     "sha256": "fab7241d1e9fc6c2370c4c6dfb5da79bb54d67ed9ab6b507ac51d29d2abe01d1"
+    },
+    {
+     "name": "generation_config.json",
+     "bytes": 147,
+     "sha256": "f9b3f711b57be7def2e50a8942f64f36ee0a55fad5b84ff93a687b6c5bcc1d44"
+    },
+    {
+     "name": "preprocessor_config.json",
+     "bytes": 128,
+     "sha256": "fa43a7017ef85cd1d0fba0d9aae77c8adb16990ae6f11115631f41ec5d8aa679"
+    }
+   ]
+  },
+  {
+   "id": "silero-vad",
+   "label": "Speech segments",
+   "purpose": "Finds where people speak in a recording, so results can say when it was said",
+   "licence": "MIT",
+   "feature": "speech",
+   "auto": false,
+   "bundle": true,
+   "host": "this site",
+   "upstream": "https://huggingface.co/onnx-community/silero-vad",
+   "licenceFile": "LICENSES/models/silero-vad.txt",
+   "base": "https://huggingface.co/onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/",
+   "files": [
+    {
+     "name": "onnx/model.onnx",
+     "bytes": 2243022,
+     "sha256": "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808"
+    }
+   ]
+  },
+  {
+   "id": "ppocr-v5",
+   "label": "Better text in photos",
+   "purpose": "Reads text in photos and screenshots more accurately, also when it is rotated or small",
+   "licence": "Apache-2.0",
+   "feature": "ocr",
+   "auto": false,
+   "bundle": false,
+   "host": "this site",
+   "upstream": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec",
+   "licenceFile": "LICENSES/models/ppocr-v5.txt",
+   "base": "https://huggingface.co/ml-resources/RapidOCR/resolve/9e3e86b140e395f7cc8fd546e809def4c7a45ff4/onnx/",
+   "files": [
+    {
+     "name": "det.onnx",
+     "src": "PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+     "bytes": 4819576,
+     "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+    },
+    {
+     "name": "rec.onnx",
+     "src": "PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx",
+     "bytes": 7904513,
+     "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a"
+    },
+    {
+     "name": "cls.onnx",
+     "src": "PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+     "bytes": 585532,
+     "sha256": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c"
+    },
+    {
+     "name": "rec.chars.json",
+     "bytes": 2648,
+     "sha256": "9b1737fd645515034977780ec7151628604cc4ec5643f8be841830d63d65f0b9",
+     "derive": {
+      "op": "onnx-meta",
+      "from": "rec.onnx",
+      "fromSha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a",
+      "fromBytes": 7904513,
+      "args": {
+       "key": "character",
+       "format": "ppocr-chars"
+      }
+     }
+    }
+   ]
+  },
+  {
    "id": "whisper-tiny.en",
    "label": "Speech (English)",
    "purpose": "Turns speech in recordings and videos into searchable text",
    "licence": "MIT",
+   "feature": "speech",
+   "auto": false,
    "bundle": true,
    "host": "this site",
+   "upstream": "https://huggingface.co/onnx-community/whisper-tiny.en",
+   "licenceFile": "LICENSES/models/whisper-tiny.en.txt",
    "base": "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/794207fec2761281fe63a23a94b7e9f53a4efbc1/",
    "files": [
     {
@@ -52,14 +299,23 @@
    "label": "Speech (many languages)",
    "purpose": "Speech in languages other than English",
    "licence": "MIT",
+   "feature": "speech",
+   "auto": false,
    "bundle": false,
    "host": "this site",
+   "upstream": "https://huggingface.co/onnx-community/whisper-base",
+   "licenceFile": "LICENSES/models/whisper-base.txt",
    "base": "https://huggingface.co/onnx-community/whisper-base/resolve/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c/",
    "files": [
     {
      "name": "onnx/encoder_model_quantized.onnx",
      "bytes": 23201314,
      "sha256": "5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46"
+    },
+    {
+     "name": "onnx/encoder_model_fp16.onnx",
+     "bytes": 41332612,
+     "sha256": "ffba51b20185377c1b89362b1128148d0132de936a32b200af973da2a11a5369"
     },
     {
      "name": "onnx/decoder_model_merged_quantized.onnx",
@@ -97,10 +353,14 @@
    "id": "mobileclip-s0",
    "label": "Photo labels",
    "purpose": "Finds photos by what they show (dog, receipt, whiteboard)",
-   "licence": "Apple Sample Code License (see \u00a716)",
+   "licence": "Apple Sample Code License (see §16)",
+   "feature": "photos",
+   "auto": false,
    "bundle": true,
    "publish": false,
    "host": "this site",
+   "upstream": "https://huggingface.co/Xenova/mobileclip_s0",
+   "licenceFile": "LICENSES/models/mobileclip-s0.txt",
    "base": "https://huggingface.co/Xenova/mobileclip_s0/resolve/757d59c9c6870a76a4b0306f05f5061bca15c39f/",
    "files": [
     {

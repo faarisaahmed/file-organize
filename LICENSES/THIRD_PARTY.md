@@ -1777,7 +1777,516 @@ Pinned with hashes in `requirements.lock.txt`. `mutagen` is GPL-2.0-or-later and
 LGPL/GPL codecs; both are used as unmodified, separately installed libraries in the user's venv (not
 redistributed by Sift). ffmpeg/ffprobe come from Homebrew and are not bundled.
 
-## Models
+## Mac app models
 
-Downloaded only on explicit request, verified by SHA-256; licences are listed per model in
-`site/app/shared/models-mac.json` and `site/app/shared/models-web.json` and shown in Settings → Helpers.
+Downloaded by the Mac app only on explicit request, verified by SHA-256; licences are listed per model in
+`site/app/shared/models-mac.json` and shown in Settings → Helpers.
+
+## Models (served from this site by the browser app; fetched at build time from pinned revisions, verified by SHA-256, not committed)
+
+### potion-base-8M (Meaning search)
+
+License: MIT
+
+Upstream: https://huggingface.co/minishlab/potion-base-8M
+
+Pinned source: https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/
+
+Files served:
+
+- `embeddings.int8.bin`, 7677304 bytes - derived from `model.safetensors`: int8 table quantised from the published fp32 table (tools/derive_model.py static-int8)
+- `vocab.txt`, 219690 bytes
+- `config.json`, 202 bytes
+- `tokenizer_config.json`, 1431 bytes
+
+```
+potion-base-8M (https://huggingface.co/minishlab/potion-base-8M), a Model2Vec static embedding model by MinishLab.
+Licence: MIT (model card). The text below is the MIT licence of the Model2Vec project (github.com/MinishLab/model2vec).
+Sift serves embeddings.int8.bin, an int8 table quantised from the published fp32 table (tools/derive_model.py static-int8),
+with the unchanged vocab.txt, config.json and tokenizer_config.json.
+
+MIT License
+
+Copyright (c) 2024 Thomas van Dongen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### tinyclip-39m (Photo search)
+
+License: MIT
+
+Upstream: https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX
+
+Pinned source: https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX/resolve/3db5c5bb7947742868eaa7aa12ea4649f9d4f082/
+
+Files served:
+
+- `onnx/vision_model_quantized.onnx`, 39744624 bytes - derived from `onnx/model_quantized.onnx`: graph split of the published ONNX model, weights unchanged (tools/derive_model.py onnx-extract)
+- `onnx/text_model_quantized.onnx`, 44995911 bytes - derived from `onnx/model_quantized.onnx`: graph split of the published ONNX model, weights unchanged (tools/derive_model.py onnx-extract)
+- `tokenizer.json`, 3642073 bytes
+- `preprocessor_config.json`, 468 bytes
+- `config.json`, 738 bytes
+
+```
+TinyCLIP-ViT-39M-16-Text-19M-YFCC15M (ONNX export: https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX;
+weights: https://huggingface.co/wkcn/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M; upstream: https://github.com/microsoft/Cream/tree/main/TinyCLIP).
+Licence: MIT (upstream microsoft/Cream TinyCLIP; the ONNX model card carries no licence tag). Text below: Cream/TinyCLIP/LICENSE.
+Sift serves onnx/vision_model_quantized.onnx and onnx/text_model_quantized.onnx, a graph split of the published
+onnx/model_quantized.onnx (tools/derive_model.py onnx-extract; weights unchanged), with the unchanged tokenizer.json,
+preprocessor_config.json and config.json.
+
+MIT License
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+
+=======================================================================================
+MIT license
+=======================================================================================
+- [CLIP](https://github.com/openai/CLIP)
+- [CoFi](https://github.com/princeton-nlp/CoFiPruning)
+- [OpenCLIP](https://github.com/mlfoundations/open_clip)
+
+=======================================================================================
+BSD-style license
+=======================================================================================
+- [PyTorch](https://github.com/pytorch/pytorch)
+```
+
+### moonshine-base (Clearer speech (English))
+
+License: MIT
+
+Upstream: https://huggingface.co/onnx-community/moonshine-base-ONNX
+
+Pinned source: https://huggingface.co/onnx-community/moonshine-base-ONNX/resolve/b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad/
+
+Files served:
+
+- `onnx/encoder_model_fp16.onnx`, 40512679 bytes
+- `onnx/decoder_model_merged_quantized.onnx`, 42498870 bytes
+- `tokenizer.json`, 3761754 bytes
+- `tokenizer_config.json`, 135735 bytes
+- `config.json`, 922 bytes
+- `generation_config.json`, 147 bytes
+- `preprocessor_config.json`, 128 bytes
+
+```
+Moonshine Base, English (ONNX export: https://huggingface.co/onnx-community/moonshine-base-ONNX; upstream:
+https://github.com/moonshine-ai/moonshine). Licence: MIT. Upstream releases the English Tiny and Base speech-to-text
+models under the MIT licence below (SECTION 1 of the upstream LICENSE); Sift does not ship any non-English Moonshine model
+(those are under the non-commercial Moonshine Community License). Files are served unchanged.
+
+MIT License
+
+Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### silero-vad (Speech segments)
+
+License: MIT
+
+Upstream: https://huggingface.co/onnx-community/silero-vad
+
+Pinned source: https://huggingface.co/onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/
+
+Files served:
+
+- `onnx/model.onnx`, 2243022 bytes
+
+```
+Silero VAD (ONNX: https://huggingface.co/onnx-community/silero-vad; upstream: https://github.com/snakers4/silero-vad).
+Licence: MIT. onnx/model.onnx is served unchanged.
+
+MIT License
+
+Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### ppocr-v5 (Better text in photos)
+
+License: Apache-2.0
+
+Upstream: https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec
+
+Pinned source: https://huggingface.co/ml-resources/RapidOCR/resolve/9e3e86b140e395f7cc8fd546e809def4c7a45ff4/onnx/
+
+Files served:
+
+- `det.onnx` (from `PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx`), 4819576 bytes
+- `rec.onnx` (from `PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx`), 7904513 bytes
+- `cls.onnx` (from `PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx`), 585532 bytes
+- `rec.chars.json`, 2648 bytes - derived from `rec.onnx`: read from the published ONNX model's metadata (tools/derive_model.py onnx-meta)
+
+```
+PP-OCRv5 mobile text detection, PP-OCRv5 latin mobile text recognition and PP-OCR mobile v2.0 text-line orientation
+models of PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR, Copyright (c) PaddlePaddle Authors), in the ONNX exports
+published by the RapidOCR project (https://github.com/RapidAI/RapidOCR, Copyright (c) 2021 RapidOCR Authors; release
+v3.10.0 on ModelScope, fetched from the byte-identical Hugging Face mirror ml-resources/RapidOCR at a pinned commit).
+Licence: Apache-2.0 (both projects); full text below.
+The .onnx files are served unchanged (renamed det.onnx, rec.onnx, cls.onnx); rec.chars.json is the recognition
+alphabet read from rec.onnx metadata (tools/derive_model.py onnx-meta).
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright (c) 2016 PaddlePaddle Authors. All Rights Reserved.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+```
+
+### whisper-tiny.en (Speech (English))
+
+License: MIT
+
+Upstream: https://huggingface.co/onnx-community/whisper-tiny.en
+
+Pinned source: https://huggingface.co/onnx-community/whisper-tiny.en/resolve/794207fec2761281fe63a23a94b7e9f53a4efbc1/
+
+Files served:
+
+- `onnx/encoder_model_quantized.onnx`, 10124993 bytes
+- `onnx/decoder_model_merged_quantized.onnx`, 30718858 bytes
+- `tokenizer.json`, 2405679 bytes
+- `tokenizer_config.json`, 282662 bytes
+- `config.json`, 2197 bytes
+- `generation_config.json`, 1646 bytes
+- `preprocessor_config.json`, 339 bytes
+
+```
+Whisper (whisper-tiny.en; ONNX export: https://huggingface.co/onnx-community/whisper-tiny.en; upstream: https://github.com/openai/whisper).
+Licence: MIT. Files are served unchanged.
+
+MIT License
+
+Copyright (c) 2022 OpenAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### whisper-base (Speech (many languages))
+
+License: MIT
+
+Upstream: https://huggingface.co/onnx-community/whisper-base
+
+Pinned source: https://huggingface.co/onnx-community/whisper-base/resolve/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c/
+
+Files served:
+
+- `onnx/encoder_model_quantized.onnx`, 23201314 bytes
+- `onnx/encoder_model_fp16.onnx`, 41332612 bytes
+- `onnx/decoder_model_merged_quantized.onnx`, 53693315 bytes
+- `tokenizer.json`, 2480466 bytes
+- `tokenizer_config.json`, 282682 bytes
+- `config.json`, 2243 bytes
+- `generation_config.json`, 3832 bytes
+- `preprocessor_config.json`, 339 bytes
+
+```
+Whisper (whisper-base; ONNX export: https://huggingface.co/onnx-community/whisper-base; upstream: https://github.com/openai/whisper).
+Licence: MIT. Files are served unchanged.
+
+MIT License
+
+Copyright (c) 2022 OpenAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

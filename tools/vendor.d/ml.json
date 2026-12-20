@@ -1,6 +1,6 @@
 {
   "name": "ml",
-  "_owner": "P09 (docs/SPEC.md §6.10.5, §10.7, §13.1). Browser ML runtimes used by site/app/engine/web/ml/. tesseract.js 7: LSTM-only cores (the worker picks relaxedsimd > simd > plain; the wasm is embedded in each .wasm.js) and tessdata_fast 4.1.0 eng, gzipped at vendoring time (tesseract is app code, lazy-precached, not an opt-in model). mediabunny: demux + WebCodecs for video frames and long audio. transformers.js 4.3.2 (ORT JS bundled inside) + ONLY the plain ort-wasm-simd-threaded build of the onnxruntime-web version it pins (1.31.0-dev.20260914-8d85527a0; no asyncify/jspi/jsep builds), for whisper and MobileCLIP.",
+  "_owner": "P09 (docs/SPEC.md §6.10.5, §10.7, §13.1). Browser ML runtimes used by site/app/engine/web/ml/. tesseract.js 7: LSTM-only cores (the worker picks relaxedsimd > simd > plain; the wasm is embedded in each .wasm.js) and tessdata_fast 4.1.0 eng, gzipped at vendoring time (tesseract is app code, lazy-precached, not an opt-in model). mediabunny: demux + WebCodecs for video frames and long audio. transformers.js 4.3.2 (ORT JS bundled inside) + ONLY the plain ort-wasm-simd-threaded build of the onnxruntime-web version it pins (1.31.0-dev.20260914-8d85527a0; no asyncify/jspi/jsep builds), for whisper and MobileCLIP. ort.wasm.min.mjs: the ORT JS API module of that same onnxruntime-web version (wasm-only build, its sourceMappingURL comment stripped), next to the wasm it loads, for models run without transformers.js (PP-OCR, docs/V2-PLAN.md §5.1, W3-OCR).",
   "items": [
     {"from": "node_modules/tesseract.js/dist/tesseract.esm.min.js", "to": "tesseract/tesseract.esm.min.js"},
     {"from": "node_modules/tesseract.js/dist/worker.min.js", "to": "tesseract/worker.min.js"},
@@ -11,7 +11,8 @@
     {"from": "node_modules/mediabunny/dist/bundles/mediabunny.min.mjs", "to": "mediabunny.min.mjs"},
     {"from": "node_modules/@huggingface/transformers/dist/transformers.min.js", "to": "transformers/transformers.min.js"},
     {"from": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs", "to": "transformers/ort-wasm-simd-threaded.mjs"},
-    {"from": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm", "to": "transformers/ort-wasm-simd-threaded.wasm"}
+    {"from": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm", "to": "transformers/ort-wasm-simd-threaded.wasm"},
+    {"from": "node_modules/onnxruntime-web/dist/ort.wasm.min.mjs", "to": "transformers/ort.wasm.min.mjs", "stripSourceMappingURL": true}
   ],
   "licenses": [
     {"package": "tesseract.js", "file": "LICENSE.md", "spdx": "Apache-2.0"},

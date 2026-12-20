@@ -7,11 +7,20 @@
 //    site/install.sh.tmpl with --tag/--sha256 when the template exists. --base rewrites the '/file-organize/'
 //    sub-path in text files, so moving to a dedicated origin (§10.9) is a build flag.
 // 2. copy site/app/vendor/ (must exist and pass `vendor.mjs --check`).
-// 3. --models: every models-web.json entry with publish !== false: fetch base + (src || name) (build time only),
-//    verify bytes + SHA-256, write dist/app/models/<id>/<name>. A null hash refuses the build.
+// 3. --models: every models-web.json entry with publish !== false (docs/V2-PLAN.md §7.7, W1-INFRA): each file is
+//    fetched from `src` when it is an absolute https:// URL, else from base + (src || name) (build time only), verified
+//    by bytes + SHA-256 and cached in node_modules/.cache/sift-models/<sha256>. A file with "derive" is made by
+//    tools/derive_model.py from `derive.from` (a file of the same entry or an https:// URL, pinned by fromBytes +
+//    fromSha256) and its output must match the file's own pinned bytes + SHA-256; the derive venv
+//    (node_modules/.cache/sift-derive-venv, `pip install --require-hashes -r requirements-build.txt`) is bootstrapped
+//    only when a derived file is not cached yet. Files with "serve": false are fetched and verified (derivation
+//    sources) but not written to dist/. Everything else lands in dist/app/models/<id>/<name>. A null hash refuses the
+//    build.
+//    dist/app/shared/models-web.json is the served view of the catalogue: build-time fields (base, src, derive,
+//    serve) and serve:false files are dropped, so the published site names no third-party host for its models.
 // 4. dist/app/precache-manifest.js: self.SIFT_PRECACHE = {version, base, files:[{url, sha256, bytes, lazy}]} for
 //    everything under dist/app/ except models/, sw.js and the manifest itself.
-// 5. gates: file < 95 MB, dist < 600 MB, shell (non-lazy precache) < 3 MB gzip, no source maps, no third-party
+// 5. gates: file < 95 MB, dist < 700 MB, shell (non-lazy precache) < 3 MB gzip, no source maps, no third-party
 //    URLs (tools/scan_external_urls.mjs, P15, when present).
 // 6. dist/.nojekyll
 import fs from 'node:fs';
@@ -23,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_BASE = '/file-organize/';
-export const LIMITS = { fileBytes: 95 * 1024 * 1024, distBytes: 600 * 1024 * 1024, shellGzipBytes: 3 * 1024 * 1024 };
+export const LIMITS = { fileBytes: 95 * 1024 * 1024, distBytes: 700 * 1024 * 1024, shellGzipBytes: 3 * 1024 * 1024 };
 /** Lazy app code: cached on first use, verified (§10.6). Paths relative to dist/app/. */
 export const LAZY_PREFIXES = ['vendor/pdfjs/', 'vendor/tesseract/', 'vendor/mediabunny', 'vendor/libheif/',
   'lib/hljs/languages/'];
@@ -109,30 +118,154 @@ function copyVendor(out, opts) {
   fs.cpSync(vendor, path.join(out, 'app/vendor'), { recursive: true });
 }
 
-async function fetchModels(out) {
-  const spec = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8'));
-  const cache = path.join(ROOT, 'node_modules/.cache/sift-models');
+const MODEL_CACHE = path.join(ROOT, 'node_modules/.cache/sift-models');
+const DERIVE_VENV = path.join(ROOT, 'node_modules/.cache/sift-derive-venv');
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/** Where a catalogue file is fetched from at build time: an absolute https:// `src`, else base + (src || name). */
+export function modelFileUrl(m, f) {
+  const src = f.src || f.name;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src)) {
+    if (!src.startsWith('https://')) throw new Error(`models: ${m.id}/${f.name}: src must be https:// (${src})`);
+    return src;
+  }
+  if (!m.base || !String(m.base).startsWith('https://')) throw new Error(`models: ${m.id}/${f.name}: needs an https:// base or an absolute src`);
+  return new URL(src, m.base).href;
+}
+
+/** Bootstrap the derive venv from requirements-build.txt (hash-pinned) once; returns its python. */
+export function ensureDeriveVenv({ venv = DERIVE_VENV, python = process.env.SIFT_PYTHON || 'python3', log = console.log } = {}) {
+  const req = path.join(ROOT, 'requirements-build.txt');
+  const want = sha256(fs.readFileSync(req));
+  const py = path.join(venv, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  const stamp = path.join(venv, '.sift-requirements-sha256');
+  if (fs.existsSync(py) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8').trim() === want) return py;
+  log(`models: bootstrapping ${path.relative(ROOT, venv)} from requirements-build.txt (--require-hashes)`);
+  fs.rmSync(venv, { recursive: true, force: true });
+  execFileSync(python, ['-m', 'venv', venv], { stdio: 'inherit' });
+  execFileSync(py, ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '--no-input', '--require-hashes',
+    '--only-binary', ':all:', '-r', req], { stdio: 'inherit' });
+  fs.writeFileSync(stamp, want + '\n');
+  return py;
+}
+
+/** Default derive step: tools/derive_model.py in the derive venv. */
+export function runDeriveModel({ op, args, srcPath, outPath, log = console.log }) {
+  const py = ensureDeriveVenv({ log });
+  execFileSync(py, ['-I', path.join(ROOT, 'tools/derive_model.py'), op, '--in', srcPath, '--out', outPath,
+    '--args', JSON.stringify(args || {})], { stdio: 'inherit' });
+}
+
+/**
+ * Fetch, derive and verify every file of every published model; write the served ones to <out>/app/models/<id>/.
+ * Injectable for tests: {spec, cache, fetchFn, derive, log}. Returns [{id, name, bytes, served, derived}].
+ */
+export async function fetchModels(out, o = {}) {
+  const spec = o.spec || JSON.parse(fs.readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8'));
+  const cache = o.cache || MODEL_CACHE;
+  const fetchFn = o.fetchFn || globalThis.fetch;
+  const derive = o.derive || runDeriveModel;
+  const log = o.log || console.log;
+  const done = [];
+  const readCached = (hash) => {
+    const p = path.join(cache, hash);
+    if (!fs.existsSync(p)) return null;
+    const buf = fs.readFileSync(p);
+    return sha256(buf) === hash ? buf : null;
+  };
+  const store = (hash, buf) => {
+    fs.mkdirSync(cache, { recursive: true });
+    const p = path.join(cache, hash);
+    fs.writeFileSync(p + '.part', buf);
+    fs.renameSync(p + '.part', p);
+    return p;
+  };
+  const check = (what, buf, bytes, hash) => {
+    if (buf.length !== bytes || sha256(buf) !== hash) {
+      throw new Error(`models: ${what}: size/hash mismatch (got ${buf.length} bytes, sha256 ${sha256(buf)}; pinned ${bytes} bytes, ${hash})`);
+    }
+  };
+  const download = async (what, url, bytes, hash) => {
+    let buf = readCached(hash);
+    if (!buf) {
+      const res = await fetchFn(url, { redirect: 'follow' });
+      if (!res.ok) throw new Error(`models: ${url}: HTTP ${res.status}`);
+      buf = Buffer.from(await res.arrayBuffer());
+      check(what, buf, bytes, hash);
+      store(hash, buf);
+    }
+    check(what, buf, bytes, hash);
+    return buf;
+  };
   for (const m of spec.models) {
-    if (m.publish === false) { console.log(`models: skip ${m.id} (publish:false)`); continue; }
+    if (m.publish === false) { log(`models: skip ${m.id} (publish:false)`); continue; }
+    const byName = new Map(m.files.map((f) => [f.name, f]));
     for (const f of m.files) {
-      if (!f.sha256 || !f.bytes) throw new Error(`models: ${m.id}/${f.name} has no pinned sha256/bytes; refusing to publish`);
-      const dest = path.join(out, 'app/models', m.id, f.name);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      const cached = path.join(cache, f.sha256);
-      let buf = fs.existsSync(cached) ? fs.readFileSync(cached) : null;
-      if (!buf || sha256(buf) !== f.sha256) {
-        const url = new URL(f.src || f.name, m.base).href;
-        const res = await fetch(url, { redirect: 'follow' });
-        if (!res.ok) throw new Error(`models: ${url}: HTTP ${res.status}`);
-        buf = Buffer.from(await res.arrayBuffer());
-        fs.mkdirSync(cache, { recursive: true });
-        fs.writeFileSync(cached, buf);
+      if (!HEX64.test(f.sha256 || '') || !f.bytes) throw new Error(`models: ${m.id}/${f.name} has no pinned sha256/bytes; refusing to publish`);
+    }
+    // plain files first, so a derive step can read its source from the cache
+    const order = [...m.files.filter((f) => !f.derive), ...m.files.filter((f) => f.derive)];
+    for (const f of order) {
+      let buf;
+      if (f.derive) {
+        const d = f.derive;
+        if (!d.op || !d.from) throw new Error(`models: ${m.id}/${f.name}: derive needs op and from`);
+        if (!HEX64.test(d.fromSha256 || '') || !d.fromBytes) throw new Error(`models: ${m.id}/${f.name}: derive needs fromSha256 and fromBytes`);
+        const local = byName.get(d.from);
+        if (local && (local.sha256 !== d.fromSha256 || local.bytes !== d.fromBytes)) {
+          throw new Error(`models: ${m.id}/${f.name}: derive.fromSha256/fromBytes disagree with ${d.from}`);
+        }
+        buf = readCached(f.sha256);
+        if (!buf) {
+          const srcUrl = local ? modelFileUrl(m, local) : modelFileUrl(m, { name: d.from });
+          await download(`${m.id}/${d.from}`, srcUrl, d.fromBytes, d.fromSha256);
+          const tmp = path.join(cache, `.derive-${process.pid}-${f.sha256.slice(0, 12)}`);
+          fs.mkdirSync(cache, { recursive: true });
+          try {
+            log(`models: ${m.id}/${f.name}: ${d.op} from ${d.from}`);
+            await derive({ op: d.op, args: d.args || {}, srcPath: path.join(cache, d.fromSha256), outPath: tmp, log });
+            if (!fs.existsSync(tmp)) throw new Error(`models: ${m.id}/${f.name}: ${d.op} wrote no output`);
+            buf = fs.readFileSync(tmp);
+          } finally {
+            fs.rmSync(tmp, { force: true });
+          }
+          check(`${m.id}/${f.name} (derived by ${d.op})`, buf, f.bytes, f.sha256);
+          store(f.sha256, buf);
+        }
+        check(`${m.id}/${f.name}`, buf, f.bytes, f.sha256);
+      } else {
+        buf = await download(`${m.id}/${f.name}`, modelFileUrl(m, f), f.bytes, f.sha256);
       }
-      if (buf.length !== f.bytes || sha256(buf) !== f.sha256) throw new Error(`models: ${m.id}/${f.name}: size/hash mismatch`);
-      fs.writeFileSync(dest, buf);
-      console.log(`models: ${m.id}/${f.name} ${(buf.length / 1048576).toFixed(2)} MB`);
+      const served = f.serve !== false;
+      if (served) {
+        const dest = path.join(out, 'app/models', m.id, f.name);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, buf);
+      }
+      done.push({ id: m.id, name: f.name, bytes: buf.length, served, derived: Boolean(f.derive) });
+      log(`models: ${m.id}/${f.name} ${(buf.length / 1048576).toFixed(2)} MB${served ? '' : ' (serve:false, not published)'}${f.derive ? ' (derived, verified)' : ''}`);
     }
   }
+  return done;
+}
+
+/** The served view of a catalogue (see header step 3): no build-time fields, no serve:false files. */
+export function servedCatalog(doc) {
+  const models = (doc.models || []).map((m) => {
+    const { base, ...rest } = m;
+    const files = (m.files || []).filter((f) => f.serve !== false).map((f) => {
+      const { src, derive, serve, ...keep } = f;
+      return keep;
+    });
+    return { ...rest, files };
+  });
+  return { ...doc, models };
+}
+
+function publishCatalog(out) {
+  const p = path.join(out, 'app/shared/models-web.json');
+  if (!fs.existsSync(p)) return;
+  fs.writeFileSync(p, JSON.stringify(servedCatalog(JSON.parse(fs.readFileSync(p, 'utf8'))), null, 1) + '\n');
 }
 
 function gitShort() {
@@ -163,10 +296,10 @@ export function gates(out, files, appDir) {
   for (const rel of walk(out)) {
     const size = fs.statSync(path.join(out, rel)).size;
     total += size;
-    if (size >= LIMITS.fileBytes) problems.push(`${rel} is ${(size / 1048576).toFixed(1)} MB (limit 95 MB)`);
+    if (size >= LIMITS.fileBytes) problems.push(`${rel} is ${(size / 1048576).toFixed(1)} MB (limit ${LIMITS.fileBytes / 1048576} MB)`);
     if (rel.endsWith('.map')) problems.push(`source map shipped: ${rel}`);
   }
-  if (total >= LIMITS.distBytes) problems.push(`dist is ${(total / 1048576).toFixed(1)} MB (limit 600 MB)`);
+  if (total >= LIMITS.distBytes) problems.push(`dist is ${(total / 1048576).toFixed(1)} MB (limit ${LIMITS.distBytes / 1048576} MB)`);
   let shell = 0;
   for (const f of files) if (!f.lazy) shell += zlib.gzipSync(fs.readFileSync(path.join(appDir, f.url.slice(2)))).length;
   if (shell >= LIMITS.shellGzipBytes) problems.push(`shell is ${(shell / 1048576).toFixed(2)} MB gzip (limit 3 MB)`);
@@ -183,6 +316,7 @@ export async function build(opts) {
   fs.mkdirSync(out, { recursive: true });
   copySite(out, opts.base, opts);
   copyVendor(out, opts);
+  publishCatalog(out);
   if (opts.models) await fetchModels(out);
   const appDir = path.join(out, 'app');
   const { version, files } = precache(appDir, opts.base);

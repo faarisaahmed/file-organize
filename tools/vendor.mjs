@@ -13,7 +13,8 @@
 //   {"package", "text":"…"}                  inline text.
 // A licence text that cannot be found fails the run (and --check). Item kinds:
 //   {"from":"node_modules/pkg/file.js", "to":"pkg/file.js"}          copy one file ('*' allowed in the last
-//                                                                      path component when it matches exactly one)
+//                                                                      path component when it matches exactly one;
+//    "stripSourceMappingURL":true drops a trailing `//# sourceMappingURL=` comment: the .map is never shipped)
 //   {"from":"node_modules/pkg/dir/", "to":"pkg/dir/", "dir":true,
 //    "include":[".js",".wasm"]}                                         copy a directory (optional suffix filter)
 //   {"bundle":"music-metadata", "entry":"node_modules/…/index.js",
@@ -23,6 +24,11 @@
 //   {"text":"export { t as default } from './{{base:node_modules/…/x-*.mjs}}';\n", "to":"…"}
 //                                                                      generated file; {{base:glob}} = matched basename
 // Nothing here runs in the shipped app; third-party hosts are contacted only by "url" items, at build time.
+//
+// LICENSES/THIRD_PARTY.md also gets a generated "Models" section (W1-INFRA, docs/V2-PLAN.md §5.1, §7.7): every
+// site/app/shared/models-web.json entry that is published (publish !== false; bundle flags do not matter) with its
+// licence, upstream, pinned source and served files (derived files carry a note), and the licence text from its
+// "licenceFile" (LICENSES/models/<id>.txt). A published model without a readable licence file fails the run.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +41,7 @@ const VENDOR = path.join(ROOT, 'site/app/vendor');
 const MANIFEST_DIR = path.join(ROOT, 'tools/vendor.d');
 const CACHE = path.join(ROOT, 'node_modules/.cache/sift-vendor');
 const LICENSES = path.join(ROOT, 'LICENSES');
+const CATALOG = path.join(ROOT, 'site/app/shared/models-web.json');
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
@@ -125,7 +132,9 @@ export async function vendorInto(out, manifests = loadManifests(), log = () => {
         }
       } else if (item.from) {
         const src = globOne(item.from);
-        put(item.to, fs.readFileSync(src), rel(src));
+        let buf = fs.readFileSync(src);
+        if (item.stripSourceMappingURL) buf = stripSourceMappingURL(buf);
+        put(item.to, buf, rel(src));
       } else if (item.bundle) {
         put(item.to, await bundle(item), `bundle:${item.bundle}`);
       } else if (item.url) {
@@ -142,6 +151,11 @@ export async function vendorInto(out, manifests = loadManifests(), log = () => {
   }
   files.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   return files;
+}
+
+/** Drop a trailing `//# sourceMappingURL=…` line (the .map files are never vendored). */
+export function stripSourceMappingURL(buf) {
+  return Buffer.from(String(buf).replace(/\n?\/\/# sourceMappingURL=[^\n]*\n?$/, '\n'));
 }
 
 function lockVersion(pkg) {
@@ -169,7 +183,44 @@ export function licenceText(l, root = ROOT) {
   return fs.readFileSync(file, 'utf8').trim();
 }
 
-export function thirdPartyMarkdown(manifests) {
+export function loadCatalog(file = CATALOG) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+const DERIVE_NOTES = {
+  'static-int8': 'int8 table quantised from the published fp32 table (tools/derive_model.py static-int8)',
+  'onnx-extract': 'graph split of the published ONNX model, weights unchanged (tools/derive_model.py onnx-extract)',
+  'onnx-meta': "read from the published ONNX model's metadata (tools/derive_model.py onnx-meta)",
+};
+
+/** The generated "Models" section: published catalogue entries only (publish !== false), independent of bundle. */
+export function modelsMarkdown(catalog, root = ROOT) {
+  const lines = [
+    '## Models (served from this site by the browser app; fetched at build time from pinned revisions, verified by SHA-256, not committed)',
+    '',
+  ];
+  const published = (catalog && catalog.models || []).filter((m) => m && m.publish !== false);
+  for (const m of published) {
+    if (!m.licenceFile) throw new Error(`model ${m.id}: published but has no "licenceFile"`);
+    lines.push(`### ${m.id}${m.label ? ` (${m.label})` : ''}`, '');
+    lines.push(`License: ${m.licence || '?'}`, '');
+    if (m.upstream) lines.push(`Upstream: ${m.upstream}`, '');
+    if (m.base) lines.push(`Pinned source: ${m.base}`, '');
+    lines.push('Files served:', '');
+    for (const f of m.files || []) {
+      if (f.serve === false) continue;
+      const src = f.src && f.src !== f.name ? ` (from \`${f.src}\`)` : '';
+      const note = f.derive ? ` - derived from \`${f.derive.from}\`: ${DERIVE_NOTES[f.derive.op] || f.derive.op}` : '';
+      lines.push(`- \`${f.name}\`${src}, ${f.bytes} bytes${note}`);
+    }
+    lines.push('');
+    lines.push('```', licenceText({ package: m.id, repoFile: m.licenceFile }, root), '```', '');
+  }
+  if (!published.length) lines.push('(none)', '');
+  return lines;
+}
+
+export function thirdPartyMarkdown(manifests, catalog = loadCatalog()) {
   const lines = [
     '# Third-party software in Sift',
     '',
@@ -202,11 +253,12 @@ export function thirdPartyMarkdown(manifests) {
     'LGPL/GPL codecs; both are used as unmodified, separately installed libraries in the user\'s venv (not',
     'redistributed by Sift). ffmpeg/ffprobe come from Homebrew and are not bundled.',
     '',
-    '## Models',
+    '## Mac app models',
     '',
-    'Downloaded only on explicit request, verified by SHA-256; licences are listed per model in',
-    '`site/app/shared/models-mac.json` and `site/app/shared/models-web.json` and shown in Settings → Helpers.',
+    'Downloaded by the Mac app only on explicit request, verified by SHA-256; licences are listed per model in',
+    '`site/app/shared/models-mac.json` and shown in Settings → Helpers.',
     '',
+    ...modelsMarkdown(catalog),
   );
   return lines.join('\n');
 }
