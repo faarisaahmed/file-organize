@@ -1,0 +1,3083 @@
+{
+ "entries": [
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "width": 2560
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 1,
+    "doc_labels": "whiteboard screenshot",
+    "doc_title": "Screenshot · 1 May 2024, 10:00",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "Screenshot · 1 May 2024, 10:00"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "dog scan",
+    "doc_title": "dog",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 12,
+    "doc_labels": "scan receipt",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1790000000.0,
+    "name": "Untitled 3.docx"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1790000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "mtime": 1797000000.0,
+    "name": "parse_invoice.py"
+   },
+   "labels": [
+    {
+     "confidence": 0.8,
+     "dismissed": 0,
+     "label": "receipt",
+     "source": "vision"
+    },
+    {
+     "confidence": 0.6,
+     "dismissed": 0,
+     "label": "document",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797000000.0,
+    "cats": 8,
+    "doc_labels": "receipt document paper receipt",
+    "doc_title": "receipt, document",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "receipt, document"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 42.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "mtime": 1797600000.0,
+    "name": "New Recording 12.m4a"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1797600000.0,
+    "cats": 16,
+    "doc_labels": "recording",
+    "doc_title": "Recording · 42 s · 18 Dec 2026",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Recording · 42 s · 18 Dec 2026"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1600000000.0,
+    "name": "song.mp3"
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1600000000.0,
+    "cats": 32,
+    "doc_labels": "music",
+    "doc_title": "Harbour Nights Harbour Nights",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Harbour Nights"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 20.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "Screen Recording 2024-06-02.mov",
+    "width": 2880
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "whiteboard screen-recording",
+    "doc_title": "Video · 0:20 · 2 Jun 2024",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Video · 0:20 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpeg",
+    "kind": "image",
+    "mtime": 1709460700.0,
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+    "taken_at": 1709460672.0
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "txt",
+    "kind": "text",
+    "mtime": 0.0,
+    "name": "notes.txt"
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 0.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 5400.0,
+    "ext": "mkv",
+    "kind": "video",
+    "mtime": 1700000000.0,
+    "name": "movie.mkv",
+    "subtitles": 1
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Video · 1:30:00 · 14 Nov 2023",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Video · 1:30:00 · 14 Nov 2023"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "speech_done": true,
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 10,
+    "doc_labels": "whiteboard photo receipt",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "speech_done": true,
+    "width": 2560
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 1,
+    "doc_labels": "screenshot",
+    "doc_title": "TOTAL 42.50 VAT CARD receipt",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "TOTAL 42.50 VAT CARD receipt"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1,
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "whiteboard scan",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "scan",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1790000000.0,
+    "name": "Untitled 3.docx",
+    "speech_done": true
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1790000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "mtime": 1797000000.0,
+    "name": "parse_invoice.py",
+    "speech_done": true
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1797000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 42.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "mtime": 1797600000.0,
+    "name": "New Recording 12.m4a",
+    "speech_done": false
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1797600000.0,
+    "cats": 16,
+    "doc_labels": "recording",
+    "doc_title": "Recording · 42 s · 18 Dec 2026",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Recording · 42 s · 18 Dec 2026"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1600000000.0,
+    "name": "song.mp3",
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1600000000.0,
+    "cats": 32,
+    "doc_labels": "dog music",
+    "doc_title": "Harbour Nights Harbour Nights",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Harbour Nights"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 20.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "Screen Recording 2024-06-02.mov",
+    "speech_done": false,
+    "width": 2880
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "whiteboard screen-recording",
+    "doc_title": "Video · 0:20 · 2 Jun 2024",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Video · 0:20 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpeg",
+    "kind": "image",
+    "mtime": 1709460700.0,
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+    "speech_done": false,
+    "taken_at": 1709460672.0
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "txt",
+    "kind": "text",
+    "mtime": 0.0,
+    "name": "notes.txt",
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.8,
+     "dismissed": 0,
+     "label": "receipt",
+     "source": "vision"
+    },
+    {
+     "confidence": 0.6,
+     "dismissed": 0,
+     "label": "document",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 0.0,
+    "cats": 8,
+    "doc_labels": "receipt document paper receipt",
+    "doc_title": "receipt, document",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "receipt, document"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 5400.0,
+    "ext": "mkv",
+    "kind": "video",
+    "mtime": 1700000000.0,
+    "name": "movie.mkv",
+    "speech_done": true,
+    "subtitles": 1
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "whiteboard",
+    "doc_title": "Video · 1:30:00 · 14 Nov 2023",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Video · 1:30:00 · 14 Nov 2023"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "speech_done": false,
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "dog photo",
+    "doc_title": "dog",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "speech_done": false,
+    "width": 2560
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 1,
+    "doc_labels": "whiteboard screenshot",
+    "doc_title": "Screenshot · 1 May 2024, 10:00",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Screenshot · 1 May 2024, 10:00"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "whiteboard scan",
+    "doc_title": "",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "scan",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1790000000.0,
+    "name": "Untitled 3.docx",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1790000000.0,
+    "cats": 0,
+    "doc_labels": "dog",
+    "doc_title": "dog",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "mtime": 1797000000.0,
+    "name": "parse_invoice.py",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797000000.0,
+    "cats": 0,
+    "doc_labels": "dog",
+    "doc_title": "dog",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "dog"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 42.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "mtime": 1797600000.0,
+    "name": "New Recording 12.m4a",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797600000.0,
+    "cats": 16,
+    "doc_labels": "dog recording",
+    "doc_title": "dog",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1600000000.0,
+    "name": "song.mp3",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1600000000.0,
+    "cats": 32,
+    "doc_labels": "music",
+    "doc_title": "Harbour Nights Harbour Nights",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Harbour Nights"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 20.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "Screen Recording 2024-06-02.mov",
+    "speech_done": true,
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "The passport is in the blue drawer next to the lighthouse…",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "The passport is in the blue drawer next to the lighthouse…"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpeg",
+    "kind": "image",
+    "mtime": 1709460700.0,
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+    "speech_done": true,
+    "taken_at": 1709460672.0
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 10,
+    "doc_labels": "photo receipt",
+    "doc_title": "TOTAL 42.50 VAT CARD receipt",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "TOTAL 42.50 VAT CARD receipt"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "txt",
+    "kind": "text",
+    "mtime": 0.0,
+    "name": "notes.txt",
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 0.0,
+    "cats": 0,
+    "doc_labels": "dog",
+    "doc_title": "def parse_invoice(path)",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "def parse_invoice(path)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 5400.0,
+    "ext": "mkv",
+    "kind": "video",
+    "mtime": 1700000000.0,
+    "name": "movie.mkv",
+    "speech_done": false,
+    "subtitles": 1
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "whiteboard",
+    "doc_title": "deploy the staging server",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "deploy the staging server"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "speech_done": true,
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "dog photo",
+    "doc_title": "dog",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "speech_done": false,
+    "width": 2560
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 1,
+    "doc_labels": "dog screenshot",
+    "doc_title": "TOTAL 42.50 VAT CARD receipt",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "TOTAL 42.50 VAT CARD receipt"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 12,
+    "doc_labels": "whiteboard scan receipt",
+    "doc_title": "",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3,
+    "speech_done": false
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "scan",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1790000000.0,
+    "name": "Untitled 3.docx",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1790000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "mtime": 1797000000.0,
+    "name": "parse_invoice.py",
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": null
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 42.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "mtime": 1797600000.0,
+    "name": "New Recording 12.m4a",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797600000.0,
+    "cats": 16,
+    "doc_labels": "dog recording",
+    "doc_title": "dog",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "dog"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1600000000.0,
+    "name": "song.mp3",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1600000000.0,
+    "cats": 32,
+    "doc_labels": "dog music",
+    "doc_title": "Harbour Nights Harbour Nights",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Harbour Nights"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "TOTAL 42.50 VAT CARD receipt",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 20.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "Screen Recording 2024-06-02.mov",
+    "speech_done": false,
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "Video · 0:20 · 2 Jun 2024",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Video · 0:20 · 2 Jun 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpeg",
+    "kind": "image",
+    "mtime": 1709460700.0,
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+    "speech_done": true,
+    "taken_at": 1709460672.0
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Error: disk quota exceeded",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "Error: disk quota exceeded"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "ext": "txt",
+    "kind": "text",
+    "mtime": 0.0,
+    "name": "notes.txt",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 0.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": null
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 5400.0,
+    "ext": "mkv",
+    "kind": "video",
+    "mtime": 1700000000.0,
+    "name": "movie.mkv",
+    "speech_done": false,
+    "subtitles": 1
+   },
+   "labels": [
+    {
+     "confidence": 0.8,
+     "dismissed": 0,
+     "label": "receipt",
+     "source": "vision"
+    },
+    {
+     "confidence": 0.6,
+     "dismissed": 0,
+     "label": "document",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 8,
+    "doc_labels": "receipt document paper receipt",
+    "doc_title": "receipt, document",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "receipt, document"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "speech_done": true,
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "speech_done": false,
+    "width": 2560
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 1,
+    "doc_labels": "screenshot",
+    "doc_title": "Screenshot · 1 May 2024, 10:00",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Screenshot · 1 May 2024, 10:00"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1,
+    "speech_done": true
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "scan",
+    "doc_title": "def parse_invoice(path)",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "def parse_invoice(path)"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3,
+    "speech_done": true
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1790000000.0,
+    "name": "Untitled 3.docx",
+    "speech_done": false
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1790000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "def parse_invoice(path)",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "def parse_invoice(path)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0,
+      "t_start": null
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "def parse_invoice(path):\n    return 1\n",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "mtime": 1797000000.0,
+    "name": "parse_invoice.py",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1797000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 42.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "mtime": 1797600000.0,
+    "name": "New Recording 12.m4a",
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.8,
+     "dismissed": 0,
+     "label": "receipt",
+     "source": "vision"
+    },
+    {
+     "confidence": 0.6,
+     "dismissed": 0,
+     "label": "document",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1797600000.0,
+    "cats": 24,
+    "doc_labels": "receipt document paper receipt recording",
+    "doc_title": "receipt, document",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "receipt, document"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1600000000.0,
+    "name": "song.mp3",
+    "speech_done": true
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1600000000.0,
+    "cats": 32,
+    "doc_labels": "whiteboard music",
+    "doc_title": "Harbour Nights Harbour Nights",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Harbour Nights"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 20.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "Screen Recording 2024-06-02.mov",
+    "speech_done": false,
+    "width": 2880
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "Video · 0:20 · 2 Jun 2024",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Video · 0:20 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "   ",
+    "ocr": " \n",
+    "transcript": "\t"
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpeg",
+    "kind": "image",
+    "mtime": 1709460700.0,
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+    "speech_done": true,
+    "taken_at": 1709460672.0
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "photo",
+    "doc_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "txt",
+    "kind": "text",
+    "mtime": 0.0,
+    "name": "notes.txt",
+    "speech_done": true
+   },
+   "labels": [],
+   "out": {
+    "best_date": 0.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Quarterly planning for the harbour project",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Quarterly planning for the harbour project"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": "The passport is in the blue drawer next to the lighthouse photo"
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 5400.0,
+    "ext": "mkv",
+    "kind": "video",
+    "mtime": 1700000000.0,
+    "name": "movie.mkv",
+    "speech_done": false,
+    "subtitles": 1
+   },
+   "labels": [
+    {
+     "confidence": 0.0,
+     "dismissed": 0,
+     "label": "screenshots",
+     "source": "rule"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "The passport is in the blue drawer next to the lighthouse…",
+    "has_ocr": 0,
+    "has_speech": 1,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "The passport is in the blue drawer next to the lighthouse…"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "camera": "Apple iPhone 13",
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mtime": 1709470000.0,
+    "name": "IMG_4821.JPG",
+    "speech_done": true,
+    "taken_at": 1709460672.0,
+    "width": 4032
+   },
+   "labels": [
+    {
+     "confidence": 0.3,
+     "dismissed": 0,
+     "label": "whiteboard",
+     "source": "mobileclip"
+    }
+   ],
+   "out": {
+    "best_date": 1709460672.0,
+    "cats": 2,
+    "doc_labels": "whiteboard photo",
+    "doc_title": "Error: disk quota exceeded",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "Error: disk quota exceeded"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mtime": 1714554000.0,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "speech_done": false,
+    "width": 2560
+   },
+   "labels": [
+    {
+     "confidence": 0.8,
+     "dismissed": 0,
+     "label": "receipt",
+     "source": "vision"
+    },
+    {
+     "confidence": 0.6,
+     "dismissed": 0,
+     "label": "document",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1714554000.0,
+    "cats": 9,
+    "doc_labels": "receipt document paper screenshot receipt",
+    "doc_title": "receipt, document",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "receipt, document"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "😀 emoji start then real words",
+    "ocr": "Error: disk quota exceeded",
+    "transcript": "deploy the staging server"
+   },
+   "file": {
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf",
+    "pages": 1,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 0,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "dog scan",
+    "doc_title": "😀 emoji start then real words",
+    "has_ocr": 1,
+    "has_speech": 1,
+    "has_text": 1,
+    "junk_name": 1,
+    "smart_title": "😀 emoji start then real words"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "Quarterly planning for the harbour project\nbody",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "Lease agreement - Draft 2.pdf",
+    "pages": 3,
+    "speech_done": false
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "dismissed": 1,
+     "label": "dog",
+     "source": "vision"
+    }
+   ],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 1,
+    "junk_name": 0,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 11.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_end": 13.0,
+      "t_start": 12.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

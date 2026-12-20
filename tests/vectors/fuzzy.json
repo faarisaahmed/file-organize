@@ -1,0 +1,5749 @@
+{
+ "entries": [
+  {
+   "fn": "pick",
+   "out": "invoic",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "invoc"
+  },
+  {
+   "fn": "pick",
+   "out": "invoice",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "invoce"
+  },
+  {
+   "fn": "pick",
+   "out": "invoice",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "invoic"
+  },
+  {
+   "fn": "pick",
+   "out": "passport",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "pasport"
+  },
+  {
+   "fn": "pick",
+   "out": "password",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "passwrd"
+  },
+  {
+   "fn": "pick",
+   "out": "password",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "pssword"
+  },
+  {
+   "fn": "pick",
+   "out": "draw",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "drawr"
+  },
+  {
+   "fn": "pick",
+   "out": "lighthous",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "lighthos"
+  },
+  {
+   "fn": "pick",
+   "out": "kestrel",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "kestril"
+  },
+  {
+   "fn": "pick",
+   "out": "pelican",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "pelikan"
+  },
+  {
+   "fn": "pick",
+   "out": "quota",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "qouta"
+  },
+  {
+   "fn": "pick",
+   "out": "deposit",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "deposti"
+  },
+  {
+   "fn": "pick",
+   "out": "timetabl",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "timetbl"
+  },
+  {
+   "fn": "pick",
+   "out": "ferry",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "fery"
+  },
+  {
+   "fn": "pick",
+   "out": "cat",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "cta"
+  },
+  {
+   "fn": "pick",
+   "out": "car",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "cat"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "xyz"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": ""
+  },
+  {
+   "fn": "pick",
+   "out": "budget",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "budgte"
+  },
+  {
+   "fn": "pick",
+   "out": "receipt",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "reciept"
+  },
+  {
+   "fn": "pick",
+   "out": "receipt",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "recept"
+  },
+  {
+   "fn": "pick",
+   "out": "observatori",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "observatry"
+  },
+  {
+   "fn": "pick",
+   "out": "staging",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "stagign"
+  },
+  {
+   "fn": "pick",
+   "out": "server",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "sevrer"
+  },
+  {
+   "fn": "pick",
+   "out": "server",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "serve"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "a"
+  },
+  {
+   "fn": "pick",
+   "out": "acb",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "ab"
+  },
+  {
+   "fn": "pick",
+   "out": "abc",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "abcd"
+  },
+  {
+   "fn": "pick",
+   "out": "car",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "carr"
+  },
+  {
+   "fn": "pick",
+   "out": "bat",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "bta"
+  },
+  {
+   "fn": "pick",
+   "out": "invoice",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "invoices"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "pass"
+  },
+  {
+   "fn": "pick",
+   "out": "passport",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "passportt"
+  },
+  {
+   "fn": "pick",
+   "out": "drawer",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "drawers"
+  },
+  {
+   "fn": "pick",
+   "out": "quota",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "qota"
+  },
+  {
+   "fn": "pick",
+   "out": "ferri",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "ferr"
+  },
+  {
+   "fn": "pick",
+   "out": "acb",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "abc"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "zzzzzzzz"
+  },
+  {
+   "fn": "pick",
+   "out": "passport",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "passp0rt"
+  },
+  {
+   "fn": "pick",
+   "out": "reciept",
+   "rows": [
+    {
+     "docs": 40,
+     "term": "invoic"
+    },
+    {
+     "docs": 3,
+     "term": "invok"
+    },
+    {
+     "docs": 5,
+     "term": "invoice"
+    },
+    {
+     "docs": 12,
+     "term": "passport"
+    },
+    {
+     "docs": 1,
+     "term": "passpor"
+    },
+    {
+     "docs": 30,
+     "term": "password"
+    },
+    {
+     "docs": 8,
+     "term": "drawer"
+    },
+    {
+     "docs": 20,
+     "term": "draw"
+    },
+    {
+     "docs": 4,
+     "term": "lighthous"
+    },
+    {
+     "docs": 2,
+     "term": "kestrel"
+    },
+    {
+     "docs": 6,
+     "term": "pelican"
+    },
+    {
+     "docs": 9,
+     "term": "quota"
+    },
+    {
+     "docs": 3,
+     "term": "quot"
+    },
+    {
+     "docs": 11,
+     "term": "deposit"
+    },
+    {
+     "docs": 2,
+     "term": "deposi"
+    },
+    {
+     "docs": 3,
+     "term": "timetabl"
+    },
+    {
+     "docs": 5,
+     "term": "ferri"
+    },
+    {
+     "docs": 2,
+     "term": "ferry"
+    },
+    {
+     "docs": 50,
+     "term": "cat"
+    },
+    {
+     "docs": 40,
+     "term": "car"
+    },
+    {
+     "docs": 10,
+     "term": "cut"
+    },
+    {
+     "docs": 10,
+     "term": "bat"
+    },
+    {
+     "docs": 1,
+     "term": "abc"
+    },
+    {
+     "docs": 2,
+     "term": "acb"
+    },
+    {
+     "docs": 3,
+     "term": "bca"
+    },
+    {
+     "docs": 20,
+     "term": "budget"
+    },
+    {
+     "docs": 1,
+     "term": "budg"
+    },
+    {
+     "docs": 15,
+     "term": "receipt"
+    },
+    {
+     "docs": 1,
+     "term": "reciept"
+    },
+    {
+     "docs": 2,
+     "term": "observatori"
+    },
+    {
+     "docs": 7,
+     "term": "staging"
+    },
+    {
+     "docs": 33,
+     "term": "server"
+    }
+   ],
+   "stem": "rec1ept"
+  },
+  {
+   "fn": "pick",
+   "out": null,
+   "rows": [],
+   "stem": "invoce"
+  },
+  {
+   "fn": "pick",
+   "out": "cat",
+   "rows": [
+    [
+     "cat",
+     1
+    ],
+    [
+     "act",
+     9
+    ]
+   ],
+   "stem": "cta"
+  },
+  {
+   "a": "ca",
+   "b": "ac",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 1
+  },
+  {
+   "a": "abc",
+   "b": "cab",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 2
+  },
+  {
+   "a": "kitten",
+   "b": "sitting",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 3
+  },
+  {
+   "a": "",
+   "b": "abc",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 3
+  },
+  {
+   "a": "abc",
+   "b": "",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 3
+  },
+  {
+   "a": "same",
+   "b": "same",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 0
+  },
+  {
+   "a": "invoice",
+   "b": "invoic",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 1
+  },
+  {
+   "a": "abcdef",
+   "b": "badcfe",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 3
+  },
+  {
+   "a": "😀a",
+   "b": "a😀",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 1
+  },
+  {
+   "a": "longword",
+   "b": "lngwrd",
+   "cap": 3,
+   "fn": "damerau",
+   "out": 2
+  },
+  {
+   "fn": "trigrams",
+   "out": [
+    "inv",
+    "nvo",
+    "voi",
+    "oic",
+    "ice"
+   ],
+   "s": "invoice"
+  },
+  {
+   "fn": "trigrams",
+   "out": [],
+   "s": "ab"
+  },
+  {
+   "fn": "trigrams",
+   "out": [
+    "abc"
+   ],
+   "s": "abc"
+  },
+  {
+   "fn": "trigrams",
+   "out": [
+    "😀😀😀"
+   ],
+   "s": "😀😀😀"
+  },
+  {
+   "fn": "trigrams",
+   "out": [],
+   "s": ""
+  },
+  {
+   "fn": "trigrams",
+   "out": [
+    "x y"
+   ],
+   "s": "x y"
+  },
+  {
+   "fn": "surface_of",
+   "out": "invoice",
+   "s": "the \u0002Invoice\u0003 total"
+  },
+  {
+   "fn": "surface_of",
+   "out": null,
+   "s": null
+  },
+  {
+   "fn": "surface_of",
+   "out": null,
+   "s": ""
+  },
+  {
+   "fn": "surface_of",
+   "out": null,
+   "s": "no markers"
+  },
+  {
+   "fn": "surface_of",
+   "out": "unclosed",
+   "s": "\u0002unclosed"
+  },
+  {
+   "fn": "surface_of",
+   "out": "b",
+   "s": "a \u0002B\u0003 \u0002c\u0003"
+  },
+  {
+   "fn": "stem_sql",
+   "out": [
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')",
+     []
+    ],
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem_v USING fts5vocab(temp, sift_stem, 'instance')",
+     []
+    ],
+    [
+     "DELETE FROM temp.sift_stem",
+     []
+    ],
+    [
+     "INSERT INTO temp.sift_stem(rowid, t) VALUES (?, ?)",
+     [
+      0,
+      "invoce"
+     ]
+    ],
+    [
+     "SELECT doc, term FROM temp.sift_stem_v ORDER BY doc, offset",
+     []
+    ]
+   ],
+   "terms": [
+    "invoce"
+   ]
+  },
+  {
+   "fn": "stem_sql",
+   "out": [
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')",
+     []
+    ],
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem_v USING fts5vocab(temp, sift_stem, 'instance')",
+     []
+    ],
+    [
+     "DELETE FROM temp.sift_stem",
+     []
+    ],
+    [
+     "INSERT INTO temp.sift_stem(rowid, t) VALUES (?, ?)",
+     [
+      0,
+      "pasport"
+     ]
+    ],
+    [
+     "INSERT INTO temp.sift_stem(rowid, t) VALUES (?, ?)",
+     [
+      1,
+      "drawr"
+     ]
+    ],
+    [
+     "SELECT doc, term FROM temp.sift_stem_v ORDER BY doc, offset",
+     []
+    ]
+   ],
+   "terms": [
+    "pasport",
+    "drawr"
+   ]
+  },
+  {
+   "fn": "stem_sql",
+   "out": [
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')",
+     []
+    ],
+    [
+     "CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_stem_v USING fts5vocab(temp, sift_stem, 'instance')",
+     []
+    ],
+    [
+     "DELETE FROM temp.sift_stem",
+     []
+    ],
+    [
+     "SELECT doc, term FROM temp.sift_stem_v ORDER BY doc, offset",
+     []
+    ]
+   ],
+   "terms": []
+  },
+  {
+   "fn": "candidates_sql",
+   "out": [
+    "SELECT v.term, v.docs FROM vocab_tri t JOIN vocab v ON v.id = t.rowid WHERE vocab_tri MATCH ? LIMIT ?",
+    [
+     "\"inv\" OR \"nvo\" OR \"voi\" OR \"oic\"",
+     200
+    ]
+   ],
+   "stem": "invoic"
+  },
+  {
+   "fn": "known_sql",
+   "out": [
+    "SELECT 1 FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"invoic\""
+    ]
+   ],
+   "term": "invoic"
+  },
+  {
+   "fn": "surface_sql",
+   "out": [
+    "SELECT snippet(fts_docs, -1, char(2), char(3), '', 1) AS s FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"invoic\""
+    ]
+   ],
+   "stem": "invoic"
+  },
+  {
+   "fn": "candidates_sql",
+   "out": null,
+   "stem": "ab"
+  },
+  {
+   "fn": "known_sql",
+   "out": [
+    "SELECT 1 FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"ab\""
+    ]
+   ],
+   "term": "ab"
+  },
+  {
+   "fn": "surface_sql",
+   "out": [
+    "SELECT snippet(fts_docs, -1, char(2), char(3), '', 1) AS s FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"ab\""
+    ]
+   ],
+   "stem": "ab"
+  },
+  {
+   "fn": "candidates_sql",
+   "out": [
+    "SELECT v.term, v.docs FROM vocab_tri t JOIN vocab v ON v.id = t.rowid WHERE vocab_tri MATCH ? LIMIT ?",
+    [
+     "\"quo\" OR \"uo\"\"\" OR \"o\"\"t\" OR \"\"\"te\"",
+     200
+    ]
+   ],
+   "stem": "quo\"te"
+  },
+  {
+   "fn": "known_sql",
+   "out": [
+    "SELECT 1 FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"quo\"\"te\""
+    ]
+   ],
+   "term": "quo\"te"
+  },
+  {
+   "fn": "surface_sql",
+   "out": [
+    "SELECT snippet(fts_docs, -1, char(2), char(3), '', 1) AS s FROM fts_docs WHERE fts_docs MATCH ? LIMIT 1",
+    [
+     "\"quo\"\"te\""
+    ]
+   ],
+   "stem": "quo\"te"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

@@ -1,0 +1,2955 @@
+{
+ "entries": [
+  {
+   "out": [
+    [
+     104,
+     101,
+     100,
+     105,
+     102,
+     103
+    ],
+    [
+     22.839207,
+     15.208795,
+     15.208795,
+     12.699582,
+     5.9694,
+     4.320693
+    ]
+   ],
+   "q": "invoice",
+   "rows": [
+    {
+     "best_date": 1797699704.0,
+     "favorite": false,
+     "id": 100,
+     "last_opened": 1797613600.0,
+     "name": "parse_invoice.py",
+     "s": -10.1732,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797699704.0,
+     "favorite": false,
+     "id": 101,
+     "last_opened": 1797613600.0,
+     "name": "parse_invoice.py",
+     "s": -10.1732,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624899747.0,
+     "favorite": false,
+     "id": 102,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -5.9694,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792429010.0,
+     "favorite": false,
+     "id": 103,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -3.7628,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795106475.0,
+     "favorite": true,
+     "id": 104,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -14.4945,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138249.0,
+     "favorite": false,
+     "id": 105,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -12.6622,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     112,
+     111,
+     113,
+     110,
+     114
+    ],
+    [
+     31.204424,
+     22.247457,
+     15.815205,
+     4.161229,
+     2.40991
+    ]
+   ],
+   "q": "passport",
+   "rows": [
+    {
+     "best_date": 1795107665.0,
+     "favorite": false,
+     "id": 110,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -4.9043,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797611504.0,
+     "favorite": false,
+     "id": 111,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -24.5143,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797610469.0,
+     "favorite": false,
+     "id": 112,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -24.0695,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624896736.0,
+     "favorite": false,
+     "id": 113,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -15.0621,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792599750.0,
+     "favorite": false,
+     "id": 114,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -2.0925,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     122,
+     125,
+     120,
+     126,
+     123,
+     121,
+     124
+    ],
+    [
+     30.94971,
+     15.056628,
+     14.4665,
+     12.554927,
+     7.590486,
+     7.539812,
+     0.482499
+    ]
+   ],
+   "q": "budget",
+   "rows": [
+    {
+     "best_date": 1787330545.0,
+     "favorite": true,
+     "id": 120,
+     "last_opened": 1797613600.0,
+     "name": "notes.txt",
+     "s": -9.0016,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792426031.0,
+     "favorite": false,
+     "id": 121,
+     "last_opened": 1789924000.0,
+     "name": "parse_invoice.py",
+     "s": -6.5666,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138860.0,
+     "favorite": false,
+     "id": 122,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -20.5724,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105303.0,
+     "favorite": true,
+     "id": 123,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -4.8173,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792427411.0,
+     "favorite": false,
+     "id": 124,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -0.6003,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797698130.0,
+     "favorite": false,
+     "id": 125,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -16.5467,
+     "status": "offline"
+    },
+    {
+     "best_date": 1787329402.0,
+     "favorite": false,
+     "id": 126,
+     "last_opened": 1795194400.0,
+     "name": "IMG_4821.JPG",
+     "s": -10.1559,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     131,
+     130
+    ],
+    [
+     4.242212,
+     3.021673
+    ]
+   ],
+   "q": "notes",
+   "rows": [
+    {
+     "best_date": 1797697679.0,
+     "favorite": true,
+     "id": 130,
+     "last_opened": 1795021600.0,
+     "name": "wifi.png",
+     "s": -1.7881,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105485.0,
+     "favorite": false,
+     "id": 131,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -5.0,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     143,
+     142,
+     144,
+     141,
+     145,
+     140
+    ],
+    [
+     34.012814,
+     33.939814,
+     24.460547,
+     14.025103,
+     8.382254,
+     5.363402
+    ]
+   ],
+   "q": "invoice march",
+   "rows": [
+    {
+     "best_date": 1787330092.0,
+     "favorite": false,
+     "id": 140,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -3.3262,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787328606.0,
+     "favorite": false,
+     "id": 141,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -18.6386,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797696895.0,
+     "favorite": false,
+     "id": 142,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -17.4067,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792512839.0,
+     "favorite": true,
+     "id": 143,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -22.7523,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795104699.0,
+     "favorite": true,
+     "id": 144,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -15.5241,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797699886.0,
+     "favorite": false,
+     "id": 145,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -9.2113,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     150,
+     151,
+     153,
+     155,
+     152,
+     154
+    ],
+    [
+     35.067302,
+     20.52648,
+     5.741197,
+     4.821343,
+     4.539164,
+     1.1749
+    ]
+   ],
+   "q": "IMG_4821",
+   "rows": [
+    {
+     "best_date": 1792514507.0,
+     "favorite": true,
+     "id": 150,
+     "last_opened": 1789924000.0,
+     "name": "notes.txt",
+     "s": -23.457,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624896558.0,
+     "favorite": true,
+     "id": 151,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -15.7896,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792426396.0,
+     "favorite": false,
+     "id": 152,
+     "last_opened": 1795194400.0,
+     "name": "budget.xlsx",
+     "s": -3.4376,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792427703.0,
+     "favorite": false,
+     "id": 153,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624898094.0,
+     "favorite": false,
+     "id": 154,
+     "last_opened": 1789924000.0,
+     "name": "report final.docx",
+     "s": -1.1749,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797696726.0,
+     "favorite": false,
+     "id": 155,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -3.7091,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     166,
+     163,
+     165,
+     161,
+     162,
+     160,
+     164
+    ],
+    [
+     36.854842,
+     17.993072,
+     11.817974,
+     9.669917,
+     9.239622,
+     7.34987,
+     3.510332
+    ]
+   ],
+   "q": "parse_invoice",
+   "rows": [
+    {
+     "best_date": 1795107886.0,
+     "favorite": false,
+     "id": 160,
+     "last_opened": 1795194400.0,
+     "name": "wifi.png",
+     "s": -5.2727,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797267751.0,
+     "favorite": false,
+     "id": 161,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -10.7658,
+     "status": "missing"
+    },
+    {
+     "best_date": 1763139465.0,
+     "favorite": false,
+     "id": 162,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -13.1606,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797267295.0,
+     "favorite": true,
+     "id": 163,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -15.4096,
+     "status": "missing"
+    },
+    {
+     "best_date": 1763137827.0,
+     "favorite": false,
+     "id": 164,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -5.0,
+     "status": "missing"
+    },
+    {
+     "best_date": 1795106866.0,
+     "favorite": true,
+     "id": 165,
+     "last_opened": 1789924000.0,
+     "name": "parse_invoice.py",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787330667.0,
+     "favorite": false,
+     "id": 166,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -22.856,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     172,
+     174,
+     170,
+     171,
+     173
+    ],
+    [
+     15.324542,
+     11.104989,
+     10.207841,
+     5.873124,
+     4.152368
+    ]
+   ],
+   "q": "wifi password",
+   "rows": [
+    {
+     "best_date": 1787329921.0,
+     "favorite": false,
+     "id": 170,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -13.5655,
+     "status": "missing"
+    },
+    {
+     "best_date": 1787331439.0,
+     "favorite": false,
+     "id": 171,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -5.4634,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105258.0,
+     "favorite": false,
+     "id": 172,
+     "last_opened": 1795194400.0,
+     "name": "report final.docx",
+     "s": -10.9943,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787331101.0,
+     "favorite": false,
+     "id": 173,
+     "last_opened": 1789924000.0,
+     "name": "invoice march.pdf",
+     "s": -3.8627,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138346.0,
+     "favorite": false,
+     "id": 174,
+     "last_opened": 1795021600.0,
+     "name": "Invoice.PDF",
+     "s": -11.0723,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     180
+    ],
+    [
+     15.257879
+    ]
+   ],
+   "q": "report",
+   "rows": [
+    {
+     "best_date": 1797698426.0,
+     "favorite": false,
+     "id": 180,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -11.7374,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     191,
+     190
+    ],
+    [
+     29.544445,
+     29.544445
+    ]
+   ],
+   "q": "zzz",
+   "rows": [
+    {
+     "best_date": 1797613256.0,
+     "favorite": false,
+     "id": 190,
+     "last_opened": 1795194400.0,
+     "name": "passport.jpg",
+     "s": -19.8149,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797613256.0,
+     "favorite": false,
+     "id": 191,
+     "last_opened": 1795194400.0,
+     "name": "passport.jpg",
+     "s": -19.8149,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     203,
+     201,
+     204,
+     200,
+     202,
+     205
+    ],
+    [
+     27.420992,
+     19.402132,
+     14.871569,
+     9.749015,
+     6.055324,
+     4.549579
+    ]
+   ],
+   "q": "invoice",
+   "rows": [
+    {
+     "best_date": 1797696725.0,
+     "favorite": false,
+     "id": 200,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792602057.0,
+     "favorite": false,
+     "id": 201,
+     "last_opened": 1795021600.0,
+     "name": "Invoice.PDF",
+     "s": -16.0438,
+     "status": "offline"
+    },
+    {
+     "best_date": 1763138289.0,
+     "favorite": false,
+     "id": 202,
+     "last_opened": 1795194400.0,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797266928.0,
+     "favorite": true,
+     "id": 203,
+     "last_opened": 1795021600.0,
+     "name": "passport.jpg",
+     "s": -23.4841,
+     "status": "missing"
+    },
+    {
+     "best_date": 1763137247.0,
+     "favorite": true,
+     "id": 204,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -7.604,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797696998.0,
+     "favorite": false,
+     "id": 205,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -5.0,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     212,
+     211,
+     213,
+     210
+    ],
+    [
+     43.010341,
+     6.366428,
+     2.950776,
+     2.49478
+    ]
+   ],
+   "q": "passport",
+   "rows": [
+    {
+     "best_date": 1792426911.0,
+     "favorite": false,
+     "id": 210,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -3.1039,
+     "status": "missing"
+    },
+    {
+     "best_date": 1795106597.0,
+     "favorite": true,
+     "id": 211,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.7719,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797267942.0,
+     "favorite": true,
+     "id": 212,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -24.5561,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792426035.0,
+     "favorite": false,
+     "id": 213,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -2.5699,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     224,
+     222,
+     223,
+     220,
+     221
+    ],
+    [
+     19.518234,
+     16.170007,
+     9.412715,
+     4.490983,
+     1.083462
+    ]
+   ],
+   "q": "budget",
+   "rows": [
+    {
+     "best_date": 1797267355.0,
+     "favorite": false,
+     "id": 220,
+     "last_opened": 1795021600.0,
+     "name": "report final.docx",
+     "s": -5.0,
+     "status": "missing"
+    },
+    {
+     "best_date": 1792601508.0,
+     "favorite": false,
+     "id": 221,
+     "last_opened": 1789924000.0,
+     "name": "Invoice.PDF",
+     "s": -1.3439,
+     "status": "offline"
+    },
+    {
+     "best_date": 1795105933.0,
+     "favorite": false,
+     "id": 222,
+     "last_opened": 1797613600.0,
+     "name": "invoice march.pdf",
+     "s": -16.5724,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792601154.0,
+     "favorite": false,
+     "id": 223,
+     "last_opened": 1795194400.0,
+     "name": "wifi.png",
+     "s": -10.1525,
+     "status": "offline"
+    },
+    {
+     "best_date": 1787331388.0,
+     "favorite": false,
+     "id": 224,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -18.1566,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     233,
+     231,
+     230,
+     234,
+     232,
+     236,
+     235
+    ],
+    [
+     24.554523,
+     19.770841,
+     18.321859,
+     18.01249,
+     12.906328,
+     11.427841,
+     11.228872
+    ]
+   ],
+   "q": "notes",
+   "rows": [
+    {
+     "best_date": 1797265855.0,
+     "favorite": false,
+     "id": 230,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -20.3994,
+     "status": "missing"
+    },
+    {
+     "best_date": 1795107652.0,
+     "favorite": true,
+     "id": 231,
+     "last_opened": 1795021600.0,
+     "name": "Invoice.PDF",
+     "s": -17.9241,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797697435.0,
+     "favorite": false,
+     "id": 232,
+     "last_opened": 1795021600.0,
+     "name": "invoice.pdf",
+     "s": -14.1839,
+     "status": "offline"
+    },
+    {
+     "best_date": 1763137808.0,
+     "favorite": true,
+     "id": 233,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -18.8325,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105013.0,
+     "favorite": false,
+     "id": 234,
+     "last_opened": 1789924000.0,
+     "name": "IMG_4821.JPG",
+     "s": -21.2303,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792599259.0,
+     "favorite": true,
+     "id": 235,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792599856.0,
+     "favorite": false,
+     "id": 236,
+     "last_opened": 1797613600.0,
+     "name": "IMG_4821.JPG",
+     "s": -8.6284,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     240,
+     241
+    ],
+    [
+     19.641741,
+     16.872952
+    ]
+   ],
+   "q": "invoice march",
+   "rows": [
+    {
+     "best_date": 1792599497.0,
+     "favorite": false,
+     "id": 240,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -17.0548,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792602049.0,
+     "favorite": false,
+     "id": 241,
+     "last_opened": 1789924000.0,
+     "name": "Invoice.PDF",
+     "s": -13.9524,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     252,
+     257,
+     251,
+     255,
+     256,
+     250,
+     253,
+     254
+    ],
+    [
+     25.556654,
+     21.845468,
+     18.39998,
+     16.449895,
+     12.865911,
+     12.094325,
+     9.909479,
+     8.740994
+    ]
+   ],
+   "q": "IMG_4821",
+   "rows": [
+    {
+     "best_date": 1795107695.0,
+     "favorite": false,
+     "id": 250,
+     "last_opened": 1795021600.0,
+     "name": "report final.docx",
+     "s": -9.9778,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792601939.0,
+     "favorite": false,
+     "id": 251,
+     "last_opened": 1789924000.0,
+     "name": "budget.xlsx",
+     "s": -15.9759,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787330340.0,
+     "favorite": false,
+     "id": 252,
+     "last_opened": 1795021600.0,
+     "name": "budget.xlsx",
+     "s": -23.774,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792512925.0,
+     "favorite": false,
+     "id": 253,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -8.6174,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792515734.0,
+     "favorite": false,
+     "id": 254,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -7.6009,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792598901.0,
+     "favorite": true,
+     "id": 255,
+     "last_opened": 1795021600.0,
+     "name": "invoice march.pdf",
+     "s": -10.9873,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792515223.0,
+     "favorite": false,
+     "id": 256,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -11.1879,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763137751.0,
+     "favorite": true,
+     "id": 257,
+     "last_opened": 1789924000.0,
+     "name": "IMG_4821.JPG",
+     "s": -15.9569,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     262,
+     261,
+     260
+    ],
+    [
+     31.619217,
+     22.500499,
+     12.694567
+    ]
+   ],
+   "q": "parse_invoice",
+   "rows": [
+    {
+     "best_date": 1797697747.0,
+     "favorite": true,
+     "id": 260,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -7.5121,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792600737.0,
+     "favorite": false,
+     "id": 261,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -18.6063,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797612749.0,
+     "favorite": false,
+     "id": 262,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -16.2585,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     270,
+     274,
+     272,
+     276,
+     273,
+     271,
+     275,
+     277
+    ],
+    [
+     40.038616,
+     25.188977,
+     22.980203,
+     17.239796,
+     10.888776,
+     7.704412,
+     2.298665,
+     1.884784
+    ]
+   ],
+   "q": "wifi password",
+   "rows": [
+    {
+     "best_date": 1787330250.0,
+     "favorite": true,
+     "id": 270,
+     "last_opened": 1797613600.0,
+     "name": "invoice march.pdf",
+     "s": -24.9136,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792514942.0,
+     "favorite": false,
+     "id": 271,
+     "last_opened": 1797613600.0,
+     "name": "budget.xlsx",
+     "s": -8.3225,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792428494.0,
+     "favorite": false,
+     "id": 272,
+     "last_opened": 1795021600.0,
+     "name": "wifi.png",
+     "s": -13.3421,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795107621.0,
+     "favorite": false,
+     "id": 273,
+     "last_opened": 1789924000.0,
+     "name": "IMG_4821.JPG",
+     "s": -12.8332,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797699479.0,
+     "favorite": true,
+     "id": 274,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -21.2928,
+     "status": "missing"
+    },
+    {
+     "best_date": 1763136497.0,
+     "favorite": false,
+     "id": 275,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -2.2919,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797610220.0,
+     "favorite": false,
+     "id": 276,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -13.298,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797267048.0,
+     "favorite": false,
+     "id": 277,
+     "last_opened": 1795021600.0,
+     "name": "invoice march.pdf",
+     "s": -1.4689,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     285,
+     282,
+     286,
+     283,
+     281,
+     280,
+     284
+    ],
+    [
+     24.262743,
+     7.577986,
+     6.824369,
+     6.181091,
+     4.210142,
+     4.210142,
+     1.535631
+    ]
+   ],
+   "q": "report",
+   "rows": [
+    {
+     "best_date": 1797612370.0,
+     "favorite": false,
+     "id": 280,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -3.2473,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797612370.0,
+     "favorite": false,
+     "id": 281,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -3.2473,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795107881.0,
+     "favorite": false,
+     "id": 282,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -6.2518,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787329238.0,
+     "favorite": false,
+     "id": 283,
+     "last_opened": 1795194400.0,
+     "name": "budget.xlsx",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792513058.0,
+     "favorite": false,
+     "id": 284,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -1.3354,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763139724.0,
+     "favorite": true,
+     "id": 285,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -18.6087,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792601954.0,
+     "favorite": false,
+     "id": 286,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.9253,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     292,
+     296,
+     293,
+     291,
+     294,
+     297,
+     290,
+     295
+    ],
+    [
+     34.869055,
+     29.216858,
+     24.163751,
+     22.956607,
+     21.698994,
+     20.058297,
+     19.319655,
+     5.37496
+    ]
+   ],
+   "q": "zzz",
+   "rows": [
+    {
+     "best_date": 1624899401.0,
+     "favorite": false,
+     "id": 290,
+     "last_opened": 1797613600.0,
+     "name": "wifi.png",
+     "s": -16.7997,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797266389.0,
+     "favorite": false,
+     "id": 291,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -17.8915,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792515219.0,
+     "favorite": true,
+     "id": 292,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -23.3241,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792514642.0,
+     "favorite": false,
+     "id": 293,
+     "last_opened": 1797613600.0,
+     "name": "passport.jpg",
+     "s": -18.2717,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797611302.0,
+     "favorite": false,
+     "id": 294,
+     "last_opened": 1795021600.0,
+     "name": "passport.jpg",
+     "s": -23.9101,
+     "status": "offline"
+    },
+    {
+     "best_date": 1787331199.0,
+     "favorite": false,
+     "id": 295,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797697413.0,
+     "favorite": false,
+     "id": 296,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -22.4763,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797698948.0,
+     "favorite": true,
+     "id": 297,
+     "last_opened": 1795021600.0,
+     "name": "report final.docx",
+     "s": -11.8692,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     305,
+     304,
+     302,
+     300,
+     301,
+     303
+    ],
+    [
+     26.466855,
+     19.7039,
+     19.383288,
+     17.984649,
+     7.5,
+     6.598289
+    ]
+   ],
+   "q": "invoice",
+   "rows": [
+    {
+     "best_date": 1792599343.0,
+     "favorite": false,
+     "id": 300,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -15.616,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624896701.0,
+     "favorite": false,
+     "id": 301,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787328821.0,
+     "favorite": false,
+     "id": 302,
+     "last_opened": 1789924000.0,
+     "name": "IMG_4821.JPG",
+     "s": -18.0315,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792599030.0,
+     "favorite": false,
+     "id": 303,
+     "last_opened": 1795194400.0,
+     "name": "report final.docx",
+     "s": -4.982,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624899677.0,
+     "favorite": false,
+     "id": 304,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -19.7039,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787329737.0,
+     "favorite": false,
+     "id": 305,
+     "last_opened": 1789924000.0,
+     "name": "Invoice.PDF",
+     "s": -16.4139,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     314,
+     312,
+     311,
+     310,
+     313
+    ],
+    [
+     24.475164,
+     19.028711,
+     14.293164,
+     6.435177,
+     5.17524
+    ]
+   ],
+   "q": "passport",
+   "rows": [
+    {
+     "best_date": 1792427559.0,
+     "favorite": false,
+     "id": 310,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.6044,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795104937.0,
+     "favorite": false,
+     "id": 311,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -11.7926,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792514960.0,
+     "favorite": false,
+     "id": 312,
+     "last_opened": 1795194400.0,
+     "name": "invoice march.pdf",
+     "s": -14.3887,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624899229.0,
+     "favorite": false,
+     "id": 313,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -7.3932,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797610924.0,
+     "favorite": false,
+     "id": 314,
+     "last_opened": 1797613600.0,
+     "name": "IMG_4821.JPG",
+     "s": -16.4162,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     325,
+     322,
+     326,
+     321,
+     324,
+     320,
+     323,
+     327
+    ],
+    [
+     32.27276,
+     26.741845,
+     8.569746,
+     4.8551,
+     4.697858,
+     2.563628,
+     2.263892,
+     1.414504
+    ]
+   ],
+   "q": "budget",
+   "rows": [
+    {
+     "best_date": 1792601447.0,
+     "favorite": true,
+     "id": 320,
+     "last_opened": 1795194400.0,
+     "name": "Invoice.PDF",
+     "s": -1.4889,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624898936.0,
+     "favorite": false,
+     "id": 321,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -4.8551,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792515109.0,
+     "favorite": true,
+     "id": 322,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -17.8878,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795104663.0,
+     "favorite": true,
+     "id": 323,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -1.4368,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797696743.0,
+     "favorite": false,
+     "id": 324,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -2.4094,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797265382.0,
+     "favorite": false,
+     "id": 325,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -16.7686,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792600689.0,
+     "favorite": false,
+     "id": 326,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -7.4409,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792513361.0,
+     "favorite": true,
+     "id": 327,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -0.9462,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     333,
+     332,
+     330,
+     335,
+     336,
+     334,
+     331
+    ],
+    [
+     29.879076,
+     14.372935,
+     14.108385,
+     13.202257,
+     9.718237,
+     5.741351,
+     3.510334
+    ]
+   ],
+   "q": "notes",
+   "rows": [
+    {
+     "best_date": 1797611937.0,
+     "favorite": false,
+     "id": 330,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -10.882,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763139417.0,
+     "favorite": false,
+     "id": 331,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -5.0,
+     "status": "missing"
+    },
+    {
+     "best_date": 1763139297.0,
+     "favorite": true,
+     "id": 332,
+     "last_opened": 1795194400.0,
+     "name": "Invoice.PDF",
+     "s": -9.5857,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795106765.0,
+     "favorite": true,
+     "id": 333,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -18.9621,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792429247.0,
+     "favorite": false,
+     "id": 334,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795104604.0,
+     "favorite": false,
+     "id": 335,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -15.5609,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792515496.0,
+     "favorite": true,
+     "id": 336,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -4.3337,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     340
+    ],
+    [
+     6.786145
+    ]
+   ],
+   "q": "invoice march",
+   "rows": [
+    {
+     "best_date": 1792427145.0,
+     "favorite": false,
+     "id": 340,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -8.443,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     351,
+     350,
+     353,
+     352,
+     354
+    ],
+    [
+     12.019455,
+     10.11868,
+     6.415748,
+     5.444255,
+     5.014762
+    ]
+   ],
+   "q": "IMG_4821",
+   "rows": [
+    {
+     "best_date": 1792514170.0,
+     "favorite": false,
+     "id": 350,
+     "last_opened": 1797613600.0,
+     "name": "wifi.png",
+     "s": -10.9306,
+     "status": "offline"
+    },
+    {
+     "best_date": 1624896806.0,
+     "favorite": false,
+     "id": 351,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -11.4471,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792428104.0,
+     "favorite": true,
+     "id": 352,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -3.6472,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797267664.0,
+     "favorite": false,
+     "id": 353,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138453.0,
+     "favorite": false,
+     "id": 354,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     360,
+     361
+    ],
+    [
+     26.393432,
+     5.749749
+    ]
+   ],
+   "q": "parse_invoice",
+   "rows": [
+    {
+     "best_date": 1787330821.0,
+     "favorite": false,
+     "id": 360,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -24.5523,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792513500.0,
+     "favorite": false,
+     "id": 361,
+     "last_opened": 1795021600.0,
+     "name": "IMG_4821.JPG",
+     "s": -5.0,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     371,
+     370,
+     374,
+     373,
+     372
+    ],
+    [
+     27.92315,
+     27.92315,
+     24.7672,
+     19.073137,
+     17.904352
+    ]
+   ],
+   "q": "wifi password",
+   "rows": [
+    {
+     "best_date": 1795105576.0,
+     "favorite": false,
+     "id": 370,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -23.0377,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105576.0,
+     "favorite": false,
+     "id": 371,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -23.0377,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797610454.0,
+     "favorite": false,
+     "id": 372,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -19.7293,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797612568.0,
+     "favorite": false,
+     "id": 373,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -14.7111,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624899402.0,
+     "favorite": false,
+     "id": 374,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -24.7672,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     380,
+     381,
+     382
+    ],
+    [
+     27.606221,
+     15.955163,
+     1.445596
+    ]
+   ],
+   "q": "report",
+   "rows": [
+    {
+     "best_date": 1792599042.0,
+     "favorite": false,
+     "id": 380,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -23.9705,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795107389.0,
+     "favorite": false,
+     "id": 381,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -18.8044,
+     "status": "missing"
+    },
+    {
+     "best_date": 1787331070.0,
+     "favorite": false,
+     "id": 382,
+     "last_opened": 1797613600.0,
+     "name": "invoice.pdf",
+     "s": -1.6705,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     394,
+     391,
+     390,
+     393,
+     395,
+     392
+    ],
+    [
+     29.426311,
+     24.284499,
+     13.355016,
+     11.492578,
+     6.482761,
+     6.415136
+    ]
+   ],
+   "q": "zzz",
+   "rows": [
+    {
+     "best_date": 1763139082.0,
+     "favorite": false,
+     "id": 390,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -13.3157,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797267449.0,
+     "favorite": true,
+     "id": 391,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -20.7976,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797264432.0,
+     "favorite": false,
+     "id": 392,
+     "last_opened": 1795021600.0,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792513565.0,
+     "favorite": false,
+     "id": 393,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -14.2771,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797699748.0,
+     "favorite": false,
+     "id": 394,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -22.6358,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797613550.0,
+     "favorite": false,
+     "id": 395,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -5.0,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     405,
+     403,
+     402,
+     404,
+     406,
+     400,
+     401
+    ],
+    [
+     29.26778,
+     21.105071,
+     20.163821,
+     16.15295,
+     15.118256,
+     10.810417,
+     10.723141
+    ]
+   ],
+   "q": "invoice",
+   "rows": [
+    {
+     "best_date": 1763137348.0,
+     "favorite": false,
+     "id": 400,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -15.398,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797697034.0,
+     "favorite": false,
+     "id": 401,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -7.8565,
+     "status": "offline"
+    },
+    {
+     "best_date": 1787331671.0,
+     "favorite": false,
+     "id": 402,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -18.7571,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797612226.0,
+     "favorite": false,
+     "id": 403,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -16.2785,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792426792.0,
+     "favorite": false,
+     "id": 404,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -14.0678,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795107651.0,
+     "favorite": false,
+     "id": 405,
+     "last_opened": 1795021600.0,
+     "name": "notes.txt",
+     "s": -24.1459,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792515214.0,
+     "favorite": false,
+     "id": 406,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -18.7807,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     415,
+     411,
+     417,
+     410,
+     412,
+     413,
+     416,
+     414
+    ],
+    [
+     41.252348,
+     22.775648,
+     19.436417,
+     15.968888,
+     7.455087,
+     5.914479,
+     5.55311,
+     3.63194
+    ]
+   ],
+   "q": "passport",
+   "rows": [
+    {
+     "best_date": 1797696488.0,
+     "favorite": true,
+     "id": 410,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -13.5001,
+     "status": "missing"
+    },
+    {
+     "best_date": 1792427050.0,
+     "favorite": false,
+     "id": 411,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -19.8355,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797613164.0,
+     "favorite": false,
+     "id": 412,
+     "last_opened": 1795194400.0,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797697146.0,
+     "favorite": true,
+     "id": 413,
+     "last_opened": 1795021600.0,
+     "name": "notes.txt",
+     "s": -5.0,
+     "status": "missing"
+    },
+    {
+     "best_date": 1792429162.0,
+     "favorite": true,
+     "id": 414,
+     "last_opened": 1797613600.0,
+     "name": "invoice.pdf",
+     "s": -2.1157,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792600446.0,
+     "favorite": true,
+     "id": 415,
+     "last_opened": 1795194400.0,
+     "name": "passport.jpg",
+     "s": -15.9726,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792514949.0,
+     "favorite": false,
+     "id": 416,
+     "last_opened": 1795021600.0,
+     "name": "report final.docx",
+     "s": -6.8984,
+     "status": "missing"
+    },
+    {
+     "best_date": 1624896946.0,
+     "favorite": true,
+     "id": 417,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -21.3587,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     420,
+     421
+    ],
+    [
+     16.213143,
+     7.898707
+    ]
+   ],
+   "q": "budget",
+   "rows": [
+    {
+     "best_date": 1763137682.0,
+     "favorite": true,
+     "id": 420,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -17.7642,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797697856.0,
+     "favorite": true,
+     "id": 421,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -4.6741,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     434,
+     430,
+     432,
+     435,
+     431,
+     433
+    ],
+    [
+     34.913619,
+     16.09169,
+     12.786775,
+     10.909841,
+     5.572003,
+     1.35367
+    ]
+   ],
+   "q": "notes",
+   "rows": [
+    {
+     "best_date": 1797265975.0,
+     "favorite": false,
+     "id": 430,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -12.5414,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105135.0,
+     "favorite": true,
+     "id": 431,
+     "last_opened": 1797613600.0,
+     "name": "IMG_4821.JPG",
+     "s": -4.3929,
+     "status": "missing"
+    },
+    {
+     "best_date": 1792515611.0,
+     "favorite": false,
+     "id": 432,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -15.8843,
+     "status": "offline"
+    },
+    {
+     "best_date": 1795106759.0,
+     "favorite": false,
+     "id": 433,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -1.1168,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795106113.0,
+     "favorite": true,
+     "id": 434,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -22.1575,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797264445.0,
+     "favorite": false,
+     "id": 435,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -8.5032,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     445,
+     440,
+     447,
+     446,
+     444,
+     442,
+     441,
+     443
+    ],
+    [
+     41.564815,
+     17.698772,
+     17.252494,
+     12.62393,
+     8.032824,
+     7.663381,
+     5.52083,
+     2.403399
+    ]
+   ],
+   "q": "invoice march",
+   "rows": [
+    {
+     "best_date": 1624899054.0,
+     "favorite": true,
+     "id": 440,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -19.4492,
+     "status": "missing"
+    },
+    {
+     "best_date": 1624899367.0,
+     "favorite": false,
+     "id": 441,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -7.8869,
+     "status": "missing"
+    },
+    {
+     "best_date": 1792515225.0,
+     "favorite": false,
+     "id": 442,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -4.4426,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792428982.0,
+     "favorite": false,
+     "id": 443,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -2.9901,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797612450.0,
+     "favorite": true,
+     "id": 444,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -3.1773,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795105951.0,
+     "favorite": false,
+     "id": 445,
+     "last_opened": 1797613600.0,
+     "name": "invoice march.pdf",
+     "s": -19.8796,
+     "status": "ok"
+    },
+    {
+     "best_date": 1795104507.0,
+     "favorite": false,
+     "id": 446,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -10.4155,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624896509.0,
+     "favorite": true,
+     "id": 447,
+     "last_opened": 1797613600.0,
+     "name": "IMG_4821.JPG",
+     "s": -16.4859,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     455,
+     454,
+     450,
+     451,
+     452,
+     453
+    ],
+    [
+     24.873677,
+     20.871539,
+     20.285001,
+     16.024102,
+     14.007645,
+     2.9766
+    ]
+   ],
+   "q": "IMG_4821",
+   "rows": [
+    {
+     "best_date": 1792428608.0,
+     "favorite": false,
+     "id": 450,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -17.6659,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797697455.0,
+     "favorite": false,
+     "id": 451,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -12.3272,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787331565.0,
+     "favorite": true,
+     "id": 452,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -10.0234,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624898130.0,
+     "favorite": false,
+     "id": 453,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -2.9766,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138596.0,
+     "favorite": false,
+     "id": 454,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -20.8101,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797610614.0,
+     "favorite": false,
+     "id": 455,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -19.1862,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     464,
+     463,
+     462,
+     461,
+     460
+    ],
+    [
+     17.20499,
+     16.760238,
+     5.468272,
+     1.821252,
+     1.821252
+    ]
+   ],
+   "q": "parse_invoice",
+   "rows": [
+    {
+     "best_date": 1797611886.0,
+     "favorite": false,
+     "id": 460,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -2.0068,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797611886.0,
+     "favorite": false,
+     "id": 461,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -2.0068,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797610284.0,
+     "favorite": false,
+     "id": 462,
+     "last_opened": 1795194400.0,
+     "name": "invoice march.pdf",
+     "s": -3.6678,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792427683.0,
+     "favorite": false,
+     "id": 463,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -20.8521,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792599516.0,
+     "favorite": false,
+     "id": 464,
+     "last_opened": 1789924000.0,
+     "name": "invoice march.pdf",
+     "s": -21.3414,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     470
+    ],
+    [
+     16.158804
+    ]
+   ],
+   "q": "wifi password",
+   "rows": [
+    {
+     "best_date": 1792514997.0,
+     "favorite": false,
+     "id": 470,
+     "last_opened": null,
+     "name": "IMG_4821.JPG",
+     "s": -20.0734,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     481,
+     480
+    ],
+    [
+     27.058878,
+     7.561555
+    ]
+   ],
+   "q": "report",
+   "rows": [
+    {
+     "best_date": 1792598901.0,
+     "favorite": false,
+     "id": 480,
+     "last_opened": 1795021600.0,
+     "name": "invoice march.pdf",
+     "s": -9.3796,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797697308.0,
+     "favorite": true,
+     "id": 481,
+     "last_opened": null,
+     "name": "passport.jpg",
+     "s": -16.0125,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     490,
+     491
+    ],
+    [
+     19.244487,
+     5.99807
+    ]
+   ],
+   "q": "zzz",
+   "rows": [
+    {
+     "best_date": 1797264821.0,
+     "favorite": false,
+     "id": 490,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -21.4273,
+     "status": "offline"
+    },
+    {
+     "best_date": 1624896800.0,
+     "favorite": true,
+     "id": 491,
+     "last_opened": null,
+     "name": "parse_invoice.py",
+     "s": -4.6139,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     503,
+     501,
+     500,
+     502
+    ],
+    [
+     12.532171,
+     9.669974,
+     7.787742,
+     3.17317
+    ]
+   ],
+   "q": "invoice",
+   "rows": [
+    {
+     "best_date": 1797610562.0,
+     "favorite": false,
+     "id": 500,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -5.721,
+     "status": "missing"
+    },
+    {
+     "best_date": 1797266062.0,
+     "favorite": false,
+     "id": 501,
+     "last_opened": 1789924000.0,
+     "name": "invoice march.pdf",
+     "s": -10.7664,
+     "status": "offline"
+    },
+    {
+     "best_date": 1624896466.0,
+     "favorite": false,
+     "id": 502,
+     "last_opened": 1795021600.0,
+     "name": "IMG_4821.JPG",
+     "s": -4.5331,
+     "status": "missing"
+    },
+    {
+     "best_date": 1787330465.0,
+     "favorite": false,
+     "id": 503,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -7.772,
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     511,
+     515,
+     513,
+     514,
+     512,
+     510
+    ],
+    [
+     20.642122,
+     18.563713,
+     10.880534,
+     7.177729,
+     5.74986,
+     1.199
+    ]
+   ],
+   "q": "passport",
+   "rows": [
+    {
+     "best_date": 1624899813.0,
+     "favorite": false,
+     "id": 510,
+     "last_opened": null,
+     "name": "report final.docx",
+     "s": -1.199,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797267862.0,
+     "favorite": true,
+     "id": 511,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -12.3746,
+     "status": "ok"
+    },
+    {
+     "best_date": 1792514602.0,
+     "favorite": false,
+     "id": 512,
+     "last_opened": null,
+     "name": "notes.txt",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763139785.0,
+     "favorite": false,
+     "id": 513,
+     "last_opened": 1789924000.0,
+     "name": "budget.xlsx",
+     "s": -10.8485,
+     "status": "ok"
+    },
+    {
+     "best_date": 1763138588.0,
+     "favorite": false,
+     "id": 514,
+     "last_opened": null,
+     "name": "Invoice.PDF",
+     "s": -7.1566,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797265598.0,
+     "favorite": false,
+     "id": 515,
+     "last_opened": 1797613600.0,
+     "name": "budget.xlsx",
+     "s": -17.9729,
+     "status": "missing"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     523,
+     521,
+     525,
+     522,
+     524,
+     526,
+     520
+    ],
+    [
+     29.762113,
+     22.7906,
+     18.094824,
+     14.573951,
+     8.495288,
+     4.018801,
+     2.571684
+    ]
+   ],
+   "q": "budget",
+   "rows": [
+    {
+     "best_date": 1792601956.0,
+     "favorite": true,
+     "id": 520,
+     "last_opened": 1789924000.0,
+     "name": "wifi.png",
+     "s": -1.7176,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624898460.0,
+     "favorite": false,
+     "id": 521,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -22.7906,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787329439.0,
+     "favorite": false,
+     "id": 522,
+     "last_opened": 1795194400.0,
+     "name": "invoice.pdf",
+     "s": -16.8416,
+     "status": "offline"
+    },
+    {
+     "best_date": 1797698490.0,
+     "favorite": false,
+     "id": 523,
+     "last_opened": 1795021600.0,
+     "name": "parse_invoice.py",
+     "s": -22.895,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797698696.0,
+     "favorite": true,
+     "id": 524,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -5.027,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797610431.0,
+     "favorite": false,
+     "id": 525,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -13.2928,
+     "status": "offline"
+    },
+    {
+     "best_date": 1792427168.0,
+     "favorite": false,
+     "id": 526,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.0,
+     "status": "offline"
+    }
+   ]
+  },
+  {
+   "out": [
+    [
+     536,
+     533,
+     535,
+     531,
+     532,
+     534,
+     530
+    ],
+    [
+     29.353735,
+     23.07179,
+     8.1561,
+     5.898687,
+     5.0,
+     3.025434,
+     2.721555
+    ]
+   ],
+   "q": "notes",
+   "rows": [
+    {
+     "best_date": 1787331131.0,
+     "favorite": false,
+     "id": 530,
+     "last_opened": null,
+     "name": "budget.xlsx",
+     "s": -2.5317,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797610084.0,
+     "favorite": true,
+     "id": 531,
+     "last_opened": null,
+     "name": "invoice march.pdf",
+     "s": -5.0,
+     "status": "offline"
+    },
+    {
+     "best_date": 1624899008.0,
+     "favorite": false,
+     "id": 532,
+     "last_opened": null,
+     "name": "invoice.pdf",
+     "s": -5.0,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797265012.0,
+     "favorite": false,
+     "id": 533,
+     "last_opened": 1789924000.0,
+     "name": "IMG_4821.JPG",
+     "s": -17.982,
+     "status": "ok"
+    },
+    {
+     "best_date": 1797699954.0,
+     "favorite": true,
+     "id": 534,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -1.7902,
+     "status": "ok"
+    },
+    {
+     "best_date": 1624899321.0,
+     "favorite": false,
+     "id": 535,
+     "last_opened": null,
+     "name": "wifi.png",
+     "s": -8.1561,
+     "status": "ok"
+    },
+    {
+     "best_date": 1787330076.0,
+     "favorite": false,
+     "id": 536,
+     "last_opened": 1797613600.0,
+     "name": "report final.docx",
+     "s": -23.7446,
+     "status": "ok"
+    }
+   ]
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

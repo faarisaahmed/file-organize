@@ -1,0 +1,950 @@
+{
+ "entries": [
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "image",
+   "marked": "WiFi Pass \u0002word\u0003: lighthouse4821 kitchen \u0002drawer\u0003",
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "charStart": 10
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "charStart": 39,
+     "t": 5.0
+    }
+   ],
+   "segs": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "char_end": 10,
+     "char_start": 0
+    },
+    {
+     "box": "[0.3,0.3,0.2,0.1]",
+     "char_end": 25,
+     "char_start": 11
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "char_end": 40,
+     "char_start": 26,
+     "t_end": 6.0,
+     "t_start": 5.0
+    }
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "image",
+   "marked": "\u0002first\u0003 char",
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "charStart": 0
+    }
+   ],
+   "segs": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "char_end": 10,
+     "char_start": 0
+    },
+    {
+     "box": "[0.3,0.3,0.2,0.1]",
+     "char_end": 25,
+     "char_start": 11
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "char_end": 40,
+     "char_start": 26,
+     "t_end": 6.0,
+     "t_start": 5.0
+    }
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "image",
+   "marked": "😀😀 \u0002emoji\u0003 after astral 𠀀 \u0002x\u0003",
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "charStart": 3
+    },
+    {
+     "box": [
+      0.3,
+      0.3,
+      0.2,
+      0.1
+     ],
+     "charStart": 24
+    }
+   ],
+   "segs": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "char_end": 10,
+     "char_start": 0
+    },
+    {
+     "box": "[0.3,0.3,0.2,0.1]",
+     "char_end": 25,
+     "char_start": 11
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "char_end": 40,
+     "char_start": 26,
+     "t_end": 6.0,
+     "t_start": 5.0
+    }
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "video",
+   "marked": "video \u0002frame\u0003 text at the end of things \u0002late\u0003",
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "charStart": 6
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "charStart": 38,
+     "t": 5.0
+    }
+   ],
+   "segs": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "char_end": 10,
+     "char_start": 0
+    },
+    {
+     "box": "[0.3,0.3,0.2,0.1]",
+     "char_end": 25,
+     "char_start": 11
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "char_end": 40,
+     "char_start": 26,
+     "t_end": 6.0,
+     "t_start": 5.0
+    }
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "image",
+   "marked": "no markers",
+   "out": [],
+   "segs": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.2,
+      0.1
+     ],
+     "char_end": 10,
+     "char_start": 0
+    },
+    {
+     "box": "[0.3,0.3,0.2,0.1]",
+     "char_end": 25,
+     "char_start": 11
+    },
+    {
+     "box": [
+      0.5,
+      0.5,
+      0.1,
+      0.1
+     ],
+     "char_end": 40,
+     "char_start": 26,
+     "t_end": 6.0,
+     "t_start": 5.0
+    }
+   ]
+  },
+  {
+   "col": "ocr",
+   "fn": "locate",
+   "kind": "image",
+   "marked": "\u0002hit\u0003",
+   "out": [
+    {
+     "charStart": 0
+    }
+   ],
+   "segs": []
+  },
+  {
+   "col": "transcript",
+   "fn": "locate",
+   "kind": "audio",
+   "marked": "Good morning \u0002everyone\u0003 and welcome to the \u0002quarterly\u0003 planning",
+   "out": [
+    {
+     "charStart": 13,
+     "t": 2.5
+    },
+    {
+     "charStart": 41,
+     "t": 6.1
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 12,
+     "char_start": 0,
+     "t_end": 2.5,
+     "t_start": 0.0
+    },
+    {
+     "char_end": 30,
+     "char_start": 13,
+     "t_end": 6.1,
+     "t_start": 2.5
+    },
+    {
+     "char_end": 60,
+     "char_start": 31,
+     "t_end": 9.9,
+     "t_start": 6.1
+    }
+   ]
+  },
+  {
+   "col": "transcript",
+   "fn": "locate",
+   "kind": "audio",
+   "marked": "\u0002Good\u0003 morning",
+   "out": [
+    {
+     "charStart": 0,
+     "t": 0.0
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 12,
+     "char_start": 0,
+     "t_end": 2.5,
+     "t_start": 0.0
+    },
+    {
+     "char_end": 30,
+     "char_start": 13,
+     "t_end": 6.1,
+     "t_start": 2.5
+    },
+    {
+     "char_end": 60,
+     "char_start": 31,
+     "t_end": 9.9,
+     "t_start": 6.1
+    }
+   ]
+  },
+  {
+   "col": "transcript",
+   "fn": "locate",
+   "kind": "video",
+   "marked": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0002z\u0003",
+   "out": [
+    {
+     "charStart": 59,
+     "t": 6.1
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 12,
+     "char_start": 0,
+     "t_end": 2.5,
+     "t_start": 0.0
+    },
+    {
+     "char_end": 30,
+     "char_start": 13,
+     "t_end": 6.1,
+     "t_start": 2.5
+    },
+    {
+     "char_end": 60,
+     "char_start": 31,
+     "t_end": 9.9,
+     "t_start": 6.1
+    }
+   ]
+  },
+  {
+   "col": "transcript",
+   "fn": "locate",
+   "kind": "audio",
+   "marked": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0002beyond\u0003",
+   "out": [
+    {
+     "charStart": 70,
+     "t": 6.1
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 12,
+     "char_start": 0,
+     "t_end": 2.5,
+     "t_start": 0.0
+    },
+    {
+     "char_end": 30,
+     "char_start": 13,
+     "t_end": 6.1,
+     "t_start": 2.5
+    },
+    {
+     "char_end": 60,
+     "char_start": 31,
+     "t_end": 9.9,
+     "t_start": 6.1
+    }
+   ]
+  },
+  {
+   "col": "transcript",
+   "fn": "locate",
+   "kind": "audio",
+   "marked": "🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉 \u0002party\u0003",
+   "out": [
+    {
+     "charStart": 14,
+     "t": 2.5
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 12,
+     "char_start": 0,
+     "t_end": 2.5,
+     "t_start": 0.0
+    },
+    {
+     "char_end": 30,
+     "char_start": 13,
+     "t_end": 6.1,
+     "t_start": 2.5
+    },
+    {
+     "char_end": 60,
+     "char_start": 31,
+     "t_end": 9.9,
+     "t_start": 6.1
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "pdf",
+   "marked": "page one\fpage two \u0002deposit\u0003 here and more text on two\fpage three \u0002end\u0003",
+   "out": [
+    {
+     "charStart": 18,
+     "page": 1
+    },
+    {
+     "charStart": 63,
+     "page": 3
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 20,
+     "char_start": 0,
+     "page": 1
+    },
+    {
+     "char_end": 9,
+     "char_start": 0,
+     "line": 1,
+     "symbol": "x"
+    },
+    {
+     "char_end": 50,
+     "char_start": 20,
+     "page": 2
+    },
+    {
+     "char_end": 90,
+     "char_start": 50,
+     "page": 3
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "pdf",
+   "marked": "\u0002start\u0003 of the document",
+   "out": [
+    {
+     "charStart": 0,
+     "page": 1
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 20,
+     "char_start": 0,
+     "page": 1
+    },
+    {
+     "char_end": 9,
+     "char_start": 0,
+     "line": 1,
+     "symbol": "x"
+    },
+    {
+     "char_end": 50,
+     "char_start": 20,
+     "page": 2
+    },
+    {
+     "char_end": 90,
+     "char_start": 50,
+     "page": 3
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "text",
+   "marked": "plain text \u0002hit\u0003",
+   "out": [
+    {
+     "charStart": 11
+    }
+   ],
+   "segs": []
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "document",
+   "marked": "plain text \u0002hit\u0003",
+   "out": [
+    {
+     "charStart": 11
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 1,
+     "symbol": "plain"
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "import os\n\ndef main():\n    \u0002return\u0003 1\n",
+   "out": [
+    {
+     "charStart": 27,
+     "line": 4
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "\u0002first\u0003 line",
+   "out": [
+    {
+     "charStart": 0,
+     "line": 1
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "a\nb\nc\nd\n\u0002e\u0003\n\u0002f\u0003",
+   "out": [
+    {
+     "charStart": 8,
+     "line": 5
+    },
+    {
+     "charStart": 10,
+     "line": 6
+    }
+   ],
+   "segs": []
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "😀\n𠀀\n\u0002astral\u0003 line 3",
+   "out": [
+    {
+     "charStart": 4,
+     "line": 3
+    }
+   ],
+   "segs": []
+  },
+  {
+   "col": "content",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "x\r\nx\r\nx\r\nx\r\nx\u0002crlf\u0003",
+   "out": [
+    {
+     "charStart": 13,
+     "line": 5
+    }
+   ],
+   "segs": []
+  },
+  {
+   "col": "symbols",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "\u0002main\u0003 parse invoice",
+   "out": [
+    {
+     "charStart": 0,
+     "line": 1,
+     "symbol": "main"
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "symbols",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "Main \u0002parse_invoice\u0003",
+   "out": [
+    {
+     "charStart": 5,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "symbols",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "\u0002MAIN\u0003",
+   "out": [
+    {
+     "charStart": 0,
+     "line": 1,
+     "symbol": "main"
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "symbols",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "\u0002unknown_sym\u0003",
+   "out": [
+    {
+     "charStart": 0,
+     "symbol": "unknown_sym"
+    }
+   ],
+   "segs": [
+    {
+     "char_end": 5,
+     "char_start": 0,
+     "line": 3,
+     "symbol": "Main"
+    },
+    {
+     "char_end": 10,
+     "char_start": 6,
+     "line": 1,
+     "symbol": "main"
+    },
+    {
+     "char_end": 20,
+     "char_start": 11,
+     "line": 7,
+     "symbol": "parse_invoice"
+    }
+   ]
+  },
+  {
+   "col": "symbols",
+   "fn": "locate",
+   "kind": "code",
+   "marked": "\u0002main\u0003",
+   "out": [
+    {
+     "charStart": 0,
+     "symbol": "main"
+    }
+   ],
+   "segs": []
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "",
+   "out": []
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0002a\u0003",
+   "out": [
+    [
+     0,
+     "a"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "😀\u0002b\u0003𠀀\u0002c\u0003",
+   "out": [
+    [
+     1,
+     "b"
+    ],
+    [
+     3,
+     "c"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "x\u0002\u0002y\u0003\u0003",
+   "out": [
+    [
+     1,
+     "y"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0002unclosed",
+   "out": [
+    [
+     0,
+     "unclosed"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "éééééééééé\u0002x\u0003",
+   "out": [
+    [
+     10,
+     "x"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "a\u0002b\u0003c\u0002d\u0003e\u0002f\u0003",
+   "out": [
+    [
+     1,
+     "b"
+    ],
+    [
+     3,
+     "d"
+    ],
+    [
+     5,
+     "f"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\n\n\n\u0002n\u0003",
+   "out": [
+    [
+     3,
+     "n"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0003stray\u0002open",
+   "out": [
+    [
+     5,
+     "open"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "ǅ\u0002z\u0003",
+   "out": [
+    [
+     1,
+     "z"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0002𠀀𠀁\u0003",
+   "out": [
+    [
+     0,
+     "𠀀𠀁"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "é\u0002k\u0003",
+   "out": [
+    [
+     2,
+     "k"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\t\u0002t\u0003",
+   "out": [
+    [
+     1,
+     "t"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0002xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0003",
+   "out": [
+    [
+     0,
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ]
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "plain",
+   "out": []
+  },
+  {
+   "fn": "marker_offsets",
+   "marked": "\u0002\u0003",
+   "out": [
+    [
+     0,
+     ""
+    ]
+   ]
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

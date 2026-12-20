@@ -1,0 +1,6582 @@
+{
+ "entries": [
+  {
+   "headB64": "CgpAZGF0YWNsYXNzZXMuZGF0YWNsYXNzCmNsYXNzIFN0b2NrSXRlbToKICAgIHNrdTogc3RyCiAgICBkZWYgaXNfbG93KHNlbGYsIHRocmVzaG9sZD01KToKICAgICAgICByZXR1cm4gc2VsZi5xdHkgPCB0aHJlc2hvbGQKCmFzeW5jIGRlZiBmZXRjaF9wcmljZXMoc2t1cyk6CiAgICByZXR1cm4ge3M6IDEuMCBmb3IgcyBpbiBza3VzfQo=",
+   "name": "inventory.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 4,
+      "name": "StockItem"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "is_low"
+     },
+     {
+      "kind": "function",
+      "line": 9,
+      "name": "fetch_prices"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "inventory.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "CmV4cG9ydCBjbGFzcyBTaG9wcGluZ0NhcnQgewogIGFkZEl0ZW0oaXRlbSkgeyB0aGlzLml0ZW1zLnB1c2goaXRlbSk7IH0KfQpleHBvcnQgZnVuY3Rpb24gdG90YWwoY2FydCkgeyByZXR1cm4gY2FydC5pdGVtcy5yZWR1Y2UoKGEsIGIpID0+IGEgKyBiLnByaWNlLCAwKTsgfQpjb25zdCBhcHBseVRheCA9IChhbW91bnQsIHJhdGUpID0+IGFtb3VudCAqICgxICsgcmF0ZSk7Cg==",
+   "name": "cart.js",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "ShoppingCart"
+     },
+     {
+      "kind": "method",
+      "line": 3,
+      "name": "addItem"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "total"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "applyTax"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "cart.js",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "ZXhwb3J0IGludGVyZmFjZSBVc2VyIHsgaWQ6IG51bWJlcjsgbmFtZTogc3RyaW5nIH0KZXhwb3J0IHR5cGUgUm9sZSA9ICdhZG1pbicgfCAndXNlcic7CmV4cG9ydCBlbnVtIFN0YXR1cyB7IEFjdGl2ZSwgRGlzYWJsZWQgfQpleHBvcnQgYXN5bmMgZnVuY3Rpb24gbG9hZFVzZXIoaWQ6IG51bWJlcik6IFByb21pc2U8VXNlcj4gewogIHJldHVybiBmZXRjaCgnL3UvJyArIGlkKS50aGVuKChyKSA9PiByLmpzb24oKSk7Cn0KZXhwb3J0IGNsYXNzIFVzZXJTdG9yZSB7CiAgcHJpdmF0ZSB1c2VyczogVXNlcltdID0gW107CiAgZmluZChpZDogbnVtYmVyKTogVXNlciB8IHVuZGVmaW5lZCB7IHJldHVybiB0aGlzLnVzZXJzLmZpbmQoKHUpID0+IHUuaWQgPT09IGlkKTsgfQp9Cg==",
+   "name": "api.ts",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TypeScript",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "typescript",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 1,
+      "name": "User"
+     },
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Role"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Status"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "loadUser"
+     },
+     {
+      "kind": "class",
+      "line": 7,
+      "name": "UserStore"
+     },
+     {
+      "kind": "method",
+      "line": 9,
+      "name": "find"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "api.ts",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TypeScript",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "typescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCFET0NUWVBFIFRTPgo8VFMgdmVyc2lvbj0iMi4xIiBsYW5ndWFnZT0iZGVfREUiPgo8Y29udGV4dD48bmFtZT5NYWluV2luZG93PC9uYW1lPgogIDxtZXNzYWdlPjxzb3VyY2U+T3BlbiBGaWxlPC9zb3VyY2U+PHRyYW5zbGF0aW9uPkRhdGVpIMO2ZmZuZW48L3RyYW5zbGF0aW9uPjwvbWVzc2FnZT4KPC9jb250ZXh0Pgo8L1RTPgo=",
+   "name": "translations.ts",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "translations.ts",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TypeScript",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "typescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "CnR5cGUgUHJvcHMgPSB7IGxhYmVsOiBzdHJpbmc7IG9uQ2xpY2s6ICgpID0+IHZvaWQgfTsKZXhwb3J0IGZ1bmN0aW9uIEJ1dHRvbih7IGxhYmVsLCBvbkNsaWNrIH06IFByb3BzKSB7CiAgcmV0dXJuIDxidXR0b24gb25DbGljaz17b25DbGlja30+e2xhYmVsfTwvYnV0dG9uPjsKfQo=",
+   "name": "Button.tsx",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TSX",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "tsx",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Props"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "Button"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Button.tsx",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TSX",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "tsx",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFja2FnZSBjb20uZXhhbXBsZS5zaWZ0OwoKcHVibGljIGNsYXNzIE1haW4gewogICAgcHJpdmF0ZSBmaW5hbCBMaXN0PFN0cmluZz4gbmFtZXM7CiAgICBwdWJsaWMgc3RhdGljIHZvaWQgbWFpbihTdHJpbmdbXSBhcmdzKSB7IFN5c3RlbS5vdXQucHJpbnRsbigiaGkiKTsgfQogICAgcHJvdGVjdGVkIGludCBjb3VudE5hbWVzKCkgeyByZXR1cm4gbmFtZXMuc2l6ZSgpOyB9Cn0KaW50ZXJmYWNlIFNoYXBlIHsgZG91YmxlIGFyZWEoKTsgfQo=",
+   "name": "Main.java",
+   "out": {
+    "detect": {
+     "hl": "java",
+     "kind": "code",
+     "language": "Java",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "java",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "Main"
+     },
+     {
+      "kind": "method",
+      "line": 5,
+      "name": "main"
+     },
+     {
+      "kind": "method",
+      "line": 6,
+      "name": "countNames"
+     },
+     {
+      "kind": "class",
+      "line": 8,
+      "name": "Shape"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Main.java",
+   "out": {
+    "detect": {
+     "hl": "java",
+     "kind": "code",
+     "language": "Java",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "java",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPHN0ZGlvLmg+CiNpbmNsdWRlICJyaW5nLmgiCnN0cnVjdCByaW5nX2J1ZmZlciB7CiAgICBpbnQgaGVhZDsKfTsKc3RhdGljIGludCByaW5nX3B1c2goc3RydWN0IHJpbmdfYnVmZmVyICpyYiwgaW50IHYpCnsKICAgIHJldHVybiByYi0+aGVhZCsrOwp9CmludCBtYWluKHZvaWQpIHsKICAgIHByaW50ZigiJWRcbiIsIDEpOwogICAgcmV0dXJuIDA7Cn0K",
+   "name": "ring.c",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "ring_buffer"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "ring_push"
+     },
+     {
+      "kind": "function",
+      "line": 10,
+      "name": "main"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "ring.c",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2lmbmRlZiBSSU5HX0gKI2RlZmluZSBSSU5HX0gKI2luY2x1ZGUgPHN0ZGRlZi5oPgp0eXBlZGVmIHN0cnVjdCByaW5nX2J1ZmZlciByaW5nX2J1ZmZlcl90OwppbnQgcmluZ19pbml0KHJpbmdfYnVmZmVyX3QgKnJiLCBzaXplX3QgY2FwYWNpdHkpOwojZGVmaW5lIFJJTkdfTUFYKGEsIGIpICgoYSkgPiAoYikgPyAoYSkgOiAoYikpCiNlbmRpZgo=",
+   "name": "ring.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": [
+     {
+      "kind": "macro",
+      "line": 6,
+      "name": "RING_MAX"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "ring.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I3ByYWdtYSBvbmNlCiNpbmNsdWRlIDx2ZWN0b3I+Cm5hbWVzcGFjZSBzaWZ0IHsKdGVtcGxhdGUgPHR5cGVuYW1lIFQ+CmNsYXNzIE1hdHJpeCB7CnB1YmxpYzoKICAgIGV4cGxpY2l0IE1hdHJpeChzdGQ6OnNpemVfdCBuKSA6IGRhdGFfKG4gKiBuKSB7fQogICAgVCYgYXQoc3RkOjpzaXplX3Qgciwgc3RkOjpzaXplX3QgYyk7CnByaXZhdGU6CiAgICBzdGQ6OnZlY3RvcjxUPiBkYXRhXzsKfTsKfQo=",
+   "name": "matrix.h",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "sift"
+     },
+     {
+      "kind": "class",
+      "line": 5,
+      "name": "Matrix"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "matrix.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2ltcG9ydCA8Q29jb2EvQ29jb2EuaD4KQGNsYXNzIEluZGV4Q29udHJvbGxlcjsKQGludGVyZmFjZSBBcHBEZWxlZ2F0ZSA6IE5TT2JqZWN0IDxOU0FwcGxpY2F0aW9uRGVsZWdhdGU+CkBwcm9wZXJ0eSAobm9uYXRvbWljLCBzdHJvbmcpIEluZGV4Q29udHJvbGxlciAqaW5kZXhlcjsKLSAodm9pZClzdGFydEluZGV4aW5nOihOU1VSTCAqKWZvbGRlcjsKQGVuZAo=",
+   "name": "AppDelegate.h",
+   "out": {
+    "detect": {
+     "hl": "objectivec",
+     "kind": "code",
+     "language": "Objective-C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "objective-c",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "AppDelegate"
+     },
+     {
+      "kind": "method",
+      "line": 5,
+      "name": "startIndexing"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "AppDelegate.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPGlvc3RyZWFtPgojaW5jbHVkZSAibWF0cml4LmgiCm5hbWVzcGFjZSBzaWZ0IHsKY2xhc3MgVGltZXIgewpwdWJsaWM6CiAgICB2b2lkIHN0YXJ0KCk7Cn07CnZvaWQgVGltZXI6OnN0YXJ0KCkgewogICAgc3RkOjpjb3V0IDw8ICJzdGFydCIgPDwgc3RkOjplbmRsOwp9Cn0KaW50IG1haW4oaW50IGFyZ2MsIGNoYXIqKiBhcmd2KSB7CiAgICByZXR1cm4gMDsKfQo=",
+   "name": "matrix.cpp",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "sift"
+     },
+     {
+      "kind": "class",
+      "line": 4,
+      "name": "Timer"
+     },
+     {
+      "kind": "function",
+      "line": 8,
+      "name": "Timer::start"
+     },
+     {
+      "kind": "function",
+      "line": 12,
+      "name": "main"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "matrix.cpp",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2ltcG9ydCAiQXBwRGVsZWdhdGUuaCIKQGltcGxlbWVudGF0aW9uIEFwcERlbGVnYXRlCi0gKHZvaWQpc3RhcnRJbmRleGluZzooTlNVUkwgKilmb2xkZXIgewogICAgTlNMb2coQCJpbmRleGluZyAlQCIsIGZvbGRlcik7Cn0KKyAoaW5zdGFuY2V0eXBlKXNoYXJlZCB7IHJldHVybiBuaWw7IH0KQGVuZAo=",
+   "name": "AppDelegate.m",
+   "out": {
+    "detect": {
+     "hl": "objectivec",
+     "kind": "code",
+     "language": "Objective-C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "objective-c",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "AppDelegate"
+     },
+     {
+      "kind": "method",
+      "line": 3,
+      "name": "startIndexing"
+     },
+     {
+      "kind": "method",
+      "line": 6,
+      "name": "shared"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "AppDelegate.m",
+   "out": {
+    "detect": {
+     "hl": "matlab",
+     "kind": "code",
+     "language": "MATLAB",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "matlab",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "JSBGaXQgYSBwb2x5bm9taWFsIHRvIG5vaXN5IGRhdGEKZnVuY3Rpb24gW2NvZWZmcywgZXJyXSA9IGZpdF9jdXJ2ZSh4LCB5LCBvcmRlcikKICAgIGNvZWZmcyA9IHBvbHlmaXQoeCwgeSwgb3JkZXIpOwogICAgZXJyID0gbm9ybShwb2x5dmFsKGNvZWZmcywgeCkgLSB5KTsKZW5kCg==",
+   "name": "fit_curve.m",
+   "out": {
+    "detect": {
+     "hl": "matlab",
+     "kind": "code",
+     "language": "MATLAB",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "matlab",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "fit_curve"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "fit_curve.m",
+   "out": {
+    "detect": {
+     "hl": "matlab",
+     "kind": "code",
+     "language": "MATLAB",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "matlab",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9wZXJsCnVzZSBzdHJpY3Q7CnVzZSB3YXJuaW5nczsKcGFja2FnZSBSZXBvcnQ6OkJ1aWxkZXI7CnN1YiBuZXcgeyBteSAoJGNsYXNzLCAlYXJncykgPSBAXzsgcmV0dXJuIGJsZXNzIHslYXJnc30sICRjbGFzczsgfQpzdWIgcmVuZGVyIHsKICAgIG15ICRzZWxmID0gc2hpZnQ7CiAgICBwcmludCAiVG90YWw6ICRzZWxmLT57dG90YWx9XG4iOwp9CjE7Cg==",
+   "name": "report.pl",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": [
+     {
+      "kind": "package",
+      "line": 4,
+      "name": "Report::Builder"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "new"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "render"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "report.pl",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFyZW50KHRvbSwgYm9iKS4KcGFyZW50KGJvYiwgYW5uKS4KZ3JhbmRwYXJlbnQoWCwgWikgOi0gcGFyZW50KFgsIFkpLCBwYXJlbnQoWSwgWikuCj8tIGdyYW5kcGFyZW50KHRvbSwgV2hvKS4K",
+   "name": "family.pl",
+   "out": {
+    "detect": {
+     "hl": "prolog",
+     "kind": "code",
+     "language": "Prolog",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "prolog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "family.pl",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "YHRpbWVzY2FsZSAxbnMgLyAxcHMKbW9kdWxlIGNvdW50ZXIgIyhwYXJhbWV0ZXIgV0lEVEggPSA4KSAoCiAgICBpbnB1dCB3aXJlIGNsaywKICAgIGlucHV0IHdpcmUgcnN0LAogICAgb3V0cHV0IHJlZyBbV0lEVEgtMTowXSBjb3VudAopOwogICAgYWx3YXlzIEAocG9zZWRnZSBjbGspIGJlZ2luCiAgICAgICAgaWYgKHJzdCkgY291bnQgPD0gMDsgZWxzZSBjb3VudCA8PSBjb3VudCArIDE7CiAgICBlbmQKZW5kbW9kdWxlCg==",
+   "name": "counter.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": [
+     {
+      "kind": "module",
+      "line": 2,
+      "name": "counter"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "counter.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "UmVxdWlyZSBJbXBvcnQgQXJpdGguClRoZW9yZW0gcGx1c19jb21tIDogZm9yYWxsIG4gbSA6IG5hdCwgbiArIG0gPSBtICsgbi4KUHJvb2YuCiAgaW50cm9zIG4gbS4gaW5kdWN0aW9uIG47IHNpbXBsOyBhdXRvLgpRZWQuCg==",
+   "name": "plus_comm.v",
+   "out": {
+    "detect": {
+     "hl": "coq",
+     "kind": "code",
+     "language": "Rocq Prover",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "rocq-prover",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "plus_comm.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bW9kdWxlIG1haW4KCmZuIGFkZChhIGludCwgYiBpbnQpIGludCB7CglyZXR1cm4gYSArIGIKfQoKZm4gbWFpbigpIHsKCXByaW50bG4oYWRkKDIsIDMpKQp9Cg==",
+   "name": "hello.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "V",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "v",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "hello.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Q1JFQVRFIFRBQkxFIGN1c3RvbWVycyAoCiAgaWQgSU5URUdFUiBQUklNQVJZIEtFWSwKICBlbWFpbCBURVhUIE5PVCBOVUxMIFVOSVFVRQopOwpDUkVBVEUgSU5ERVggaWR4X2N1c3RvbWVyc19lbWFpbCBPTiBjdXN0b21lcnMgKGVtYWlsKTsKU0VMRUNUIGlkLCBlbWFpbCBGUk9NIGN1c3RvbWVycyBXSEVSRSBlbWFpbCBMSUtFICclQGV4YW1wbGUuY29tJzsK",
+   "name": "schema.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "data",
+     "language": "SQL",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "sql",
+    "symbols": [
+     {
+      "kind": "object",
+      "line": 1,
+      "name": "customers"
+     },
+     {
+      "kind": "object",
+      "line": 5,
+      "name": "idx_customers_email"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "schema.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "data",
+     "language": "SQL",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "sql",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Q1JFQVRFIE9SIFJFUExBQ0UgRlVOQ1RJT04gbG9nX2NoYW5nZSgpIFJFVFVSTlMgdHJpZ2dlciBBUyAkJApCRUdJTgogIElOU0VSVCBJTlRPIGF1ZGl0X2xvZyh0YWJsZV9uYW1lLCBjaGFuZ2VkX2F0KSBWQUxVRVMgKFRHX1RBQkxFX05BTUUsIG5vdygpKTsKICBSRVRVUk4gTkVXOwpFTkQ7CiQkIExBTkdVQUdFIHBscGdzcWw7Cg==",
+   "name": "audit.sql",
+   "out": {
+    "detect": {
+     "hl": "pgsql",
+     "kind": "code",
+     "language": "PLpgSQL",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "plpgsql",
+    "symbols": [
+     {
+      "kind": "object",
+      "line": 1,
+      "name": "log_change"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "audit.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "data",
+     "language": "SQL",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "sql",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "REVDTEFSRSBAY3V0b2ZmIERBVEVUSU1FID0gR0VUREFURSgpOwpTRUxFQ1QgVE9QIDEwICogRlJPTSBbZGJvXS5bT3JkZXJzXSBXSEVSRSBDcmVhdGVkQXQgPCBAY3V0b2ZmOwpHTwpDUkVBVEUgUFJPQ0VEVVJFIGRiby5BcmNoaXZlT3JkZXJzIEFTCkJFR0lOIFRSWQogIERFTEVURSBGUk9NIFtkYm9dLltPcmRlcnNdIE9VVFBVVCBERUxFVEVELiogSU5UTyBbZGJvXS5bT3JkZXJzQXJjaGl2ZV07CkVORCBUUlkKQkVHSU4gQ0FUQ0gKRU5EIENBVENICkdPCg==",
+   "name": "orders.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "code",
+     "language": "TSQL",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "tsql",
+    "symbols": [
+     {
+      "kind": "object",
+      "line": 4,
+      "name": "dbo.ArchiveOrders"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "orders.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "data",
+     "language": "SQL",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "sql",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bmFtZXNwYWNlIEdlb21ldHJ5Cm1vZHVsZSBTaGFwZXMgPQogICAgdHlwZSBTaGFwZSA9CiAgICAgICAgfCBDaXJjbGUgb2YgZmxvYXQKICAgICAgICB8IFJlY3Qgb2YgZmxvYXQgKiBmbG9hdAogICAgbGV0IGFyZWEgc2hhcGUgPQogICAgICAgIG1hdGNoIHNoYXBlIHdpdGgKICAgICAgICB8IENpcmNsZSByIC0+IFN5c3RlbS5NYXRoLlBJICogciAqIHIKICAgICAgICB8IFJlY3QgKHcsIGgpIC0+IHcgKiBoCg==",
+   "name": "Shapes.fs",
+   "out": {
+    "detect": {
+     "hl": "fsharp",
+     "kind": "code",
+     "language": "F#",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "fsharp",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Shapes"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Shape"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "area"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Shapes.fs",
+   "out": {
+    "detect": {
+     "hl": "fsharp",
+     "kind": "code",
+     "language": "F#",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "fsharp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I3ZlcnNpb24gMzMwIGNvcmUKcHJlY2lzaW9uIG1lZGl1bXAgZmxvYXQ7CnVuaWZvcm0gc2FtcGxlcjJEIHRleDsKdmFyeWluZyB2ZWMyIHV2Owp2b2lkIG1haW4oKSB7CiAgICBnbF9GcmFnQ29sb3IgPSB0ZXh0dXJlMkQodGV4LCB1dikgKiAwLjU7Cn0K",
+   "name": "blur.fs",
+   "out": {
+    "detect": {
+     "hl": "glsl",
+     "kind": "code",
+     "language": "GLSL",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "glsl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "blur.fs",
+   "out": {
+    "detect": {
+     "hl": "fsharp",
+     "kind": "code",
+     "language": "F#",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "fsharp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Y2xhc3Mgd2Vic2VydmVyICgkcG9ydCA9IDgwKSB7CiAgcGFja2FnZSB7ICduZ2lueCc6IGVuc3VyZSA9PiBpbnN0YWxsZWQgfQogIHNlcnZpY2UgeyAnbmdpbngnOgogICAgZW5zdXJlICA9PiBydW5uaW5nLAogICAgcmVxdWlyZSA9PiBQYWNrYWdlWyduZ2lueCddLAogIH0KfQo=",
+   "name": "webserver.pp",
+   "out": {
+    "detect": {
+     "hl": "puppet",
+     "kind": "code",
+     "language": "Puppet",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "puppet",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "webserver.pp",
+   "out": {
+    "detect": {
+     "hl": "puppet",
+     "kind": "code",
+     "language": "Puppet",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "puppet",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cHJvZ3JhbSBIZWxsbzsKeyRtb2RlIG9iamZwY30KdXNlcyBTeXNVdGlsczsKcHJvY2VkdXJlIEdyZWV0KGNvbnN0IG5hbWU6IHN0cmluZyk7CmJlZ2luCiAgV3JpdGVMbignSGVsbG8sICcsIG5hbWUpOwplbmQ7CmJlZ2luCiAgR3JlZXQoJ3dvcmxkJyk7CmVuZC4K",
+   "name": "hello.pp",
+   "out": {
+    "detect": {
+     "hl": "delphi",
+     "kind": "code",
+     "language": "Pascal",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "pascal",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "Greet"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "hello.pp",
+   "out": {
+    "detect": {
+     "hl": "puppet",
+     "kind": "code",
+     "language": "Puppet",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "puppet",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bGlicmFyeShnZ3Bsb3QyKQpzdW1tYXJpc2Vfc2FsZXMgPC0gZnVuY3Rpb24oZGYpIHsKICBhZ2dyZWdhdGUoYW1vdW50IH4gcmVnaW9uLCBkYXRhID0gZGYsIEZVTiA9IHN1bSkKfQpwbG90X3NhbGVzID0gZnVuY3Rpb24oZGYpIGdncGxvdChkZiwgYWVzKHJlZ2lvbiwgYW1vdW50KSkgKyBnZW9tX2NvbCgpCg==",
+   "name": "stats.r",
+   "out": {
+    "detect": {
+     "hl": "r",
+     "kind": "code",
+     "language": "R",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "r",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "summarise_sales"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "plot_sales"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "stats.r",
+   "out": {
+    "detect": {
+     "hl": "r",
+     "kind": "code",
+     "language": "R",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "r",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "dXNpbmcgU3lzdGVtOwpuYW1lc3BhY2UgU2lmdC5JbmRleGVyCnsKICAgIHB1YmxpYyBjbGFzcyBQcm9ncmFtCiAgICB7CiAgICAgICAgcHVibGljIHN0YXRpYyB2b2lkIE1haW4oc3RyaW5nW10gYXJncykgeyBDb25zb2xlLldyaXRlTGluZSgiaGkiKTsgfQogICAgICAgIHByaXZhdGUgYXN5bmMgVGFzazxpbnQ+IENvdW50QXN5bmMoc3RyaW5nIHBhdGgpIHsgcmV0dXJuIDA7IH0KICAgIH0KfQo=",
+   "name": "Program.cs",
+   "out": {
+    "detect": {
+     "hl": "csharp",
+     "kind": "code",
+     "language": "C#",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "csharp",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "Sift.Indexer"
+     },
+     {
+      "kind": "class",
+      "line": 4,
+      "name": "Program"
+     },
+     {
+      "kind": "method",
+      "line": 6,
+      "name": "Main"
+     },
+     {
+      "kind": "method",
+      "line": 7,
+      "name": "CountAsync"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Program.cs",
+   "out": {
+    "detect": {
+     "hl": "csharp",
+     "kind": "code",
+     "language": "C#",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "csharp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bW9kdWxlIHZlY3RvcjsKCnN0cnVjdCBWZWMyIHsgZmxvYXQgeCwgeTsgfQp2b2lkIG1haW4oKSB7CiAgICB3cml0ZWxuKCJoZWxsbyIpOwp9Cg==",
+   "name": "vector.d",
+   "out": {
+    "detect": {
+     "hl": "d",
+     "kind": "code",
+     "language": "D",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "d",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "vector.d",
+   "out": {
+    "detect": {
+     "hl": "d",
+     "kind": "code",
+     "language": "D",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "d",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bWFpbi5vOiBtYWluLmMgXAogL3Vzci9pbmNsdWRlL3N0ZGlvLmggXAogcmluZy5oCnJpbmcuaDoK",
+   "name": "main.d",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": [
+     {
+      "kind": "target",
+      "line": 1,
+      "name": "main.o"
+     },
+     {
+      "kind": "target",
+      "line": 4,
+      "name": "ring.h"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "main.d",
+   "out": {
+    "detect": {
+     "hl": "d",
+     "kind": "code",
+     "language": "D",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "d",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "dXNlIHN0ZDo6Y29sbGVjdGlvbnM6Okhhc2hNYXA7CnB1YiBzdHJ1Y3QgSW5kZXggeyBtYXA6IEhhc2hNYXA8U3RyaW5nLCB1MzI+IH0KcHViIHRyYWl0IFNlYXJjaGFibGUgeyBmbiBzZWFyY2goJnNlbGYsIHE6ICZzdHIpIC0+IFZlYzx1MzI+OyB9CmltcGwgSW5kZXggewogICAgcHViIGZuIG5ldygpIC0+IFNlbGYgeyBJbmRleCB7IG1hcDogSGFzaE1hcDo6bmV3KCkgfSB9CiAgICBwdWIoY3JhdGUpIGFzeW5jIGZuIHJlZnJlc2goJm11dCBzZWxmKSB7fQp9Cm1hY3JvX3J1bGVzISBoYXNobWFwIHsgKCkgPT4ge307IH0K",
+   "name": "lib.rs",
+   "out": {
+    "detect": {
+     "hl": "rust",
+     "kind": "code",
+     "language": "Rust",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "rust",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Index"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Searchable"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "new"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "refresh"
+     },
+     {
+      "kind": "macro",
+      "line": 8,
+      "name": "hashmap"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "lib.rs",
+   "out": {
+    "detect": {
+     "hl": "rust",
+     "kind": "code",
+     "language": "Rust",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "rust",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "XE5lZWRzVGVYRm9ybWF0e0xhVGVYMmV9ClxQcm92aWRlc0NsYXNze2FydGljbGV9WzIwMjQvMDEvMDEgQ3VzdG9tIGFydGljbGUgY2xhc3NdClxMb2FkQ2xhc3NbMTFwdF17YXJ0aWNsZX0KXG5ld2NvbW1hbmR7XGtleXdvcmR9WzFde1x0ZXh0YmZ7IzF9fQo=",
+   "name": "article.cls",
+   "out": {
+    "detect": {
+     "hl": "latex",
+     "kind": "code",
+     "language": "TeX",
+     "source": "heuristic",
+     "type": "markup"
+    },
+    "id": "tex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "article.cls",
+   "out": {
+    "detect": {
+     "hl": "latex",
+     "kind": "code",
+     "language": "TeX",
+     "source": "default",
+     "type": "markup"
+    },
+    "id": "tex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "dXNlIHN0cmljdDsKdXNlIFRlc3Q6Ok1vcmUgdGVzdHMgPT4gMjsKb2soMSwgJ3RydXRoJyk7CmlzKDIgKyAyLCA0LCAnbWF0aCcpOwo=",
+   "name": "basic.t",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "basic.t",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFja2FnZSBtYWluCgp0eXBlIFNlcnZlciBzdHJ1Y3R7IGFkZHIgc3RyaW5nIH0KZnVuYyAocyAqU2VydmVyKSBTdGFydCgpIGVycm9yIHsgcmV0dXJuIGh0dHAuTGlzdGVuQW5kU2VydmUocy5hZGRyLCBuaWwpIH0KZnVuYyBtYWluKCkgeyAoJlNlcnZlcnsiOjgwODAifSkuU3RhcnQoKSB9Cg==",
+   "name": "server.go",
+   "out": {
+    "detect": {
+     "hl": "go",
+     "kind": "code",
+     "language": "Go",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "go",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Server"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "Start"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "main"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "server.go",
+   "out": {
+    "detect": {
+     "hl": "go",
+     "kind": "code",
+     "language": "Go",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "go",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFja2FnZSBkZW1vCmRhdGEgY2xhc3MgSXRlbSh2YWwgbmFtZTogU3RyaW5nLCB2YWwgd2VpZ2h0OiBJbnQpCm9iamVjdCBTb3J0ZXIgewogICAgZnVuIHNvcnRCeVdlaWdodChpdGVtczogTGlzdDxJdGVtPik6IExpc3Q8SXRlbT4gPSBpdGVtcy5zb3J0ZWRCeSB7IGl0LndlaWdodCB9CiAgICBzdXNwZW5kIGZ1biA8VD4gcmV0cnkodGltZXM6IEludCwgYmxvY2s6IHN1c3BlbmQgKCkgLT4gVCk6IFQgPSBibG9jaygpCn0K",
+   "name": "Sorter.kt",
+   "out": {
+    "detect": {
+     "hl": "kotlin",
+     "kind": "code",
+     "language": "Kotlin",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "kotlin",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "Item"
+     },
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "Sorter"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "sortByWeight"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "retry"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Sorter.kt",
+   "out": {
+    "detect": {
+     "hl": "kotlin",
+     "kind": "code",
+     "language": "Kotlin",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "kotlin",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "CnByb3RvY29sIFNoYXBlIHsgZnVuYyBhcmVhKCkgLT4gRG91YmxlIH0Kc3RydWN0IENpcmNsZTogU2hhcGUgewogICAgbGV0IHJhZGl1czogRG91YmxlCiAgICBmdW5jIGFyZWEoKSAtPiBEb3VibGUgeyAucGkgKiByYWRpdXMgKiByYWRpdXMgfQogICAgc3RhdGljIGZ1bmMgdW5pdCgpIC0+IENpcmNsZSB7IENpcmNsZShyYWRpdXM6IDEpIH0KfQpmaW5hbCBjbGFzcyBDYW52YXMge30K",
+   "name": "Shape.swift",
+   "out": {
+    "detect": {
+     "hl": "swift",
+     "kind": "code",
+     "language": "Swift",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "swift",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Shape"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Circle"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "area"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "unit"
+     },
+     {
+      "kind": "type",
+      "line": 8,
+      "name": "Canvas"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Shape.swift",
+   "out": {
+    "detect": {
+     "hl": "swift",
+     "kind": "code",
+     "language": "Swift",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "swift",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cmVxdWlyZSAnanNvbicKbW9kdWxlIEpvYnMKICBjbGFzcyBXb3JrZXIKICAgIGRlZiBwZXJmb3JtKGpvYl9pZCkKICAgICAgcHV0cyAid29ya2luZyAje2pvYl9pZH0iCiAgICBlbmQKICAgIGRlZiBzZWxmLnF1ZXVlX25hbWU7ICdkZWZhdWx0JzsgZW5kCiAgICBkZWYgZG9uZT87IHRydWU7IGVuZAogIGVuZAplbmQK",
+   "name": "worker.rb",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "Jobs"
+     },
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "Worker"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "perform"
+     },
+     {
+      "kind": "function",
+      "line": 7,
+      "name": "queue_name"
+     },
+     {
+      "kind": "function",
+      "line": 8,
+      "name": "done?"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "worker.rb",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "PD9waHAKbmFtZXNwYWNlIEFwcDsKZmluYWwgY2xhc3MgUm91dGVyIHsKICAgIHB1YmxpYyBmdW5jdGlvbiBkaXNwYXRjaChzdHJpbmcgJHBhdGgpOiB2b2lkIHsgZWNobyAkcGF0aDsgfQogICAgcHJpdmF0ZSBzdGF0aWMgZnVuY3Rpb24gbm9ybWFsaXNlKCRwKSB7IHJldHVybiB0cmltKCRwLCAnLycpOyB9Cn0KZnVuY3Rpb24gcmVuZGVyX3BhZ2UoJG5hbWUpIHsgaW5jbHVkZSAiJG5hbWUucGhwIjsgfQo=",
+   "name": "index.php",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "Router"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "dispatch"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "normalise"
+     },
+     {
+      "kind": "function",
+      "line": 7,
+      "name": "render_page"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "index.php",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgYmFzaApzZXQgLWV1byBwaXBlZmFpbApidWlsZF9zaXRlKCkgewogIG5wbSBydW4gYnVpbGQKfQpmdW5jdGlvbiBwdWJsaXNoIHsgcnN5bmMgLWEgZGlzdC8gc2VydmVyOi92YXIvd3d3LzsgfQpidWlsZF9zaXRlICYmIHB1Ymxpc2gK",
+   "name": "deploy.sh",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "build_site"
+     },
+     {
+      "kind": "function",
+      "line": 6,
+      "name": "publish"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "deploy.sh",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoKZGVmIG1haW4oKToKICAgIHNodXRpbC5tYWtlX2FyY2hpdmUoJ2JhY2t1cCcsICd6aXAnLCAnLicpCm1haW4oKQo=",
+   "name": "backup",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "main"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "backup",
+   "out": {
+    "detect": null,
+    "id": null,
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvYmluL3NoCmZpbmQgL3RtcCAtbmFtZSAnKi50bXAnIC1tdGltZSArNyAtZGVsZXRlCg==",
+   "name": "cleanup",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "cleanup",
+   "out": {
+    "detect": null,
+    "id": null,
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgbm9kZQpjb25zdCBodHRwID0gcmVxdWlyZSgnaHR0cCcpOwpodHRwLmNyZWF0ZVNlcnZlcigocmVxLCByZXMpID0+IHJlcy5lbmQoJ29rJykpLmxpc3Rlbig4MDgwKTsK",
+   "name": "serve",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "serve",
+   "out": {
+    "detect": null,
+    "id": null,
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgLVMgcnVieSAtdwpEaXIuZ2xvYignKi5sb2cnKS5lYWNoIHsgfGZ8IEZpbGUucmVuYW1lKGYsIGYgKyAnLjEnKSB9Cg==",
+   "name": "rotate",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "rotate",
+   "out": {
+    "detect": null,
+    "id": null,
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "RlJPTSBub2RlOjIyLXNsaW0gQVMgYnVpbGQKV09SS0RJUiAvYXBwCkNPUFkgLiAuClJVTiBucG0gY2kgJiYgbnBtIHJ1biBidWlsZApGUk9NIG5naW54OmFscGluZSBBUyBydW50aW1lCkNPUFkgLS1mcm9tPWJ1aWxkIC9hcHAvZGlzdCAvdXNyL3NoYXJlL25naW54L2h0bWwK",
+   "name": "Dockerfile",
+   "out": {
+    "detect": {
+     "hl": "dockerfile",
+     "kind": "code",
+     "language": "Dockerfile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dockerfile",
+    "symbols": [
+     {
+      "kind": "stage",
+      "line": 1,
+      "name": "build"
+     },
+     {
+      "kind": "stage",
+      "line": 5,
+      "name": "runtime"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Dockerfile",
+   "out": {
+    "detect": {
+     "hl": "dockerfile",
+     "kind": "code",
+     "language": "Dockerfile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dockerfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "RlJPTSBweXRob246My4xMgpDTUQgWyJweXRob24iLCAiLW0iLCAiaHR0cC5zZXJ2ZXIiXQo=",
+   "name": "Dockerfile.dev",
+   "out": {
+    "detect": {
+     "hl": "dockerfile",
+     "kind": "code",
+     "language": "Dockerfile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dockerfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Dockerfile.dev",
+   "out": {
+    "detect": {
+     "hl": "dockerfile",
+     "kind": "code",
+     "language": "Dockerfile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dockerfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Q0MgPz0gY2MKYWxsOiBzaWZ0CnNpZnQ6IG1haW4ubyByaW5nLm8KCSQoQ0MpIC1vICRAICReCmNsZWFuOgoJcm0gLWYgKi5vIHNpZnQKLlBIT05ZOiBhbGwgY2xlYW4K",
+   "name": "Makefile",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": [
+     {
+      "kind": "target",
+      "line": 2,
+      "name": "all"
+     },
+     {
+      "kind": "target",
+      "line": 3,
+      "name": "sift"
+     },
+     {
+      "kind": "target",
+      "line": 5,
+      "name": "clean"
+     },
+     {
+      "kind": "target",
+      "line": 7,
+      "name": ".PHONY"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Makefile",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Y21ha2VfbWluaW11bV9yZXF1aXJlZChWRVJTSU9OIDMuMjApCnByb2plY3Qoc2lmdCBDIENYWCkKZnVuY3Rpb24oYWRkX3NpZnRfdGVzdCBuYW1lKQogIGFkZF9leGVjdXRhYmxlKCR7bmFtZX0gJHtuYW1lfS5jcHApCmVuZGZ1bmN0aW9uKCkKYWRkX3NpZnRfdGVzdChyaW5nX3Rlc3QpCg==",
+   "name": "CMakeLists.txt",
+   "out": {
+    "detect": {
+     "hl": "cmake",
+     "kind": "code",
+     "language": "CMake",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "cmake",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "add_sift_test"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "CMakeLists.txt",
+   "out": {
+    "detect": {
+     "hl": "cmake",
+     "kind": "code",
+     "language": "CMake",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "cmake",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "c291cmNlICdodHRwczovL3J1YnlnZW1zLm9yZycKZ2VtICdyYWlscycsICd+PiA3LjEnCg==",
+   "name": "Gemfile",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Gemfile",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bW9kdWxlIGV4YW1wbGUuY29tL3NpZnQKCmdvIDEuMjIKcmVxdWlyZSBnb2xhbmcub3JnL3gvdGV4dCB2MC4xNC4wCg==",
+   "name": "go.mod",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Go Module",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "go-module",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "go.mod",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Go Module",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "go-module",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGlwZWxpbmUgewogIGFnZW50IGFueQogIHN0YWdlcyB7IHN0YWdlKCdCdWlsZCcpIHsgc3RlcHMgeyBzaCAnbWFrZScgfSB9IH0KfQo=",
+   "name": "Jenkinsfile",
+   "out": {
+    "detect": {
+     "hl": "groovy",
+     "kind": "code",
+     "language": "Groovy",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "groovy",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Jenkinsfile",
+   "out": {
+    "detect": {
+     "hl": "groovy",
+     "kind": "code",
+     "language": "Groovy",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "groovy",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bm9kZV9tb2R1bGVzLwoqLmxvZwo=",
+   "name": ".gitignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".gitignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "ewogIC8vIGNvbXBpbGVyIG9wdGlvbnMKICAiY29tcGlsZXJPcHRpb25zIjogeyAic3RyaWN0IjogdHJ1ZSwgInRhcmdldCI6ICJFUzIwMjIiIH0KfQo=",
+   "name": "tsconfig.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "tsconfig.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "eyAibmFtZSI6ICJzaWZ0IiwgInZlcnNpb24iOiAiMC4xLjAiLCAidHlwZSI6ICJtb2R1bGUiIH0K",
+   "name": "package.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "package.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "c2VydmVyOgogIHBvcnQ6IDgwODAKICBob3N0czogW2EsIGJdCg==",
+   "name": "config.yaml",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "YAML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "yaml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "config.yaml",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "YAML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "yaml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "W3Byb2plY3RdCm5hbWUgPSAic2lmdCIKW3Rvb2wucnVmZl0KbGluZS1sZW5ndGggPSAxMDAK",
+   "name": "pyproject.toml",
+   "out": {
+    "detect": {
+     "hl": "ini",
+     "kind": "data",
+     "language": "TOML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "toml",
+    "symbols": [
+     {
+      "kind": "section",
+      "line": 1,
+      "name": "project"
+     },
+     {
+      "kind": "section",
+      "line": 3,
+      "name": "tool.ruff"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "pyproject.toml",
+   "out": {
+    "detect": {
+     "hl": "ini",
+     "kind": "data",
+     "language": "TOML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "toml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyBQcm9qZWN0IG5vdGVzCgojIyBJbmRleGluZyBwbGFuClNvbWUgKnRleHQqIGhlcmUuCgojIyMgT3BlbiBxdWVzdGlvbnMgIyMjCg==",
+   "name": "notes.md",
+   "out": {
+    "detect": {
+     "hl": "markdown",
+     "kind": "text",
+     "language": "Markdown",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "markdown",
+    "symbols": [
+     {
+      "kind": "heading",
+      "line": 1,
+      "name": "Project notes"
+     },
+     {
+      "kind": "heading",
+      "line": 3,
+      "name": "Indexing plan"
+     },
+     {
+      "kind": "heading",
+      "line": 6,
+      "name": "Open questions"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "notes.md",
+   "out": {
+    "detect": {
+     "hl": "markdown",
+     "kind": "text",
+     "language": "Markdown",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "markdown",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "PCFET0NUWVBFIGh0bWw+CjxodG1sPjxoZWFkPjx0aXRsZT5IaTwvdGl0bGU+PC9oZWFkPjxib2R5PjxwPkhlbGxvPC9wPjwvYm9keT48L2h0bWw+Cg==",
+   "name": "page.html",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "document",
+     "language": "HTML",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "html",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "page.html",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "document",
+     "language": "HTML",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "html",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "JGFjY2VudDogIzM2YzsKQG1peGluIGNhcmQoJHBhZDogMXJlbSkgeyBwYWRkaW5nOiAkcGFkOyBib3JkZXItcmFkaXVzOiA4cHg7IH0KLnBhbmVsIHsgQGluY2x1ZGUgY2FyZDsgY29sb3I6ICRhY2NlbnQ7IH0K",
+   "name": "theme.scss",
+   "out": {
+    "detect": {
+     "hl": "scss",
+     "kind": "code",
+     "language": "SCSS",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "scss",
+    "symbols": [
+     {
+      "kind": "mixin",
+      "line": 2,
+      "name": "card"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "theme.scss",
+   "out": {
+    "detect": {
+     "hl": "scss",
+     "kind": "code",
+     "language": "SCSS",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "scss",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "eyJjZWxscyI6W3siY2VsbF90eXBlIjoiY29kZSIsInNvdXJjZSI6WyJpbXBvcnQgcGFuZGFzIGFzIHBkXG4iLCJkZWYgbG9hZCgpOlxuIiwiICAgIHJldHVybiAxXG4iXSwib3V0cHV0cyI6W119XSwibWV0YWRhdGEiOnsia2VybmVsc3BlYyI6eyJsYW5ndWFnZSI6InB5dGhvbiIsIm5hbWUiOiJweXRob24zIn19LCJuYmZvcm1hdCI6NCwibmJmb3JtYXRfbWlub3IiOjV9Cg==",
+   "name": "analysis.ipynb",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "code",
+     "language": "Jupyter Notebook",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "jupyter-notebook",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "analysis.ipynb",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "code",
+     "language": "Jupyter Notebook",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "jupyter-notebook",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bW9kdWxlIFRyZWUgd2hlcmUKZGF0YSBUcmVlIGEgPSBMZWFmIHwgTm9kZSAoVHJlZSBhKSBhIChUcmVlIGEpCmluc2VydCA6OiBPcmQgYSA9PiBhIC0+IFRyZWUgYSAtPiBUcmVlIGEKaW5zZXJ0IHggTGVhZiA9IE5vZGUgTGVhZiB4IExlYWYK",
+   "name": "Tree.hs",
+   "out": {
+    "detect": {
+     "hl": "haskell",
+     "kind": "code",
+     "language": "Haskell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "haskell",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Tree"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "insert"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Tree.hs",
+   "out": {
+    "detect": {
+     "hl": "haskell",
+     "kind": "code",
+     "language": "Haskell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "haskell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "ZGVmbW9kdWxlIEtWLkJ1Y2tldCBkbwogIHVzZSBBZ2VudAogIGRlZiBzdGFydF9saW5rKF9vcHRzKSwgZG86IEFnZW50LnN0YXJ0X2xpbmsoZm4gLT4gJXt9IGVuZCkKICBkZWZwIGZldGNoIShidWNrZXQsIGtleSksIGRvOiBBZ2VudC5nZXQoYnVja2V0LCAmTWFwLmZldGNoISgmMSwga2V5KSkKZW5kCg==",
+   "name": "kv.ex",
+   "out": {
+    "detect": {
+     "hl": "elixir",
+     "kind": "code",
+     "language": "Elixir",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "elixir",
+    "symbols": [
+     {
+      "kind": "module",
+      "line": 1,
+      "name": "KV.Bucket"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "start_link"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "fetch!"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "kv.ex",
+   "out": {
+    "detect": {
+     "hl": "elixir",
+     "kind": "code",
+     "language": "Elixir",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "elixir",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "LW1vZHVsZShtYXRoKS4KLWV4cG9ydChbZmFjdC8xXSkuCmZhY3QoMCkgLT4gMTsKZmFjdChOKSB3aGVuIE4gPiAwIC0+IE4gKiBmYWN0KE4gLSAxKS4K",
+   "name": "math.erl",
+   "out": {
+    "detect": {
+     "hl": "erlang",
+     "kind": "code",
+     "language": "Erlang",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "erlang",
+    "symbols": [
+     {
+      "kind": "module",
+      "line": 1,
+      "name": "math"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "fact"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "fact"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "math.erl",
+   "out": {
+    "detect": {
+     "hl": "erlang",
+     "kind": "code",
+     "language": "Erlang",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "erlang",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "KG5zIHNpZnQuY29yZSAoOnJlcXVpcmUgW2Nsb2p1cmUuc3RyaW5nIDphcyBzdHJdKSkKKGRlZm4gdG9rZW5pemUgW3NdIChzdHIvc3BsaXQgcyAjIlxzKyIpKQooZGVmIF46cHJpdmF0ZSBzdG9wLXdvcmRzICN7InRoZSIgImEifSkK",
+   "name": "core.clj",
+   "out": {
+    "detect": {
+     "hl": "clojure",
+     "kind": "code",
+     "language": "Clojure",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "clojure",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "tokenize"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "stop-words"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "core.clj",
+   "out": {
+    "detect": {
+     "hl": "clojure",
+     "kind": "code",
+     "language": "Clojure",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "clojure",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bW9kdWxlIFNvbHZlcgpzdHJ1Y3QgUHJvYmxlbQogICAgbjo6SW50CmVuZApmdW5jdGlvbiBzb2x2ZSEocDo6UHJvYmxlbSkKICAgIHJldHVybiBwLm4KZW5kCmVuZAo=",
+   "name": "solver.jl",
+   "out": {
+    "detect": {
+     "hl": "julia",
+     "kind": "code",
+     "language": "Julia",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "julia",
+    "symbols": [
+     {
+      "kind": "module",
+      "line": 1,
+      "name": "Solver"
+     },
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Problem"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "solve!"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "solver.jl",
+   "out": {
+    "detect": {
+     "hl": "julia",
+     "kind": "code",
+     "language": "Julia",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "julia",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "bG9jYWwgTSA9IHt9CmZ1bmN0aW9uIE0uc2V0dXAob3B0cykgTS5vcHRzID0gb3B0cyBvciB7fSBlbmQKbG9jYWwgZnVuY3Rpb24gaGVscGVyKHgpIHJldHVybiB4ICogMiBlbmQKTS5ydW4gPSBmdW5jdGlvbigpIHJldHVybiBoZWxwZXIoMikgZW5kCnJldHVybiBNCg==",
+   "name": "init.lua",
+   "out": {
+    "detect": {
+     "hl": "lua",
+     "kind": "code",
+     "language": "Lua",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "lua",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "M.setup"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "helper"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "M.run"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "init.lua",
+   "out": {
+    "detect": {
+     "hl": "lua",
+     "kind": "code",
+     "language": "Lua",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "lua",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFja2FnZSBnZW8Kc2VhbGVkIHRyYWl0IFNoYXBlCmNhc2UgY2xhc3MgQ2lyY2xlKHI6IERvdWJsZSkgZXh0ZW5kcyBTaGFwZQpvYmplY3QgR2VvbWV0cnkgewogIGRlZiBhcmVhKHM6IFNoYXBlKTogRG91YmxlID0gcyBtYXRjaCB7IGNhc2UgQ2lyY2xlKHIpID0+IG1hdGguUGkgKiByICogciB9Cn0K",
+   "name": "Geometry.scala",
+   "out": {
+    "detect": {
+     "hl": "scala",
+     "kind": "code",
+     "language": "Scala",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "scala",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "Shape"
+     },
+     {
+      "kind": "class",
+      "line": 3,
+      "name": "Circle"
+     },
+     {
+      "kind": "class",
+      "line": 4,
+      "name": "Geometry"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "area"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Geometry.scala",
+   "out": {
+    "detect": {
+     "hl": "scala",
+     "kind": "code",
+     "language": "Scala",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "scala",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "CmNsYXNzIEdyZWV0ZXIgewogIGZpbmFsIFN0cmluZyBuYW1lOwogIEdyZWV0ZXIodGhpcy5uYW1lKTsKICB2b2lkIGdyZWV0KCkgeyBzdGRvdXQud3JpdGVsbignSGVsbG8gJG5hbWUnKTsgfQp9CnZvaWQgbWFpbigpIHsgR3JlZXRlcigneCcpLmdyZWV0KCk7IH0K",
+   "name": "main.dart",
+   "out": {
+    "detect": {
+     "hl": "dart",
+     "kind": "code",
+     "language": "Dart",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "dart",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "Greeter"
+     },
+     {
+      "kind": "function",
+      "line": 5,
+      "name": "greet"
+     },
+     {
+      "kind": "function",
+      "line": 7,
+      "name": "main"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "main.dart",
+   "out": {
+    "detect": {
+     "hl": "dart",
+     "kind": "code",
+     "language": "Dart",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "dart",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "Y29uc3Qgc3RkID0gQGltcG9ydCgic3RkIik7CnB1YiBjb25zdCBPcHRpb25zID0gc3RydWN0IHsgZmFzdDogYm9vbCB9OwpwdWIgZm4gYnVpbGQoYjogKnN0ZC5CdWlsZCkgdm9pZCB7IF8gPSBiOyB9CmZuIGhlbHBlcigpIHZvaWQge30K",
+   "name": "build.zig",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Zig",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "zig",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "Options"
+     },
+     {
+      "kind": "function",
+      "line": 3,
+      "name": "build"
+     },
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "helper"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "build.zig",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Zig",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "zig",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "cGFyYW0oW3N0cmluZ10kVGFyZ2V0ID0gInByb2QiKQpmdW5jdGlvbiBJbnZva2UtRGVwbG95IHsKICAgIFdyaXRlLUhvc3QgIkRlcGxveWluZyB0byAkVGFyZ2V0Igp9Ckludm9rZS1EZXBsb3kK",
+   "name": "Deploy.ps1",
+   "out": {
+    "detect": {
+     "hl": "powershell",
+     "kind": "code",
+     "language": "PowerShell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "powershell",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "Invoke-Deploy"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Deploy.ps1",
+   "out": {
+    "detect": {
+     "hl": "powershell",
+     "kind": "code",
+     "language": "PowerShell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "powershell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "QGVjaG8gb2ZmCnNldGxvY2FsCmlmICIlMSI9PSIiIGdvdG8gdXNhZ2UKbXNidWlsZCBzaWZ0LnNsbiAvcDpDb25maWd1cmF0aW9uPSUxCjp1c2FnZQplY2hvIHVzYWdlOiBidWlsZCBDT05GSUcK",
+   "name": "build.bat",
+   "out": {
+    "detect": {
+     "hl": "dos",
+     "kind": "code",
+     "language": "Batchfile",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "batchfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "build.bat",
+   "out": {
+    "detect": {
+     "hl": "dos",
+     "kind": "code",
+     "language": "Batchfile",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "batchfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "dmFyaWFibGUgInJlZ2lvbiIgeyBkZWZhdWx0ID0gImV1LXdlc3QtMSIgfQpyZXNvdXJjZSAiYXdzX3MzX2J1Y2tldCIgInNpdGUiIHsKICBidWNrZXQgPSAic2lmdC1zaXRlIgp9Cg==",
+   "name": "main.tf",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "HCL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "hcl",
+    "symbols": [
+     {
+      "kind": "block",
+      "line": 1,
+      "name": "region"
+     },
+     {
+      "kind": "block",
+      "line": 2,
+      "name": "site"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "main.tf",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "HCL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "hcl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "c3ludGF4ID0gInByb3RvMyI7Cm1lc3NhZ2UgVXNlciB7IGludDY0IGlkID0gMTsgc3RyaW5nIG5hbWUgPSAyOyB9CnNlcnZpY2UgVXNlcnMgeyBycGMgR2V0VXNlciAoVXNlcikgcmV0dXJucyAoVXNlcik7IH0K",
+   "name": "user.proto",
+   "out": {
+    "detect": {
+     "hl": "protobuf",
+     "kind": "data",
+     "language": "Protocol Buffer",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "protocol-buffer",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "User"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Users"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "user.proto",
+   "out": {
+    "detect": {
+     "hl": "protobuf",
+     "kind": "data",
+     "language": "Protocol Buffer",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "protocol-buffer",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "dHlwZSBRdWVyeSB7IHVzZXIoaWQ6IElEISk6IFVzZXIgfQp0eXBlIFVzZXIgeyBpZDogSUQhIG5hbWU6IFN0cmluZyB9CmVudW0gUm9sZSB7IEFETUlOIFVTRVIgfQo=",
+   "name": "schema.graphql",
+   "out": {
+    "detect": {
+     "hl": "graphql",
+     "kind": "data",
+     "language": "GraphQL",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "graphql",
+    "symbols": [
+     {
+      "kind": "type",
+      "line": 1,
+      "name": "Query"
+     },
+     {
+      "kind": "type",
+      "line": 2,
+      "name": "User"
+     },
+     {
+      "kind": "type",
+      "line": 3,
+      "name": "Role"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "schema.graphql",
+   "out": {
+    "detect": {
+     "hl": "graphql",
+     "kind": "data",
+     "language": "GraphQL",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "graphql",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "PHRlbXBsYXRlPjxkaXY+e3sgbXNnIH19PC9kaXY+PC90ZW1wbGF0ZT4KPHNjcmlwdCBzZXR1cCBsYW5nPSJ0cyI+CmNvbnN0IG1zZyA9ICdoZWxsbyc7CmZ1bmN0aW9uIHJlc2V0KCkge30KPC9zY3JpcHQ+Cg==",
+   "name": "App.vue",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "code",
+     "language": "Vue",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "vue",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 4,
+      "name": "reset"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "App.vue",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "code",
+     "language": "Vue",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "vue",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "ICAgIC50ZXh0CiAgICAuZ2xvYmwgX3N0YXJ0Cl9zdGFydDoKICAgIG1vdmwgJDEsICVlYXgKICAgIGludCAkMHg4MAo=",
+   "name": "boot.s",
+   "out": {
+    "detect": {
+     "hl": "x86asm",
+     "kind": "code",
+     "language": "Unix Assembly",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "unix-assembly",
+    "symbols": [
+     {
+      "kind": "label",
+      "line": 3,
+      "name": "_start"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "boot.s",
+   "out": {
+    "detect": {
+     "hl": "x86asm",
+     "kind": "code",
+     "language": "Unix Assembly",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "unix-assembly",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "JXsKI2luY2x1ZGUgPHN0ZGlvLmg+CiV9CiUlClswLTldKyAgIHsgcHJpbnRmKCJOVU1cbiIpOyB9Ci4gICAgICAgIHsgfQolJQppbnQgeXl3cmFwKHZvaWQpIHsgcmV0dXJuIDE7IH0K",
+   "name": "lexer.l",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Lex",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "lex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "lexer.l",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Lex",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "lex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "ZGVmIGNhZukoKTogcGFzcwo=",
+   "name": "legacy_latin1.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 1,
+      "name": "caf"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "legacy_latin1.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "KnNpZnQudHh0KiAgU2lmdCBoZWxwCgpTb21lIGhlbHAgdGV4dCBmb3IgdGhlIHBsdWdpbi4KCiB2aW06dHc9Nzg6dHM9ODpmdD1oZWxwOm5vcmw6Cg==",
+   "name": "vimrc_fragment.txt",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Vim Help File",
+     "source": "modeline",
+     "type": "prose"
+    },
+    "id": "vim-help-file",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "vimrc_fragment.txt",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "heuristic",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9weXRob24zLjExCnByaW50KCJDb250ZW50LVR5cGU6IHRleHQvcGxhaW5cbiIpCg==",
+   "name": "wrapper.cgi",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "wrapper.cgi",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "PD9waHAKZnVuY3Rpb24gZGJfY29ubmVjdCgpIHsgcmV0dXJuIG5ldyBQRE8oJ3NxbGl0ZTo6bWVtb3J5OicpOyB9Cg==",
+   "name": "query.inc",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 2,
+      "name": "db_connect"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": null,
+   "name": "query.inc",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I3ZlcnNpb24gNDUwCmxheW91dChsb2NhdGlvbiA9IDApIG91dCB2ZWM0IGNvbG9yOwp2b2lkIG1haW4oKSB7IGNvbG9yID0gdmVjNCgxLjApOyB9Cg==",
+   "name": "shader.frag",
+   "out": {
+    "detect": {
+     "hl": "glsl",
+     "kind": "code",
+     "language": "GLSL",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "glsl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "shader.frag",
+   "out": {
+    "detect": {
+     "hl": "glsl",
+     "kind": "code",
+     "language": "GLSL",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "glsl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.1",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "heuristic",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.3pm",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Roff",
+     "source": "heuristic",
+     "type": "markup"
+    },
+    "id": "roff",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.6",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "heuristic",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample._ls",
+   "out": {
+    "detect": {
+     "hl": "livescript",
+     "kind": "code",
+     "language": "LiveScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "livescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.adoc",
+   "out": {
+    "detect": {
+     "hl": "asciidoc",
+     "kind": "text",
+     "language": "AsciiDoc",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "asciidoc",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.aidl",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "AIDL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "aidl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ant",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.applescript",
+   "out": {
+    "detect": {
+     "hl": "applescript",
+     "kind": "code",
+     "language": "AppleScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "applescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.asddls",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "ABAP CDS",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "abap-cds",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.asset",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "Unity3D Asset",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "unity3d-asset",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.avsi",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "AviSynth",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "avisynth",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.b",
+   "out": {
+    "detect": {
+     "hl": "brainfuck",
+     "kind": "code",
+     "language": "Brainfuck",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "brainfuck",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.bbcode",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "BBCode",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "bbcode",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.bibtex",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "BibTeX",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "bibtex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.boot",
+   "out": {
+    "detect": {
+     "hl": "clojure",
+     "kind": "code",
+     "language": "Clojure",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "clojure",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.bsv",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Bluespec",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "bluespec",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.cabal",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Cabal Config",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "cabal-config",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ccp",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "COBOL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cobol",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.cfm",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "ColdFusion",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "coldfusion",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.cirru",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Cirru",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cirru",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.clj",
+   "out": {
+    "detect": {
+     "hl": "clojure",
+     "kind": "code",
+     "language": "Clojure",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "clojure",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.clw",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Clarion",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "clarion",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.code-snippets",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.container",
+   "out": {
+    "detect": {
+     "hl": "ini",
+     "kind": "data",
+     "language": "INI",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "ini",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.cps",
+   "out": {
+    "detect": {
+     "hl": "delphi",
+     "kind": "code",
+     "language": "Component Pascal",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "component-pascal",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.csd",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Csound Document",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "csound-document",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ct",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.cxx",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.darcspatch",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Darcs Patch",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "darcs-patch",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.desktop",
+   "out": {
+    "detect": {
+     "hl": "freedesktop",
+     "kind": "data",
+     "language": "desktop",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "desktop",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ditaval",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.dot",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Graphviz (DOT)",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "graphviz-(dot)",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.duby",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Mirah",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "mirah",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ebuild",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Gentoo Ebuild",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "gentoo-ebuild",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.editorconfig",
+   "out": {
+    "detect": {
+     "hl": "ini",
+     "kind": "data",
+     "language": "EditorConfig",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "editorconfig",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.elv",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Elvish",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "elvish",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.eq",
+   "out": {
+    "detect": {
+     "hl": "csharp",
+     "kind": "code",
+     "language": "EQ",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "eq",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ex",
+   "out": {
+    "detect": {
+     "hl": "elixir",
+     "kind": "code",
+     "language": "Elixir",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "elixir",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.fan",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Fantom",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "fantom",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.flf",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "FIGlet Font",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "figlet-font",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.fr",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "heuristic",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.fst",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "F*",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "f*",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.fxml",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gbr",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Gerber Image",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "gerber-image",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gdshaderinc",
+   "out": {
+    "detect": {
+     "hl": "glsl",
+     "kind": "code",
+     "language": "GDShader",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "gdshader",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gjs",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "Glimmer JS",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "glimmer-js",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gmi",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Gemini",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "gemini",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.god",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.grace",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Grace",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "grace",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gsh",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "GSC",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "gsc",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.gts",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "Glimmer TS",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "glimmer-ts",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.haml",
+   "out": {
+    "detect": {
+     "hl": "haml",
+     "kind": "code",
+     "language": "Haml",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "haml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.hexpat",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "ImHex Pattern Language",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "imhex-pattern-language",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.hpp",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.html.eex",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "HTML+EEX",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "html+eex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.hy",
+   "out": {
+    "detect": {
+     "hl": "hy",
+     "kind": "code",
+     "language": "Hy",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "hy",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ics",
+   "out": {
+    "detect": {
+     "hl": "properties",
+     "kind": "data",
+     "language": "iCalendar",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "icalendar",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ily",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "LilyPond",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "lilypond",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.io",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Io",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "io",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ivy",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.java",
+   "out": {
+    "detect": {
+     "hl": "java",
+     "kind": "code",
+     "language": "Java",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "java",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.jl",
+   "out": {
+    "detect": {
+     "hl": "julia",
+     "kind": "code",
+     "language": "Julia",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "julia",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.jsproj",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.kicad_mod",
+   "out": {
+    "detect": {
+     "hl": "lisp",
+     "kind": "data",
+     "language": "KiCad Layout",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "kicad-layout",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.kql",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Kusto",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "kusto",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.lagda",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Literate Agda",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "literate-agda",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ld",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Linker Script",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "linker-script",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.lhs",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Literate Haskell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "literate-haskell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.livecodescript",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "LiveCode Script",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "livecode-script",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.lpr",
+   "out": {
+    "detect": {
+     "hl": "delphi",
+     "kind": "code",
+     "language": "Pascal",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "pascal",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.lvlib",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "code",
+     "language": "LabVIEW",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "labview",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mak",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mat",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "Unity3D Asset",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "unity3d-asset",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mbt",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "MoonBit",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "moonbit",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mdoc",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Roff",
+     "source": "heuristic",
+     "type": "markup"
+    },
+    "id": "roff",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.metal",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Metal",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "metal",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mjs",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ml4",
+   "out": {
+    "detect": {
+     "hl": "ocaml",
+     "kind": "code",
+     "language": "OCaml",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ocaml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mo",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Modelica",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "modelica",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mp",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "MetaPost",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "metapost",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.mspec",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.muse",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Muse",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "muse",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.nasl",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "NASL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "nasl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.nearley",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Nearley",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "nearley",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.nimble",
+   "out": {
+    "detect": {
+     "hl": "nim",
+     "kind": "code",
+     "language": "Nim",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "nim",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.no",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.numpy",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "NumPy",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "numpy",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.odin",
+   "out": {
+    "detect": {
+     "hl": "odin",
+     "kind": "code",
+     "language": "Odin",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "odin",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.os",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "1C Enterprise",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "1c-enterprise",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.p",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Gnuplot",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "gnuplot",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.parrot",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Parrot",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "parrot",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pc",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Pro*C",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "pro*c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pegjs",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "PEG.js",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "peg.js",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.php5",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pkgproj",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.plot",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Gnuplot",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "gnuplot",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.po",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Gettext Catalog",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "gettext-catalog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pot",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Gettext Catalog",
+     "source": "extension",
+     "type": "prose"
+    },
+    "id": "gettext-catalog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.prg",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "xBase",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "xbase",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.prw",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "xBase",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "xbase",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pub",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Public Key",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "public-key",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.pyde",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.qc",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "QuakeC",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "quakec",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.r3",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Rebol",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "rebol",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rbbas",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "REALbasic",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "realbasic",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rbx",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.red",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Red",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "red",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.res",
+   "out": {
+    "detect": {
+     "hl": "rust",
+     "kind": "code",
+     "language": "ReScript",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "rescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rhistory",
+   "out": {
+    "detect": {
+     "hl": "r",
+     "kind": "code",
+     "language": "R",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "r",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rnh",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "RUNOFF",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "runoff",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rpy",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Ren'Py",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "ren'py",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.rtf",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "document",
+     "language": "Rich Text Format",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "rich-text-format",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sass",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Sass",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "sass",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.scenic",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Scenic",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "scenic",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sd",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Vespa Schema Definition",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "vespa-schema-definition",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sh-session",
+   "out": {
+    "detect": {
+     "hl": "shell",
+     "kind": "code",
+     "language": "ShellSession",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "shellsession",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.shader",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "ShaderLab",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "shaderlab",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.slang",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Slang",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "slang",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.smali",
+   "out": {
+    "detect": {
+     "hl": "smali",
+     "kind": "code",
+     "language": "Smali",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "smali",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.snippets",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Vim Snippet",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "vim-snippet",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sqf",
+   "out": {
+    "detect": {
+     "hl": "sqf",
+     "kind": "code",
+     "language": "SQF",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "sqf",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.ssjs",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.storyboard",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "XML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "xml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sublime-macro",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.sublime_session",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.swig",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "SWIG",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "swig",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.target",
+   "out": {
+    "detect": {
+     "hl": "ini",
+     "kind": "data",
+     "language": "INI",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "ini",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tesc",
+   "out": {
+    "detect": {
+     "hl": "glsl",
+     "kind": "code",
+     "language": "GLSL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "glsl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tfstate.backup",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "json",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tm",
+   "out": {
+    "detect": {
+     "hl": "tcl",
+     "kind": "code",
+     "language": "Tcl",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "tcl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tmux",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tpl",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Smarty",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "smarty",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.tsrx",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "TSRX",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "tsrx",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.txtpb",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Protocol Buffer Text Format",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "protocol-buffer-text-format",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.upc",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "code",
+     "language": "Unified Parallel C",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "unified-parallel-c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.vark",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Gosu",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "gosu",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.veo",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.vhost",
+   "out": {
+    "detect": {
+     "hl": "nginx",
+     "kind": "data",
+     "language": "Nginx",
+     "source": "default",
+     "type": "data"
+    },
+    "id": "nginx",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.volt",
+   "out": {
+    "detect": {
+     "hl": "d",
+     "kind": "code",
+     "language": "Volt",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "volt",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.vto",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Vento",
+     "source": "extension",
+     "type": "markup"
+    },
+    "id": "vento",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.wdl",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "WDL",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "wdl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.wisp",
+   "out": {
+    "detect": {
+     "hl": "clojure",
+     "kind": "code",
+     "language": "wisp",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "wisp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.wren",
+   "out": {
+    "detect": {
+     "hl": "wren",
+     "kind": "code",
+     "language": "Wren",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "wren",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.x10",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "X10",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "x10",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.xi",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Logos",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "logos",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.xojo_menu",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Xojo",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "xojo",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.xq",
+   "out": {
+    "detect": {
+     "hl": "xquery",
+     "kind": "code",
+     "language": "XQuery",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "xquery",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.xsjslib",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.yacc",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Yacc",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "yacc",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.yml.mysql",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "YAML",
+     "source": "extension",
+     "type": "data"
+    },
+    "id": "yaml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.zep",
+   "out": {
+    "detect": {
+     "hl": "zephir",
+     "kind": "code",
+     "language": "Zephir",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "zephir",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sample.zsh",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".JUSTFILE",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Just",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "just",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".aiignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".bash_functions",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".clang-format",
+   "out": {
+    "detect": {
+     "hl": "yaml",
+     "kind": "data",
+     "language": "YAML",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "yaml",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".curlrc",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "cURL Config",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "curl-config",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".elpaignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".env.prod",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "data",
+     "language": "Dotenv",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "dotenv",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".eslint-ignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".git-blame-ignore-revs",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Git Revision List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "git-revision-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".htaccess",
+   "out": {
+    "detect": {
+     "hl": "apache",
+     "kind": "data",
+     "language": "ApacheConf",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "apacheconf",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".justfile",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Just",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "just",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".nvimrc",
+   "out": {
+    "detect": {
+     "hl": "vim",
+     "kind": "code",
+     "language": "Vim script",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "vim-script",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".profile",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".simplecov",
+   "out": {
+    "detect": {
+     "hl": "ruby",
+     "kind": "code",
+     "language": "Ruby",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "ruby",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".vercelignore",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Ignore List",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ignore-list",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".zlogout",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "BUCK",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Starlark",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "starlark",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "CODEOWNERS",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "CODEOWNERS",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "codeowners",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Cask",
+   "out": {
+    "detect": {
+     "hl": "lisp",
+     "kind": "code",
+     "language": "Emacs Lisp",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "emacs-lisp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "FONTLOG",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "filename",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "INSTALL.mysql",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "filename",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "MANIFEST.MF",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "JAR Manifest",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "jar-manifest",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Makefile.inc",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Package.resolved",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "json",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "README.nss",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "filename",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "SHA512SUMS",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Checksums",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "checksums",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "WORKSPACE",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Starlark",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "starlark",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "_emacs",
+   "out": {
+    "detect": {
+     "hl": "lisp",
+     "kind": "code",
+     "language": "Emacs Lisp",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "emacs-lisp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "bash_aliases",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "cabal.config",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Cabal Config",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "cabal-config",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "crontab",
+   "out": {
+    "detect": {
+     "hl": "tcl",
+     "kind": "data",
+     "language": "crontab",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "crontab",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "dune",
+   "out": {
+    "detect": {
+     "hl": "lisp",
+     "kind": "code",
+     "language": "Dune",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dune",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "fonts.dir",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "X Font Directory Index",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "x-font-directory-index",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "go.work.sum",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "Go Checksums",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "go-checksums",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "initial_sids",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "SELinux Policy",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "selinux-policy",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "language-configuration.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "man",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "mmt",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "text",
+     "language": "Roff",
+     "source": "filename",
+     "type": "markup"
+    },
+    "id": "roff",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "nvimrc",
+   "out": {
+    "detect": {
+     "hl": "vim",
+     "kind": "code",
+     "language": "Vim script",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "vim-script",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "pom.xml",
+   "out": {
+    "detect": {
+     "hl": "xml",
+     "kind": "data",
+     "language": "Maven POM",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "maven-pom",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "requirements-dev.txt",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "data",
+     "language": "Pip Requirements",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "pip-requirements",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "sshd-config",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "data",
+     "language": "SSH Config",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "ssh-config",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "tsconfig.json",
+   "out": {
+    "detect": {
+     "hl": "json",
+     "kind": "data",
+     "language": "JSON with Comments",
+     "source": "filename",
+     "type": "data"
+    },
+    "id": "json-with-comments",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "xmake.lua",
+   "out": {
+    "detect": {
+     "hl": "plaintext",
+     "kind": "code",
+     "language": "Xmake",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "xmake",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Makefile",
+   "out": {
+    "detect": {
+     "hl": "makefile",
+     "kind": "code",
+     "language": "Makefile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "makefile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Dockerfile",
+   "out": {
+    "detect": {
+     "hl": "dockerfile",
+     "kind": "code",
+     "language": "Dockerfile",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "dockerfile",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "README",
+   "out": {
+    "detect": {
+     "hl": null,
+     "kind": "text",
+     "language": "Text",
+     "source": "filename",
+     "type": "prose"
+    },
+    "id": "text",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "noext",
+   "out": {
+    "detect": null,
+    "id": null,
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".bashrc",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "filename",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.m",
+   "out": {
+    "detect": {
+     "hl": "matlab",
+     "kind": "code",
+     "language": "MATLAB",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "matlab",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.pl",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.ts",
+   "out": {
+    "detect": {
+     "hl": "typescript",
+     "kind": "code",
+     "language": "TypeScript",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "typescript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.v",
+   "out": {
+    "detect": {
+     "hl": "verilog",
+     "kind": "code",
+     "language": "Verilog",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "verilog",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.sql",
+   "out": {
+    "detect": {
+     "hl": "sql",
+     "kind": "data",
+     "language": "SQL",
+     "source": "heuristic",
+     "type": "data"
+    },
+    "id": "sql",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.fs",
+   "out": {
+    "detect": {
+     "hl": "fsharp",
+     "kind": "code",
+     "language": "F#",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "fsharp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.pp",
+   "out": {
+    "detect": {
+     "hl": "puppet",
+     "kind": "code",
+     "language": "Puppet",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "puppet",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.d",
+   "out": {
+    "detect": {
+     "hl": "d",
+     "kind": "code",
+     "language": "D",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "d",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.cls",
+   "out": {
+    "detect": {
+     "hl": "latex",
+     "kind": "code",
+     "language": "TeX",
+     "source": "default",
+     "type": "markup"
+    },
+    "id": "tex",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.t",
+   "out": {
+    "detect": {
+     "hl": "perl",
+     "kind": "code",
+     "language": "Perl",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "perl",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.r",
+   "out": {
+    "detect": {
+     "hl": "r",
+     "kind": "code",
+     "language": "R",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "r",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.cs",
+   "out": {
+    "detect": {
+     "hl": "csharp",
+     "kind": "code",
+     "language": "C#",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "csharp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.rs",
+   "out": {
+    "detect": {
+     "hl": "rust",
+     "kind": "code",
+     "language": "Rust",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "rust",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": null,
+   "name": "x.inc",
+   "out": {
+    "detect": {
+     "hl": "php",
+     "kind": "code",
+     "language": "PHP",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "php",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwpwcmludCgxKQo=",
+   "name": "script",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvYmluL2Jhc2gKZWNobyBoaQo=",
+   "name": "run",
+   "out": {
+    "detect": {
+     "hl": "bash",
+     "kind": "code",
+     "language": "Shell",
+     "source": "shebang",
+     "type": "programming"
+    },
+    "id": "shell",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgbm9kZQpjb25zb2xlLmxvZygxKQo=",
+   "name": "tool",
+   "out": {
+    "detect": {
+     "hl": "javascript",
+     "kind": "code",
+     "language": "JavaScript",
+     "source": "default",
+     "type": "programming"
+    },
+    "id": "javascript",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPGlvc3RyZWFtPgpjbGFzcyBBIHt9Owo=",
+   "name": "x.h",
+   "out": {
+    "detect": {
+     "hl": "cpp",
+     "kind": "code",
+     "language": "C++",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "cpp",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPHN0ZGlvLmg+CmludCBtYWluKHZvaWQpOwo=",
+   "name": "x.h",
+   "out": {
+    "detect": {
+     "hl": "c",
+     "kind": "code",
+     "language": "C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "c",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "I2ltcG9ydCA8Rm91bmRhdGlvbi9Gb3VuZGF0aW9uLmg+CkBpbnRlcmZhY2UgQQpAZW5kCg==",
+   "name": "x.m",
+   "out": {
+    "detect": {
+     "hl": "objectivec",
+     "kind": "code",
+     "language": "Objective-C",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "objective-c",
+    "symbols": [
+     {
+      "kind": "class",
+      "line": 2,
+      "name": "A"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": "ZnVuY3Rpb24geSA9IGYoeCkKICB5ID0geDsKZW5kCg==",
+   "name": "x.m",
+   "out": {
+    "detect": {
+     "hl": "matlab",
+     "kind": "code",
+     "language": "MATLAB",
+     "source": "heuristic",
+     "type": "programming"
+    },
+    "id": "matlab",
+    "symbols": [
+     {
+      "kind": "function",
+      "line": 1,
+      "name": "f"
+     }
+    ]
+   }
+  },
+  {
+   "headB64": "//4gYnJva2Vu",
+   "name": "bad.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "headB64": "",
+   "name": "empty.py",
+   "out": {
+    "detect": {
+     "hl": "python",
+     "kind": "code",
+     "language": "Python",
+     "source": "extension",
+     "type": "programming"
+    },
+    "id": "python",
+    "symbols": []
+   }
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "py",
+   "out": "python"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "c++",
+   "out": "cpp"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "js",
+   "out": "javascript"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "TypeScript",
+   "out": "typescript"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "golang",
+   "out": "go"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "nosuch",
+   "out": null
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "sh",
+   "out": "shell"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "objective-c",
+   "out": "objective-c"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "C#",
+   "out": "csharp"
+  },
+  {
+   "fn": "resolve_alias",
+   "in": "",
+   "out": null
+  },
+  {
+   "fn": "display_name",
+   "in": "python",
+   "out": "Python"
+  },
+  {
+   "fn": "display_name",
+   "in": "cpp",
+   "out": "C++"
+  },
+  {
+   "fn": "display_name",
+   "in": "javascript",
+   "out": "JavaScript"
+  },
+  {
+   "fn": "display_name",
+   "in": "nosuch",
+   "out": "nosuch"
+  },
+  {
+   "fn": "display_name",
+   "in": null,
+   "out": null
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

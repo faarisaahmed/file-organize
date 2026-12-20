@@ -1,0 +1,1488 @@
+{
+ "entries": [
+  {
+   "fn": "is_junk",
+   "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "WhatsApp Video 2024-03-03 at 10.11.12.mp4",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "PHOTO-2024-03-03-10-11-12.jpg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Screenshot_20240303-101112.png",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "CleanShot 2024-03-03 at 10.11.12.png",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "image0.jpeg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "image12.png",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "document (3).pdf",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "document.pdf",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "GMT20240303-101112_Recording.mp4",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "IMG_4821.JPG",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "IMG_4821 2.JPG",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "DSC01234.JPG",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "DSCN0001.jpg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "PXL_20240303_101112345.jpg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Untitled.docx",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Untitled 3.docx",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "untitled folder",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "New Recording 12.m4a",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Screen Recording 2024-06-02.mov",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Screenshot 2024-05-01 at 10.00.00.png",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "scan0007.pdf",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Scan 2024-01-01.pdf",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "VID_20240303_101112.mp4",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "MOV_0001.mov",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Document1.docx",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Book1.xlsx",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "Presentation1.pptx",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "download.pdf",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "download (2).pdf",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "file.txt",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "unnamed.png",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "a1b2c3d4-e5f6-7890-abcd-ef1234567890.png",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "1709474520123.jpg",
+   "out": true
+  },
+  {
+   "fn": "is_junk",
+   "name": "Lease agreement - Draft 2.pdf",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "parse_invoice.py",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "Trip plan.md",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "budget 2024.xlsx",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "Harbour Nights.mp3",
+   "out": false
+  },
+  {
+   "fn": "is_junk",
+   "name": "notes.txt",
+   "out": false
+  },
+  {
+   "doc": {
+    "content_head": "Quarterly planning for the harbour project\nMore text",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Quarterly planning for the harbour project"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Harbour Project Plan",
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Harbour Project Plan"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Real heading here please",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Untitled 3",
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Real heading here please"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "x",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Microsoft Word - Document1",
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Microsoft Word - Document1"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Lease agreement - Draft 2",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "Lease agreement - Draft 2.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "   \n\n# Invoice for consulting services March 2024\n",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document (3).pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Invoice for consulting services March 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "a b",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document (3).pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document (3).pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "def parse_invoice(): pass",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "py",
+    "kind": "code",
+    "lang": "python",
+    "name": "parse.py"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "parse_invoice (Python)"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "char_end": 17,
+      "char_start": 4,
+      "line": 1,
+      "symbol": "parse_invoice"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "py",
+    "kind": "code",
+    "name": "parse.py"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "alpha"
+   },
+   "segments": {
+    "symbol": [
+     {
+      "line": 9,
+      "symbol": "zeta"
+     },
+     {
+      "line": 2,
+      "symbol": "alpha"
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "rs",
+    "kind": "code",
+    "lang": "rust",
+    "name": "a.rs"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": null
+   },
+   "segments": {
+    "symbol": []
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Quota exceeded for project pelican\nsmall text",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Quota exceeded for project pelican"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 34,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.5,
+       0.1,
+       0.02
+      ],
+      "char_end": 45,
+      "char_start": 35
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "tiny\nBIG HEADLINE TEXT",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "BIG HEADLINE TEXT"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": "[0.1,0.05,0.05,0.01]",
+      "char_end": 4,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 22,
+      "char_start": 5
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Screenshot · 3 Mar 2024, 10:11"
+   },
+   "segments": {
+    "ocr": []
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpeg",
+    "kind": "image",
+    "name": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    },
+    {
+     "confidence": 0.7,
+     "label": "beach"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog, beach"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.2,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "Photo · 3 Mar 2024, 10:11"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Photo · 1 Jan 1970, 01:00"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "The passport is in the blue drawer next to the lighthouse photo."
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 16,
+    "duration": 125.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "The passport is in the blue drawer next to the lighthouse…"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 4.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Audio · 4 s · 3 Mar 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 3725.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Audio · 62 min · 3 Mar 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Error: disk quota exceeded",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 64,
+    "duration": 20.0,
+    "embedded_title": null,
+    "ext": "mov",
+    "kind": "video",
+    "name": "Screen Recording 2024-06-02.mov"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Video · 0:20 · 3 Mar 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0,
+      "t_start": 10.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "deploy the staging server now please"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 20.0,
+    "embedded_title": null,
+    "ext": "mov",
+    "kind": "video",
+    "name": "Screen Recording 2024-06-02.mov"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "deploy the staging server now please"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "cats": 0,
+    "duration": 61.0,
+    "embedded_title": null,
+    "ext": "mp4",
+    "kind": "video",
+    "name": "VID_20240303_101112.mp4"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Video · 1:01 · 3 Mar 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Welcome everyone to the weekly sync"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 3600.0,
+    "embedded_title": null,
+    "ext": "mp4",
+    "kind": "video",
+    "name": "GMT20240303-101112_Recording.mp4"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Welcome everyone to the weekly sync"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "# Trip plan",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "md",
+    "kind": "text",
+    "name": "Trip plan.md"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "remember the milk",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "txt",
+    "kind": "text",
+    "name": "notes.txt"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "remember the milk"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Remember to renew the passport before June",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "txt",
+    "kind": "text",
+    "name": "file.txt"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Remember to renew the passport before June"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": " Résumé — Ångström Lab — 2024\n",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "   ",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Résumé — Ångström Lab — 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "WiFi Password: lighthouse4821",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpeg",
+    "kind": "image",
+    "name": "image0.jpeg"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "WiFi Password: lighthouse4821"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.8,
+       0.2
+      ],
+      "char_end": 29,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Budget 2024 by month\tJan\tFeb",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "xlsx",
+    "kind": "spreadsheet",
+    "name": "Book1.xlsx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Budget 2024 by month Jan Feb"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Kestrel launch review",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pptx",
+    "kind": "presentation",
+    "name": "Presentation1.pptx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Kestrel launch review"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "😀😀😀 emoji first then words follow here",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "download.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "😀😀😀 emoji first then words follow here"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "日本語のタイトルです。本文はここから始まります。",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "download.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "unnamed.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Photo · 3 Mar 2024, 10:11"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "1.\n2.\n3.",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Document1.docx"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": null
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Settings General About",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "a1b2c3d4-e5f6-7890-abcd-ef1234567890.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Settings General About"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0,
+       0,
+       1,
+       0.1
+      ],
+      "char_end": 22,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "name": "Harbour Nights.mp3"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Audio · 3 min · 3 Mar 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 200.0,
+    "embedded_title": "Harbour Nights",
+    "ext": "mp3",
+    "kind": "audio",
+    "name": "track01.mp3"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Harbour Nights"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Hi there",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Re: Lease renewal",
+    "ext": "eml",
+    "kind": "email",
+    "name": "email.eml"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": false,
+    "title": "Re: Lease renewal"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Canon EOS R5",
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "image",
+    "name": "IMG_1.JPG"
+   },
+   "fn": "media_title",
+   "forName": false,
+   "out": "Photo · 3 Mar 2024, 10:11 · Canon EOS R5",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Canon EOS R5",
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "image",
+    "name": "IMG_1.JPG"
+   },
+   "fn": "media_title",
+   "forName": true,
+   "out": "Photo 10.11 Canon EOS R5",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 75.0,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "video",
+    "name": "v.mp4"
+   },
+   "fn": "media_title",
+   "forName": false,
+   "out": "Video · 1:15 · 3 Mar 2024",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 75.0,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "video",
+    "name": "v.mp4"
+   },
+   "fn": "media_title",
+   "forName": true,
+   "out": "Video 1.15",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 9.0,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "audio",
+    "name": "r.m4a"
+   },
+   "fn": "media_title",
+   "forName": false,
+   "out": "Audio · 9 s · 3 Mar 2024",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 9.0,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "audio",
+    "name": "r.m4a"
+   },
+   "fn": "media_title",
+   "forName": true,
+   "out": "Audio 9 s",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "pdf",
+    "name": "d.pdf"
+   },
+   "fn": "media_title",
+   "forName": false,
+   "out": null,
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "pdf",
+    "name": "d.pdf"
+   },
+   "fn": "media_title",
+   "forName": true,
+   "out": null,
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 0.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "image",
+    "name": "i.png"
+   },
+   "fn": "media_title",
+   "forName": false,
+   "out": "Photo · 1 Jan 1970, 01:00",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 0.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "",
+    "kind": "image",
+    "name": "i.png"
+   },
+   "fn": "media_title",
+   "forName": true,
+   "out": "Photo 01.00",
+   "tz": "Europe/Lisbon"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

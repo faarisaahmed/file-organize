@@ -1,0 +1,6 @@
+{
+  "name": "ml",
+  "_owner": "stub->P09: P09 adds tesseract.js (+ core, eng.traineddata), mediabunny, @huggingface/transformers + ORT simd-threaded (docs/SPEC.md §13.1)",
+  "items": [],
+  "licenses": []
+}

@@ -1,0 +1,1048 @@
+{
+ "entries": [
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Documents/report.pdf",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Library/Caches/x",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "Library",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Library/Preferences",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Documents/Library/notes.txt",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "node_modules/x/index.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "proj/node_modules",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "proj/.git/config",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": ".git",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "proj/__pycache__/a.pyc",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "proj/.venv/bin/python",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": ".Trash/x",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "proj/.DS_Store",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": ".DS_Store",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Photos Library.photoslibrary",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Photos Library.photoslibrary/database/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Apps/Foo.app",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Apps/Foo.app/Contents/Info.plist",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Foo.app",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Music/Music Library.musiclibrary/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "x.download/part",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "file.download",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "._resource",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "dir/._x.jpg",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "movie.mp4.part",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "big.iso.crdownload",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "temp.tmp",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "~$document.docx",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": ".~lock.file.odt#",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "a.partial",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": ".ssh/id_ed25519",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": ".ssh/id_ed25519",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "names_only",
+   "relPath": ".ssh",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": ".ssh",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": ".ssh/config",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": ".ssh/config",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": ".gnupg/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "proj/.env",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "proj/.env",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "proj/.env.local",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "proj/.env.local",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "certs/server.pem",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "certs/server.pem",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "certs/server.key",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "certs/server.key",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "Keynote/talk.key",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Keynote/talk.key",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "vault.kdbx",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "backup.p12",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "login.keychain-db",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "login.keychain-db",
+   "rootSettings": {},
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": ".aws/credentials",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "id_rsa",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "proj/id_ed25519.pub",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": ".ssh/id_ed25519",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": ".ssh/id_ed25519",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": false
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "proj/build/out.js",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "build/out.js",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "app.log",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "logs/app.log",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Private/diary.txt",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Private/sub/diary.txt",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "x/y/z.bak",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "Archive/2019/old",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "Archive/old",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "Finance/2024/q1.xlsx",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "finance/2024/q1.xlsx",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "notes.secret",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "names_only",
+   "relPath": "Clients/acme/contracts",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "Clients/acme/contracts/a.pdf",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Clients/acme/other/a.pdf",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "/",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "/Documents/x.txt",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Docúments/x.txt",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Ünïcode/fïle.txt",
+   "rootSettings": {
+    "exclude": [
+     "**/build/**",
+     "*.log",
+     "Private/*",
+     "**/*.bak",
+     "Archive/**/old"
+    ],
+    "namesOnly": [
+     "Finance/**",
+     "*.secret",
+     "Clients/*/contracts"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/x.txt",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Icon\r",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "dir/Icon\r",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "NODE_MODULES/x.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": ".Spotlight-V100/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": ".fseventsd/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "proj/target/debug/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "proj/dist/x.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Pictures/Photo Booth Library/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Movies/iMovie Library.imovielibrary/x",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Applications/Xcode.app",
+   "rootSettings": {
+    "atHome": true,
+    "exclude": [],
+    "namesOnly": []
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "glob_match",
+   "glob": "*.log",
+   "out": true,
+   "relPath": "a.log"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "*.log",
+   "out": true,
+   "relPath": "x/a.log"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "**/*.log",
+   "out": true,
+   "relPath": "x/y/a.log"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "**/*.log",
+   "out": true,
+   "relPath": "a.log"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "Private/*",
+   "out": true,
+   "relPath": "Private/a"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "Private/*",
+   "out": true,
+   "relPath": "Private/a/b"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "Private/**",
+   "out": true,
+   "relPath": "Private/a/b"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "**/build/**",
+   "out": true,
+   "relPath": "build/x"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "a?c",
+   "out": true,
+   "relPath": "abc"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "A*",
+   "out": true,
+   "relPath": "abc"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "[ab]*",
+   "out": false,
+   "relPath": "bcd"
+  },
+  {
+   "fn": "glob_match",
+   "glob": "x",
+   "out": true,
+   "relPath": "x/y"
+  },
+  {
+   "fn": "is_bundle",
+   "name": "Foo.app",
+   "out": true
+  },
+  {
+   "fn": "is_bundle",
+   "name": "foo.APP",
+   "out": true
+  },
+  {
+   "fn": "is_bundle",
+   "name": "x.photoslibrary",
+   "out": true
+  },
+  {
+   "fn": "is_bundle",
+   "name": "notes.txt",
+   "out": false
+  },
+  {
+   "fn": "is_bundle",
+   "name": "dir",
+   "out": false
+  },
+  {
+   "fn": "is_bundle",
+   "name": "Final Cut.fcpbundle",
+   "out": true
+  },
+  {
+   "fn": "is_bundle",
+   "name": ".app",
+   "out": false
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

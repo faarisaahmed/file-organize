@@ -1,0 +1,574 @@
+{
+ "entries": [
+  {
+   "fn": "split_identifier",
+   "in": "parse_invoice",
+   "out": [
+    "parse",
+    "invoice"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "parseInvoice",
+   "out": [
+    "parse",
+    "invoice"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "ParseInvoice",
+   "out": [
+    "parse",
+    "invoice"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "HTTPServer",
+   "out": [
+    "http",
+    "server"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "getHTTPResponseCode",
+   "out": [
+    "get",
+    "http",
+    "response",
+    "code"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "XMLHttpRequest",
+   "out": [
+    "xml",
+    "http",
+    "request"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "snake_case_name",
+   "out": [
+    "snake",
+    "case",
+    "name"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "SCREAMING_CASE",
+   "out": [
+    "screaming",
+    "case"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "kebab-case-name",
+   "out": [
+    "kebab",
+    "case",
+    "name"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "with.dots.name",
+   "out": [
+    "with",
+    "dots",
+    "name"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "v2Parser",
+   "out": [
+    "v",
+    "2",
+    "parser"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "parse2json",
+   "out": [
+    "parse",
+    "2",
+    "json"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "ABC123def",
+   "out": [
+    "abc",
+    "123",
+    "def"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "_private",
+   "out": [
+    "private"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "__dunder__",
+   "out": [
+    "dunder"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "a",
+   "out": [
+    "a"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "",
+   "out": []
+  },
+  {
+   "fn": "split_identifier",
+   "in": "already split",
+   "out": [
+    "already",
+    "split"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "MixedCase_and_snake",
+   "out": [
+    "mixed",
+    "case",
+    "and",
+    "snake"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "iOS",
+   "out": [
+    "i",
+    "os"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "IPv6Address",
+   "out": [
+    "i",
+    "pv",
+    "6",
+    "address"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "toJSON",
+   "out": [
+    "to",
+    "json"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "naïveCafé",
+   "out": [
+    "na",
+    "ve",
+    "caf"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "Straße",
+   "out": [
+    "stra",
+    "e"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "日本語Name",
+   "out": [
+    "name"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "émoji😀name",
+   "out": [
+    "moji",
+    "name"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "x1y2z3",
+   "out": [
+    "x",
+    "1",
+    "y",
+    "2",
+    "z",
+    "3"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "UPPER",
+   "out": [
+    "upper"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "lower",
+   "out": [
+    "lower"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "CamelCaseABC",
+   "out": [
+    "camel",
+    "case",
+    "abc"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "ÄpfelBirnen",
+   "out": [
+    "pfel",
+    "birnen"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "über_größe",
+   "out": [
+    "ber",
+    "gr",
+    "e"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "a_b_c",
+   "out": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "123",
+   "out": [
+    "123"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "____",
+   "out": []
+  },
+  {
+   "fn": "split_identifier",
+   "in": "PDFFile",
+   "out": [
+    "pdf",
+    "file"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "loadURLs",
+   "out": [
+    "load",
+    "ur",
+    "ls"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "m_value",
+   "out": [
+    "m",
+    "value"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "render_kestrel",
+   "out": [
+    "render",
+    "kestrel"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "renderKestrel",
+   "out": [
+    "render",
+    "kestrel"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "Î",
+   "out": [
+    "î"
+   ]
+  },
+  {
+   "fn": "split_identifier",
+   "in": "x86_64",
+   "out": [
+    "x",
+    "86",
+    "64"
+   ]
+  },
+  {
+   "fn": "name_text",
+   "in": "IMG_4821.JPG",
+   "out": "IMG_4821.JPG IMG 4821 JPG"
+  },
+  {
+   "fn": "name_text",
+   "in": "Screenshot 2024-05-01 at 10.00.00.png",
+   "out": "Screenshot 2024-05-01 at 10.00.00.png Screenshot 2024 05 01 at 10 00 00 png"
+  },
+  {
+   "fn": "name_text",
+   "in": "Lease agreement - Draft 2.pdf",
+   "out": "Lease agreement - Draft 2.pdf Lease agreement Draft 2 pdf"
+  },
+  {
+   "fn": "name_text",
+   "in": "parse_invoice.py",
+   "out": "parse_invoice.py parse invoice py"
+  },
+  {
+   "fn": "name_text",
+   "in": "README",
+   "out": "README"
+  },
+  {
+   "fn": "name_text",
+   "in": ".bashrc",
+   "out": ".bashrc bashrc"
+  },
+  {
+   "fn": "name_text",
+   "in": "archive.tar.gz",
+   "out": "archive.tar.gz archive tar gz"
+  },
+  {
+   "fn": "name_text",
+   "in": "MyReport_FINAL(1).docx",
+   "out": "MyReport_FINAL(1).docx MyReport FINAL 1 docx my report"
+  },
+  {
+   "fn": "name_text",
+   "in": "日本語ファイル.txt",
+   "out": "日本語ファイル.txt 日本語ファイル txt"
+  },
+  {
+   "fn": "name_text",
+   "in": "New Recording 12.m4a",
+   "out": "New Recording 12.m4a New Recording 12 m4a m 4 a"
+  },
+  {
+   "fn": "name_text",
+   "in": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg",
+   "out": "WhatsApp Image 2024-03-03 at 10.11.12.jpeg WhatsApp Image 2024 03 03 at 10 11 12 jpeg whats app"
+  },
+  {
+   "fn": "name_text",
+   "in": "photo😀.png",
+   "out": "photo😀.png photo😀 png"
+  },
+  {
+   "fn": "name_text",
+   "in": "a.b.c.d",
+   "out": "a.b.c.d a b c d"
+  },
+  {
+   "fn": "name_text",
+   "in": "noext",
+   "out": "noext"
+  },
+  {
+   "fn": "name_text",
+   "in": "UPPER.TXT",
+   "out": "UPPER.TXT UPPER TXT"
+  },
+  {
+   "fn": "name_text",
+   "in": "camelCaseFile.js",
+   "out": "camelCaseFile.js camelCaseFile js camel case file"
+  },
+  {
+   "fn": "name_text",
+   "in": "file-with-dashes.md",
+   "out": "file-with-dashes.md file with dashes md"
+  },
+  {
+   "fn": "name_text",
+   "in": "file_with_underscores.md",
+   "out": "file_with_underscores.md file with underscores md"
+  },
+  {
+   "fn": "name_text",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "name_text",
+   "in": "Makefile",
+   "out": "Makefile"
+  },
+  {
+   "fn": "name_text",
+   "in": "x.",
+   "out": "x. x"
+  },
+  {
+   "fn": "name_text",
+   "in": "..double",
+   "out": "..double double"
+  },
+  {
+   "fn": "name_text",
+   "in": "über.größe.txt",
+   "out": "über.größe.txt über größe txt"
+  },
+  {
+   "fn": "name_text",
+   "in": "HTTPServer.java",
+   "out": "HTTPServer.java HTTPServer java http server"
+  },
+  {
+   "fn": "path_text",
+   "in": "Taxes/2023",
+   "out": "Taxes 2023"
+  },
+  {
+   "fn": "path_text",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "path_text",
+   "in": "Documents/Work Projects/2024-Q1",
+   "out": "Documents Work Projects 2024-Q1"
+  },
+  {
+   "fn": "path_text",
+   "in": "code/my_project/src",
+   "out": "code my_project src"
+  },
+  {
+   "fn": "path_text",
+   "in": "Photos/日本",
+   "out": "Photos 日本"
+  },
+  {
+   "fn": "path_text",
+   "in": "a/b/c/d/e/f",
+   "out": "a b c d e f"
+  },
+  {
+   "fn": "path_text",
+   "in": "Library/Mobile Documents/com~apple~CloudDocs",
+   "out": "Library Mobile Documents com~apple~CloudDocs"
+  },
+  {
+   "fn": "path_text",
+   "in": "Ünïcode/Földer",
+   "out": "Ünïcode Földer"
+  },
+  {
+   "fn": "path_text",
+   "in": "x",
+   "out": "x"
+  },
+  {
+   "fn": "path_text",
+   "in": "deep/CamelCase/dirName",
+   "out": "deep CamelCase dirName"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "parse_invoice",
+    "HTTPServer"
+   ],
+   "out": "parse_invoice parse invoice HTTPServer http server"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [],
+   "out": ""
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "main"
+   ],
+   "out": "main"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "a",
+    "b",
+    "a"
+   ],
+   "out": "a b"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "toJSON",
+    "fromJSON",
+    "JSONParser"
+   ],
+   "out": "toJSON to json fromJSON from json JSONParser json parser"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "über_größe"
+   ],
+   "out": "über_größe ber gr e"
+  },
+  {
+   "fn": "symbols_text",
+   "in": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

@@ -1,0 +1,120 @@
+{
+ "entries": [
+  {
+   "bytesB64": "",
+   "out": "af5570f5a1810b7af78caf4bc70a660f",
+   "size": 0
+  },
+  {
+   "bytesB64": "YQ==",
+   "out": "ae6121c88ba555f64c3d812123eb799d",
+   "size": 1
+  },
+  {
+   "bytesB64": "aGVsbG8gd29ybGQ=",
+   "out": "9fbc31964e86c79e0e3fffbcf8afafce",
+   "size": 11
+  },
+  {
+   "bytesB64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==",
+   "out": "2ce450936eca0b05de84dd2f2f7c4b5a",
+   "size": 256
+  },
+  {
+   "bytesB64": "8J+YgCDDvG7Dr2NvZGU=",
+   "out": "ab3f82b7d03c94d68886ffd118174f1b",
+   "size": 14
+  },
+  {
+   "gen": {
+    "lcg": 1,
+    "size": 65535
+   },
+   "out": "9496b05f3faa10015e6e1ed3226b59b1",
+   "size": 65535
+  },
+  {
+   "gen": {
+    "lcg": 2,
+    "size": 65536
+   },
+   "out": "b5dc24987e9848835731a1b7c7d6c5c0",
+   "size": 65536
+  },
+  {
+   "gen": {
+    "lcg": 3,
+    "size": 65537
+   },
+   "out": "5c41847190ed7e5105b7775260a22840",
+   "size": 65537
+  },
+  {
+   "gen": {
+    "lcg": 4,
+    "size": 196607
+   },
+   "out": "f1b9bbc1fb18b74da9aa23843b4ca06d",
+   "size": 196607
+  },
+  {
+   "gen": {
+    "lcg": 5,
+    "size": 196608
+   },
+   "out": "f3051b0239eed5841e5dd48aa6e68978",
+   "size": 196608
+  },
+  {
+   "gen": {
+    "lcg": 6,
+    "size": 196609
+   },
+   "out": "379154f1a5f5eacc13af4335ec7ee1b8",
+   "size": 196609
+  },
+  {
+   "gen": {
+    "lcg": 7,
+    "size": 1048576
+   },
+   "out": "caf3bb880a91349a58428ea8b8108893",
+   "size": 1048576
+  },
+  {
+   "gen": {
+    "lcg": 8,
+    "size": 1234567
+   },
+   "out": "412207eb23d09b946d7d856fbf343b4f",
+   "size": 1234567
+  },
+  {
+   "gen": {
+    "lcg": 9,
+    "size": 131089
+   },
+   "out": "c717750468036155b8a55b11de1c73fb",
+   "size": 131089
+  },
+  {
+   "gen": {
+    "lcg": 10,
+    "size": 777
+   },
+   "out": "cf7d5d3df4bcaa417d9114ba72e5fee8",
+   "size": 777
+  },
+  {
+   "gen": {
+    "lcg": 11,
+    "size": 327683
+   },
+   "out": "9ccce67e09747ab163b615f848f700bf",
+   "size": 327683
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

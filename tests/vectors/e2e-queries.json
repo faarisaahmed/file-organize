@@ -1,0 +1,732 @@
+{
+ "entries": [
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "wifi password",
+   "reasonKind": "photo_text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "lighthouse4821",
+   "reasonKind": "photo_text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "Screenshots/Screenshot 2024-05-01 at 10.00.00.png"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "quota exceeded",
+   "reasonKind": "screenshot_text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "Screenshots/Screenshot 2024-05-01 at 10.00.00.png"
+   ],
+   "filterOnly": true,
+   "q": "is:screenshot",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "Screenshots/Screenshot 2024-05-01 at 10.00.00.png"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "project pelican",
+   "reasonKind": "screenshot_text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_5520.heic"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "ferry timetable",
+   "reasonKind": "photo_text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "scans/scan0007.pdf"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "total vat",
+   "reasonKind": "scan_page"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "scans/scan0007.pdf"
+   ],
+   "filterOnly": true,
+   "needs": "ocr",
+   "q": "is:receipt",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Lease agreement - Draft 2.pdf"
+   ],
+   "filterOnly": false,
+   "q": "security deposit",
+   "reasonKind": "page"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Lease agreement - Draft 2.pdf"
+   ],
+   "filterOnly": false,
+   "q": "\"security deposit\"",
+   "reasonKind": "page"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Lease agreement - Draft 2.pdf"
+   ],
+   "filterOnly": false,
+   "q": "lease agreement",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Lease agreement - Draft 2.pdf"
+   ],
+   "filterOnly": false,
+   "q": "type:pdf deposit",
+   "reasonKind": "page"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "code/parse_invoice.py"
+   ],
+   "filterOnly": false,
+   "q": "lang:python parse invoice",
+   "reasonKind": "code"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "code/kestrel.ts"
+   ],
+   "filterOnly": true,
+   "q": "symbol:render_kestrel",
+   "reasonKind": "code"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "code/main.go"
+   ],
+   "filterOnly": true,
+   "q": "lang:go",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "code/lib.rs"
+   ],
+   "filterOnly": true,
+   "q": "lang:rust",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "code/parse_invoice.py"
+   ],
+   "filterOnly": false,
+   "q": "type:code invoice",
+   "reasonKind": "code"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "audio/New Recording 12.m4a"
+   ],
+   "filterOnly": false,
+   "needs": "speech",
+   "q": "passport drawer",
+   "reasonKind": "speech"
+  },
+  {
+   "engines": [
+    "web"
+   ],
+   "expect": [
+    "audio/voice note.webm"
+   ],
+   "filterOnly": false,
+   "needs": "model:whisper",
+   "q": "passport drawer",
+   "reasonKind": "speech"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "audio/New Recording 12.m4a"
+   ],
+   "filterOnly": true,
+   "needs": "speech",
+   "q": "said:passport",
+   "reasonKind": "speech"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "audio/song.mp3"
+   ],
+   "filterOnly": false,
+   "q": "pelican brass",
+   "reasonKind": "meta"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "audio/song.mp3"
+   ],
+   "filterOnly": true,
+   "q": "is:music",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "audio/song.mp3"
+   ],
+   "filterOnly": false,
+   "q": "harbour nights",
+   "reasonKind": "meta"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "video/Screen Recording 2024-06-02.mov"
+   ],
+   "filterOnly": false,
+   "needs": "video",
+   "q": "disk quota",
+   "reasonKind": "video_text"
+  },
+  {
+   "engines": [
+    "web"
+   ],
+   "expect": [
+    "video/clip.webm"
+   ],
+   "filterOnly": false,
+   "needs": "video",
+   "q": "disk quota",
+   "reasonKind": "video_text"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "video/Screen Recording 2024-06-02.mov"
+   ],
+   "filterOnly": false,
+   "needs": "speech",
+   "q": "staging server",
+   "reasonKind": "speech"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "subs/movie.mkv"
+   ],
+   "filterOnly": false,
+   "q": "observatory",
+   "reasonKind": "speech"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "archives/bundle.zip"
+   ],
+   "filterOnly": false,
+   "q": "march kestrel",
+   "reasonKind": "meta"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "private/id_ed25519"
+   ],
+   "filterOnly": false,
+   "q": "name:id_ed25519",
+   "reasonKind": "filename"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "links/key-link"
+   ],
+   "filterOnly": false,
+   "q": "name:key-link",
+   "reasonKind": "filename"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg"
+   ],
+   "filterOnly": true,
+   "q": "is:unnamed",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "dupes/a.pdf",
+    "dupes/copy of a.pdf"
+   ],
+   "filterOnly": true,
+   "q": "is:duplicate",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": true,
+   "q": "is:photo",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "video/Screen Recording 2024-06-02.mov"
+   ],
+   "filterOnly": true,
+   "q": "is:screen-recording",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "audio/New Recording 12.m4a"
+   ],
+   "filterOnly": true,
+   "q": "is:recording",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": true,
+   "q": "type:photos",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "audio/song.mp3"
+   ],
+   "filterOnly": true,
+   "q": "type:audio",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "video/clip.webm"
+   ],
+   "filterOnly": true,
+   "q": "type:video",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/budget.xlsx"
+   ],
+   "filterOnly": true,
+   "q": "type:spreadsheet",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/deck.pptx"
+   ],
+   "filterOnly": true,
+   "q": "type:presentation",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Untitled 3.docx"
+   ],
+   "filterOnly": true,
+   "q": "ext:docx",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/notes.odt"
+   ],
+   "filterOnly": true,
+   "q": "ext:odt",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/memo.rtf"
+   ],
+   "filterOnly": true,
+   "q": "ext:rtf",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/page.html"
+   ],
+   "filterOnly": true,
+   "q": "ext:html",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/book.epub"
+   ],
+   "filterOnly": true,
+   "q": "ext:epub",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/mail.eml"
+   ],
+   "filterOnly": true,
+   "q": "ext:eml",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Untitled 3.docx"
+   ],
+   "filterOnly": false,
+   "q": "canary docx",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/budget.xlsx"
+   ],
+   "filterOnly": false,
+   "q": "canary xlsx",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/deck.pptx"
+   ],
+   "filterOnly": false,
+   "q": "canary pptx",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/notes.odt"
+   ],
+   "filterOnly": false,
+   "q": "canary odt",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/memo.rtf"
+   ],
+   "filterOnly": false,
+   "q": "canary rtf",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/page.html"
+   ],
+   "filterOnly": false,
+   "q": "canary html",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/book.epub"
+   ],
+   "filterOnly": false,
+   "q": "canary epub",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/mail.eml"
+   ],
+   "filterOnly": false,
+   "q": "canary eml",
+   "reasonKind": "text"
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "docs/Lease agreement - Draft 2.pdf"
+   ],
+   "filterOnly": false,
+   "q": "in:docs lease",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": true,
+   "q": "date:2024-03-03",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [
+    "photos/IMG_4821.jpg"
+   ],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "has:ocr wifi",
+   "reasonKind": "photo_text"
+  },
+  {
+   "engines": [
+    "mac"
+   ],
+   "expect": [
+    "audio/New Recording 12.m4a"
+   ],
+   "filterOnly": true,
+   "needs": "speech",
+   "q": "has:speech",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [],
+   "filterOnly": false,
+   "needs": "ocr",
+   "q": "wifi -password",
+   "reasonKind": null
+  },
+  {
+   "engines": [
+    "mac",
+    "web"
+   ],
+   "expect": [],
+   "filterOnly": false,
+   "q": "PRIVATE KEY",
+   "reasonKind": null
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

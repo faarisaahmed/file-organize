@@ -1,0 +1,732 @@
+{
+ "source": "docs/spikes/web-formats/tools/code_samples.mjs (hand-written labelled corpus)",
+ "samples": [
+  {
+   "name": "inventory.py",
+   "language": "Python",
+   "text": "\n\n@dataclasses.dataclass\nclass StockItem:\n    sku: str\n    def is_low(self, threshold=5):\n        return self.qty < threshold\n\nasync def fetch_prices(skus):\n    return {s: 1.0 for s in skus}\n",
+   "symbols": [
+    "StockItem",
+    "is_low",
+    "fetch_prices"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "cart.js",
+   "language": "JavaScript",
+   "text": "\nexport class ShoppingCart {\n  addItem(item) { this.items.push(item); }\n}\nexport function total(cart) { return cart.items.reduce((a, b) => a + b.price, 0); }\nconst applyTax = (amount, rate) => amount * (1 + rate);\n",
+   "symbols": [
+    "ShoppingCart",
+    "addItem",
+    "total",
+    "applyTax"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "api.ts",
+   "language": "TypeScript",
+   "text": "export interface User { id: number; name: string }\nexport type Role = 'admin' | 'user';\nexport enum Status { Active, Disabled }\nexport async function loadUser(id: number): Promise<User> {\n  return fetch('/u/' + id).then((r) => r.json());\n}\nexport class UserStore {\n  private users: User[] = [];\n  find(id: number): User | undefined { return this.users.find((u) => u.id === id); }\n}\n",
+   "symbols": [
+    "User",
+    "Role",
+    "Status",
+    "loadUser",
+    "UserStore",
+    "find"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "translations.ts",
+   "language": "XML",
+   "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE TS>\n<TS version=\"2.1\" language=\"de_DE\">\n<context><name>MainWindow</name>\n  <message><source>Open File</source><translation>Datei öffnen</translation></message>\n</context>\n</TS>\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "Button.tsx",
+   "language": "TSX",
+   "text": "\ntype Props = { label: string; onClick: () => void };\nexport function Button({ label, onClick }: Props) {\n  return <button onClick={onClick}>{label}</button>;\n}\n",
+   "symbols": [
+    "Props",
+    "Button"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Main.java",
+   "language": "Java",
+   "text": "package com.example.sift;\n\npublic class Main {\n    private final List<String> names;\n    public static void main(String[] args) { System.out.println(\"hi\"); }\n    protected int countNames() { return names.size(); }\n}\ninterface Shape { double area(); }\n",
+   "symbols": [
+    "Main",
+    "main",
+    "countNames",
+    "Shape"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "ring.c",
+   "language": "C",
+   "text": "#include <stdio.h>\n#include \"ring.h\"\nstruct ring_buffer {\n    int head;\n};\nstatic int ring_push(struct ring_buffer *rb, int v)\n{\n    return rb->head++;\n}\nint main(void) {\n    printf(\"%d\\n\", 1);\n    return 0;\n}\n",
+   "symbols": [
+    "ring_buffer",
+    "ring_push",
+    "main"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "ring.h",
+   "language": "C",
+   "text": "#ifndef RING_H\n#define RING_H\n#include <stddef.h>\ntypedef struct ring_buffer ring_buffer_t;\nint ring_init(ring_buffer_t *rb, size_t capacity);\n#define RING_MAX(a, b) ((a) > (b) ? (a) : (b))\n#endif\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "matrix.h",
+   "language": "C++",
+   "text": "#pragma once\n#include <vector>\nnamespace sift {\ntemplate <typename T>\nclass Matrix {\npublic:\n    explicit Matrix(std::size_t n) : data_(n * n) {}\n    T& at(std::size_t r, std::size_t c);\nprivate:\n    std::vector<T> data_;\n};\n}\n",
+   "symbols": [
+    "sift",
+    "Matrix"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "AppDelegate.h",
+   "language": "Objective-C",
+   "text": "#import <Cocoa/Cocoa.h>\n@class IndexController;\n@interface AppDelegate : NSObject <NSApplicationDelegate>\n@property (nonatomic, strong) IndexController *indexer;\n- (void)startIndexing:(NSURL *)folder;\n@end\n",
+   "symbols": [
+    "AppDelegate",
+    "startIndexing"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "matrix.cpp",
+   "language": "C++",
+   "text": "#include <iostream>\n#include \"matrix.h\"\nnamespace sift {\nclass Timer {\npublic:\n    void start();\n};\nvoid Timer::start() {\n    std::cout << \"start\" << std::endl;\n}\n}\nint main(int argc, char** argv) {\n    return 0;\n}\n",
+   "symbols": [
+    "sift",
+    "Timer",
+    "Timer::start",
+    "main"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "AppDelegate.m",
+   "language": "Objective-C",
+   "text": "#import \"AppDelegate.h\"\n@implementation AppDelegate\n- (void)startIndexing:(NSURL *)folder {\n    NSLog(@\"indexing %@\", folder);\n}\n+ (instancetype)shared { return nil; }\n@end\n",
+   "symbols": [
+    "AppDelegate",
+    "startIndexing",
+    "shared"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "fit_curve.m",
+   "language": "MATLAB",
+   "text": "% Fit a polynomial to noisy data\nfunction [coeffs, err] = fit_curve(x, y, order)\n    coeffs = polyfit(x, y, order);\n    err = norm(polyval(coeffs, x) - y);\nend\n",
+   "symbols": [
+    "fit_curve"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "report.pl",
+   "language": "Perl",
+   "text": "#!/usr/bin/perl\nuse strict;\nuse warnings;\npackage Report::Builder;\nsub new { my ($class, %args) = @_; return bless {%args}, $class; }\nsub render {\n    my $self = shift;\n    print \"Total: $self->{total}\\n\";\n}\n1;\n",
+   "symbols": [
+    "Report::Builder",
+    "new",
+    "render"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "family.pl",
+   "language": "Prolog",
+   "text": "parent(tom, bob).\nparent(bob, ann).\ngrandparent(X, Z) :- parent(X, Y), parent(Y, Z).\n?- grandparent(tom, Who).\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "counter.v",
+   "language": "Verilog",
+   "text": "`timescale 1ns / 1ps\nmodule counter #(parameter WIDTH = 8) (\n    input wire clk,\n    input wire rst,\n    output reg [WIDTH-1:0] count\n);\n    always @(posedge clk) begin\n        if (rst) count <= 0; else count <= count + 1;\n    end\nendmodule\n",
+   "symbols": [
+    "counter"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "plus_comm.v",
+   "language": "Rocq Prover",
+   "text": "Require Import Arith.\nTheorem plus_comm : forall n m : nat, n + m = m + n.\nProof.\n  intros n m. induction n; simpl; auto.\nQed.\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "hello.v",
+   "language": "V",
+   "text": "module main\n\nfn add(a int, b int) int {\n\treturn a + b\n}\n\nfn main() {\n\tprintln(add(2, 3))\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "schema.sql",
+   "language": "SQL",
+   "text": "CREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  email TEXT NOT NULL UNIQUE\n);\nCREATE INDEX idx_customers_email ON customers (email);\nSELECT id, email FROM customers WHERE email LIKE '%@example.com';\n",
+   "symbols": [
+    "customers",
+    "idx_customers_email"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "audit.sql",
+   "language": "PLpgSQL",
+   "text": "CREATE OR REPLACE FUNCTION log_change() RETURNS trigger AS $$\nBEGIN\n  INSERT INTO audit_log(table_name, changed_at) VALUES (TG_TABLE_NAME, now());\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n",
+   "symbols": [
+    "log_change"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "orders.sql",
+   "language": "TSQL",
+   "text": "DECLARE @cutoff DATETIME = GETDATE();\nSELECT TOP 10 * FROM [dbo].[Orders] WHERE CreatedAt < @cutoff;\nGO\nCREATE PROCEDURE dbo.ArchiveOrders AS\nBEGIN TRY\n  DELETE FROM [dbo].[Orders] OUTPUT DELETED.* INTO [dbo].[OrdersArchive];\nEND TRY\nBEGIN CATCH\nEND CATCH\nGO\n",
+   "symbols": [
+    "dbo.ArchiveOrders"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Shapes.fs",
+   "language": "F#",
+   "text": "namespace Geometry\nmodule Shapes =\n    type Shape =\n        | Circle of float\n        | Rect of float * float\n    let area shape =\n        match shape with\n        | Circle r -> System.Math.PI * r * r\n        | Rect (w, h) -> w * h\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "blur.fs",
+   "language": "GLSL",
+   "text": "#version 330 core\nprecision mediump float;\nuniform sampler2D tex;\nvarying vec2 uv;\nvoid main() {\n    gl_FragColor = texture2D(tex, uv) * 0.5;\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "webserver.pp",
+   "language": "Puppet",
+   "text": "class webserver ($port = 80) {\n  package { 'nginx': ensure => installed }\n  service { 'nginx':\n    ensure  => running,\n    require => Package['nginx'],\n  }\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "hello.pp",
+   "language": "Pascal",
+   "text": "program Hello;\n{$mode objfpc}\nuses SysUtils;\nprocedure Greet(const name: string);\nbegin\n  WriteLn('Hello, ', name);\nend;\nbegin\n  Greet('world');\nend.\n",
+   "symbols": [
+    "Greet"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "stats.r",
+   "language": "R",
+   "text": "library(ggplot2)\nsummarise_sales <- function(df) {\n  aggregate(amount ~ region, data = df, FUN = sum)\n}\nplot_sales = function(df) ggplot(df, aes(region, amount)) + geom_col()\n",
+   "symbols": [
+    "summarise_sales",
+    "plot_sales"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Program.cs",
+   "language": "C#",
+   "text": "using System;\nnamespace Sift.Indexer\n{\n    public class Program\n    {\n        public static void Main(string[] args) { Console.WriteLine(\"hi\"); }\n        private async Task<int> CountAsync(string path) { return 0; }\n    }\n}\n",
+   "symbols": [
+    "Sift.Indexer",
+    "Program",
+    "Main",
+    "CountAsync"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "vector.d",
+   "language": "D",
+   "text": "module vector;\n\nstruct Vec2 { float x, y; }\nvoid main() {\n    writeln(\"hello\");\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "main.d",
+   "language": "Makefile",
+   "text": "main.o: main.c \\\n /usr/include/stdio.h \\\n ring.h\nring.h:\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "lib.rs",
+   "language": "Rust",
+   "text": "use std::collections::HashMap;\npub struct Index { map: HashMap<String, u32> }\npub trait Searchable { fn search(&self, q: &str) -> Vec<u32>; }\nimpl Index {\n    pub fn new() -> Self { Index { map: HashMap::new() } }\n    pub(crate) async fn refresh(&mut self) {}\n}\nmacro_rules! hashmap { () => {}; }\n",
+   "symbols": [
+    "Index",
+    "Searchable",
+    "search",
+    "new",
+    "refresh",
+    "hashmap"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "article.cls",
+   "language": "TeX",
+   "text": "\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesClass{article}[2024/01/01 Custom article class]\n\\LoadClass[11pt]{article}\n\\newcommand{\\keyword}[1]{\\textbf{#1}}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "basic.t",
+   "language": "Perl",
+   "text": "use strict;\nuse Test::More tests => 2;\nok(1, 'truth');\nis(2 + 2, 4, 'math');\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "server.go",
+   "language": "Go",
+   "text": "package main\n\ntype Server struct{ addr string }\nfunc (s *Server) Start() error { return http.ListenAndServe(s.addr, nil) }\nfunc main() { (&Server{\":8080\"}).Start() }\n",
+   "symbols": [
+    "Server",
+    "Start",
+    "main"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Sorter.kt",
+   "language": "Kotlin",
+   "text": "package demo\ndata class Item(val name: String, val weight: Int)\nobject Sorter {\n    fun sortByWeight(items: List<Item>): List<Item> = items.sortedBy { it.weight }\n    suspend fun <T> retry(times: Int, block: suspend () -> T): T = block()\n}\n",
+   "symbols": [
+    "Item",
+    "Sorter",
+    "sortByWeight",
+    "retry"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Shape.swift",
+   "language": "Swift",
+   "text": "\nprotocol Shape { func area() -> Double }\nstruct Circle: Shape {\n    let radius: Double\n    func area() -> Double { .pi * radius * radius }\n    static func unit() -> Circle { Circle(radius: 1) }\n}\nfinal class Canvas {}\n",
+   "symbols": [
+    "Shape",
+    "area",
+    "Circle",
+    "unit",
+    "Canvas"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "worker.rb",
+   "language": "Ruby",
+   "text": "require 'json'\nmodule Jobs\n  class Worker\n    def perform(job_id)\n      puts \"working #{job_id}\"\n    end\n    def self.queue_name; 'default'; end\n    def done?; true; end\n  end\nend\n",
+   "symbols": [
+    "Jobs",
+    "Worker",
+    "perform",
+    "queue_name",
+    "done?"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "index.php",
+   "language": "PHP",
+   "text": "<?php\nnamespace App;\nfinal class Router {\n    public function dispatch(string $path): void { echo $path; }\n    private static function normalise($p) { return trim($p, '/'); }\n}\nfunction render_page($name) { include \"$name.php\"; }\n",
+   "symbols": [
+    "Router",
+    "dispatch",
+    "normalise",
+    "render_page"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "deploy.sh",
+   "language": "Shell",
+   "text": "#!/usr/bin/env bash\nset -euo pipefail\nbuild_site() {\n  npm run build\n}\nfunction publish { rsync -a dist/ server:/var/www/; }\nbuild_site && publish\n",
+   "symbols": [
+    "build_site",
+    "publish"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "backup",
+   "language": "Python",
+   "text": "#!/usr/bin/env python3\n\ndef main():\n    shutil.make_archive('backup', 'zip', '.')\nmain()\n",
+   "symbols": [
+    "main"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "cleanup",
+   "language": "Shell",
+   "text": "#!/bin/sh\nfind /tmp -name '*.tmp' -mtime +7 -delete\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "serve",
+   "language": "JavaScript",
+   "text": "#!/usr/bin/env node\nconst http = require('http');\nhttp.createServer((req, res) => res.end('ok')).listen(8080);\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "rotate",
+   "language": "Ruby",
+   "text": "#!/usr/bin/env -S ruby -w\nDir.glob('*.log').each { |f| File.rename(f, f + '.1') }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "Dockerfile",
+   "language": "Dockerfile",
+   "text": "FROM node:22-slim AS build\nWORKDIR /app\nCOPY . .\nRUN npm ci && npm run build\nFROM nginx:alpine AS runtime\nCOPY --from=build /app/dist /usr/share/nginx/html\n",
+   "symbols": [
+    "build",
+    "runtime"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Dockerfile.dev",
+   "language": "Dockerfile",
+   "text": "FROM python:3.12\nCMD [\"python\", \"-m\", \"http.server\"]\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "Makefile",
+   "language": "Makefile",
+   "text": "CC ?= cc\nall: sift\nsift: main.o ring.o\n\t$(CC) -o $@ $^\nclean:\n\trm -f *.o sift\n.PHONY: all clean\n",
+   "symbols": [
+    "all",
+    "sift",
+    "clean"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "CMakeLists.txt",
+   "language": "CMake",
+   "text": "cmake_minimum_required(VERSION 3.20)\nproject(sift C CXX)\nfunction(add_sift_test name)\n  add_executable(${name} ${name}.cpp)\nendfunction()\nadd_sift_test(ring_test)\n",
+   "symbols": [
+    "add_sift_test"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Gemfile",
+   "language": "Ruby",
+   "text": "source 'https://rubygems.org'\ngem 'rails', '~> 7.1'\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "go.mod",
+   "language": "Go Module",
+   "text": "module example.com/sift\n\ngo 1.22\nrequire golang.org/x/text v0.14.0\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "Jenkinsfile",
+   "language": "Groovy",
+   "text": "pipeline {\n  agent any\n  stages { stage('Build') { steps { sh 'make' } } }\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": ".gitignore",
+   "language": "Ignore List",
+   "text": "node_modules/\n*.log\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "tsconfig.json",
+   "language": "JSON with Comments",
+   "text": "{\n  // compiler options\n  \"compilerOptions\": { \"strict\": true, \"target\": \"ES2022\" }\n}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "package.json",
+   "language": "JSON",
+   "text": "{ \"name\": \"sift\", \"version\": \"0.1.0\", \"type\": \"module\" }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "config.yaml",
+   "language": "YAML",
+   "text": "server:\n  port: 8080\n  hosts: [a, b]\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "pyproject.toml",
+   "language": "TOML",
+   "text": "[project]\nname = \"sift\"\n[tool.ruff]\nline-length = 100\n",
+   "symbols": [
+    "project",
+    "tool.ruff"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "notes.md",
+   "language": "Markdown",
+   "text": "# Project notes\n\n## Indexing plan\nSome *text* here.\n\n### Open questions ###\n",
+   "symbols": [
+    "Project notes",
+    "Indexing plan",
+    "Open questions"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "page.html",
+   "language": "HTML",
+   "text": "<!DOCTYPE html>\n<html><head><title>Hi</title></head><body><p>Hello</p></body></html>\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "theme.scss",
+   "language": "SCSS",
+   "text": "$accent: #36c;\n@mixin card($pad: 1rem) { padding: $pad; border-radius: 8px; }\n.panel { @include card; color: $accent; }\n",
+   "symbols": [
+    "card"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "analysis.ipynb",
+   "language": "Jupyter Notebook",
+   "text": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"import pandas as pd\\n\",\"def load():\\n\",\"    return 1\\n\"],\"outputs\":[]}],\"metadata\":{\"kernelspec\":{\"language\":\"python\",\"name\":\"python3\"}},\"nbformat\":4,\"nbformat_minor\":5}\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "Tree.hs",
+   "language": "Haskell",
+   "text": "module Tree where\ndata Tree a = Leaf | Node (Tree a) a (Tree a)\ninsert :: Ord a => a -> Tree a -> Tree a\ninsert x Leaf = Node Leaf x Leaf\n",
+   "symbols": [
+    "Tree",
+    "insert"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "kv.ex",
+   "language": "Elixir",
+   "text": "defmodule KV.Bucket do\n  use Agent\n  def start_link(_opts), do: Agent.start_link(fn -> %{} end)\n  defp fetch!(bucket, key), do: Agent.get(bucket, &Map.fetch!(&1, key))\nend\n",
+   "symbols": [
+    "KV.Bucket",
+    "start_link",
+    "fetch!"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "math.erl",
+   "language": "Erlang",
+   "text": "-module(math).\n-export([fact/1]).\nfact(0) -> 1;\nfact(N) when N > 0 -> N * fact(N - 1).\n",
+   "symbols": [
+    "math",
+    "fact"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "core.clj",
+   "language": "Clojure",
+   "text": "(ns sift.core (:require [clojure.string :as str]))\n(defn tokenize [s] (str/split s #\"\\s+\"))\n(def ^:private stop-words #{\"the\" \"a\"})\n",
+   "symbols": [
+    "tokenize",
+    "stop-words"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "solver.jl",
+   "language": "Julia",
+   "text": "module Solver\nstruct Problem\n    n::Int\nend\nfunction solve!(p::Problem)\n    return p.n\nend\nend\n",
+   "symbols": [
+    "Solver",
+    "Problem",
+    "solve!"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "init.lua",
+   "language": "Lua",
+   "text": "local M = {}\nfunction M.setup(opts) M.opts = opts or {} end\nlocal function helper(x) return x * 2 end\nM.run = function() return helper(2) end\nreturn M\n",
+   "symbols": [
+    "M.setup",
+    "helper",
+    "M.run"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Geometry.scala",
+   "language": "Scala",
+   "text": "package geo\nsealed trait Shape\ncase class Circle(r: Double) extends Shape\nobject Geometry {\n  def area(s: Shape): Double = s match { case Circle(r) => math.Pi * r * r }\n}\n",
+   "symbols": [
+    "Shape",
+    "Circle",
+    "Geometry",
+    "area"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "main.dart",
+   "language": "Dart",
+   "text": "\nclass Greeter {\n  final String name;\n  Greeter(this.name);\n  void greet() { stdout.writeln('Hello $name'); }\n}\nvoid main() { Greeter('x').greet(); }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "build.zig",
+   "language": "Zig",
+   "text": "const std = @import(\"std\");\npub const Options = struct { fast: bool };\npub fn build(b: *std.Build) void { _ = b; }\nfn helper() void {}\n",
+   "symbols": [
+    "Options",
+    "build",
+    "helper"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "Deploy.ps1",
+   "language": "PowerShell",
+   "text": "param([string]$Target = \"prod\")\nfunction Invoke-Deploy {\n    Write-Host \"Deploying to $Target\"\n}\nInvoke-Deploy\n",
+   "symbols": [
+    "Invoke-Deploy"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "build.bat",
+   "language": "Batchfile",
+   "text": "@echo off\nsetlocal\nif \"%1\"==\"\" goto usage\nmsbuild sift.sln /p:Configuration=%1\n:usage\necho usage: build CONFIG\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "main.tf",
+   "language": "HCL",
+   "text": "variable \"region\" { default = \"eu-west-1\" }\nresource \"aws_s3_bucket\" \"site\" {\n  bucket = \"sift-site\"\n}\n",
+   "symbols": [
+    "region",
+    "site"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "user.proto",
+   "language": "Protocol Buffer",
+   "text": "syntax = \"proto3\";\nmessage User { int64 id = 1; string name = 2; }\nservice Users { rpc GetUser (User) returns (User); }\n",
+   "symbols": [
+    "User",
+    "Users",
+    "GetUser"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "schema.graphql",
+   "language": "GraphQL",
+   "text": "type Query { user(id: ID!): User }\ntype User { id: ID! name: String }\nenum Role { ADMIN USER }\n",
+   "symbols": [
+    "Query",
+    "User",
+    "Role"
+   ],
+   "encoding": "utf8"
+  },
+  {
+   "name": "App.vue",
+   "language": "Vue",
+   "text": "<template><div>{{ msg }}</div></template>\n<script setup lang=\"ts\">\nconst msg = 'hello';\nfunction reset() {}\n</script>\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "boot.s",
+   "language": "Unix Assembly",
+   "text": "    .text\n    .globl _start\n_start:\n    movl $1, %eax\n    int $0x80\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "lexer.l",
+   "language": "Lex",
+   "text": "%{\n#include <stdio.h>\n%}\n%%\n[0-9]+   { printf(\"NUM\\n\"); }\n.        { }\n%%\nint yywrap(void) { return 1; }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "legacy_latin1.py",
+   "language": "Python",
+   "text": "def café(): pass\n",
+   "symbols": null,
+   "encoding": "latin1"
+  },
+  {
+   "name": "vimrc_fragment.txt",
+   "language": "Vim Help File",
+   "text": "*sift.txt*  Sift help\n\nSome help text for the plugin.\n\n vim:tw=78:ts=8:ft=help:norl:\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "wrapper.cgi",
+   "language": "Python",
+   "text": "#!/usr/bin/python3.11\nprint(\"Content-Type: text/plain\\n\")\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "query.inc",
+   "language": "PHP",
+   "text": "<?php\nfunction db_connect() { return new PDO('sqlite::memory:'); }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  },
+  {
+   "name": "shader.frag",
+   "language": "GLSL",
+   "text": "#version 450\nlayout(location = 0) out vec4 color;\nvoid main() { color = vec4(1.0); }\n",
+   "symbols": null,
+   "encoding": "utf8"
+  }
+ ]
+}

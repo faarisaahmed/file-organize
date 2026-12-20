@@ -32,7 +32,8 @@ code, pre, kbd { font-family: var(--mono); }
 
 /* layout */
 .splash { display: grid; place-items: center; height: 100vh; color: var(--text-2); }
-.app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.app-body { flex: 1; }
 .app-top { border-bottom: 1px solid var(--line); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
 .app-body { display: grid; grid-template-columns: 1fr minmax(280px, 38%); min-height: 0; }
 .app-main { overflow: auto; padding: var(--s4); display: grid; gap: var(--s4); align-content: start; }
@@ -47,8 +48,9 @@ code, pre, kbd { font-family: var(--mono); }
 .placeholder { border: 1px dashed var(--line); border-radius: var(--r); padding: var(--s3) var(--s4); background: var(--bg); }
 .placeholder-title { font-size: var(--fs-body); }
 .placeholder-text { color: var(--text-2); font-size: var(--fs-meta); margin-top: var(--s1); }
-.view-tagging, .view-organize, .view-welcome, .view-activity, .view-settings, .view-helpers, .view-shortcuts,
-.view-toasts { padding: 0 var(--s4) var(--s2); }
+.app-layers { max-height: 30vh; overflow: auto; border-top: 1px solid var(--line); background: var(--bg-sunk);
+  padding: var(--s2) var(--s4); display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.app-layers:empty { display: none; }
 
 .gone { position: fixed; inset: 0; background: var(--bg); display: grid; place-content: center; gap: var(--s3);
   text-align: center; z-index: 100; }

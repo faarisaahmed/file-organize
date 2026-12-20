@@ -1,0 +1,1701 @@
+{
+ "entries": [
+  {
+   "headB64": null,
+   "name": "a.jpg",
+   "out": {
+    "ext": "jpg",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/jpeg"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.JPG",
+   "out": {
+    "ext": "jpg",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/jpeg"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.jpeg",
+   "out": {
+    "ext": "jpeg",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/jpeg"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.png",
+   "out": {
+    "ext": "png",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/png"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.heic",
+   "out": {
+    "ext": "heic",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/heic"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.gif",
+   "out": {
+    "ext": "gif",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/gif"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.webp",
+   "out": {
+    "ext": "webp",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/webp"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tiff",
+   "out": {
+    "ext": "tiff",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/tiff"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.svg",
+   "out": {
+    "ext": "svg",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/svg+xml"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.psd",
+   "out": {
+    "ext": "psd",
+    "group": "other",
+    "kind": "design",
+    "lang": null,
+    "mime": "image/vnd.adobe.photoshop"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.pdf",
+   "out": {
+    "ext": "pdf",
+    "group": "documents",
+    "kind": "pdf",
+    "lang": null,
+    "mime": "application/pdf"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.docx",
+   "out": {
+    "ext": "docx",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.doc",
+   "out": {
+    "ext": "doc",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "application/msword"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.odt",
+   "out": {
+    "ext": "odt",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "application/vnd.oasis.opendocument.text"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.rtf",
+   "out": {
+    "ext": "rtf",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "application/rtf"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.pages",
+   "out": {
+    "ext": "pages",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "application/x-iwork-pages-sffpages"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.txt",
+   "out": {
+    "ext": "txt",
+    "group": "documents",
+    "kind": "text",
+    "lang": "text",
+    "mime": "text/plain"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.md",
+   "out": {
+    "ext": "md",
+    "group": "documents",
+    "kind": "text",
+    "lang": "markdown",
+    "mime": "text/markdown"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.csv",
+   "out": {
+    "ext": "csv",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "text/csv"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tsv",
+   "out": {
+    "ext": "tsv",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "text/tab-separated-values"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.xlsx",
+   "out": {
+    "ext": "xlsx",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.xls",
+   "out": {
+    "ext": "xls",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "application/vnd.ms-excel"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.numbers",
+   "out": {
+    "ext": "numbers",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "application/x-iwork-numbers-sffnumbers"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ods",
+   "out": {
+    "ext": "ods",
+    "group": "documents",
+    "kind": "spreadsheet",
+    "lang": null,
+    "mime": "application/vnd.oasis.opendocument.spreadsheet"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.pptx",
+   "out": {
+    "ext": "pptx",
+    "group": "documents",
+    "kind": "presentation",
+    "lang": null,
+    "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.key",
+   "out": {
+    "ext": "key",
+    "group": "documents",
+    "kind": "presentation",
+    "lang": null,
+    "mime": "application/x-iwork-keynote-sffkey"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.odp",
+   "out": {
+    "ext": "odp",
+    "group": "documents",
+    "kind": "presentation",
+    "lang": null,
+    "mime": "application/vnd.oasis.opendocument.presentation"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mp3",
+   "out": {
+    "ext": "mp3",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/mpeg"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.m4a",
+   "out": {
+    "ext": "m4a",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/mp4"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.wav",
+   "out": {
+    "ext": "wav",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/wav"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.flac",
+   "out": {
+    "ext": "flac",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/flac"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ogg",
+   "out": {
+    "ext": "ogg",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/ogg"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.opus",
+   "out": {
+    "ext": "opus",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/opus"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mp4",
+   "out": {
+    "ext": "mp4",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/mp4"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mov",
+   "out": {
+    "ext": "mov",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/quicktime"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mkv",
+   "out": {
+    "ext": "mkv",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/x-matroska"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.webm",
+   "out": {
+    "ext": "webm",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/webm"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.avi",
+   "out": {
+    "ext": "avi",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/x-msvideo"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.zip",
+   "out": {
+    "ext": "zip",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/zip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tar",
+   "out": {
+    "ext": "tar",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/x-tar"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tar.gz",
+   "out": {
+    "ext": "tar.gz",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/gzip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tgz",
+   "out": {
+    "ext": "tgz",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/gzip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.gz",
+   "out": {
+    "ext": "gz",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/gzip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.7z",
+   "out": {
+    "ext": "7z",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/x-7z-compressed"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.rar",
+   "out": {
+    "ext": "rar",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/vnd.rar"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.eml",
+   "out": {
+    "ext": "eml",
+    "group": "documents",
+    "kind": "email",
+    "lang": null,
+    "mime": "message/rfc822"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mbox",
+   "out": {
+    "ext": "mbox",
+    "group": "documents",
+    "kind": "email",
+    "lang": null,
+    "mime": "application/mbox"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.epub",
+   "out": {
+    "ext": "epub",
+    "group": "documents",
+    "kind": "ebook",
+    "lang": null,
+    "mime": "application/epub+zip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mobi",
+   "out": {
+    "ext": "mobi",
+    "group": "documents",
+    "kind": "ebook",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.json",
+   "out": {
+    "ext": "json",
+    "group": "code",
+    "kind": "data",
+    "lang": "json",
+    "mime": "application/json"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.yaml",
+   "out": {
+    "ext": "yaml",
+    "group": "code",
+    "kind": "data",
+    "lang": "yaml",
+    "mime": "application/yaml"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.yml",
+   "out": {
+    "ext": "yml",
+    "group": "code",
+    "kind": "data",
+    "lang": "yaml",
+    "mime": "application/yaml"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.toml",
+   "out": {
+    "ext": "toml",
+    "group": "code",
+    "kind": "data",
+    "lang": "toml",
+    "mime": "application/toml"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.xml",
+   "out": {
+    "ext": "xml",
+    "group": "code",
+    "kind": "data",
+    "lang": "xml",
+    "mime": "application/xml"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.html",
+   "out": {
+    "ext": "html",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": "text/html"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.css",
+   "out": {
+    "ext": "css",
+    "group": "code",
+    "kind": "code",
+    "lang": "css",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.py",
+   "out": {
+    "ext": "py",
+    "group": "code",
+    "kind": "code",
+    "lang": "python",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.js",
+   "out": {
+    "ext": "js",
+    "group": "code",
+    "kind": "code",
+    "lang": "javascript",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ts",
+   "out": {
+    "ext": "ts",
+    "group": "code",
+    "kind": "code",
+    "lang": "typescript",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tsx",
+   "out": {
+    "ext": "tsx",
+    "group": "code",
+    "kind": "code",
+    "lang": "tsx",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.go",
+   "out": {
+    "ext": "go",
+    "group": "code",
+    "kind": "code",
+    "lang": "go",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.rs",
+   "out": {
+    "ext": "rs",
+    "group": "code",
+    "kind": "code",
+    "lang": "rust",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.rb",
+   "out": {
+    "ext": "rb",
+    "group": "code",
+    "kind": "code",
+    "lang": "ruby",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.java",
+   "out": {
+    "ext": "java",
+    "group": "code",
+    "kind": "code",
+    "lang": "java",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.kt",
+   "out": {
+    "ext": "kt",
+    "group": "code",
+    "kind": "code",
+    "lang": "kotlin",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.swift",
+   "out": {
+    "ext": "swift",
+    "group": "code",
+    "kind": "code",
+    "lang": "swift",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.c",
+   "out": {
+    "ext": "c",
+    "group": "code",
+    "kind": "code",
+    "lang": "c",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.cpp",
+   "out": {
+    "ext": "cpp",
+    "group": "code",
+    "kind": "code",
+    "lang": "cpp",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.h",
+   "out": {
+    "ext": "h",
+    "group": "code",
+    "kind": "code",
+    "lang": "c",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.cs",
+   "out": {
+    "ext": "cs",
+    "group": "code",
+    "kind": "code",
+    "lang": "csharp",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.php",
+   "out": {
+    "ext": "php",
+    "group": "code",
+    "kind": "code",
+    "lang": "php",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.sh",
+   "out": {
+    "ext": "sh",
+    "group": "code",
+    "kind": "code",
+    "lang": "shell",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.sql",
+   "out": {
+    "ext": "sql",
+    "group": "code",
+    "kind": "code",
+    "lang": "sql",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.lua",
+   "out": {
+    "ext": "lua",
+    "group": "code",
+    "kind": "code",
+    "lang": "lua",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.r",
+   "out": {
+    "ext": "r",
+    "group": "code",
+    "kind": "code",
+    "lang": "r",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.scala",
+   "out": {
+    "ext": "scala",
+    "group": "code",
+    "kind": "code",
+    "lang": "scala",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.hs",
+   "out": {
+    "ext": "hs",
+    "group": "code",
+    "kind": "code",
+    "lang": "haskell",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ex",
+   "out": {
+    "ext": "ex",
+    "group": "code",
+    "kind": "code",
+    "lang": "elixir",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ipynb",
+   "out": {
+    "ext": "ipynb",
+    "group": "code",
+    "kind": "code",
+    "lang": "jupyter-notebook",
+    "mime": "application/x-ipynb+json"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.sqlite",
+   "out": {
+    "ext": "sqlite",
+    "group": "code",
+    "kind": "data",
+    "lang": null,
+    "mime": "application/vnd.sqlite3"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.db",
+   "out": {
+    "ext": "db",
+    "group": "code",
+    "kind": "data",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.dmg",
+   "out": {
+    "ext": "dmg",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.iso",
+   "out": {
+    "ext": "iso",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.exe",
+   "out": {
+    "ext": "exe",
+    "group": "other",
+    "kind": "app",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.bin",
+   "out": {
+    "ext": "bin",
+    "group": "other",
+    "kind": "app",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ttf",
+   "out": {
+    "ext": "ttf",
+    "group": "other",
+    "kind": "font",
+    "lang": null,
+    "mime": "font/ttf"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.woff2",
+   "out": {
+    "ext": "woff2",
+    "group": "other",
+    "kind": "font",
+    "lang": null,
+    "mime": "font/woff2"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ics",
+   "out": {
+    "ext": "ics",
+    "group": "code",
+    "kind": "data",
+    "lang": "icalendar",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.vcf",
+   "out": {
+    "ext": "vcf",
+    "group": "code",
+    "kind": "data",
+    "lang": "vcard",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.srt",
+   "out": {
+    "ext": "srt",
+    "group": "documents",
+    "kind": "text",
+    "lang": "subrip-text",
+    "mime": "application/x-subrip"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.vtt",
+   "out": {
+    "ext": "vtt",
+    "group": "documents",
+    "kind": "text",
+    "lang": "webvtt",
+    "mime": "text/vtt"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.log",
+   "out": {
+    "ext": "log",
+    "group": "documents",
+    "kind": "text",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ini",
+   "out": {
+    "ext": "ini",
+    "group": "code",
+    "kind": "data",
+    "lang": "ini",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.cfg",
+   "out": {
+    "ext": "cfg",
+    "group": "code",
+    "kind": "data",
+    "lang": "ini",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Makefile",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "makefile",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "Dockerfile",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "dockerfile",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "README",
+   "out": {
+    "ext": "",
+    "group": "documents",
+    "kind": "text",
+    "lang": "text",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".bashrc",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "shell",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".gitignore",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "data",
+    "lang": "ignore-list",
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.unknownext",
+   "out": {
+    "ext": "unknownext",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "archive.tar.bz2",
+   "out": {
+    "ext": "tar.bz2",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.tar.xz",
+   "out": {
+    "ext": "tar.xz",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "UPPER.PDF",
+   "out": {
+    "ext": "pdf",
+    "group": "documents",
+    "kind": "pdf",
+    "lang": null,
+    "mime": "application/pdf"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "dots.in.name.txt",
+   "out": {
+    "ext": "txt",
+    "group": "documents",
+    "kind": "text",
+    "lang": "text",
+    "mime": "text/plain"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": ".",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "folder/sub/a.png",
+   "out": {
+    "ext": "png",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/png"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "C:\\x\\a.png",
+   "out": {
+    "ext": "png",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/png"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.sketch",
+   "out": {
+    "ext": "sketch",
+    "group": "other",
+    "kind": "design",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.fig",
+   "out": {
+    "ext": "fig",
+    "group": "other",
+    "kind": "design",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.ai",
+   "out": {
+    "ext": "ai",
+    "group": "other",
+    "kind": "design",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.eps",
+   "out": {
+    "ext": "eps",
+    "group": "documents",
+    "kind": "document",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.raw",
+   "out": {
+    "ext": "raw",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.cr2",
+   "out": {
+    "ext": "cr2",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.dng",
+   "out": {
+    "ext": "dng",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.aiff",
+   "out": {
+    "ext": "aiff",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/aiff"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.amr",
+   "out": {
+    "ext": "amr",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.3gp",
+   "out": {
+    "ext": "3gp",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.m4v",
+   "out": {
+    "ext": "m4v",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/mp4"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.wmv",
+   "out": {
+    "ext": "wmv",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.flv",
+   "out": {
+    "ext": "flv",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.mpg",
+   "out": {
+    "ext": "mpg",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "JVBERi0xLjcKJeLjz9MK",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "documents",
+    "kind": "pdf",
+    "lang": null,
+    "mime": "application/pdf"
+   }
+  },
+  {
+   "headB64": "iVBORw0KGgoAAAANSUhEUg==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/png"
+   }
+  },
+  {
+   "headB64": "/9j/4AAQSkZJRg==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/jpeg"
+   }
+  },
+  {
+   "headB64": "R0lGODlhAQA=",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/gif"
+   }
+  },
+  {
+   "headB64": "UEsDBBQA",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/zip"
+   }
+  },
+  {
+   "headB64": "H4sIAA==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "archives",
+    "kind": "archive",
+    "lang": null,
+    "mime": "application/gzip"
+   }
+  },
+  {
+   "headB64": "SUQzBAA=",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/mpeg"
+   }
+  },
+  {
+   "headB64": "ZkxhQwAA",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/flac"
+   }
+  },
+  {
+   "headB64": "T2dnUwAC",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "application/ogg"
+   }
+  },
+  {
+   "headB64": "GkXfowE=",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "videos",
+    "kind": "video",
+    "lang": null,
+    "mime": "video/x-matroska"
+   }
+  },
+  {
+   "headB64": "U1FMaXRlIGZvcm1hdCAzAHJlc3Q=",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "data",
+    "lang": null,
+    "mime": "application/vnd.sqlite3"
+   }
+  },
+  {
+   "headB64": "IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwpwcmludCgnaGknKQo=",
+   "name": "script",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "python",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "IyEvYmluL3NoCmVjaG8gaGkK",
+   "name": "script",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "shell",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPGlvc3RyZWFtPgpjbGFzcyBBIHt9Owo=",
+   "name": "x.h",
+   "out": {
+    "ext": "h",
+    "group": "code",
+    "kind": "code",
+    "lang": "cpp",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "I2luY2x1ZGUgPHN0ZGlvLmg+CmludCBmKHZvaWQpOwo=",
+   "name": "x.h",
+   "out": {
+    "ext": "h",
+    "group": "code",
+    "kind": "code",
+    "lang": "c",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "cGxhaW4gYXNjaWkgdGV4dCB3aXRoIHdvcmRzCmFuZCBsaW5lcwo=",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "AAECA2JpbmFyeQ==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "JVBERi0xLjQgYnV0IG5hbWVkIHR4dA==",
+   "name": "a.txt",
+   "out": {
+    "ext": "txt",
+    "group": "documents",
+    "kind": "text",
+    "lang": "text",
+    "mime": "text/plain"
+   }
+  },
+  {
+   "headB64": "iVBORw0KGgo=",
+   "name": "a.jpg",
+   "out": {
+    "ext": "jpg",
+    "group": "photos",
+    "kind": "image",
+    "lang": null,
+    "mime": "image/jpeg"
+   }
+  },
+  {
+   "headB64": "w7xuw69jw7Zkw6kgdGV4dCDwn5iA",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "//4AAA==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "eyJhIjogMX0=",
+   "name": "a.json",
+   "out": {
+    "ext": "json",
+    "group": "code",
+    "kind": "data",
+    "lang": "json",
+    "mime": "application/json"
+   }
+  },
+  {
+   "headB64": "ewogICJuYW1lIjogIngiCn0K",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "YWxsOgoJZWNobyBoaQo=",
+   "name": "Makefile",
+   "out": {
+    "ext": "",
+    "group": "code",
+    "kind": "code",
+    "lang": "makefile",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "PD9waHAgZWNobyAxOyA/Pg==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "PCFET0NUWVBFIGh0bWw+PGh0bWw+PC9odG1sPg==",
+   "name": "noext",
+   "out": {
+    "ext": "",
+    "group": "other",
+    "kind": "other",
+    "lang": null,
+    "mime": null
+   }
+  },
+  {
+   "headB64": "I2ltcG9ydCA8Rm91bmRhdGlvbi9Gb3VuZGF0aW9uLmg+Cg==",
+   "name": "x.m",
+   "out": {
+    "ext": "m",
+    "group": "code",
+    "kind": "code",
+    "lang": "objective-c",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "dXNlIHN0cmljdDsKbXkgJHggPSAxOwo=",
+   "name": "x.pl",
+   "out": {
+    "ext": "pl",
+    "group": "code",
+    "kind": "code",
+    "lang": "perl",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "Oi0gbW9kdWxlKHgsIFtdKS4K",
+   "name": "x.pl",
+   "out": {
+    "ext": "pl",
+    "group": "code",
+    "kind": "code",
+    "lang": "prolog",
+    "mime": null
+   }
+  },
+  {
+   "headB64": "ZXhwb3J0IGNvbnN0IHg6IG51bWJlciA9IDE7Cg==",
+   "name": "x.ts",
+   "out": {
+    "ext": "ts",
+    "group": "code",
+    "kind": "code",
+    "lang": "typescript",
+    "mime": null
+   }
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

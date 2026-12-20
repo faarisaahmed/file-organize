@@ -1,0 +1,1312 @@
+{
+ "entries": [
+  {
+   "fn": "escape_marked",
+   "in": "plain",
+   "out": "plain"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "a \u0002b\u0003 c",
+   "out": "a <mark>b</mark> c"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "<script>alert(1)</script>",
+   "out": "&lt;script&gt;alert(1)&lt;/script&gt;"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\u0002<b>\u0003",
+   "out": "<mark>&lt;b&gt;</mark>"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "a & b < c > d \" e ' f",
+   "out": "a &amp; b &lt; c &gt; d &quot; e &#39; f"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\u0002x",
+   "out": "<mark>x</mark>"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "x\u0003",
+   "out": "x"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\u0002\u0002x\u0003\u0003",
+   "out": "<mark>x</mark>"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "escape_marked",
+   "in": "ünïcödé 😀",
+   "out": "ünïcödé 😀"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\u0002😀\u0003𠀀",
+   "out": "<mark>😀</mark>𠀀"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "&amp;",
+   "out": "&amp;amp;"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\n\t",
+   "out": "\n\t"
+  },
+  {
+   "fn": "escape_marked",
+   "in": "\u0002a\u0003\u0002b\u0003",
+   "out": "<mark>a</mark><mark>b</mark>"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "start <mark>hit</mark> word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119",
+   "maxCp": 240,
+   "out": "start <mark>hit</mark> word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 wo…"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 <mark>late</mark>",
+   "maxCp": 240,
+   "out": "…ord89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 <mark>late</mark>"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "short",
+   "maxCp": 240,
+   "out": "short"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "<mark>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</mark>",
+   "maxCp": 240,
+   "out": "<mark>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</mark>…"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c ",
+   "maxCp": 100,
+   "out": "a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;c a&amp;b&lt;…"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "maxCp": 50,
+   "out": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "<mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> ",
+   "maxCp": 60,
+   "out": "<mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> <mark>a</mark> …"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "",
+   "maxCp": 240,
+   "out": ""
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "maxCp": 240,
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "maxCp": 240,
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "fn": "trim_snippet",
+   "in": "…<mark>mid</mark>…yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "maxCp": 30,
+   "out": "…<mark>mid</mark>…yyyyyyyyyyyyyyyyyyyyyyyyy…"
+  },
+  {
+   "fn": "marks_of",
+   "in": "no marks",
+   "out": [
+    "no marks",
+    []
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "\u0002a\u0003",
+   "out": [
+    "a",
+    [
+     [
+      0,
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "x \u0002ab\u0003 y \u0002c\u0003",
+   "out": [
+    "x ab y c",
+    [
+     [
+      2,
+      4
+     ],
+     [
+      7,
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "😀 \u0002𠀀\u0003 é",
+   "out": [
+    "😀 𠀀 é",
+    [
+     [
+      2,
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "\u0002unclosed",
+   "out": [
+    "unclosed",
+    [
+     [
+      0,
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "stray\u0003",
+   "out": [
+    "stray",
+    []
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "",
+   "out": [
+    "",
+    []
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "\u0002\u0003",
+   "out": [
+    "",
+    []
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "line1\n\u0002line2\u0003\n",
+   "out": [
+    "line1\nline2\n",
+    [
+     [
+      6,
+      11
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "marks_of",
+   "in": "\u0002a\u0002b\u0003c\u0003",
+   "out": [
+    "abc",
+    [
+     [
+      0,
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "page",
+    "page": 2,
+    "snippetHtml": "page one text\fpage two has the <mark>security</mark> <mark>deposit</mark> clause"
+   },
+   "q": "security deposit",
+   "row": {
+    "cats": 0,
+    "ext": "pdf",
+    "folder": "/Users/u/Docs",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "page one text\fpage two has the \u0002security\u0003 \u0002deposit\u0003 clause"
+    },
+    "id": 1,
+    "kind": "pdf",
+    "rel_path": "Docs/a.pdf",
+    "segments": {
+     "content": [
+      {
+       "char_end": 14,
+       "char_start": 0,
+       "page": 1
+      },
+      {
+       "char_end": 60,
+       "char_start": 14,
+       "page": 2
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "pdf",
+    "folder": "/Users/u/Docs",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "page one text\fpage two has the \u0002security\u0003 \u0002deposit\u0003 clause"
+    },
+    "id": 1,
+    "kind": "pdf",
+    "rel_path": "Docs/a.pdf",
+    "segments": {
+     "content": [
+      {
+       "char_end": 14,
+       "char_start": 0,
+       "page": 1
+      },
+      {
+       "char_end": 60,
+       "char_start": 14,
+       "page": 2
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "box": [
+     0.1,
+     0.2,
+     0.5,
+     0.05
+    ],
+    "col": "ocr",
+    "kind": "screenshot_text",
+    "snippetHtml": "Quota <mark>exceeded</mark> for project pelican"
+   },
+   "q": "exceeded",
+   "row": {
+    "cats": 1,
+    "ext": "png",
+    "folder": "/Users/u/Screenshots",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "Quota \u0002exceeded\u0003 for project pelican"
+    },
+    "id": 2,
+    "kind": "image",
+    "rel_path": "Screenshots/s.png",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.1,
+        0.2,
+        0.5,
+        0.05
+       ],
+       "char_end": 34,
+       "char_start": 0
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 1,
+    "ext": "png",
+    "folder": "/Users/u/Screenshots",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "Quota \u0002exceeded\u0003 for project pelican"
+    },
+    "id": 2,
+    "kind": "image",
+    "rel_path": "Screenshots/s.png",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.1,
+        0.2,
+        0.5,
+        0.05
+       ],
+       "char_end": 34,
+       "char_start": 0
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "box": [
+     0.1,
+     0.1,
+     0.4,
+     0.1
+    ],
+    "col": "ocr",
+    "kind": "photo_text",
+    "snippetHtml": "<mark>WiFi</mark> <mark>Password</mark>: lighthouse4821"
+   },
+   "q": "wifi password",
+   "row": {
+    "cats": 2,
+    "ext": "jpg",
+    "folder": "/Users/u/Photos",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "\u0002WiFi\u0003 \u0002Password\u0003: lighthouse4821"
+    },
+    "id": 3,
+    "kind": "image",
+    "rel_path": "Photos/i.jpg",
+    "segments": {
+     "ocr": [
+      {
+       "box": "[0.1,0.1,0.4,0.1]",
+       "char_end": 13,
+       "char_start": 0
+      },
+      {
+       "box": [
+        0.1,
+        0.3,
+        0.3,
+        0.1
+       ],
+       "char_end": 29,
+       "char_start": 14
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 2,
+    "ext": "jpg",
+    "folder": "/Users/u/Photos",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "\u0002WiFi\u0003 \u0002Password\u0003: lighthouse4821"
+    },
+    "id": 3,
+    "kind": "image",
+    "rel_path": "Photos/i.jpg",
+    "segments": {
+     "ocr": [
+      {
+       "box": "[0.1,0.1,0.4,0.1]",
+       "char_end": 13,
+       "char_start": 0
+      },
+      {
+       "box": [
+        0.1,
+        0.3,
+        0.3,
+        0.1
+       ],
+       "char_end": 29,
+       "char_start": 14
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "transcript",
+    "kind": "speech",
+    "snippetHtml": "The <mark>passport</mark> is in the blue drawer",
+    "t": 0.5
+   },
+   "q": "passport",
+   "row": {
+    "cats": 16,
+    "ext": "m4a",
+    "folder": "/Users/u/Audio",
+    "full": [
+     "transcript"
+    ],
+    "hl": {
+     "transcript": "The \u0002passport\u0003 is in the blue drawer"
+    },
+    "id": 4,
+    "kind": "audio",
+    "rel_path": "Audio/r.m4a",
+    "segments": {
+     "transcript": [
+      {
+       "char_end": 40,
+       "char_start": 0,
+       "t_end": 4.2,
+       "t_start": 0.5
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 16,
+    "ext": "m4a",
+    "folder": "/Users/u/Audio",
+    "full": [
+     "transcript"
+    ],
+    "hl": {
+     "transcript": "The \u0002passport\u0003 is in the blue drawer"
+    },
+    "id": 4,
+    "kind": "audio",
+    "rel_path": "Audio/r.m4a",
+    "segments": {
+     "transcript": [
+      {
+       "char_end": 40,
+       "char_start": 0,
+       "t_end": 4.2,
+       "t_start": 0.5
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "box": [
+     0.2,
+     0.4,
+     0.6,
+     0.1
+    ],
+    "col": "ocr",
+    "kind": "video_text",
+    "snippetHtml": "Error: disk <mark>quota</mark> exceeded",
+    "t": 12.0
+   },
+   "q": "quota",
+   "row": {
+    "cats": 64,
+    "ext": "mov",
+    "folder": "/Users/u/Movies",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "Error: disk \u0002quota\u0003 exceeded"
+    },
+    "id": 5,
+    "kind": "video",
+    "rel_path": "Movies/v.mov",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.2,
+        0.4,
+        0.6,
+        0.1
+       ],
+       "char_end": 26,
+       "char_start": 0,
+       "t_end": 13.0,
+       "t_start": 12.0
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 64,
+    "ext": "mov",
+    "folder": "/Users/u/Movies",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "ocr": "Error: disk \u0002quota\u0003 exceeded"
+    },
+    "id": 5,
+    "kind": "video",
+    "rel_path": "Movies/v.mov",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.2,
+        0.4,
+        0.6,
+        0.1
+       ],
+       "char_end": 26,
+       "char_start": 0,
+       "t_end": 13.0,
+       "t_start": 12.0
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "code",
+    "line": 6,
+    "snippetHtml": "import os\n\n\ndef parse_invoice(path):\n    # &lt;script&gt;alert(1)&lt;/script&gt;\n    return <mark>invoice</mark>_total(path)\n"
+   },
+   "q": "invoice",
+   "row": {
+    "cats": 0,
+    "ext": "py",
+    "folder": "/Users/u/code",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "import os\n\n\ndef parse_invoice(path):\n    # <script>alert(1)</script>\n    return \u0002invoice\u0003_total(path)\n"
+    },
+    "id": 6,
+    "kind": "code",
+    "rel_path": "code/p.py",
+    "segments": {
+     "symbol": [
+      {
+       "char_end": 28,
+       "char_start": 15,
+       "line": 4,
+       "symbol": "parse_invoice"
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "py",
+    "folder": "/Users/u/code",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "import os\n\n\ndef parse_invoice(path):\n    # <script>alert(1)</script>\n    return \u0002invoice\u0003_total(path)\n"
+    },
+    "id": 6,
+    "kind": "code",
+    "rel_path": "code/p.py",
+    "segments": {
+     "symbol": [
+      {
+       "char_end": 28,
+       "char_start": 15,
+       "line": 4,
+       "symbol": "parse_invoice"
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "symbols",
+    "kind": "code",
+    "line": 12,
+    "snippetHtml": "<mark>parse_invoice</mark> parse invoice",
+    "symbol": "Parse_Invoice"
+   },
+   "q": "symbol:parse_invoice",
+   "row": {
+    "cats": 0,
+    "ext": "py",
+    "folder": "/Users/u/code",
+    "full": [],
+    "hl": {
+     "content": "def \u0002parse_invoice\u0003()",
+     "symbols": "\u0002parse_invoice\u0003 parse invoice"
+    },
+    "id": 7,
+    "kind": "code",
+    "rel_path": "code/p.py",
+    "segments": {
+     "symbol": [
+      {
+       "char_end": 17,
+       "char_start": 4,
+       "line": 12,
+       "symbol": "Parse_Invoice"
+      },
+      {
+       "char_end": 53,
+       "char_start": 40,
+       "line": 30,
+       "symbol": "parse_invoice"
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 1,
+   "row": {
+    "cats": 0,
+    "ext": "py",
+    "folder": "/Users/u/code",
+    "full": [],
+    "hl": {
+     "content": "def \u0002parse_invoice\u0003()",
+     "symbols": "\u0002parse_invoice\u0003 parse invoice"
+    },
+    "id": 7,
+    "kind": "code",
+    "rel_path": "code/p.py",
+    "segments": {
+     "symbol": [
+      {
+       "char_end": 17,
+       "char_start": 4,
+       "line": 12,
+       "symbol": "Parse_Invoice"
+      },
+      {
+       "char_end": 53,
+       "char_start": 40,
+       "line": 30,
+       "symbol": "parse_invoice"
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "tags",
+    "kind": "tag",
+    "snippetHtml": "<mark>tax</mark> 2023 receipts",
+    "tag": "tax 2023"
+   },
+   "q": "tax",
+   "row": {
+    "cats": 0,
+    "ext": "pdf",
+    "folder": "/Users/u/Taxes/2023",
+    "full": [],
+    "hl": {
+     "tags": "\u0002tax\u0003 2023 receipts"
+    },
+    "id": 8,
+    "kind": "pdf",
+    "rel_path": "Taxes/2023/x.pdf",
+    "segments": {},
+    "tags": [
+     "tax 2023",
+     "receipts"
+    ]
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "pdf",
+    "folder": "/Users/u/Taxes/2023",
+    "full": [],
+    "hl": {
+     "tags": "\u0002tax\u0003 2023 receipts"
+    },
+    "id": 8,
+    "kind": "pdf",
+    "rel_path": "Taxes/2023/x.pdf",
+    "segments": {},
+    "tags": [
+     "tax 2023",
+     "receipts"
+    ]
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "labels",
+    "kind": "label",
+    "label": "dog",
+    "snippetHtml": "<mark>dog</mark> beach"
+   },
+   "q": "dog",
+   "row": {
+    "cats": 2,
+    "ext": "jpg",
+    "folder": "/Users/u/Photos",
+    "full": [],
+    "hl": {
+     "labels": "\u0002dog\u0003 beach"
+    },
+    "id": 9,
+    "kind": "image",
+    "rel_path": "Photos/d.jpg",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 2,
+    "ext": "jpg",
+    "folder": "/Users/u/Photos",
+    "full": [],
+    "hl": {
+     "labels": "\u0002dog\u0003 beach"
+    },
+    "id": 9,
+    "kind": "image",
+    "rel_path": "Photos/d.jpg",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "path",
+    "folder": "/Users/u/Taxes",
+    "kind": "folder",
+    "snippetHtml": "<mark>Taxes</mark>"
+   },
+   "q": "taxes",
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u/Taxes",
+    "full": [],
+    "hl": {
+     "name": "\u0002taxes\u0003 notes txt",
+     "path": "\u0002Taxes\u0003"
+    },
+    "id": 10,
+    "kind": "text",
+    "rel_path": "Taxes/n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 1,
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u/Taxes",
+    "full": [],
+    "hl": {
+     "name": "\u0002taxes\u0003 notes txt",
+     "path": "\u0002Taxes\u0003"
+    },
+    "id": 10,
+    "kind": "text",
+    "rel_path": "Taxes/n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "name",
+    "kind": "filename",
+    "snippetHtml": "IMG <mark>4821</mark>"
+   },
+   "q": "4821",
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "name": "IMG \u00024821\u0003"
+    },
+    "id": 11,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "name": "IMG \u00024821\u0003"
+    },
+    "id": 11,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "title",
+    "kind": "title",
+    "snippetHtml": "Trip <mark>plan</mark>"
+   },
+   "q": "plan",
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "meta": "author \u0002plan\u0003",
+     "title": "Trip \u0002plan\u0003"
+    },
+    "id": 12,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 1,
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "meta": "author \u0002plan\u0003",
+     "title": "Trip \u0002plan\u0003"
+    },
+    "id": 12,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": null,
+   "q": "zzz",
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "no markers at all"
+    },
+    "id": 13,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "no markers at all"
+    },
+    "id": 13,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "text",
+    "snippetHtml": "…😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 <mark>𠀀target</mark> éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…"
+   },
+   "q": "target",
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 \u0002𠀀target\u0003 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+    },
+    "id": 14,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "txt",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 \u0002𠀀target\u0003 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+    },
+    "id": 14,
+    "kind": "text",
+    "rel_path": "n.txt",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "text",
+    "snippetHtml": "<mark>vat</mark>"
+   },
+   "q": "vat",
+   "row": {
+    "cats": 4,
+    "ext": "pdf",
+    "folder": "/Users/u/scans",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "content": "\u0002vat\u0003",
+     "ocr": "TOTAL 42.50 \u0002VAT\u0003 CARD"
+    },
+    "id": 15,
+    "kind": "pdf",
+    "rel_path": "scans/s.pdf",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.1,
+        0.8,
+        0.5,
+        0.05
+       ],
+       "char_end": 22,
+       "char_start": 0,
+       "page": 1
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 1,
+   "row": {
+    "cats": 4,
+    "ext": "pdf",
+    "folder": "/Users/u/scans",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "content": "\u0002vat\u0003",
+     "ocr": "TOTAL 42.50 \u0002VAT\u0003 CARD"
+    },
+    "id": 15,
+    "kind": "pdf",
+    "rel_path": "scans/s.pdf",
+    "segments": {
+     "ocr": [
+      {
+       "box": [
+        0.1,
+        0.8,
+        0.5,
+        0.05
+       ],
+       "char_end": 22,
+       "char_start": 0,
+       "page": 1
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "text",
+    "snippetHtml": "<mark>snippet</mark> of a long text, not a full highlight"
+   },
+   "q": "snippet",
+   "row": {
+    "cats": 0,
+    "ext": "md",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "content": "\u0002snippet\u0003 of a long text, not a full highlight"
+    },
+    "id": 16,
+    "kind": "text",
+    "rel_path": "n.md",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "md",
+    "folder": "/Users/u",
+    "full": [],
+    "hl": {
+     "content": "\u0002snippet\u0003 of a long text, not a full highlight"
+    },
+    "id": 16,
+    "kind": "text",
+    "rel_path": "n.md",
+    "segments": {},
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "content",
+    "kind": "text",
+    "snippetHtml": "…x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x <mark>needle</mark> y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y…"
+   },
+   "q": "needle",
+   "row": {
+    "cats": 0,
+    "ext": "docx",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x \u0002needle\u0003 y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y"
+    },
+    "id": 17,
+    "kind": "document",
+    "rel_path": "d.docx",
+    "segments": {
+     "content": [
+      {
+       "char_end": 10,
+       "char_start": 0,
+       "page": null
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 0,
+   "row": {
+    "cats": 0,
+    "ext": "docx",
+    "folder": "/Users/u",
+    "full": [
+     "content"
+    ],
+    "hl": {
+     "content": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x \u0002needle\u0003 y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y"
+    },
+    "id": 17,
+    "kind": "document",
+    "rel_path": "d.docx",
+    "segments": {
+     "content": [
+      {
+       "char_end": 10,
+       "char_start": 0,
+       "page": null
+      }
+     ]
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "make_reason",
+   "out": {
+    "col": "ocr",
+    "kind": "photo_text",
+    "snippetHtml": "Harbour <mark>ferry</mark> timetable"
+   },
+   "q": "ferry",
+   "row": {
+    "cats": 2,
+    "ext": "heic",
+    "folder": "/Users/u",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "labels": "\u0002ferry\u0003",
+     "name": "\u0002ferry\u0003",
+     "ocr": "Harbour \u0002ferry\u0003 timetable"
+    },
+    "id": 18,
+    "kind": "image",
+    "rel_path": "i.heic",
+    "segments": {
+     "ocr": []
+    },
+    "tags": []
+   }
+  },
+  {
+   "fn": "more_reasons",
+   "out": 2,
+   "row": {
+    "cats": 2,
+    "ext": "heic",
+    "folder": "/Users/u",
+    "full": [
+     "ocr"
+    ],
+    "hl": {
+     "labels": "\u0002ferry\u0003",
+     "name": "\u0002ferry\u0003",
+     "ocr": "Harbour \u0002ferry\u0003 timetable"
+    },
+    "id": 18,
+    "kind": "image",
+    "rel_path": "i.heic",
+    "segments": {
+     "ocr": []
+    },
+    "tags": []
+   }
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

@@ -96,7 +96,10 @@ export async function start(opts = {}) {
     store.set({ queue: s.queue || null, roots: s.roots || [], models: s.models || [], notices: s.notices || [],
       settings: s.settings || {}, storage: s.storage || null });
   } catch (e) { errors.push(e); }
-  try { store.set({ settings: await engine.getSettings() }); } catch (e) { if (e.code !== ERR.NOT_IMPLEMENTED) errors.push(e); }
+  try { store.set({ settings: await engine.getSettings() }); } catch (e) {
+    // wave 0: getSettings is not served yet (status() already carried the settings)
+    if (e.code !== ERR.NOT_IMPLEMENTED && e.code !== ERR.NOT_FOUND) errors.push(e);
+  }
   for (const type of EVENTS) engine.on(type, (data) => applyEvent(store, type, data));
   store.on('backend', (v) => { if (v === 'gone') showGone(); });
   const ctx = { engine, store, keys, dom, fmt, actions };

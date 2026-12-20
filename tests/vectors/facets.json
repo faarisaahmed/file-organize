@@ -1,0 +1,5412 @@
+{
+ "corpus": "corpus.json",
+ "entries": [
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 5,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 2,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 5,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 3,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 5,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 3,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 27,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 29,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 22,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 5,
+      "label": "Desktop",
+      "raw": "in:\"u/Desktop\"",
+      "value": "/Users/u/Desktop"
+     },
+     {
+      "count": 5,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 5,
+      "label": "Work",
+      "raw": "in:\"Documents/Work\"",
+      "value": "/Users/u/Documents/Work"
+     },
+     {
+      "count": 5,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 40,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 9,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     },
+     {
+      "count": 7,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 5,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 3,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 2,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 1,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 1,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     }
+    ],
+    "tags": [
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 4,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 3,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 2,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 2,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     }
+    ],
+    "total": 66,
+    "withoutChip": []
+   },
+   "q": "invoice"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 2,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 1,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 11,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 13,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 6,
+      "label": "Work",
+      "raw": "in:\"Documents/Work\"",
+      "value": "/Users/u/Documents/Work"
+     },
+     {
+      "count": 4,
+      "label": "Personal Projects",
+      "raw": "in:\"Documents/Personal Projects\"",
+      "value": "/Users/u/Documents/Personal Projects"
+     },
+     {
+      "count": 4,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 4,
+      "label": "2023",
+      "raw": "in:\"Taxes/2023\"",
+      "value": "/Users/u/Taxes/2023"
+     },
+     {
+      "count": 3,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Users/u/Taxes/2024"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 25,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 2,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 27,
+    "withoutChip": []
+   },
+   "q": "passport drawer"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 3,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 5,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 2,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 18,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 35,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 14,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 10,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 6,
+      "label": "2023",
+      "raw": "in:\"Taxes/2023\"",
+      "value": "/Users/u/Taxes/2023"
+     },
+     {
+      "count": 5,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 5,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Users/u/Taxes/2024"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 48,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 5,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 3,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 2,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 2,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 1,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 1,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     }
+    ],
+    "tags": [
+     {
+      "count": 3,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 3,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 3,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     }
+    ],
+    "total": 60,
+    "withoutChip": []
+   },
+   "q": "lighthouse"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [],
+    "folders": [],
+    "kinds": [],
+    "langs": [],
+    "tags": [],
+    "total": 0,
+    "withoutChip": []
+   },
+   "q": "\"quota exceeded\""
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 8,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 2,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 3,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 2,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 2,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 6,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 9,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 3,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 36,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 69,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 27,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 22,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 10,
+      "label": "Personal Projects",
+      "raw": "in:\"Documents/Personal Projects\"",
+      "value": "/Users/u/Documents/Personal Projects"
+     },
+     {
+      "count": 9,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 8,
+      "label": "Desktop",
+      "raw": "in:\"u/Desktop\"",
+      "value": "/Users/u/Desktop"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 79,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 25,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 10,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 5,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 4,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [
+     {
+      "count": 7,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 6,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     },
+     {
+      "count": 5,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 4,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 3,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     }
+    ],
+    "tags": [
+     {
+      "count": 8,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 5,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 5,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 5,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 4,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     }
+    ],
+    "total": 123,
+    "withoutChip": []
+   },
+   "q": "kestrel OR pelican"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 2,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 9,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 14,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 27,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 13,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 9,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 4,
+      "label": "Desktop",
+      "raw": "in:\"u/Desktop\"",
+      "value": "/Users/u/Desktop"
+     },
+     {
+      "count": 3,
+      "label": "Work",
+      "raw": "in:\"Documents/Work\"",
+      "value": "/Users/u/Documents/Work"
+     },
+     {
+      "count": 3,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 31,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 9,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 4,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 3,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 2,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [
+     {
+      "count": 2,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 1,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     }
+    ],
+    "tags": [
+     {
+      "count": 3,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 49,
+    "withoutChip": []
+   },
+   "q": "harbour -ferry"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 7,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 5,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 7,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 1,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 7,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 1,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 8,
+    "withoutChip": []
+   },
+   "q": "said:meeting"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 6,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 4,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 2,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 6,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 1,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 1,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 7,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 8,
+    "withoutChip": []
+   },
+   "q": "seen:beach"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [],
+    "folders": [],
+    "kinds": [],
+    "langs": [],
+    "tags": [],
+    "total": 0,
+    "withoutChip": []
+   },
+   "q": "symbol:run"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 60,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 5,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 7,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 37,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 59,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 22,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 19,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     },
+     {
+      "count": 17,
+      "label": "2024",
+      "raw": "in:\"Pictures/2024\"",
+      "value": "/Users/u/Pictures/2024"
+     },
+     {
+      "count": 14,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 107,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 5,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 5,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 3,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 3,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     }
+    ],
+    "total": 107,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "type:photos"
+     }
+    ]
+   },
+   "q": "type:photos"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 6,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 3,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 19,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 31,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 24,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 22,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 14,
+      "label": "sift",
+      "raw": "in:\"code/sift\"",
+      "value": "/Users/u/code/sift"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 60,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 12,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 12,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 12,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 12,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 12,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     }
+    ],
+    "tags": [
+     {
+      "count": 3,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 60,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "type:code"
+     }
+    ]
+   },
+   "q": "type:code"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 6,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 5,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 5,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 4,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 3,
+      "label": "sift",
+      "raw": "in:\"code/sift\"",
+      "value": "/Users/u/code/sift"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 12,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 12,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     }
+    ],
+    "tags": [
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 12,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "lang:python"
+     }
+    ]
+   },
+   "q": "lang:python"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 1,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     }
+    ],
+    "tags": [],
+    "total": 1,
+    "withoutChip": [
+     {
+      "count": 59,
+      "raw": "lang:go"
+     }
+    ]
+   },
+   "q": "lang:go deploy"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 2,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 3,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 5,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 6,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 2,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 2,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 1,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 1,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 5,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 4,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 4,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 1,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 14,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 7,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 3,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 14,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:receipts"
+     }
+    ]
+   },
+   "q": "tag:receipts"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 2,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 1,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 2,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 4,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 2,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 2,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Users/u/Taxes/2024"
+     },
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 1,
+      "label": "Personal Projects",
+      "raw": "in:\"Documents/Personal Projects\"",
+      "value": "/Users/u/Documents/Personal Projects"
+     },
+     {
+      "count": 1,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 5,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 3,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 9,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 7,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 5,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 2,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     }
+    ],
+    "total": 9,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:\"tax 2023\""
+     }
+    ]
+   },
+   "q": "tag:\"tax 2023\""
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 2,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 4,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 2,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 2,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Users/u/Taxes/2024"
+     },
+     {
+      "count": 1,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 1,
+      "label": "Personal Projects",
+      "raw": "in:\"Documents/Personal Projects\"",
+      "value": "/Users/u/Documents/Personal Projects"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 5,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 1,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     }
+    ],
+    "tags": [
+     {
+      "count": 7,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 5,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 3,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     }
+    ],
+    "total": 7,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:taxes-2024"
+     }
+    ]
+   },
+   "q": "tag:taxes-2024"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 1,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 1,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 1,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 3,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 3,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "v1.2",
+      "raw": "tag:\"v1.2\"",
+      "value": "v1.2"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     }
+    ],
+    "total": 3,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:café"
+     }
+    ]
+   },
+   "q": "tag:café"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 1,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 2,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 2,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 1,
+      "label": "School Revenue",
+      "raw": "in:\"Music/School Revenue\"",
+      "value": "/Users/u/Music/School Revenue"
+     },
+     {
+      "count": 1,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 2,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 4,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "日本",
+      "raw": "tag:\"日本\"",
+      "value": "日本"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "v1.2",
+      "raw": "tag:\"v1.2\"",
+      "value": "v1.2"
+     }
+    ],
+    "total": 4,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:c#"
+     }
+    ]
+   },
+   "q": "tag:c#"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     },
+     {
+      "count": 1,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 2,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "日本",
+      "raw": "tag:\"日本\"",
+      "value": "日本"
+     },
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 2,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "tag:日本"
+     }
+    ]
+   },
+   "q": "tag:日本"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 7,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     }
+    ],
+    "dates": [
+     {
+      "count": 6,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 3,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 6,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     },
+     {
+      "count": 2,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 1,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 9,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 9,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "label:dog"
+     }
+    ]
+   },
+   "q": "label:dog"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 3,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 4,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 10,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 9,
+      "label": "2023",
+      "raw": "in:\"Taxes/2023\"",
+      "value": "/Users/u/Taxes/2023"
+     },
+     {
+      "count": 6,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Users/u/Taxes/2024"
+     },
+     {
+      "count": 2,
+      "label": "2023",
+      "raw": "in:\"Taxes/2023\"",
+      "value": "/Volumes/Archive/Taxes/2023"
+     },
+     {
+      "count": 1,
+      "label": "2024",
+      "raw": "in:\"Taxes/2024\"",
+      "value": "/Volumes/Archive/Taxes/2024"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 18,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 2,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 18,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "in:Taxes"
+     }
+    ]
+   },
+   "q": "in:Taxes"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 60,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 5,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 25,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 14,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 10,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 33,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 13,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 126,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 200,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 55,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 29,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 24,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 126,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 107,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 60,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 50,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 29,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 9,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     },
+     {
+      "count": 1,
+      "label": "Other",
+      "raw": "type:other",
+      "value": "other"
+     }
+    ],
+    "langs": [
+     {
+      "count": 12,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 12,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 12,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 12,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 12,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 14,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 12,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 9,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 7,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 382,
+    "withoutChip": []
+   },
+   "q": "in:~/Documents"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 12,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 18,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 35,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 35,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "in:Screenshots"
+     }
+    ]
+   },
+   "q": "in:Screenshots"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 12,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 16,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 10,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 7,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 2,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 101,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 13,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 12,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 10,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 8,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 8,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 32,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 28,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 17,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 17,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 6,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 1,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     }
+    ],
+    "langs": [
+     {
+      "count": 5,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 5,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 4,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 2,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 1,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     }
+    ],
+    "tags": [
+     {
+      "count": 5,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 4,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 3,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 3,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 101,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "date:2024"
+     }
+    ]
+   },
+   "q": "date:2024"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 3,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 8,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 1,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 1,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 4,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 1,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 41,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     }
+    ],
+    "folders": [
+     {
+      "count": 7,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 4,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     },
+     {
+      "count": 3,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 3,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 3,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 14,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 12,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 5,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 5,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 2,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 2,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     },
+     {
+      "count": 1,
+      "label": "Other",
+      "raw": "type:other",
+      "value": "other"
+     }
+    ],
+    "langs": [
+     {
+      "count": 3,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     },
+     {
+      "count": 2,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     }
+    ],
+    "tags": [
+     {
+      "count": 2,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 2,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     }
+    ],
+    "total": 41,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "last month"
+     }
+    ]
+   },
+   "q": "last month"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 17,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 28,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 2,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 7,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 14,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 6,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 10,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 33,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 13,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 126,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     }
+    ],
+    "folders": [
+     {
+      "count": 29,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 17,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 13,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 12,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 11,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 65,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 48,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 29,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 21,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 13,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 5,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     },
+     {
+      "count": 1,
+      "label": "Other",
+      "raw": "type:other",
+      "value": "other"
+     }
+    ],
+    "langs": [
+     {
+      "count": 8,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     },
+     {
+      "count": 7,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 6,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 5,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 3,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     }
+    ],
+    "tags": [
+     {
+      "count": 8,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 5,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 3,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 3,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 182,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "this year"
+     }
+    ]
+   },
+   "q": "this year"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 1,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     }
+    ],
+    "dates": [
+     {
+      "count": 10,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     }
+    ],
+    "folders": [
+     {
+      "count": 2,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 2,
+      "label": "2023",
+      "raw": "in:\"Taxes/2023\"",
+      "value": "/Users/u/Taxes/2023"
+     },
+     {
+      "count": 1,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 1,
+      "label": "Desktop",
+      "raw": "in:\"u/Desktop\"",
+      "value": "/Users/u/Desktop"
+     },
+     {
+      "count": 1,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 7,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 2,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 1,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     }
+    ],
+    "langs": [
+     {
+      "count": 1,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     }
+    ],
+    "tags": [
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "v1.2",
+      "raw": "tag:\"v1.2\"",
+      "value": "v1.2"
+     }
+    ],
+    "total": 10,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "today"
+     }
+    ]
+   },
+   "q": "today"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 29,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 44,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 4,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 21,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 18,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 12,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 9,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 24,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 4,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 85,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 131,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 44,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 29,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 26,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 21,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 18,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 95,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 84,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 39,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 26,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 9,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 11,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 10,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 7,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 5,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     },
+     {
+      "count": 5,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 253,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "size:>10mb"
+     }
+    ]
+   },
+   "q": "size:>10mb"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 14,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 7,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 26,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 14,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 25,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 14,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 5,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 39,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "has:speech"
+     }
+    ]
+   },
+   "q": "has:speech"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 17,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 14,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 6,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 20,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 39,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 14,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 6,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 5,
+      "label": "2024",
+      "raw": "in:\"Pictures/2024\"",
+      "value": "/Users/u/Pictures/2024"
+     },
+     {
+      "count": 4,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 53,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 14,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 4,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 3,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 3,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 2,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 67,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "has:ocr"
+     }
+    ]
+   },
+   "q": "has:ocr"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 27,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 1,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 1,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 9,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 18,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 12,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 8,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     },
+     {
+      "count": 7,
+      "label": "2024",
+      "raw": "in:\"Pictures/2024\"",
+      "value": "/Users/u/Pictures/2024"
+     },
+     {
+      "count": 2,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 29,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 3,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 2,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 29,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "has:gps"
+     }
+    ]
+   },
+   "q": "has:gps"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 4,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 7,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 3,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 2,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 11,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 25,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 7,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 4,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 3,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 3,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 14,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 12,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 7,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 4,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 2,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 1,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     }
+    ],
+    "langs": [
+     {
+      "count": 2,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 1,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 1,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 14,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 12,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 9,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 7,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 40,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "has:tags"
+     }
+    ]
+   },
+   "q": "has:tags"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 6,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 5,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 3,
+      "label": "Work",
+      "raw": "in:\"Documents/Work\"",
+      "value": "/Users/u/Documents/Work"
+     },
+     {
+      "count": 1,
+      "label": "Desktop",
+      "raw": "in:\"u/Desktop\"",
+      "value": "/Users/u/Desktop"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 9,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 9,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:favorite"
+     }
+    ]
+   },
+   "q": "is:favorite"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 12,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 18,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 35,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 2,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 35,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:screenshot"
+     }
+    ]
+   },
+   "q": "is:screenshot"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 60,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 3,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 3,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 22,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 32,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 18,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 15,
+      "label": "2024",
+      "raw": "in:\"Pictures/2024\"",
+      "value": "/Users/u/Pictures/2024"
+     },
+     {
+      "count": 14,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     },
+     {
+      "count": 13,
+      "label": "Lisbon",
+      "raw": "in:\"Trips/Lisbon\"",
+      "value": "/Users/u/Pictures/Trips/Lisbon"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 60,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 4,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 3,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 60,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:photo"
+     }
+    ]
+   },
+   "q": "is:photo"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 4,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 18,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 25,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 4,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 1,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     }
+    ],
+    "total": 25,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:recording"
+     }
+    ]
+   },
+   "q": "is:recording"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 25,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     }
+    ],
+    "dates": [
+     {
+      "count": 4,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 8,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 11,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "Appointment Forest",
+      "raw": "in:\"Music/Appointment Forest\"",
+      "value": "/Users/u/Music/Appointment Forest"
+     },
+     {
+      "count": 1,
+      "label": "Budget Lens",
+      "raw": "in:\"Music/Budget Lens\"",
+      "value": "/Users/u/Music/Budget Lens"
+     },
+     {
+      "count": 1,
+      "label": "Cake Disk",
+      "raw": "in:\"Music/Cake Disk\"",
+      "value": "/Users/u/Music/Cake Disk"
+     },
+     {
+      "count": 1,
+      "label": "Contract Appointment",
+      "raw": "in:\"Music/Contract Appointment\"",
+      "value": "/Users/u/Music/Contract Appointment"
+     },
+     {
+      "count": 1,
+      "label": "Customer Photo",
+      "raw": "in:\"Music/Customer Photo\"",
+      "value": "/Users/u/Music/Customer Photo"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 25,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 2,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "c#",
+      "raw": "tag:\"c#\"",
+      "value": "c#"
+     },
+     {
+      "count": 1,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     }
+    ],
+    "total": 25,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:music"
+     }
+    ]
+   },
+   "q": "is:music"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 14,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 3,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 8,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 14,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 14,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 1,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     },
+     {
+      "count": 1,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 1,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     }
+    ],
+    "total": 14,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:screen-recording"
+     }
+    ]
+   },
+   "q": "is:screen-recording"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [],
+    "total": 1,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:missing"
+     }
+    ]
+   },
+   "q": "is:missing"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 50,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 5,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 14,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 4,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 11,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 2,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 59,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 92,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 35,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 25,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 18,
+      "label": "2023",
+      "raw": "in:\"Pictures/2023\"",
+      "value": "/Users/u/Pictures/2023"
+     },
+     {
+      "count": 16,
+      "label": "2024",
+      "raw": "in:\"Pictures/2024\"",
+      "value": "/Users/u/Pictures/2024"
+     },
+     {
+      "count": 16,
+      "label": "Family",
+      "raw": "in:\"Pictures/Family\"",
+      "value": "/Users/u/Pictures/Family"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 95,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 34,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 25,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 14,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     }
+    ],
+    "langs": [],
+    "tags": [
+     {
+      "count": 11,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 5,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 5,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 4,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 2,
+      "label": "café",
+      "raw": "tag:\"café\"",
+      "value": "café"
+     }
+    ],
+    "total": 168,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:unnamed"
+     }
+    ]
+   },
+   "q": "is:unnamed"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [],
+    "total": 1,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:unreadable"
+     }
+    ]
+   },
+   "q": "is:unreadable"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 1,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 1,
+      "label": ".ssh",
+      "raw": "in:\"u/.ssh\"",
+      "value": "/Users/u/.ssh"
+     },
+     {
+      "count": 1,
+      "label": "private",
+      "raw": "in:\"u/private\"",
+      "value": "/Users/u/private"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 1,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 1,
+      "label": "Other",
+      "raw": "type:other",
+      "value": "other"
+     }
+    ],
+    "langs": [],
+    "tags": [],
+    "total": 2,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:private"
+     }
+    ]
+   },
+   "q": "is:private"
+  },
+  {
+   "out": {
+    "cats": [],
+    "dates": [
+     {
+      "count": 1,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 1,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 2,
+      "label": "dupes",
+      "raw": "in:\"u/dupes\"",
+      "value": "/Users/u/dupes"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 2,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     }
+    ],
+    "langs": [],
+    "tags": [],
+    "total": 2,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:duplicate"
+     }
+    ]
+   },
+   "q": "is:duplicate"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 31,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 53,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 5,
+      "label": "Receipts",
+      "raw": "is:receipt",
+      "value": "receipt"
+     },
+     {
+      "count": 21,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 22,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 12,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 9,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 31,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 12,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 115,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 175,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 48,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 31,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 27,
+      "label": "Movies",
+      "raw": "in:\"u/Movies\"",
+      "value": "/Users/u/Movies"
+     },
+     {
+      "count": 23,
+      "label": "tools",
+      "raw": "in:\"code/tools\"",
+      "value": "/Users/u/code/tools"
+     },
+     {
+      "count": 21,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 112,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 95,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 56,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 43,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 27,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 8,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     },
+     {
+      "count": 1,
+      "label": "Other",
+      "raw": "type:other",
+      "value": "other"
+     }
+    ],
+    "langs": [
+     {
+      "count": 12,
+      "label": "Go",
+      "raw": "lang:go",
+      "value": "go"
+     },
+     {
+      "count": 12,
+      "label": "JavaScript",
+      "raw": "lang:javascript",
+      "value": "javascript"
+     },
+     {
+      "count": 11,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 11,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     },
+     {
+      "count": 10,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     }
+    ],
+    "tags": [],
+    "total": 342,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:untagged"
+     }
+    ]
+   },
+   "q": "is:untagged"
+  },
+  {
+   "out": {
+    "cats": [
+     {
+      "count": 4,
+      "label": "Screenshots",
+      "raw": "is:screenshot",
+      "value": "screenshot"
+     },
+     {
+      "count": 7,
+      "label": "Photos",
+      "raw": "is:photo",
+      "value": "photo"
+     },
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "is:recording",
+      "value": "recording"
+     },
+     {
+      "count": 3,
+      "label": "Music",
+      "raw": "is:music",
+      "value": "music"
+     },
+     {
+      "count": 2,
+      "label": "Screen recordings",
+      "raw": "is:screen-recording",
+      "value": "screen-recording"
+     }
+    ],
+    "dates": [
+     {
+      "count": 1,
+      "label": "Today",
+      "raw": "date:today",
+      "value": "today"
+     },
+     {
+      "count": 2,
+      "label": "This week",
+      "raw": "date:this-week",
+      "value": "week"
+     },
+     {
+      "count": 1,
+      "label": "This month",
+      "raw": "date:this-month",
+      "value": "month"
+     },
+     {
+      "count": 11,
+      "label": "This year",
+      "raw": "date:this-year",
+      "value": "year"
+     },
+     {
+      "count": 25,
+      "label": "Older",
+      "raw": "before:2026",
+      "value": "older"
+     }
+    ],
+    "folders": [
+     {
+      "count": 7,
+      "label": "Documents",
+      "raw": "in:\"u/Documents\"",
+      "value": "/Users/u/Documents"
+     },
+     {
+      "count": 4,
+      "label": "Screenshots",
+      "raw": "in:\"Desktop/Screenshots\"",
+      "value": "/Users/u/Desktop/Screenshots"
+     },
+     {
+      "count": 4,
+      "label": "Recordings",
+      "raw": "in:\"Music/Recordings\"",
+      "value": "/Users/u/Music/Recordings"
+     },
+     {
+      "count": 3,
+      "label": "kestrel",
+      "raw": "in:\"code/kestrel\"",
+      "value": "/Users/u/code/kestrel"
+     },
+     {
+      "count": 3,
+      "label": "Downloads",
+      "raw": "in:\"u/Downloads\"",
+      "value": "/Users/u/Downloads"
+     }
+    ],
+    "kinds": [
+     {
+      "count": 14,
+      "label": "Documents",
+      "raw": "type:documents",
+      "value": "documents"
+     },
+     {
+      "count": 12,
+      "label": "Photos",
+      "raw": "type:photos",
+      "value": "photos"
+     },
+     {
+      "count": 7,
+      "label": "Audio",
+      "raw": "type:audio",
+      "value": "audio"
+     },
+     {
+      "count": 4,
+      "label": "Code",
+      "raw": "type:code",
+      "value": "code"
+     },
+     {
+      "count": 2,
+      "label": "Videos",
+      "raw": "type:videos",
+      "value": "videos"
+     },
+     {
+      "count": 1,
+      "label": "Archives",
+      "raw": "type:archives",
+      "value": "archives"
+     }
+    ],
+    "langs": [
+     {
+      "count": 2,
+      "label": "Python",
+      "raw": "lang:python",
+      "value": "python"
+     },
+     {
+      "count": 1,
+      "label": "Ruby",
+      "raw": "lang:ruby",
+      "value": "ruby"
+     },
+     {
+      "count": 1,
+      "label": "Rust",
+      "raw": "lang:rust",
+      "value": "rust"
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "label": "work",
+      "raw": "tag:\"work\"",
+      "value": "work"
+     },
+     {
+      "count": 14,
+      "label": "receipts",
+      "raw": "tag:\"receipts\"",
+      "value": "receipts"
+     },
+     {
+      "count": 12,
+      "label": "family",
+      "raw": "tag:\"family\"",
+      "value": "family"
+     },
+     {
+      "count": 9,
+      "label": "tax 2023",
+      "raw": "tag:\"tax 2023\"",
+      "value": "tax 2023"
+     },
+     {
+      "count": 7,
+      "label": "taxes-2024",
+      "raw": "tag:\"taxes-2024\"",
+      "value": "taxes-2024"
+     }
+    ],
+    "total": 40,
+    "withoutChip": [
+     {
+      "count": 382,
+      "raw": "is:tagged"
+     }
+    ]
+   },
+   "q": "is:tagged"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

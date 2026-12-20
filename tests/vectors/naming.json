@@ -1,0 +1,945 @@
+{
+ "entries": [
+  {
+   "fn": "sanitize",
+   "in": "report.pdf",
+   "out": "report.pdf"
+  },
+  {
+   "fn": "sanitize",
+   "in": "a/b.pdf",
+   "out": "ab.pdf"
+  },
+  {
+   "fn": "sanitize",
+   "in": "a:b.txt",
+   "out": "ab.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "  spaces  .txt",
+   "out": "spaces.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "dots....txt",
+   "out": "dots....txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": ".hidden",
+   "out": "hidden"
+  },
+  {
+   "fn": "sanitize",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.png",
+   "out": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.png"
+  },
+  {
+   "fn": "sanitize",
+   "in": "con.txt",
+   "out": "con.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "file\u0000name.txt",
+   "out": "filename.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "tab\tname.txt",
+   "out": "tabname.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "new\nline.txt",
+   "out": "newline.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "trailing.",
+   "out": "trailing"
+  },
+  {
+   "fn": "sanitize",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "sanitize",
+   "in": "...",
+   "out": ""
+  },
+  {
+   "fn": "sanitize",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.verylongextension",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.verylongextension"
+  },
+  {
+   "fn": "sanitize",
+   "in": "Résumé.docx",
+   "out": "Résumé.docx"
+  },
+  {
+   "fn": "sanitize",
+   "in": "école.txt",
+   "out": "école.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語.md",
+   "out": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語.md"
+  },
+  {
+   "fn": "sanitize",
+   "in": "/leading/slash.txt",
+   "out": "leadingslash.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "back\\slash.txt",
+   "out": "back\\slash.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "quote\"s.txt",
+   "out": "quote\"s.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "<angle>.txt",
+   "out": "<angle>.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "pipe|name.txt",
+   "out": "pipe|name.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "ask?.txt",
+   "out": "ask?.txt"
+  },
+  {
+   "fn": "sanitize",
+   "in": "star*.txt",
+   "out": "star*.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "Report.PDF",
+   "out": "report.pdf"
+  },
+  {
+   "fn": "name_key",
+   "in": "report.pdf",
+   "out": "report.pdf"
+  },
+  {
+   "fn": "name_key",
+   "in": "école.txt",
+   "out": "école.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "école.txt",
+   "out": "école.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "Straße.txt",
+   "out": "strasse.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "STRASSE.txt",
+   "out": "strasse.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "İ.txt",
+   "out": "i̇.txt"
+  },
+  {
+   "fn": "name_key",
+   "in": "",
+   "out": ""
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": null,
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "suggest_name",
+   "out": "2024-03-03 Quarterly planning for the harbour project.jpg",
+   "smartTitle": "Quarterly planning for the harbour project",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "suggest_name",
+   "out": "2024-03-03 Photo 10.11 Apple iPhone 13.jpg",
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "suggest_name",
+   "out": "2024-03-03 Recording 19 Dec 2026 205.jpg",
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "suggest_name",
+   "out": "2026-09-21 Quarterly planning for the harbour project.docx",
+   "smartTitle": "Quarterly planning for the harbour project",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "suggest_name",
+   "out": "2026-09-21 Photo 3 Mar 2024, 1011 Apple iPhone 13.docx",
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "suggest_name",
+   "out": "2026-09-21 Recording 19 Dec 2026 205.docx",
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "suggest_name",
+   "out": "2026-09-21 Quota exceeded projectpelican.docx",
+   "smartTitle": "Quota exceeded: project/pelican",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1797600000.0,
+    "camera": null,
+    "duration": 125.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "suggest_name",
+   "out": "2026-12-18 Photo 3 Mar 2024, 1011 Apple iPhone 13.m4a",
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1797600000.0,
+    "camera": null,
+    "duration": 125.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "suggest_name",
+   "out": "2026-12-18 Recording 19 Dec 2026 205.m4a",
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1797600000.0,
+    "camera": null,
+    "duration": 125.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "suggest_name",
+   "out": "2026-12-18 Quota exceeded projectpelican.m4a",
+   "smartTitle": "Quota exceeded: project/pelican",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1797600000.0,
+    "camera": null,
+    "duration": 125.0,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "suggest_name",
+   "out": "2026-12-18 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m4a",
+   "smartTitle": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1714554000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": null,
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1714554000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "suggest_name",
+   "out": "2024-05-01 Quarterly planning for the harbour project.png",
+   "smartTitle": "Quarterly planning for the harbour project",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1714554000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "suggest_name",
+   "out": "2024-05-01 Photo 3 Mar 2024, 1011 Apple iPhone 13.png",
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1714554000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "suggest_name",
+   "out": "2024-05-01 Recording 19 Dec 2026 205.png",
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "tar.gz",
+    "kind": "archive",
+    "name": "archive.tar.gz"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Quarterly planning for the harbour project",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "tar.gz",
+    "kind": "archive",
+    "name": "archive.tar.gz"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "tar.gz",
+    "kind": "archive",
+    "name": "archive.tar.gz"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "tar.gz",
+    "kind": "archive",
+    "name": "archive.tar.gz"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Quota exceeded: project/pelican",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "kind": "other",
+    "name": "noext"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "kind": "other",
+    "name": "noext"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "kind": "other",
+    "name": "noext"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Quota exceeded: project/pelican",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "kind": "other",
+    "name": "noext"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1717320000.0,
+    "camera": "Apple iPhone 15 Pro",
+    "duration": 61.0,
+    "ext": "mov",
+    "kind": "video",
+    "name": "VID_1.MOV"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": null,
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1717320000.0,
+    "camera": "Apple iPhone 15 Pro",
+    "duration": 61.0,
+    "ext": "mov",
+    "kind": "video",
+    "name": "VID_1.MOV"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Quarterly planning for the harbour project",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1717320000.0,
+    "camera": "Apple iPhone 15 Pro",
+    "duration": 61.0,
+    "ext": "mov",
+    "kind": "video",
+    "name": "VID_1.MOV"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1717320000.0,
+    "camera": "Apple iPhone 15 Pro",
+    "duration": 61.0,
+    "ext": "mov",
+    "kind": "video",
+    "name": "VID_1.MOV"
+   },
+   "fn": "suggest_name",
+   "out": null,
+   "smartTitle": "Recording · 19 Dec 2026 · 2:05",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "report.pdf",
+   "out": "report (3).pdf",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "Report.PDF",
+   "out": "Report (3).PDF",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "new.pdf",
+   "out": "new.pdf",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "photo.JPG",
+   "out": "photo (2).JPG",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "a.tar.gz",
+   "out": "a.tar (2).gz",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "noext",
+   "out": "noext (2)",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "report (2).pdf",
+   "out": "report (2) (2).pdf",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "fn": "resolve_conflict",
+   "in": "x",
+   "out": "x",
+   "taken": [
+    "a.tar.gz",
+    "noext",
+    "photo.jpg",
+    "report (2).pdf",
+    "report.pdf"
+   ]
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "{date} {title}",
+   "tpl": "{date} {title}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "{date} {title}",
+   "tpl": "{date} {title}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "2024/03/{name}",
+   "tpl": "{yyyy}/{mm}/{name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "2026/09/{name}",
+   "tpl": "{yyyy}/{mm}/{name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "image/jpg/{name}",
+   "tpl": "{kind}/{ext}/{name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "document/docx/{name}",
+   "tpl": "{kind}/{ext}/{name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "{camera} {date}",
+   "tpl": "{camera} {date}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "{camera} {date}",
+   "tpl": "{camera} {date}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "{title}",
+   "tpl": "{title}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "{title}",
+   "tpl": "{title}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "plain text",
+   "tpl": "plain text",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "plain text",
+   "tpl": "plain text",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "{unknown} x",
+   "tpl": "{unknown} x",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "{unknown} x",
+   "tpl": "{unknown} x",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "2024-03-03 {name}",
+   "tpl": "{yyyy}-{mm}-{dd} {name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "2026-09-21 {name}",
+   "tpl": "{yyyy}-{mm}-{dd} {name}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "{{escaped}}",
+   "tpl": "{{escaped}}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "{{escaped}}",
+   "tpl": "{{escaped}}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template",
+   "out": "",
+   "tpl": "",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "expand_template",
+   "out": "",
+   "tpl": "",
+   "tz": "Europe/Lisbon"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

@@ -1,0 +1,804 @@
+{
+ "corpus": "corpus.json",
+ "entries": [
+  {
+   "col": "content",
+   "id": 1,
+   "limit": 12,
+   "offset": 313,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      7,
+      12
+     ]
+    ],
+    "offset": 313,
+    "segments": [],
+    "text": "tral 𠀀 chara",
+    "total": 357,
+    "truncated": true
+   },
+   "q": "astral characters"
+  },
+  {
+   "col": "content",
+   "id": 18,
+   "limit": 12,
+   "offset": 213,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      7,
+      12
+     ]
+    ],
+    "offset": 213,
+    "segments": [],
+    "text": "tral 𠀀 chara",
+    "total": 253,
+    "truncated": true
+   },
+   "q": "astral characters"
+  },
+  {
+   "col": "content",
+   "id": 35,
+   "limit": 12,
+   "offset": 234,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      7,
+      12
+     ]
+    ],
+    "offset": 234,
+    "segments": [],
+    "text": "tral 𠀀 chara",
+    "total": 276,
+    "truncated": true
+   },
+   "q": "astral characters"
+  },
+  {
+   "col": "content",
+   "id": 52,
+   "limit": 12,
+   "offset": 723,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      7,
+      12
+     ]
+    ],
+    "offset": 723,
+    "segments": [],
+    "text": "tral 𠀀 chara",
+    "total": 766,
+    "truncated": true
+   },
+   "q": "astral characters"
+  },
+  {
+   "col": "content",
+   "id": 1,
+   "limit": 12,
+   "offset": 313,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      7,
+      12
+     ]
+    ],
+    "offset": 313,
+    "segments": [],
+    "text": "tral 𠀀 chara",
+    "total": 357,
+    "truncated": true
+   },
+   "q": "astral characters"
+  },
+  {
+   "col": "content",
+   "id": 10,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      3
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": "ipe staging staging cat camera budget quarterly harbour chemistry deposit contract kestrel passport sunset revenue ticket passport essay math birthday garden.",
+    "total": 161,
+    "truncated": false
+   },
+   "q": "Recipe"
+  },
+  {
+   "col": "content",
+   "id": 19,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [
+     [
+      0,
+      1
+     ]
+    ],
+    "offset": 10,
+    "segments": [],
+    "text": "y budge",
+    "total": 440,
+    "truncated": true
+   },
+   "q": "Observatory"
+  },
+  {
+   "col": "content",
+   "id": 28,
+   "limit": 50,
+   "offset": 152,
+   "out": {
+    "marks": [],
+    "offset": 152,
+    "segments": [],
+    "text": "y drawer medical quota camera receipt.\n\nRiver leas",
+    "total": 304,
+    "truncated": true
+   },
+   "q": "Report"
+  },
+  {
+   "col": "content",
+   "id": 37,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      5
+     ]
+    ],
+    "offset": 0,
+    "segments": [],
+    "text": "Lease invitation den",
+    "total": 396,
+    "truncated": true
+   },
+   "q": "Lease"
+  },
+  {
+   "col": "content",
+   "id": 46,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": "sics drawer customer sunset porto river chocolate renewal.\n\nChemistry hotel lens porto essay error lighthouse cat policy camera.\n\nServer kestrel booking report planning cake mountain river recipe receipt photo cat camera summary timetable budget madrid mountain ticket quota.",
+    "total": 278,
+    "truncated": false
+   },
+   "q": "Physics"
+  },
+  {
+   "col": "content",
+   "id": 55,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [],
+    "offset": 10,
+    "segments": [],
+    "text": "otel er",
+    "total": 568,
+    "truncated": true
+   },
+   "q": "Birthday"
+  },
+  {
+   "col": "content",
+   "id": 64,
+   "limit": 50,
+   "offset": 40,
+   "out": {
+    "marks": [],
+    "offset": 40,
+    "segments": [],
+    "text": "ighthouse math homework budget chemistry.",
+    "total": 81,
+    "truncated": false
+   },
+   "q": "Dentist"
+  },
+  {
+   "col": "content",
+   "id": 73,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      6
+     ]
+    ],
+    "offset": 0,
+    "segments": [],
+    "text": "Flight travel passpo",
+    "total": 694,
+    "truncated": true
+   },
+   "q": "Flight"
+  },
+  {
+   "col": "content",
+   "id": 82,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      3
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": "ort agreement hotel renewal budget quarterly disk birthday homework.\n\nQuarterly beach chemistry disk school observatory medical history revenue server booking essay error security deploy mountain customer train.",
+    "total": 214,
+    "truncated": false
+   },
+   "q": "Report"
+  },
+  {
+   "col": "ocr",
+   "id": 91,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [],
+    "offset": 10,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.08
+      ],
+      "charEnd": 7,
+      "charStart": 0
+     }
+    ],
+    "text": "ain par",
+    "total": 36,
+    "truncated": true
+   },
+   "q": "Staging"
+  },
+  {
+   "col": "ocr",
+   "id": 107,
+   "limit": 50,
+   "offset": 29,
+   "out": {
+    "marks": [],
+    "offset": 29,
+    "segments": [
+     {
+      "box": [
+       0.2,
+       0.3,
+       0.5,
+       0.1
+      ],
+      "charEnd": 29,
+      "charStart": 0
+     }
+    ],
+    "text": "er wedding planning mountain.",
+    "total": 58,
+    "truncated": false
+   },
+   "q": "Project"
+  },
+  {
+   "col": "ocr",
+   "id": 124,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      6
+     ]
+    ],
+    "offset": 0,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.08
+      ],
+      "charEnd": 20,
+      "charStart": 0
+     }
+    ],
+    "text": "Lisbon train meeting",
+    "total": 59,
+    "truncated": true
+   },
+   "q": "Lisbon"
+  },
+  {
+   "col": "ocr",
+   "id": 144,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ]
+    ],
+    "offset": 3,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.08
+      ],
+      "charEnd": 77,
+      "charStart": 0
+     }
+    ],
+    "text": "ical garden customer policy album confirmation revenue recipe history report.",
+    "total": 80,
+    "truncated": false
+   },
+   "q": "Medical"
+  },
+  {
+   "col": "ocr",
+   "id": 165,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [],
+    "offset": 10,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.08
+      ],
+      "charEnd": 7,
+      "charStart": 0
+     }
+    ],
+    "text": "lbum mo",
+    "total": 38,
+    "truncated": true
+   },
+   "q": "Homework"
+  },
+  {
+   "col": "ocr",
+   "id": 182,
+   "limit": 50,
+   "offset": 31,
+   "out": {
+    "marks": [],
+    "offset": 31,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.08
+      ],
+      "charEnd": 32,
+      "charStart": 0
+     }
+    ],
+    "text": "ue booking invoice quota drawer.",
+    "total": 63,
+    "truncated": false
+   },
+   "q": "Lisbon"
+  },
+  {
+   "col": "content",
+   "id": 199,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      6
+     ]
+    ],
+    "offset": 0,
+    "segments": [],
+    "text": "export function ferr",
+    "total": 131,
+    "truncated": true
+   },
+   "q": "export"
+  },
+  {
+   "col": "content",
+   "id": 208,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      1,
+      13
+     ],
+     [
+      14,
+      18
+     ],
+     [
+      38,
+      42
+     ],
+     [
+      99,
+      111
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": " quota_lisbon(path):\n    return parse(path)\n\n\nclass QuotaLisbon:\n    def run(self):\n        return quota_lisbon(self)\n",
+    "total": 121,
+    "truncated": false
+   },
+   "q": "quota_lisbon(path):"
+  },
+  {
+   "col": "content",
+   "id": 217,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [
+     [
+      0,
+      7
+     ]
+    ],
+    "offset": 10,
+    "segments": [],
+    "text": "l_insur",
+    "total": 74,
+    "truncated": true
+   },
+   "q": "medical_insurance(path)"
+  },
+  {
+   "col": "content",
+   "id": 226,
+   "limit": 50,
+   "offset": 40,
+   "out": {
+    "marks": [],
+    "offset": 40,
+    "segments": [],
+    "text": "2 {\n    1\n}\n\npub struct ServerHomework;\n",
+    "total": 80,
+    "truncated": false
+   },
+   "q": "server_homework(path:"
+  },
+  {
+   "col": "content",
+   "id": 235,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      7
+     ]
+    ],
+    "offset": 0,
+    "segments": [],
+    "text": "package main\n\nfunc d",
+    "total": 94,
+    "truncated": true
+   },
+   "q": "package"
+  },
+  {
+   "col": "content",
+   "id": 244,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      3
+     ],
+     [
+      58,
+      64
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": "ort function errorPelican(path) {\n  return parse(path);\n}\nexport class ErrorPelican { run() { return errorPelican(this); } }\n",
+    "total": 128,
+    "truncated": false
+   },
+   "q": "export"
+  },
+  {
+   "col": "content",
+   "id": 253,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [
+     [
+      0,
+      7
+     ]
+    ],
+    "offset": 10,
+    "segments": [],
+    "text": "harbour",
+    "total": 124,
+    "truncated": true
+   },
+   "q": "album_harbour(path):"
+  },
+  {
+   "col": "transcript",
+   "id": 266,
+   "limit": 50,
+   "offset": 65,
+   "out": {
+    "marks": [],
+    "offset": 65,
+    "segments": [
+     {
+      "charEnd": 50,
+      "charStart": 0,
+      "t": 2.15,
+      "tEnd": 8.12
+     }
+    ],
+    "text": "od summary deposit planning harbour wedding projec",
+    "total": 130,
+    "truncated": true
+   },
+   "q": "Customer"
+  },
+  {
+   "col": "transcript",
+   "id": 284,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      8
+     ]
+    ],
+    "offset": 0,
+    "segments": [
+     {
+      "charEnd": 20,
+      "charStart": 0,
+      "t": 0.0,
+      "tEnd": 3.6
+     }
+    ],
+    "text": "Analysis chemistry k",
+    "total": 112,
+    "truncated": true
+   },
+   "q": "Analysis"
+  },
+  {
+   "col": "transcript",
+   "id": 302,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      4
+     ],
+     [
+      74,
+      81
+     ],
+     [
+      82,
+      89
+     ]
+    ],
+    "offset": 3,
+    "segments": [
+     {
+      "charEnd": 61,
+      "charStart": 0,
+      "t": 0.0,
+      "tEnd": 5.28
+     },
+     {
+      "charEnd": 124,
+      "charStart": 62,
+      "t": 5.28,
+      "tEnd": 11.98
+     },
+     {
+      "charEnd": 166,
+      "charStart": 125,
+      "t": 11.98,
+      "tEnd": 16.1
+     },
+     {
+      "charEnd": 253,
+      "charStart": 167,
+      "t": 16.1,
+      "tEnd": 18.65
+     }
+    ],
+    "text": "chen train forest report lighthouse kestrel birthday receipt. Garden disk kitchen kitchen beach agreement physics agreement. Receipt beach lens album lisbon forecast. Sunset wedding party madrid homework birthday forest agreement forest disk lighthouse.",
+    "total": 256,
+    "truncated": false
+   },
+   "q": "Kitchen"
+  },
+  {
+   "col": "ocr",
+   "id": 320,
+   "limit": 7,
+   "offset": 10,
+   "out": {
+    "marks": [],
+    "offset": 10,
+    "segments": [
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.6,
+       0.1
+      ],
+      "charEnd": 7,
+      "charStart": 0,
+      "t": 10.0,
+      "tEnd": 11.0
+     }
+    ],
+    "text": "r light",
+    "total": 37,
+    "truncated": true
+   },
+   "q": "Porto"
+  },
+  {
+   "col": "content",
+   "id": 338,
+   "limit": 50,
+   "offset": 18,
+   "out": {
+    "marks": [
+     [
+      0,
+      7
+     ]
+    ],
+    "offset": 18,
+    "segments": [],
+    "text": "loy.pdf\nreadme.txt",
+    "total": 36,
+    "truncated": false
+   },
+   "q": "invoices/march-deploy.pdf"
+  },
+  {
+   "col": "content",
+   "id": 347,
+   "limit": 20,
+   "offset": 0,
+   "out": {
+    "marks": [
+     [
+      0,
+      7
+     ]
+    ],
+    "offset": 0,
+    "segments": [],
+    "text": "Physics forest renew",
+    "total": 149,
+    "truncated": true
+   },
+   "q": "Physics"
+  },
+  {
+   "col": "content",
+   "id": 356,
+   "limit": 200000,
+   "offset": 3,
+   "out": {
+    "marks": [
+     [
+      0,
+      2
+     ],
+     [
+      133,
+      138
+     ]
+    ],
+    "offset": 3,
+    "segments": [],
+    "text": "to dentist contract camera cat physics album kestrel revenue madrid chemistry photo quarterly flight policy revenue analysis history porto history.",
+    "total": 150,
+    "truncated": false
+   },
+   "q": "Porto"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

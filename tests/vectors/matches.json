@@ -1,0 +1,1231 @@
+{
+ "corpus": "corpus.json",
+ "entries": [
+  {
+   "id": 1,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 123,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ecurity flight wedding deploy forecast travel cat school train summary mountain <mark>lease</mark> cat.\n\nDog math project passport invoice policy lens deposit error contract appointment ticket camera quota homework quota cake birthday ticket lens photo …"
+    },
+    {
+     "charStart": 311,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…uota homework quota cake birthday ticket lens photo river summary.\n\nEmoji 😀 and <mark>astral</mark> 𠀀 characters next to the mountain word."
+    }
+   ],
+   "q": "astral lease"
+  },
+  {
+   "id": 7,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 184,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ican passport travel quota garden cake invoice madrid.\n\nForest confirmation cat <mark>agreement</mark> meeting appointment river garden contract <mark>agreement</mark> tripod invoice ferry pelican <mark>history</mark> budget customer."
+    },
+    {
+     "charStart": 236,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…\n\nForest confirmation cat <mark>agreement</mark> meeting appointment river garden contract <mark>agreement</mark> tripod invoice ferry pelican <mark>history</mark> budget customer."
+    },
+    {
+     "charStart": 275,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ting appointment river garden contract <mark>agreement</mark> tripod invoice ferry pelican <mark>history</mark> budget customer."
+    }
+   ],
+   "q": "agreement history"
+  },
+  {
+   "id": 13,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 0,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "<mark>Harbour</mark> school lens booking river recipe mountain medical pelican school analysis lease quota mountain <mark>invitation</mark> mountain meeting deploy essay pelican timetable deposit chocolate lease history travel confirmation."
+    },
+    {
+     "charStart": 103,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…king river recipe mountain medical pelican school analysis lease quota mountain <mark>invitation</mark> mountain meeting deploy essay pelican timetable deposit chocolate lease history travel confirmation."
+    }
+   ],
+   "q": "Harbour invitation"
+  },
+  {
+   "id": 19,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 129,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…oject sunset sunset birthday ferry renewal analysis chocolate chemistry history <mark>tripod</mark> sunset meeting album cat security staging analysis project.\n\nKitchen harbour invitation passport kitchen cake insurance analysis disk.\n\nEssay forest dent…"
+    },
+    {
+     "charStart": 355,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ay forest dentist timetable hotel physics wedding quota receipt harbour meeting <mark>beach</mark> camera confirmation insurance wedding dog forest cat medical insurance project."
+    },
+    {
+     "charStart": 11,
+     "col": "meta",
+     "kind": "meta",
+     "snippetHtml": "author Ana <mark>tripod</mark>"
+    }
+   ],
+   "q": "tripod beach"
+  },
+  {
+   "id": 25,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 0,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "<mark>Homework</mark> dentist <mark>lease</mark> dog booking error quarterly quarterly quota timetable customer booking appointment medical analysis dog confirmation."
+    },
+    {
+     "charStart": 17,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "<mark>Homework</mark> dentist <mark>lease</mark> dog booking error quarterly quarterly quota timetable customer booking appointment medical analysis dog confirmation."
+    }
+   ],
+   "q": "Homework lease"
+  },
+  {
+   "id": 31,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 37,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Dog security appointment observatory <mark>ferry</mark> drawer travel kitchen renewal madrid staging server <mark>flight</mark> history sunset kitchen tripod math staging meeting madrid chocolate."
+    },
+    {
+     "charStart": 95,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…intment observatory <mark>ferry</mark> drawer travel kitchen renewal madrid staging server <mark>flight</mark> history sunset kitchen tripod math staging meeting madrid chocolate."
+    }
+   ],
+   "q": "ferry flight"
+  },
+  {
+   "id": 37,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 126,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…use madrid policy porto.\n\nPhysics staging hotel history timetable madrid forest <mark>project</mark> birthday sunset wedding history revenue math chemistry medical invitation forest beach train.\n\nPlanning dentist medical <mark>security</mark> mountain error river ri…"
+    },
+    {
+     "charStart": 254,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…math chemistry medical invitation forest beach train.\n\nPlanning dentist medical <mark>security</mark> mountain error river river <mark>security</mark> chemistry dog lisbon receipt invoice train insurance forest ferry dentist train homework summary."
+    },
+    {
+     "charStart": 290,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…st beach train.\n\nPlanning dentist medical <mark>security</mark> mountain error river river <mark>security</mark> chemistry dog lisbon receipt invoice train insurance forest ferry dentist train homework summary."
+    }
+   ],
+   "q": "security project"
+  },
+  {
+   "id": 43,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 175,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ke contract observatory recipe confirmation physics.\n\nMadrid medical invitation <mark>passport</mark> forest kitchen chemistry forest <mark>birthday</mark> budget kestrel chocolate porto summary <mark>birthday</mark> insurance lens garden <mark>passport</mark> confirmation cat deposit mounta…"
+    },
+    {
+     "charStart": 216,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "… physics.\n\nMadrid medical invitation <mark>passport</mark> forest kitchen chemistry forest <mark>birthday</mark> budget kestrel chocolate porto summary <mark>birthday</mark> insurance lens garden <mark>passport</mark> confirmation cat deposit mountain porto <mark>birthday</mark> photo history insurance.…"
+    },
+    {
+     "charStart": 264,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…rest kitchen chemistry forest <mark>birthday</mark> budget kestrel chocolate porto summary <mark>birthday</mark> insurance lens garden <mark>passport</mark> confirmation cat deposit mountain porto <mark>birthday</mark> photo history insurance.\n\nAppointment travel cat project drawer madrid c…"
+    },
+    {
+     "charStart": 295,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…<mark>rthday</mark> budget kestrel chocolate porto summary <mark>birthday</mark> insurance lens garden <mark>passport</mark> confirmation cat deposit mountain porto <mark>birthday</mark> photo history insurance.\n\nAppointment travel cat project drawer madrid chocolate lease mountain physics …"
+    },
+    {
+     "charStart": 344,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…<mark>thday</mark> insurance lens garden <mark>passport</mark> confirmation cat deposit mountain porto <mark>birthday</mark> photo history insurance.\n\nAppointment travel cat project drawer madrid chocolate lease mountain physics harbour confirmation lighthouse summary invoice s…"
+    }
+   ],
+   "q": "birthday passport"
+  },
+  {
+   "id": 49,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 46,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Staging harbour budget forest dentist medical <mark>travel</mark> appointment school summary.\n\nInvitation observatory insurance deposit flight kestrel lisbon garden project essay sunset tripod camera history contract customer cat essay wedding math.\n\nSu…"
+    },
+    {
+     "charStart": 304,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…edding math.\n\nSunset project report cake birthday birthday policy party renewal <mark>chocolate</mark> lease harbour party.\n\nContract medical kitchen lease confirmation garden exceeded school."
+    }
+   ],
+   "q": "travel chocolate"
+  },
+  {
+   "id": 55,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 9,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Birthday <mark>hotel</mark> error drawer physics mountain customer porto staging chemistry analysis dentist receipt drawer invitation medical garden agreement tripod invoice lighthouse lighthouse error deploy disk photo dentist camera.\n\nPlanning deposit…"
+    },
+    {
+     "charStart": 254,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ghthouse error deploy disk photo dentist camera.\n\nPlanning deposit error travel <mark>essay</mark> ticket travel <mark>essay</mark> renewal lisbon dog flight lighthouse analysis forest garden recipe party train project <mark>hotel</mark> observatory flight school pelican deploy …"
+    },
+    {
+     "charStart": 274,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…disk photo dentist camera.\n\nPlanning deposit error travel <mark>essay</mark> ticket travel <mark>essay</mark> renewal lisbon dog flight lighthouse analysis forest garden recipe party train project <mark>hotel</mark> observatory flight school pelican deploy renewal insurance.\n\nS…"
+    },
+    {
+     "charStart": 367,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "… lisbon dog flight lighthouse analysis forest garden recipe party train project <mark>hotel</mark> observatory flight school pelican deploy renewal insurance.\n\nSchool report dog invoice customer camera album chocolate dentist policy confirmation securit…"
+    }
+   ],
+   "q": "essay hotel"
+  },
+  {
+   "id": 61,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 48,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "School tripod passport birthday ticket forecast <mark>pelican</mark> timetable receipt passport timetable dog server.\n\nObservatory harbour hotel staging project quota photo chemistry.\n\nCustomer insurance recipe staging ticket <mark>confirmation</mark> wedding flight…"
+    },
+    {
+     "charStart": 213,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…taging project quota photo chemistry.\n\nCustomer insurance recipe staging ticket <mark>confirmation</mark> wedding flight invoice."
+    }
+   ],
+   "q": "confirmation pelican"
+  },
+  {
+   "id": 67,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 120,
+     "col": "content",
+     "kind": "page",
+     "page": 2,
+     "snippetHtml": "…sunset timetable server.\fLease invitation kestrel policy sunset planning school <mark>homework</mark> train flight.\fBirthday <mark>exceeded</mark> drawer deploy pelican forest sunset lighthouse quota timetable <mark>homework</mark> insurance invitation renewal photo security obs…"
+    },
+    {
+     "charStart": 152,
+     "col": "content",
+     "kind": "page",
+     "page": 3,
+     "snippetHtml": "…itation kestrel policy sunset planning school <mark>homework</mark> train flight.\fBirthday <mark>exceeded</mark> drawer deploy pelican forest sunset lighthouse quota timetable <mark>homework</mark> insurance invitation renewal photo security observatory lease beach cat deposit."
+    },
+    {
+     "charStart": 224,
+     "col": "content",
+     "kind": "page",
+     "page": 3,
+     "snippetHtml": "…thday <mark>exceeded</mark> drawer deploy pelican forest sunset lighthouse quota timetable <mark>homework</mark> insurance invitation renewal photo security observatory lease beach cat deposit."
+    }
+   ],
+   "q": "homework exceeded"
+  },
+  {
+   "id": 73,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 134,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ing party camera photo medical confirmation chocolate wedding lisbon invitation <mark>error</mark> receipt invoice album sunset.\n\nHotel passport math <mark>physics</mark> exceeded customer lens medical train customer ticket garden ticket timetable confirmation insur…"
+    },
+    {
+     "charStart": 191,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ng lisbon invitation <mark>error</mark> receipt invoice album sunset.\n\nHotel passport math <mark>physics</mark> exceeded customer lens medical train customer ticket garden ticket timetable confirmation insurance deploy sunset.\n\nBooking invitation history medical re…"
+    },
+    {
+     "charStart": 419,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ry medical receipt drawer chemistry porto invoice confirmation summary passport <mark>error</mark> essay renewal birthday lens tripod passport insurance appointment camera birthday lighthouse confirmation lisbon invitation disk.\n\nCat birthday budget lis…"
+    },
+    {
+     "charStart": 11,
+     "col": "meta",
+     "kind": "meta",
+     "snippetHtml": "author Ana <mark>error</mark>"
+    }
+   ],
+   "q": "physics error"
+  },
+  {
+   "id": 79,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 16,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Error insurance <mark>renewal</mark> staging revenue <mark>school</mark> kitchen confirmation meeting project quota passport river party.\n\nKestrel agreement policy kitchen staging mountain disk party error."
+    },
+    {
+     "charStart": 40,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Error insurance <mark>renewal</mark> staging revenue <mark>school</mark> kitchen confirmation meeting project quota passport river party.\n\nKestrel agreement policy kitchen staging mountain disk party error."
+    }
+   ],
+   "q": "school renewal"
+  },
+  {
+   "id": 85,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 99,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…avel renewal chemistry policy staging appointment observatory ferry lens deploy <mark>ticket</mark> history sunset sunset photo <mark>garden</mark> tripod harbour train madrid homework.\n\nForecast kitchen ferry security party camera revenue agreement forest math reve…"
+    },
+    {
+     "charStart": 134,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "… appointment observatory ferry lens deploy <mark>ticket</mark> history sunset sunset photo <mark>garden</mark> tripod harbour train madrid homework.\n\nForecast kitchen ferry security party camera revenue agreement forest math revenue physics quota <mark>garden</mark> birthday ch…"
+    },
+    {
+     "charStart": 277,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ferry security party camera revenue agreement forest math revenue physics quota <mark>garden</mark> birthday chocolate summary cake summary contract forecast forest drawer kitchen error essay confirmation.\n\nDisk cake flight passport dentist observatory …"
+    },
+    {
+     "charStart": 641,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…or essay kestrel kestrel.\n\nTimetable disk porto error invoice birthday birthday <mark>ticket</mark> travel appointment harbour meeting photo dentist booking sunset revenue."
+    }
+   ],
+   "q": "garden ticket"
+  },
+  {
+   "id": 91,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "<mark>Staging</mark> train party <mark>exceeded</mark> travel."
+    },
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 20,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "<mark>Staging</mark> train party <mark>exceeded</mark> travel."
+    },
+    {
+     "charStart": 0,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "<mark>Staging</mark> train party <mark>exceeded</mark> travel"
+    }
+   ],
+   "q": "exceeded Staging"
+  },
+  {
+   "id": 102,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "<mark>Flight</mark> <mark>invitation</mark> river."
+    },
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 7,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "<mark>Flight</mark> <mark>invitation</mark> river."
+    },
+    {
+     "charStart": 0,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "<mark>Flight</mark> <mark>invitation</mark> river"
+    }
+   ],
+   "q": "Flight invitation"
+  },
+  {
+   "id": 115,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "<mark>Error</mark> <mark>analysis</mark> sunset kestrel booking lighthouse cake."
+    },
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 6,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "<mark>Error</mark> <mark>analysis</mark> sunset kestrel booking lighthouse cake."
+    },
+    {
+     "charStart": 0,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "<mark>Error</mark> <mark>analysis</mark> sunset kestrel booking lighthouse cake"
+    }
+   ],
+   "q": "Error analysis"
+  },
+  {
+   "id": 124,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 7,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Lisbon <mark>train</mark> meeting lighthouse security beach <mark>album</mark> quota."
+    },
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 47,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Lisbon <mark>train</mark> meeting lighthouse security beach <mark>album</mark> quota."
+    },
+    {
+     "charStart": 7,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Lisbon <mark>train</mark> meeting lighthouse security beach <mark>album</mark> quota"
+    }
+   ],
+   "q": "album train"
+  },
+  {
+   "id": 139,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "<mark>Hotel</mark> <mark>math</mark> exceeded."
+    },
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 6,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "<mark>Hotel</mark> <mark>math</mark> exceeded."
+    },
+    {
+     "charStart": 0,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "<mark>Hotel</mark> <mark>math</mark> exceeded"
+    }
+   ],
+   "q": "Hotel math"
+  },
+  {
+   "id": 152,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 10,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "Timetable <mark>policy</mark> <mark>budget</mark> report."
+    },
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 17,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "Timetable <mark>policy</mark> <mark>budget</mark> report."
+    },
+    {
+     "charStart": 10,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Timetable <mark>policy</mark> <mark>budget</mark> report"
+    }
+   ],
+   "q": "policy budget"
+  },
+  {
+   "id": 165,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 9,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Homework <mark>album</mark> <mark>mountain</mark> analysis lens."
+    },
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 15,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Homework <mark>album</mark> <mark>mountain</mark> analysis lens."
+    },
+    {
+     "charStart": 9,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Homework <mark>album</mark> <mark>mountain</mark> analysis lens"
+    }
+   ],
+   "q": "album mountain"
+  },
+  {
+   "id": 176,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 14,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Essay project <mark>timetable</mark> <mark>dentist</mark> disk math disk receipt invoice cat."
+    },
+    {
+     "box": [
+      0.1,
+      0.1,
+      0.8,
+      0.08
+     ],
+     "charStart": 24,
+     "col": "ocr",
+     "kind": "screenshot_text",
+     "snippetHtml": "Essay project <mark>timetable</mark> <mark>dentist</mark> disk math disk receipt invoice cat."
+    },
+    {
+     "charStart": 14,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Essay project <mark>timetable</mark> <mark>dentist</mark> disk math disk receipt invoice cat"
+    }
+   ],
+   "q": "dentist timetable"
+  },
+  {
+   "id": 188,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 8,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "Medical <mark>ferry</mark> revenue <mark>porto</mark> physics."
+    },
+    {
+     "box": [
+      0.2,
+      0.3,
+      0.5,
+      0.1
+     ],
+     "charStart": 22,
+     "col": "ocr",
+     "kind": "photo_text",
+     "snippetHtml": "Medical <mark>ferry</mark> revenue <mark>porto</mark> physics."
+    },
+    {
+     "charStart": 8,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Medical <mark>ferry</mark> revenue <mark>porto</mark> physics"
+    }
+   ],
+   "q": "ferry porto"
+  },
+  {
+   "id": 199,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 0,
+     "col": "content",
+     "kind": "code",
+     "line": 1,
+     "snippetHtml": "<mark>export</mark> function ferryExceeded(path) {\n  <mark>return</mark> parse(path);\n}\n<mark>export</mark> class FerryExceeded { run() { <mark>return</mark> ferryExceeded(this); } }\n"
+    },
+    {
+     "charStart": 40,
+     "col": "content",
+     "kind": "code",
+     "line": 2,
+     "snippetHtml": "<mark>export</mark> function ferryExceeded(path) {\n  <mark>return</mark> parse(path);\n}\n<mark>export</mark> class FerryExceeded { run() { <mark>return</mark> ferryExceeded(this); } }\n"
+    },
+    {
+     "charStart": 62,
+     "col": "content",
+     "kind": "code",
+     "line": 4,
+     "snippetHtml": "<mark>export</mark> function ferryExceeded(path) {\n  <mark>return</mark> parse(path);\n}\n<mark>export</mark> class FerryExceeded { run() { <mark>return</mark> ferryExceeded(this); } }\n"
+    },
+    {
+     "charStart": 99,
+     "col": "content",
+     "kind": "code",
+     "line": 4,
+     "snippetHtml": "…ceeded(path) {\n  <mark>return</mark> parse(path);\n}\n<mark>export</mark> class FerryExceeded { run() { <mark>return</mark> ferryExceeded(this); } }\n"
+    }
+   ],
+   "q": "return export"
+  },
+  {
+   "id": 205,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 14,
+     "col": "content",
+     "kind": "code",
+     "line": 3,
+     "snippetHtml": "package main\n\n<mark>func</mark> insuranceDog(path string) int {\n\t<mark>return</mark> 1\n}\n\ntype InsuranceDog struct {}\n"
+    },
+    {
+     "charStart": 52,
+     "col": "content",
+     "kind": "code",
+     "line": 4,
+     "snippetHtml": "package main\n\n<mark>func</mark> insuranceDog(path string) int {\n\t<mark>return</mark> 1\n}\n\ntype InsuranceDog struct {}\n"
+    }
+   ],
+   "q": "func return"
+  },
+  {
+   "id": 211,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 54,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "pub fn medical_math(path: &amp;str) -&gt; u32 {\n    1\n}\n\npub <mark>struct</mark> MedicalMath;\n"
+    }
+   ],
+   "q": "struct"
+  },
+  {
+   "id": 217,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 36,
+     "col": "symbols",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "medical_insurance medical insurance <mark>MedicalInsurance</mark> medical insurance",
+     "symbol": "MedicalInsurance"
+    },
+    {
+     "charStart": 47,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def medical_insurance(path)\n  parse(path)\nend\n\n<mark>class</mark> <mark>MedicalInsurance</mark>\nend\n"
+    },
+    {
+     "charStart": 53,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def medical_insurance(path)\n  parse(path)\nend\n\n<mark>class</mark> <mark>MedicalInsurance</mark>\nend\n"
+    }
+   ],
+   "q": "class MedicalInsurance"
+  },
+  {
+   "id": 223,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 24,
+     "col": "content",
+     "kind": "code",
+     "line": 2,
+     "snippetHtml": "def cake_cat(path):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> CakeCat:\n    def run(self):\n        <mark>return</mark> cake_cat(self)\n"
+    },
+    {
+     "charStart": 45,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def cake_cat(path):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> CakeCat:\n    def run(self):\n        <mark>return</mark> cake_cat(self)\n"
+    },
+    {
+     "charStart": 87,
+     "col": "content",
+     "kind": "code",
+     "line": 7,
+     "snippetHtml": "…t(path):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> CakeCat:\n    def run(self):\n        <mark>return</mark> cake_cat(self)\n"
+    }
+   ],
+   "q": "return class"
+  },
+  {
+   "id": 229,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 41,
+     "col": "content",
+     "kind": "code",
+     "line": 2,
+     "snippetHtml": "export function kestrelDeposit(path) {\n  <mark>return</mark> parse(path);\n}\nexport <mark>class</mark> KestrelDeposit { run() { <mark>return</mark> kestrelDeposit(this); } }\n"
+    },
+    {
+     "charStart": 70,
+     "col": "content",
+     "kind": "code",
+     "line": 4,
+     "snippetHtml": "export function kestrelDeposit(path) {\n  <mark>return</mark> parse(path);\n}\nexport <mark>class</mark> KestrelDeposit { run() { <mark>return</mark> kestrelDeposit(this); } }\n"
+    },
+    {
+     "charStart": 101,
+     "col": "content",
+     "kind": "code",
+     "line": 4,
+     "snippetHtml": "…posit(path) {\n  <mark>return</mark> parse(path);\n}\nexport <mark>class</mark> KestrelDeposit { run() { <mark>return</mark> kestrelDeposit(this); } }\n"
+    }
+   ],
+   "q": "return class"
+  },
+  {
+   "id": 235,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 0,
+     "col": "content",
+     "kind": "code",
+     "line": 1,
+     "snippetHtml": "<mark>package</mark> main\n\nfunc deployDentist(path string) int {\n\treturn 1\n}\n\n<mark>type</mark> DeployDentist struct {}\n"
+    },
+    {
+     "charStart": 65,
+     "col": "content",
+     "kind": "code",
+     "line": 7,
+     "snippetHtml": "<mark>package</mark> main\n\nfunc deployDentist(path string) int {\n\treturn 1\n}\n\n<mark>type</mark> DeployDentist struct {}\n"
+    }
+   ],
+   "q": "type package"
+  },
+  {
+   "id": 241,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 56,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "pub fn cake_chemistry(path: &amp;str) -&gt; u32 {\n    1\n}\n\npub <mark>struct</mark> CakeChemistry;\n"
+    }
+   ],
+   "q": "struct"
+  },
+  {
+   "id": 247,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 36,
+     "col": "symbols",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "contract_passport contract passport <mark>ContractPassport</mark> contract passport",
+     "symbol": "ContractPassport"
+    },
+    {
+     "charStart": 47,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def contract_passport(path)\n  parse(path)\nend\n\n<mark>class</mark> <mark>ContractPassport</mark>\nend\n"
+    },
+    {
+     "charStart": 53,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def contract_passport(path)\n  parse(path)\nend\n\n<mark>class</mark> <mark>ContractPassport</mark>\nend\n"
+    }
+   ],
+   "q": "class ContractPassport"
+  },
+  {
+   "id": 253,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 29,
+     "col": "content",
+     "kind": "code",
+     "line": 2,
+     "snippetHtml": "def album_harbour(path):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> AlbumHarbour:\n    def run(self):\n        <mark>return</mark> album_harbour(self)\n"
+    },
+    {
+     "charStart": 50,
+     "col": "content",
+     "kind": "code",
+     "line": 5,
+     "snippetHtml": "def album_harbour(path):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> AlbumHarbour:\n    def run(self):\n        <mark>return</mark> album_harbour(self)\n"
+    },
+    {
+     "charStart": 97,
+     "col": "content",
+     "kind": "code",
+     "line": 7,
+     "snippetHtml": "…h):\n    <mark>return</mark> parse(path)\n\n\n<mark>class</mark> AlbumHarbour:\n    def run(self):\n        <mark>return</mark> album_harbour(self)\n"
+    }
+   ],
+   "q": "class return"
+  },
+  {
+   "id": 260,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 86,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "…budget observatory lighthouse policy timetable customer physics lisbon homework <mark>madrid</mark> contract cat. Cake disk booking <mark>planning</mark> birthday camera disk lighthouse beach photo contract.",
+     "t": 0.0
+    },
+    {
+     "charStart": 125,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "…table customer physics lisbon homework <mark>madrid</mark> contract cat. Cake disk booking <mark>planning</mark> birthday camera disk lighthouse beach photo contract.",
+     "t": 6.28
+    }
+   ],
+   "q": "planning madrid"
+  },
+  {
+   "id": 272,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 39,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "Invoice mountain invitation lens quota <mark>math</mark> beach party security. Tripod birthday contract deploy server ferry tripod. Booking <mark>customer</mark> mountain forest quota flight meeting.",
+     "t": 0.0
+    },
+    {
+     "charStart": 127,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "…ch party security. Tripod birthday contract deploy server ferry tripod. Booking <mark>customer</mark> mountain forest quota flight meeting.",
+     "t": 6.25
+    },
+    {
+     "charStart": 39,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Invoice mountain invitation lens quota <mark>math</mark> beach party…"
+    }
+   ],
+   "q": "math customer"
+  },
+  {
+   "id": 284,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 57,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "Analysis chemistry kestrel camera recipe booking kestrel <mark>tripod</mark> lisbon passport medical <mark>budget</mark> chocolate camera.",
+     "t": 0.0
+    },
+    {
+     "charStart": 88,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "…hemistry kestrel camera recipe booking kestrel <mark>tripod</mark> lisbon passport medical <mark>budget</mark> chocolate camera.",
+     "t": 0.0
+    }
+   ],
+   "q": "tripod budget"
+  },
+  {
+   "id": 296,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 7,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "Budget <mark>cake</mark> dog summary kitchen contract <mark>essay</mark> school lisbon lens dog invitation. Analysis error budget booking album confirmation lisbon recipe. Agreement lisbon deploy math kitchen.",
+     "t": 0.0
+    },
+    {
+     "charStart": 41,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "Budget <mark>cake</mark> dog summary kitchen contract <mark>essay</mark> school lisbon lens dog invitation. Analysis error budget booking album confirmation lisbon recipe. Agreement lisbon deploy math kitchen.",
+     "t": 0.0
+    },
+    {
+     "charStart": 7,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Budget <mark>cake</mark> dog summary kitchen contract <mark>essay</mark> school…"
+    }
+   ],
+   "q": "essay cake"
+  },
+  {
+   "id": 308,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "<mark>Agreement</mark> <mark>birthday</mark> passport deposit.",
+     "t": 10.0
+    },
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 10,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "<mark>Agreement</mark> <mark>birthday</mark> passport deposit.",
+     "t": 10.0
+    }
+   ],
+   "q": "birthday Agreement"
+  },
+  {
+   "id": 320,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 6,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "Porto <mark>error</mark> <mark>lighthouse</mark> budget sunset.",
+     "t": 10.0
+    },
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 12,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "Porto <mark>error</mark> <mark>lighthouse</mark> budget sunset.",
+     "t": 10.0
+    }
+   ],
+   "q": "lighthouse error"
+  },
+  {
+   "id": 332,
+   "limit": 5,
+   "out": [
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 0,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "<mark>Essay</mark> <mark>tripod</mark> lens exceeded.",
+     "t": 10.0
+    },
+    {
+     "box": [
+      0.1,
+      0.2,
+      0.6,
+      0.1
+     ],
+     "charStart": 6,
+     "col": "ocr",
+     "kind": "video_text",
+     "snippetHtml": "<mark>Essay</mark> <mark>tripod</mark> lens exceeded.",
+     "t": 10.0
+    },
+    {
+     "charStart": 41,
+     "col": "transcript",
+     "kind": "speech",
+     "snippetHtml": "Sunset physics chemistry policy passport <mark>tripod</mark>.",
+     "t": 0.0
+    },
+    {
+     "charStart": 41,
+     "col": "title",
+     "kind": "title",
+     "snippetHtml": "Sunset physics chemistry policy passport <mark>tripod</mark>"
+    }
+   ],
+   "q": "Essay tripod"
+  },
+  {
+   "id": 341,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 92,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…lanning receipt sunset flight staging essay observatory forest analysis summary <mark>timetable</mark> <mark>ticket</mark> harbour cat mountain cat revenue train deploy."
+    },
+    {
+     "charStart": 102,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ipt sunset flight staging essay observatory forest analysis summary <mark>timetable</mark> <mark>ticket</mark> harbour cat mountain cat revenue train deploy."
+    }
+   ],
+   "q": "timetable ticket"
+  },
+  {
+   "id": 347,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 0,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "<mark>Physics</mark> forest renewal deposit quarterly dog policy chocolate meeting quota wedding drawer cat lisbon timetable quota <mark>deploy</mark> camera renewal birthday."
+    },
+    {
+     "charStart": 118,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "…ly dog policy chocolate meeting quota wedding drawer cat lisbon timetable quota <mark>deploy</mark> camera renewal birthday."
+    }
+   ],
+   "q": "Physics deploy"
+  },
+  {
+   "id": 353,
+   "limit": 5,
+   "out": [
+    {
+     "charStart": 9,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Security <mark>pelican</mark> <mark>train</mark> ticket ticket <mark>train</mark> quarterly passport dog camera deploy contract birthday party ferry recipe homework physics chocolate lens."
+    },
+    {
+     "charStart": 17,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Security <mark>pelican</mark> <mark>train</mark> ticket ticket <mark>train</mark> quarterly passport dog camera deploy contract birthday party ferry recipe homework physics chocolate lens."
+    },
+    {
+     "charStart": 37,
+     "col": "content",
+     "kind": "text",
+     "snippetHtml": "Security <mark>pelican</mark> <mark>train</mark> ticket ticket <mark>train</mark> quarterly passport dog camera deploy contract birthday party ferry recipe homework physics chocolate lens."
+    }
+   ],
+   "q": "pelican train"
+  },
+  {
+   "id": 359,
+   "limit": 5,
+   "out": [],
+   "q": "zzz"
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

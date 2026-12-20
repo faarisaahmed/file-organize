@@ -1,0 +1,1733 @@
+{
+ "entries": [
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mime": null,
+    "name": "Screenshot 2024-05-01 at 10.00.00.png",
+    "taken_at": null,
+    "width": 2560
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 200,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": 1600,
+    "kind": "image",
+    "mime": null,
+    "name": "random.png",
+    "taken_at": null,
+    "width": 2560
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": 777,
+    "kind": "image",
+    "mime": null,
+    "name": "random.png",
+    "taken_at": null,
+    "width": 1234
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": 100,
+    "kind": "image",
+    "mime": null,
+    "name": "Bildschirmfoto 2024-01-01.png",
+    "taken_at": null,
+    "width": 100
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "CleanShot 2024-01-01.png",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "IMG_4821.JPG",
+    "taken_at": 1709474520.0,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 2
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "IMG_4821.JPG",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": 3024,
+    "kind": "image",
+    "mime": null,
+    "name": "photo.jpg",
+    "taken_at": null,
+    "width": 4032
+   },
+   "fn": "compute_cats",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "outdoor"
+    }
+   ],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 300,
+    "ocr_text_head": "TOTAL 42.50 VAT CARD",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "receipt.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [
+    {
+     "confidence": 0.8,
+     "label": "receipt"
+    }
+   ],
+   "out": 10
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 100,
+    "ocr_text_head": "Subtotal 10.00 Tax 1.00 Total 11.00",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "r.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 100,
+    "ocr_text_head": "random words without money",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "r.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 900,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "doc.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "document"
+    }
+   ],
+   "out": 4
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 900,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "doc.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [
+    {
+     "confidence": 0.3,
+     "label": "document"
+    }
+   ],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 400,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "pdf",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "scan0007.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 4
+  },
+  {
+   "doc": {
+    "has_text_layer": true,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "pdf",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "scan0007.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 4
+  },
+  {
+   "doc": {
+    "has_text_layer": true,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "pdf",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "Lease.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "pdf",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "Scanned Document.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 4
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 200,
+    "ocr_text_head": "Invoice TOTAL 99.00 EUR VAT 21%",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "pdf",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "invoice.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 12
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 40,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": 30.0,
+    "ext": "m4a",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "New Recording 12.m4a",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 16
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": "Artist - Album",
+    "audio_track": null,
+    "camera": null,
+    "duration": 200.0,
+    "ext": "m4a",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "song.m4a",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 32
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": "Pelican Brass Harbour Nights",
+    "audio_track": null,
+    "camera": null,
+    "duration": 200.0,
+    "ext": "mp3",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "song.mp3",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 32
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 3000,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": 1800.0,
+    "ext": "mp3",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "talk.mp3",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 16
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": 12.0,
+    "ext": "amr",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "voice.amr",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 16
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "opus",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "Voice Memo 3.opus",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 16
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "wav",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "REC0001.wav",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 16
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": "x",
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "flac",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "track01.flac",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 32
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.5
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": 1,
+    "camera": null,
+    "duration": null,
+    "ext": "mov",
+    "height": null,
+    "kind": "video",
+    "mime": null,
+    "name": "Screen Recording 2024-06-02.mov",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 64
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.8
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mime": null,
+    "name": "clip.mov",
+    "taken_at": null,
+    "width": 2880
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 64
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "mov",
+    "height": 1080,
+    "kind": "video",
+    "mime": null,
+    "name": "clip.mov",
+    "taken_at": null,
+    "width": 1920
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "mp4",
+    "height": null,
+    "kind": "video",
+    "mime": null,
+    "name": "Bildschirmaufnahme 2024.mp4",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 64
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.05
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": 0,
+    "camera": null,
+    "duration": null,
+    "ext": "mp4",
+    "height": null,
+    "kind": "video",
+    "mime": null,
+    "name": "movie.mp4",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "height": null,
+    "kind": "document",
+    "mime": null,
+    "name": "Untitled 3.docx",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "py",
+    "height": null,
+    "kind": "code",
+    "mime": null,
+    "name": "parse.py",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 30,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": "Apple iPhone 15 Pro",
+    "duration": null,
+    "ext": "heic",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "IMG_5520.heic",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [
+    {
+     "confidence": 0.7,
+     "label": "whiteboard"
+    }
+   ],
+   "out": 2
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "Screen Shot 2019-01-01 at 1.png",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "Captura de pantalla 2024.png",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "Capture d’écran 2024.png",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 1
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "png",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "screenshot_20240101.png",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 500,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "jpg",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "scan_001.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 4
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "gif",
+    "height": 2532,
+    "kind": "image",
+    "mime": null,
+    "name": "anim.gif",
+    "taken_at": null,
+    "width": 1170
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": [
+    "dogs"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.2,
+     "label": "dog"
+    }
+   ],
+   "out": [],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 8,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [
+    "receipts"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 8,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [],
+   "tags": [
+    "receipts"
+   ]
+  },
+  {
+   "dismissed": [
+    "screenshots"
+   ],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 4,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "a.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 10,
+    "tags": {
+     "misc": 2,
+     "taxes": 8
+    }
+   },
+   "labels": [],
+   "out": [
+    "scans",
+    "taxes"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "a.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 10,
+    "tags": {
+     "taxes": 5
+    }
+   },
+   "labels": [],
+   "out": [
+    "taxes"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "pdf",
+    "mime": null,
+    "name": "a.pdf",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 2,
+    "tags": {
+     "taxes": 2
+    }
+   },
+   "labels": [],
+   "out": [
+    "taxes"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 16,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "audio",
+    "mime": null,
+    "name": "r.m4a",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [
+    "recordings"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [
+    "beach"
+   ],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.95,
+     "label": "dog"
+    },
+    {
+     "confidence": 0.8999999999999999,
+     "label": "beach"
+    },
+    {
+     "confidence": 0.85,
+     "label": "cat"
+    },
+    {
+     "confidence": 0.7999999999999999,
+     "label": "car"
+    },
+    {
+     "confidence": 0.75,
+     "label": "food"
+    },
+    {
+     "confidence": 0.7,
+     "label": "document"
+    },
+    {
+     "confidence": 0.6499999999999999,
+     "label": "whiteboard"
+    },
+    {
+     "confidence": 0.5999999999999999,
+     "label": "receipt"
+    }
+   ],
+   "out": [
+    "dogs",
+    "cats",
+    "cars"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 9,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 4,
+    "tags": {
+     "bills": 4
+    }
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "receipt"
+    }
+   ],
+   "out": [
+    "receipts",
+    "screenshots",
+    "bills"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.99,
+     "label": "unknown-label"
+    }
+   ],
+   "out": [],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [],
+   "tags": [
+    "Dog"
+   ]
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": [
+    "dogs"
+   ],
+   "tags": [
+    "dog"
+   ]
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "nocats.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 3,
+    "tags": {
+     "pets": 3
+    }
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": [
+    "dogs",
+    "pets"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 29,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [
+    "receipts",
+    "screenshots",
+    "scans"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 6,
+    "tags": {
+     "home": 6,
+     "pets": 6
+    }
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "cat"
+    },
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": [
+    "cats",
+    "dogs",
+    "home"
+   ],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [],
+   "out": [],
+   "tags": []
+  },
+  {
+   "dismissed": [
+    "dog"
+   ],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 0,
+    "tags": {}
+   },
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": [],
+   "tags": []
+  },
+  {
+   "dismissed": [],
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "ext": "",
+    "height": null,
+    "kind": "image",
+    "mime": null,
+    "name": "a.jpg",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "suggest_tags",
+   "folderTags": {
+    "count": 5,
+    "tags": {
+     "recipes": 3
+    }
+   },
+   "labels": [
+    {
+     "confidence": 0.61,
+     "label": "food"
+    }
+   ],
+   "out": [
+    "food",
+    "recipes"
+   ],
+   "tags": []
+  },
+  {
+   "cats": 0,
+   "fn": "cat_names",
+   "out": []
+  },
+  {
+   "cats": 1,
+   "fn": "cat_names",
+   "out": [
+    "screenshot"
+   ]
+  },
+  {
+   "cats": 2,
+   "fn": "cat_names",
+   "out": [
+    "photo"
+   ]
+  },
+  {
+   "cats": 3,
+   "fn": "cat_names",
+   "out": [
+    "screenshot",
+    "photo"
+   ]
+  },
+  {
+   "cats": 127,
+   "fn": "cat_names",
+   "out": [
+    "screenshot",
+    "photo",
+    "scan",
+    "receipt",
+    "recording",
+    "music",
+    "screen-recording"
+   ]
+  },
+  {
+   "cats": 64,
+   "fn": "cat_names",
+   "out": [
+    "screen-recording"
+   ]
+  },
+  {
+   "cats": 24,
+   "fn": "cat_names",
+   "out": [
+    "receipt",
+    "recording"
+   ]
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}

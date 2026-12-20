@@ -1,0 +1,1796 @@
+{
+ "corpus": "corpus.json",
+ "entries": [
+  {
+   "out": {
+    "duplicates": {
+     "bytes": 4242,
+     "files": 1,
+     "query": "is:duplicate"
+    },
+    "examples": [
+     {
+      "kind": "screenshot_text",
+      "label": "Text in a screenshot",
+      "query": "\"Homework album\""
+     },
+     {
+      "kind": "speech",
+      "label": "Said in a recording",
+      "query": "\"Appointment policy\""
+     },
+     {
+      "kind": "code",
+      "label": "Code",
+      "query": "timetableHotel"
+     },
+     {
+      "kind": "video_text",
+      "label": "On screen in a video",
+      "query": "\"Hotel history\""
+     }
+    ],
+    "recent": [
+     {
+      "date": 1797698938.0,
+      "duration": null,
+      "error": null,
+      "ext": "eml",
+      "favorite": false,
+      "folder": "/Users/u/Documents",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 343,
+      "junkName": false,
+      "kind": "email",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698938.0,
+      "name": "receipt 6.eml",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Documents/receipt 6.eml",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 41998018,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797698318.0,
+      "duration": null,
+      "error": null,
+      "ext": "odt",
+      "favorite": false,
+      "folder": "/Users/u/Downloads",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 32,
+      "junkName": false,
+      "kind": "document",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698318.0,
+      "name": "Lease notes.odt",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Downloads/Lease notes.odt",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 48983765,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797696771.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Volumes/Archive/Taxes/2024",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 51,
+      "junkName": true,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797696771.0,
+      "name": "document (50).md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2024/document (50).md",
+      "rootId": 2,
+      "score": 0.0,
+      "size": 31600041,
+      "smartTitle": null,
+      "status": "offline",
+      "width": null
+     },
+     {
+      "date": 1797692736.0,
+      "duration": null,
+      "error": null,
+      "ext": "pdf",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": true,
+      "height": null,
+      "id": 63,
+      "junkName": true,
+      "kind": "pdf",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797692736.0,
+      "name": "document (62).pdf",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/document (62).pdf",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44667187,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797685472.0,
+      "duration": null,
+      "error": null,
+      "ext": "heic",
+      "favorite": false,
+      "folder": "/Users/u/Pictures/2023",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 3024,
+      "id": 167,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797689072.0,
+      "name": "IMG_4077.HEIC",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Pictures/2023/IMG_4077.HEIC",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 35734376,
+      "smartTitle": "Photo · 19 Dec 2026, 13:04 · Apple iPhone 13",
+      "status": "ok",
+      "width": 4032
+     },
+     {
+      "date": 1797684105.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 43,
+      "junkName": false,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797684105.0,
+      "name": "policy_ticket_42.md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/policy_ticket_42.md",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 24122963,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797683183.0,
+      "duration": null,
+      "error": null,
+      "ext": "png",
+      "favorite": false,
+      "folder": "/Users/u/Desktop/Screenshots",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 1600,
+      "id": 165,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797683183.0,
+      "name": "Screenshot 2026-12-19 at 12.26.23.png",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Desktop/Screenshots/Screenshot 2026-12-19 at 12.26.23.png",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44317146,
+      "smartTitle": "Homework album mountain analysis lens",
+      "status": "ok",
+      "width": 2560
+     },
+     {
+      "date": 1797682624.0,
+      "duration": null,
+      "error": null,
+      "ext": "go",
+      "favorite": false,
+      "folder": "/Users/u/code/kestrel",
+      "group": "code",
+      "hasThumb": false,
+      "height": null,
+      "id": 255,
+      "junkName": false,
+      "kind": "code",
+      "lang": "go",
+      "moreReasons": 0,
+      "mtime": 1797682624.0,
+      "name": "timetable_57.go",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "code/kestrel/timetable_57.go",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 96,
+      "smartTitle": "timetableHotel (Go)",
+      "status": "ok",
+      "width": null
+     }
+    ],
+    "saved": [
+     {
+      "id": 1,
+      "name": "Receipts 2024",
+      "query": "tag:receipts date:2024"
+     },
+     {
+      "id": 2,
+      "name": "Big videos",
+      "query": "type:video size:>100mb"
+     }
+    ],
+    "shelves": [
+     {
+      "count": 9,
+      "id": "favorite",
+      "label": "Starred",
+      "query": "is:favorite"
+     },
+     {
+      "count": 35,
+      "id": "screenshot",
+      "label": "Screenshots",
+      "query": "is:screenshot"
+     },
+     {
+      "count": 60,
+      "id": "photo",
+      "label": "Photos",
+      "query": "is:photo"
+     },
+     {
+      "count": 5,
+      "id": "receipt",
+      "label": "Receipts",
+      "query": "is:receipt"
+     },
+     {
+      "count": 25,
+      "id": "recording",
+      "label": "Recordings",
+      "query": "is:recording"
+     },
+     {
+      "count": 14,
+      "id": "screen-recording",
+      "label": "Screen recordings",
+      "query": "is:screen-recording"
+     },
+     {
+      "count": 25,
+      "id": "music",
+      "label": "Music",
+      "query": "is:music"
+     },
+     {
+      "count": 60,
+      "id": "code",
+      "label": "Code",
+      "query": "type:code",
+      "sub": [
+       {
+        "count": 12,
+        "label": "Go",
+        "query": "lang:go"
+       },
+       {
+        "count": 12,
+        "label": "JavaScript",
+        "query": "lang:javascript"
+       },
+       {
+        "count": 12,
+        "label": "Python",
+        "query": "lang:python"
+       }
+      ]
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "name": "work",
+      "query": "tag:\"work\""
+     },
+     {
+      "count": 14,
+      "name": "receipts",
+      "query": "tag:\"receipts\""
+     },
+     {
+      "count": 12,
+      "name": "family",
+      "query": "tag:\"family\""
+     },
+     {
+      "count": 9,
+      "name": "tax 2023",
+      "query": "tag:\"tax 2023\""
+     },
+     {
+      "count": 7,
+      "name": "taxes-2024",
+      "query": "tag:\"taxes-2024\""
+     }
+    ],
+    "unnamed": {
+     "files": 168,
+     "query": "is:unnamed"
+    }
+   },
+   "settings": {}
+  },
+  {
+   "out": {
+    "duplicates": {
+     "bytes": 4242,
+     "files": 1,
+     "query": "is:duplicate"
+    },
+    "examples": [],
+    "recent": [
+     {
+      "date": 1797698938.0,
+      "duration": null,
+      "error": null,
+      "ext": "eml",
+      "favorite": false,
+      "folder": "/Users/u/Documents",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 343,
+      "junkName": false,
+      "kind": "email",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698938.0,
+      "name": "receipt 6.eml",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Documents/receipt 6.eml",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 41998018,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797698318.0,
+      "duration": null,
+      "error": null,
+      "ext": "odt",
+      "favorite": false,
+      "folder": "/Users/u/Downloads",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 32,
+      "junkName": false,
+      "kind": "document",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698318.0,
+      "name": "Lease notes.odt",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Downloads/Lease notes.odt",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 48983765,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797696771.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Volumes/Archive/Taxes/2024",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 51,
+      "junkName": true,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797696771.0,
+      "name": "document (50).md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2024/document (50).md",
+      "rootId": 2,
+      "score": 0.0,
+      "size": 31600041,
+      "smartTitle": null,
+      "status": "offline",
+      "width": null
+     },
+     {
+      "date": 1797692736.0,
+      "duration": null,
+      "error": null,
+      "ext": "pdf",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": true,
+      "height": null,
+      "id": 63,
+      "junkName": true,
+      "kind": "pdf",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797692736.0,
+      "name": "document (62).pdf",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/document (62).pdf",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44667187,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797685472.0,
+      "duration": null,
+      "error": null,
+      "ext": "heic",
+      "favorite": false,
+      "folder": "/Users/u/Pictures/2023",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 3024,
+      "id": 167,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797689072.0,
+      "name": "IMG_4077.HEIC",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Pictures/2023/IMG_4077.HEIC",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 35734376,
+      "smartTitle": "Photo · 19 Dec 2026, 13:04 · Apple iPhone 13",
+      "status": "ok",
+      "width": 4032
+     },
+     {
+      "date": 1797684105.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 43,
+      "junkName": false,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797684105.0,
+      "name": "policy_ticket_42.md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/policy_ticket_42.md",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 24122963,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797683183.0,
+      "duration": null,
+      "error": null,
+      "ext": "png",
+      "favorite": false,
+      "folder": "/Users/u/Desktop/Screenshots",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 1600,
+      "id": 165,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797683183.0,
+      "name": "Screenshot 2026-12-19 at 12.26.23.png",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Desktop/Screenshots/Screenshot 2026-12-19 at 12.26.23.png",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44317146,
+      "smartTitle": "Homework album mountain analysis lens",
+      "status": "ok",
+      "width": 2560
+     },
+     {
+      "date": 1797682624.0,
+      "duration": null,
+      "error": null,
+      "ext": "go",
+      "favorite": false,
+      "folder": "/Users/u/code/kestrel",
+      "group": "code",
+      "hasThumb": false,
+      "height": null,
+      "id": 255,
+      "junkName": false,
+      "kind": "code",
+      "lang": "go",
+      "moreReasons": 0,
+      "mtime": 1797682624.0,
+      "name": "timetable_57.go",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "code/kestrel/timetable_57.go",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 96,
+      "smartTitle": "timetableHotel (Go)",
+      "status": "ok",
+      "width": null
+     }
+    ],
+    "saved": [
+     {
+      "id": 1,
+      "name": "Receipts 2024",
+      "query": "tag:receipts date:2024"
+     },
+     {
+      "id": 2,
+      "name": "Big videos",
+      "query": "type:video size:>100mb"
+     }
+    ],
+    "shelves": [
+     {
+      "count": 9,
+      "id": "favorite",
+      "label": "Starred",
+      "query": "is:favorite"
+     },
+     {
+      "count": 35,
+      "id": "screenshot",
+      "label": "Screenshots",
+      "query": "is:screenshot"
+     },
+     {
+      "count": 60,
+      "id": "photo",
+      "label": "Photos",
+      "query": "is:photo"
+     },
+     {
+      "count": 5,
+      "id": "receipt",
+      "label": "Receipts",
+      "query": "is:receipt"
+     },
+     {
+      "count": 25,
+      "id": "recording",
+      "label": "Recordings",
+      "query": "is:recording"
+     },
+     {
+      "count": 14,
+      "id": "screen-recording",
+      "label": "Screen recordings",
+      "query": "is:screen-recording"
+     },
+     {
+      "count": 25,
+      "id": "music",
+      "label": "Music",
+      "query": "is:music"
+     },
+     {
+      "count": 60,
+      "id": "code",
+      "label": "Code",
+      "query": "type:code",
+      "sub": [
+       {
+        "count": 12,
+        "label": "Go",
+        "query": "lang:go"
+       },
+       {
+        "count": 12,
+        "label": "JavaScript",
+        "query": "lang:javascript"
+       },
+       {
+        "count": 12,
+        "label": "Python",
+        "query": "lang:python"
+       }
+      ]
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "name": "work",
+      "query": "tag:\"work\""
+     },
+     {
+      "count": 14,
+      "name": "receipts",
+      "query": "tag:\"receipts\""
+     },
+     {
+      "count": 12,
+      "name": "family",
+      "query": "tag:\"family\""
+     },
+     {
+      "count": 9,
+      "name": "tax 2023",
+      "query": "tag:\"tax 2023\""
+     },
+     {
+      "count": 7,
+      "name": "taxes-2024",
+      "query": "tag:\"taxes-2024\""
+     }
+    ],
+    "unnamed": {
+     "files": 168,
+     "query": "is:unnamed"
+    }
+   },
+   "settings": {
+    "home.examplesDismissed": true
+   }
+  },
+  {
+   "out": {
+    "duplicates": {
+     "bytes": 4242,
+     "files": 1,
+     "query": "is:duplicate"
+    },
+    "examples": [
+     {
+      "kind": "screenshot_text",
+      "label": "Text in a screenshot",
+      "query": "\"Homework album\""
+     },
+     {
+      "kind": "speech",
+      "label": "Said in a recording",
+      "query": "\"Appointment policy\""
+     },
+     {
+      "kind": "code",
+      "label": "Code",
+      "query": "timetableHotel"
+     },
+     {
+      "kind": "video_text",
+      "label": "On screen in a video",
+      "query": "\"Hotel history\""
+     }
+    ],
+    "recent": [
+     {
+      "date": 1797698938.0,
+      "duration": null,
+      "error": null,
+      "ext": "eml",
+      "favorite": false,
+      "folder": "/Users/u/Documents",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 343,
+      "junkName": false,
+      "kind": "email",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698938.0,
+      "name": "receipt 6.eml",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Documents/receipt 6.eml",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 41998018,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797698318.0,
+      "duration": null,
+      "error": null,
+      "ext": "odt",
+      "favorite": false,
+      "folder": "/Users/u/Downloads",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 32,
+      "junkName": false,
+      "kind": "document",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698318.0,
+      "name": "Lease notes.odt",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Downloads/Lease notes.odt",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 48983765,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797696771.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Volumes/Archive/Taxes/2024",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 51,
+      "junkName": true,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797696771.0,
+      "name": "document (50).md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2024/document (50).md",
+      "rootId": 2,
+      "score": 0.0,
+      "size": 31600041,
+      "smartTitle": null,
+      "status": "offline",
+      "width": null
+     },
+     {
+      "date": 1797692736.0,
+      "duration": null,
+      "error": null,
+      "ext": "pdf",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": true,
+      "height": null,
+      "id": 63,
+      "junkName": true,
+      "kind": "pdf",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797692736.0,
+      "name": "document (62).pdf",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/document (62).pdf",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44667187,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797685472.0,
+      "duration": null,
+      "error": null,
+      "ext": "heic",
+      "favorite": false,
+      "folder": "/Users/u/Pictures/2023",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 3024,
+      "id": 167,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797689072.0,
+      "name": "IMG_4077.HEIC",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Pictures/2023/IMG_4077.HEIC",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 35734376,
+      "smartTitle": "Photo · 19 Dec 2026, 13:04 · Apple iPhone 13",
+      "status": "ok",
+      "width": 4032
+     },
+     {
+      "date": 1797684105.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 43,
+      "junkName": false,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797684105.0,
+      "name": "policy_ticket_42.md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/policy_ticket_42.md",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 24122963,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797683183.0,
+      "duration": null,
+      "error": null,
+      "ext": "png",
+      "favorite": false,
+      "folder": "/Users/u/Desktop/Screenshots",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 1600,
+      "id": 165,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797683183.0,
+      "name": "Screenshot 2026-12-19 at 12.26.23.png",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Desktop/Screenshots/Screenshot 2026-12-19 at 12.26.23.png",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44317146,
+      "smartTitle": "Homework album mountain analysis lens",
+      "status": "ok",
+      "width": 2560
+     },
+     {
+      "date": 1797682624.0,
+      "duration": null,
+      "error": null,
+      "ext": "go",
+      "favorite": false,
+      "folder": "/Users/u/code/kestrel",
+      "group": "code",
+      "hasThumb": false,
+      "height": null,
+      "id": 255,
+      "junkName": false,
+      "kind": "code",
+      "lang": "go",
+      "moreReasons": 0,
+      "mtime": 1797682624.0,
+      "name": "timetable_57.go",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "code/kestrel/timetable_57.go",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 96,
+      "smartTitle": "timetableHotel (Go)",
+      "status": "ok",
+      "width": null
+     }
+    ],
+    "saved": [
+     {
+      "id": 1,
+      "name": "Receipts 2024",
+      "query": "tag:receipts date:2024"
+     },
+     {
+      "id": 2,
+      "name": "Big videos",
+      "query": "type:video size:>100mb"
+     }
+    ],
+    "shelves": [
+     {
+      "count": 9,
+      "id": "favorite",
+      "label": "Starred",
+      "query": "is:favorite"
+     },
+     {
+      "count": 35,
+      "id": "screenshot",
+      "label": "Screenshots",
+      "query": "is:screenshot"
+     },
+     {
+      "count": 60,
+      "id": "photo",
+      "label": "Photos",
+      "query": "is:photo"
+     },
+     {
+      "count": 5,
+      "id": "receipt",
+      "label": "Receipts",
+      "query": "is:receipt"
+     },
+     {
+      "count": 25,
+      "id": "recording",
+      "label": "Recordings",
+      "query": "is:recording"
+     },
+     {
+      "count": 14,
+      "id": "screen-recording",
+      "label": "Screen recordings",
+      "query": "is:screen-recording"
+     },
+     {
+      "count": 25,
+      "id": "music",
+      "label": "Music",
+      "query": "is:music"
+     },
+     {
+      "count": 60,
+      "id": "code",
+      "label": "Code",
+      "query": "type:code",
+      "sub": [
+       {
+        "count": 12,
+        "label": "Go",
+        "query": "lang:go"
+       },
+       {
+        "count": 12,
+        "label": "JavaScript",
+        "query": "lang:javascript"
+       },
+       {
+        "count": 12,
+        "label": "Python",
+        "query": "lang:python"
+       }
+      ]
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "name": "work",
+      "query": "tag:\"work\""
+     },
+     {
+      "count": 14,
+      "name": "receipts",
+      "query": "tag:\"receipts\""
+     },
+     {
+      "count": 12,
+      "name": "family",
+      "query": "tag:\"family\""
+     },
+     {
+      "count": 9,
+      "name": "tax 2023",
+      "query": "tag:\"tax 2023\""
+     },
+     {
+      "count": 7,
+      "name": "taxes-2024",
+      "query": "tag:\"taxes-2024\""
+     }
+    ],
+    "unnamed": {
+     "files": 168,
+     "query": "is:unnamed"
+    }
+   },
+   "settings": {
+    "home.examplesDismissed": false,
+    "ui.sort": "newest"
+   }
+  },
+  {
+   "out": {
+    "duplicates": {
+     "bytes": 4242,
+     "files": 1,
+     "query": "is:duplicate"
+    },
+    "examples": [
+     {
+      "kind": "screenshot_text",
+      "label": "Text in a screenshot",
+      "query": "\"Homework album\""
+     },
+     {
+      "kind": "speech",
+      "label": "Said in a recording",
+      "query": "\"Appointment policy\""
+     },
+     {
+      "kind": "code",
+      "label": "Code",
+      "query": "timetableHotel"
+     },
+     {
+      "kind": "video_text",
+      "label": "On screen in a video",
+      "query": "\"Hotel history\""
+     }
+    ],
+    "recent": [
+     {
+      "date": 1797698938.0,
+      "duration": null,
+      "error": null,
+      "ext": "eml",
+      "favorite": false,
+      "folder": "/Users/u/Documents",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 343,
+      "junkName": false,
+      "kind": "email",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698938.0,
+      "name": "receipt 6.eml",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Documents/receipt 6.eml",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 41998018,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797698318.0,
+      "duration": null,
+      "error": null,
+      "ext": "odt",
+      "favorite": false,
+      "folder": "/Users/u/Downloads",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 32,
+      "junkName": false,
+      "kind": "document",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698318.0,
+      "name": "Lease notes.odt",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Downloads/Lease notes.odt",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 48983765,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797696771.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Volumes/Archive/Taxes/2024",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 51,
+      "junkName": true,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797696771.0,
+      "name": "document (50).md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2024/document (50).md",
+      "rootId": 2,
+      "score": 0.0,
+      "size": 31600041,
+      "smartTitle": null,
+      "status": "offline",
+      "width": null
+     },
+     {
+      "date": 1797692736.0,
+      "duration": null,
+      "error": null,
+      "ext": "pdf",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": true,
+      "height": null,
+      "id": 63,
+      "junkName": true,
+      "kind": "pdf",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797692736.0,
+      "name": "document (62).pdf",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/document (62).pdf",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44667187,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797685472.0,
+      "duration": null,
+      "error": null,
+      "ext": "heic",
+      "favorite": false,
+      "folder": "/Users/u/Pictures/2023",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 3024,
+      "id": 167,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797689072.0,
+      "name": "IMG_4077.HEIC",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Pictures/2023/IMG_4077.HEIC",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 35734376,
+      "smartTitle": "Photo · 19 Dec 2026, 13:04 · Apple iPhone 13",
+      "status": "ok",
+      "width": 4032
+     },
+     {
+      "date": 1797684105.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 43,
+      "junkName": false,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797684105.0,
+      "name": "policy_ticket_42.md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/policy_ticket_42.md",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 24122963,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797683183.0,
+      "duration": null,
+      "error": null,
+      "ext": "png",
+      "favorite": false,
+      "folder": "/Users/u/Desktop/Screenshots",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 1600,
+      "id": 165,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797683183.0,
+      "name": "Screenshot 2026-12-19 at 12.26.23.png",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Desktop/Screenshots/Screenshot 2026-12-19 at 12.26.23.png",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44317146,
+      "smartTitle": "Homework album mountain analysis lens",
+      "status": "ok",
+      "width": 2560
+     },
+     {
+      "date": 1797682624.0,
+      "duration": null,
+      "error": null,
+      "ext": "go",
+      "favorite": false,
+      "folder": "/Users/u/code/kestrel",
+      "group": "code",
+      "hasThumb": false,
+      "height": null,
+      "id": 255,
+      "junkName": false,
+      "kind": "code",
+      "lang": "go",
+      "moreReasons": 0,
+      "mtime": 1797682624.0,
+      "name": "timetable_57.go",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "code/kestrel/timetable_57.go",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 96,
+      "smartTitle": "timetableHotel (Go)",
+      "status": "ok",
+      "width": null
+     }
+    ],
+    "saved": [
+     {
+      "id": 1,
+      "name": "Receipts 2024",
+      "query": "tag:receipts date:2024"
+     },
+     {
+      "id": 2,
+      "name": "Big videos",
+      "query": "type:video size:>100mb"
+     }
+    ],
+    "shelves": [
+     {
+      "count": 9,
+      "id": "favorite",
+      "label": "Starred",
+      "query": "is:favorite"
+     },
+     {
+      "count": 35,
+      "id": "screenshot",
+      "label": "Screenshots",
+      "query": "is:screenshot"
+     },
+     {
+      "count": 60,
+      "id": "photo",
+      "label": "Photos",
+      "query": "is:photo"
+     },
+     {
+      "count": 5,
+      "id": "receipt",
+      "label": "Receipts",
+      "query": "is:receipt"
+     },
+     {
+      "count": 25,
+      "id": "recording",
+      "label": "Recordings",
+      "query": "is:recording"
+     },
+     {
+      "count": 14,
+      "id": "screen-recording",
+      "label": "Screen recordings",
+      "query": "is:screen-recording"
+     },
+     {
+      "count": 25,
+      "id": "music",
+      "label": "Music",
+      "query": "is:music"
+     },
+     {
+      "count": 60,
+      "id": "code",
+      "label": "Code",
+      "query": "type:code",
+      "sub": [
+       {
+        "count": 12,
+        "label": "Go",
+        "query": "lang:go"
+       },
+       {
+        "count": 12,
+        "label": "JavaScript",
+        "query": "lang:javascript"
+       },
+       {
+        "count": 12,
+        "label": "Python",
+        "query": "lang:python"
+       }
+      ]
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "name": "work",
+      "query": "tag:\"work\""
+     },
+     {
+      "count": 14,
+      "name": "receipts",
+      "query": "tag:\"receipts\""
+     },
+     {
+      "count": 12,
+      "name": "family",
+      "query": "tag:\"family\""
+     },
+     {
+      "count": 9,
+      "name": "tax 2023",
+      "query": "tag:\"tax 2023\""
+     },
+     {
+      "count": 7,
+      "name": "taxes-2024",
+      "query": "tag:\"taxes-2024\""
+     }
+    ],
+    "unnamed": {
+     "files": 168,
+     "query": "is:unnamed"
+    }
+   },
+   "settings": {
+    "home.examplesDismissed": false
+   }
+  },
+  {
+   "out": {
+    "duplicates": {
+     "bytes": 4242,
+     "files": 1,
+     "query": "is:duplicate"
+    },
+    "examples": [
+     {
+      "kind": "screenshot_text",
+      "label": "Text in a screenshot",
+      "query": "\"Homework album\""
+     },
+     {
+      "kind": "speech",
+      "label": "Said in a recording",
+      "query": "\"Appointment policy\""
+     },
+     {
+      "kind": "code",
+      "label": "Code",
+      "query": "timetableHotel"
+     },
+     {
+      "kind": "video_text",
+      "label": "On screen in a video",
+      "query": "\"Hotel history\""
+     }
+    ],
+    "recent": [
+     {
+      "date": 1797698938.0,
+      "duration": null,
+      "error": null,
+      "ext": "eml",
+      "favorite": false,
+      "folder": "/Users/u/Documents",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 343,
+      "junkName": false,
+      "kind": "email",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698938.0,
+      "name": "receipt 6.eml",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Documents/receipt 6.eml",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 41998018,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797698318.0,
+      "duration": null,
+      "error": null,
+      "ext": "odt",
+      "favorite": false,
+      "folder": "/Users/u/Downloads",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 32,
+      "junkName": false,
+      "kind": "document",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797698318.0,
+      "name": "Lease notes.odt",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Downloads/Lease notes.odt",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 48983765,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797696771.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Volumes/Archive/Taxes/2024",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 51,
+      "junkName": true,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797696771.0,
+      "name": "document (50).md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2024/document (50).md",
+      "rootId": 2,
+      "score": 0.0,
+      "size": 31600041,
+      "smartTitle": null,
+      "status": "offline",
+      "width": null
+     },
+     {
+      "date": 1797692736.0,
+      "duration": null,
+      "error": null,
+      "ext": "pdf",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": true,
+      "height": null,
+      "id": 63,
+      "junkName": true,
+      "kind": "pdf",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797692736.0,
+      "name": "document (62).pdf",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/document (62).pdf",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44667187,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797685472.0,
+      "duration": null,
+      "error": null,
+      "ext": "heic",
+      "favorite": false,
+      "folder": "/Users/u/Pictures/2023",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 3024,
+      "id": 167,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797689072.0,
+      "name": "IMG_4077.HEIC",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Pictures/2023/IMG_4077.HEIC",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 35734376,
+      "smartTitle": "Photo · 19 Dec 2026, 13:04 · Apple iPhone 13",
+      "status": "ok",
+      "width": 4032
+     },
+     {
+      "date": 1797684105.0,
+      "duration": null,
+      "error": null,
+      "ext": "md",
+      "favorite": false,
+      "folder": "/Users/u/Taxes/2023",
+      "group": "documents",
+      "hasThumb": false,
+      "height": null,
+      "id": 43,
+      "junkName": false,
+      "kind": "text",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797684105.0,
+      "name": "policy_ticket_42.md",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Taxes/2023/policy_ticket_42.md",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 24122963,
+      "smartTitle": null,
+      "status": "ok",
+      "width": null
+     },
+     {
+      "date": 1797683183.0,
+      "duration": null,
+      "error": null,
+      "ext": "png",
+      "favorite": false,
+      "folder": "/Users/u/Desktop/Screenshots",
+      "group": "photos",
+      "hasThumb": true,
+      "height": 1600,
+      "id": 165,
+      "junkName": true,
+      "kind": "image",
+      "lang": null,
+      "moreReasons": 0,
+      "mtime": 1797683183.0,
+      "name": "Screenshot 2026-12-19 at 12.26.23.png",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "Desktop/Screenshots/Screenshot 2026-12-19 at 12.26.23.png",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 44317146,
+      "smartTitle": "Homework album mountain analysis lens",
+      "status": "ok",
+      "width": 2560
+     },
+     {
+      "date": 1797682624.0,
+      "duration": null,
+      "error": null,
+      "ext": "go",
+      "favorite": false,
+      "folder": "/Users/u/code/kestrel",
+      "group": "code",
+      "hasThumb": false,
+      "height": null,
+      "id": 255,
+      "junkName": false,
+      "kind": "code",
+      "lang": "go",
+      "moreReasons": 0,
+      "mtime": 1797682624.0,
+      "name": "timetable_57.go",
+      "pendingDeep": false,
+      "reason": null,
+      "relPath": "code/kestrel/timetable_57.go",
+      "rootId": 1,
+      "score": 0.0,
+      "size": 96,
+      "smartTitle": "timetableHotel (Go)",
+      "status": "ok",
+      "width": null
+     }
+    ],
+    "saved": [
+     {
+      "id": 1,
+      "name": "Receipts 2024",
+      "query": "tag:receipts date:2024"
+     },
+     {
+      "id": 2,
+      "name": "Big videos",
+      "query": "type:video size:>100mb"
+     }
+    ],
+    "shelves": [
+     {
+      "count": 9,
+      "id": "favorite",
+      "label": "Starred",
+      "query": "is:favorite"
+     },
+     {
+      "count": 35,
+      "id": "screenshot",
+      "label": "Screenshots",
+      "query": "is:screenshot"
+     },
+     {
+      "count": 60,
+      "id": "photo",
+      "label": "Photos",
+      "query": "is:photo"
+     },
+     {
+      "count": 5,
+      "id": "receipt",
+      "label": "Receipts",
+      "query": "is:receipt"
+     },
+     {
+      "count": 25,
+      "id": "recording",
+      "label": "Recordings",
+      "query": "is:recording"
+     },
+     {
+      "count": 14,
+      "id": "screen-recording",
+      "label": "Screen recordings",
+      "query": "is:screen-recording"
+     },
+     {
+      "count": 25,
+      "id": "music",
+      "label": "Music",
+      "query": "is:music"
+     },
+     {
+      "count": 60,
+      "id": "code",
+      "label": "Code",
+      "query": "type:code",
+      "sub": [
+       {
+        "count": 12,
+        "label": "Go",
+        "query": "lang:go"
+       },
+       {
+        "count": 12,
+        "label": "JavaScript",
+        "query": "lang:javascript"
+       },
+       {
+        "count": 12,
+        "label": "Python",
+        "query": "lang:python"
+       }
+      ]
+     }
+    ],
+    "tags": [
+     {
+      "count": 15,
+      "name": "work",
+      "query": "tag:\"work\""
+     },
+     {
+      "count": 14,
+      "name": "receipts",
+      "query": "tag:\"receipts\""
+     },
+     {
+      "count": 12,
+      "name": "family",
+      "query": "tag:\"family\""
+     },
+     {
+      "count": 9,
+      "name": "tax 2023",
+      "query": "tag:\"tax 2023\""
+     },
+     {
+      "count": 7,
+      "name": "taxes-2024",
+      "query": "tag:\"taxes-2024\""
+     }
+    ],
+    "unnamed": {
+     "files": 168,
+     "query": "is:unnamed"
+    }
+   },
+   "settings": {
+    "helpers.cardDismissed": true
+   }
+  }
+ ],
+ "home": "/Users/u",
+ "now": 1797700000.0,
+ "tz": "Europe/Lisbon"
+}
