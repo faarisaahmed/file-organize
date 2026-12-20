@@ -1,1 +1,63 @@
-/* home view styles (P11). */
+/* home view styles (P11, docs/SPEC.md §3.4, §3.11). Tokens only. */
+.home { max-width: 920px; width: 100%; margin: 0 auto; display: grid; gap: var(--s6); padding: var(--s2) 0 var(--s6); }
+.home-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s2); }
+.view-home h2.home-title { font-size: var(--fs-meta); font-weight: 600; color: var(--text-2); letter-spacing: .02em; }
+.home-all { font-size: var(--fs-meta); }
+
+/* Try searching */
+.home-card { border: 1px solid var(--line); border-radius: var(--r); padding: var(--s3) var(--s4) var(--s4); background: var(--bg-sunk); }
+.home-try .home-head { margin-bottom: 0; }
+.home-try-sub { font-size: var(--fs-meta); color: var(--text-2); margin: var(--s1) 0 var(--s3); }
+.home-try-list { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.home-try-item {
+  display: inline-flex; align-items: baseline; gap: var(--s1); border: 1px solid var(--line); background: var(--bg);
+  border-radius: var(--r-pill); padding: 6px var(--s3); font-size: var(--fs-meta);
+}
+.home-try-item:hover { border-color: var(--accent); }
+.home-try-label { color: var(--text-2); }
+.home-try-q { color: var(--text); font-weight: 600; }
+.home-x { font-size: var(--fs-input); }
+
+/* Recent */
+.home-recent { display: grid; }
+.home-row {
+  display: grid; grid-template-columns: 32px minmax(0, 1.4fr) minmax(0, 1fr) 96px; align-items: center; gap: var(--s3);
+  height: 48px; padding: 0 var(--s3); border: 0; border-radius: var(--r); background: transparent; text-align: left; color: var(--text);
+}
+.home-row:hover { background: var(--bg-sunk); }
+.home-row-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-row-name { color: var(--text-2); font-size: var(--fs-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-row-date { text-align: right; color: var(--text-2); font-size: var(--fs-meta); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.view-home .thumb {
+  width: 32px; height: 32px; border-radius: var(--r-s); background: var(--bg-sunk); display: grid; place-items: center;
+  color: var(--text-2); overflow: hidden;
+}
+.view-home .home-row:hover .thumb { background: var(--bg); }
+.view-home .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Shelves */
+.shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+.shelf { background: var(--bg-sunk); border-radius: var(--r); display: grid; }
+.shelf-main {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); border: 0;
+  background: transparent; text-align: left; padding: var(--s3); border-radius: var(--r); color: var(--text);
+}
+.shelf-main:hover { background: var(--accent-weak); }
+.shelf-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; color: var(--text-2); }
+.shelf-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-count { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.shelf-sub { padding: 0 var(--s3) var(--s3) calc(32px + var(--s3) * 2); font-size: var(--fs-meta); display: flex; flex-wrap: wrap; align-items: baseline; }
+.shelf-sub .sep { padding: 0 var(--s1); }
+
+.home-line { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--s3); min-height: 36px; }
+.home-line-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-meta); }
+.home-line-items { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-meta); }
+
+/* empty library */
+.home-empty { max-width: 420px; margin: 12vh auto 0; text-align: center; display: grid; gap: var(--s3); justify-items: center; }
+.home-empty-mark, .view-results .empty-mark, .view-preview .pv-empty-mark {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--bg-sunk); display: grid; place-items: center; color: var(--text-2);
+}
+.home-empty-mark .icon { width: 20px; height: 20px; }
+.home-empty .primary { padding: var(--s2) var(--s4); }
+.home-loading { min-height: 40vh; }

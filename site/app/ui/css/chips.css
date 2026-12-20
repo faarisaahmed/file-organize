@@ -1,1 +1,25 @@
-/* chips view styles (P11). */
+/* chips view styles (P11, docs/SPEC.md §3.3). Tokens only. */
+.chips { display: flex; align-items: center; gap: var(--s2); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 26px; }
+.chips::-webkit-scrollbar { display: none; }
+.view-chips .chip { flex: none; }
+.view-chips .chip-kindword { background: var(--accent-weak); border-color: var(--accent); }
+.view-chips .chip-more { color: var(--text-2); border-style: dashed; }
+.view-chips .chip-more:hover { color: var(--text); }
+
+/* More filters… popover */
+.p11-pop.mf {
+  width: 440px; max-width: calc(100vw - 16px); max-height: min(72vh, 640px); overflow: auto; padding: var(--s4);
+  background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow);
+  display: grid; gap: var(--s4);
+}
+.mf-sec { display: grid; gap: var(--s2); }
+.mf-title { font-size: var(--fs-meta); font-weight: 600; color: var(--text-2); }
+.mf-opts, .mf-found { display: flex; flex-wrap: wrap; gap: 6px; }
+.mf-range { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s1); font-size: var(--fs-meta); color: var(--text-2); }
+.mf-range label { display: inline-flex; align-items: center; gap: var(--s1); }
+.mf-date {
+  border: 1px solid var(--line); border-radius: var(--r-s); background: var(--bg); color: var(--text); padding: 2px var(--s1);
+  font-size: var(--fs-meta);
+}
+.mf-apply { font-size: var(--fs-meta); padding: 2px var(--s3); }
+.mf-note { margin-top: var(--s1); }
