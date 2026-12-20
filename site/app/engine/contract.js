@@ -44,15 +44,29 @@
  *   current:{lane:string, fileId:FileId, name:string}|null, scanning:{rootId:number, found:number}[], keptPrivate:number}} QueueStatus */
 /** @typedef {{id:string, label:string, purpose:string, bytes:number, downloadBytes:number, host:string, licence:string,
  *   bundle:boolean, state:'absent'|'downloading'|'verifying'|'preparing'|'ready'|'failed', received?:number, error?:string}} ModelState */
-/** @typedef {{seq:number, id:FileId|null, kind:string, src:string, dst:string|null, displaySrc:string,
- *   displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string, note?:string}} PlanItem */
+/** @typedef {{seq:number, id:FileId|null, kind:'rename'|'move'|'trash'|'restore', src:string, dst:string|null,
+ *   displaySrc:string, displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string, note?:string}} PlanItem
+ *  kind 'restore' (both engines): the inverse of 'trash', moving a file back out of the Trash / `_Sift Trash`; undo
+ *  plans of a trash batch are made of restores (and the journal's op rows use the same kinds). */
 /** @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo', title:string, items:PlanItem[],
- *   totals:{count:number, bytes:number, skipped:number}, warnings:{code:string, message:string, count:number}[], expiresAt:number}} Plan */
+ *   totals:{count:number, bytes:number, skipped:number}, warnings:{code:string, message:string, count:number}[], expiresAt:number,
+ *   rootId?:number}} Plan
+ *  rootId (browser only, optional): the plan's single root, so the page can request readwrite permission on it inside
+ *  the Apply click even when no item has a file id (restores after browser eviction). The Mac omits it. */
 /** @typedef {{id:string, op:string, state:string, title:string, createdAt:number, appliedAt:number|null,
  *   counts:{total:number, done:number, skipped:number, failed:number}, undoOf:string|null, undoneBy:string|null, canUndo:boolean}} Batch */
 /** @typedef {{label:string, method:string, args:any[]}} NoticeAction */
 /** @typedef {{id:string, level:'info'|'warn'|'error', code:string, message:string, action?:NoticeAction,
- *   actions?:NoticeAction[], data?:object, at:number}} Notice */
+ *   actions?:NoticeAction[], data?:object, at:number}} Notice
+ *  code 'organize_interrupted': data is OrganizeInterruptedData; actions = recoverBatch(batchId, 'undo'|'finish'|'leave') */
+/** @typedef {{batchId:string, done:number, total:number, failed?:number, needsAttention?:string[]}} OrganizeInterruptedData
+ *  failed: ops that failed (Mac); needsAttention: up to 20 display paths of files not found where Sift left them (Mac,
+ *  only when there are any). The browser sends {batchId, done, total}. */
+/** @typedef {{doc?:Object<string,string>, files?:object, segments?:Object<string,object[]>, labels?:object[],
+ *   enqueue?:Object<string,number>, enqueue_args?:Object<string,object>, skip?:string,
+ *   error?:{code:string, message:string, retry:boolean}, producer?:string, offsets?:'cp', blocked?:string}} StageResult
+ *  The browser stages' result (§6.7; the Mac twin is the StageResult dataclass). offsets 'cp': segment char offsets
+ *  are already code points (every browser stage sets it), so the writer does not convert UTF-16 offsets. */
 /** @typedef {{engine:'mac', sandbox:Object<string,'on'|'off'>, socketGuard:boolean, blocked:number, ffmpegWhitelist:boolean}} MacGuard */
 /** @typedef {{engine:'web', csp:boolean, sw:boolean, crossOriginIsolated:boolean, violations:number, sharedOrigin:boolean}} WebGuard */
 /** @typedef {{locations:{label:string, path:string, bytes:number}[],
