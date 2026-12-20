@@ -1,0 +1,6 @@
+;; Sift worker sandbox (docs/SPEC.md §7.3, R15). Owner: P02.
+;; Every lane child process runs under this profile: everything is allowed except network access.
+;; File-write restrictions are added only once tests/py/pipeline/test_sandbox.py proves Vision works under them (R1).
+(version 1)
+(allow default)
+(deny network*)

@@ -1,0 +1,442 @@
+"""Writer-side task logic (docs/SPEC.md §6.7 "Who enqueues what", §7.2, §7.4). Owner: P02.
+
+Every function here takes the writer connection and runs inside a writer job (`sift.db.writer.Writer.submit`),
+so each one is a single short transaction slice. Nothing here reads user files.
+
+- `apply_result`: applies one `StageResult` (files whitelist, doc, segments, labels -> `repo.set_flags`), moves
+  the task to done / skipped / failed / back-off, then enqueues follow-up stages (rule 2) and the result's
+  overrides (rule 3).
+- `hash_rule`: the `hash` stage is enqueued by the writer for size collisions, never by `applies()`.
+- `claim`, `requeue_running`, `recover_session`, `prioritize`, `retry`, `unblock`: the task state machine.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from typing import Callable, Iterable, Optional
+
+from sift import constants, log
+from sift.db import repo
+from sift.errors import E_CORRUPT, E_DATALESS, E_INTERNAL
+from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
+
+_LOG = log.get("pipeline.apply")
+QUEUED, RUNNING, DONE, FAILED, SKIPPED, BLOCKED = 0, 1, 2, 3, 4, 5
+FINAL_OK = (DONE, SKIPPED)
+CLAIM_LIMIT = 20
+# "-----BEGIN" + "PRIVATE KEY-----" (built by concatenation so no literal key header sits in the repo)
+_PRIVATE_KEY = re.compile("-----BEGIN [A-Z0-9 ]*" + "PRIVATE KEY-----")
+_DOC_CLEAR = {"symbols": "", "meta": "", "content": "", "ocr": "", "transcript": ""}
+
+
+@dataclass
+class Env:
+    """What the writer-side rules need to know about the world (no I/O beyond these callables)."""
+    stages: dict[str, Stage]
+    model_ready: Callable[[str], bool] = lambda _id: False
+    ffmpeg_ok: Callable[[], bool] = lambda: False
+    now: Callable[[], float] = time.time
+    on_changed: Optional[Callable[[int, bool], None]] = None    # (file_id, doc_changed) after a result applied
+    max_attempts: int = field(default_factory=lambda: int(constants.get("retry.maxAttempts", 3)))
+    backoff_base: float = field(default_factory=lambda: float(constants.get("retry.backoffBaseSec", 30)))
+    backoff_factor: float = field(default_factory=lambda: float(constants.get("retry.backoffFactor", 4)))
+
+
+def blocked_reason(stage: Stage, env: Env) -> Optional[str]:
+    if stage.needs_model and not env.model_ready(stage.needs_model):
+        return f"needs_model:{stage.needs_model}"
+    if stage.needs_ffmpeg and not env.ffmpeg_ok():
+        return "needs_ffmpeg"
+    return None
+
+
+def _file_row(conn, file_id: int) -> Optional[FileRow]:
+    r = conn.execute("SELECT f.*, r.kind AS root_kind FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?",
+                     (file_id,)).fetchone()
+    return FileRow.from_row(dict(r)) if r else None
+
+
+def enqueue(conn, file_id: int, prios: dict[str, int], env: Env, args: Optional[dict[str, dict]] = None,
+            reset: bool = False, f: Optional[FileRow] = None) -> None:
+    """repo.enqueue with the blocked reasons of §7.2 and the scheduling keys of §7.4: `cost` from Stage.cost, and
+    `sort_key` = -best_date (newest first) except the speech lane, which runs shortest duration first."""
+    prios = {s: int(p) for s, p in prios.items() if s in env.stages}
+    if not prios:
+        return
+    blocked = {}
+    for s in prios:
+        r = blocked_reason(env.stages[s], env)
+        if r:
+            blocked[s] = r
+    repo.enqueue(conn, file_id, prios, args, reset=reset, blocked=blocked)
+    f = f or _file_row(conn, file_id)
+    if f is None:
+        return
+    for s in prios:
+        st = env.stages[s]
+        try:
+            cost = float(st.cost(f))
+        except Exception:  # noqa: BLE001 - a plug-in bug must not break the writer
+            cost = 1.0
+        sort_key = float(f.duration or 0.0) if st.lane == "speech" else -float(f.best_date or 0.0)
+        conn.execute("UPDATE tasks SET cost = ?, sort_key = ? WHERE file_id = ? AND stage = ?",
+                     (cost, sort_key, file_id, s))
+
+
+def hash_rule(conn, file_id: int, env: Env) -> int:
+    """§6.7: after an upsert that sets `size`, enqueue `hash` for the file and every same-size row that has no done
+    hash task. Names-only rows are never read, so they are never hashed. Returns the number of rows enqueued."""
+    st = env.stages.get("hash")
+    if st is None:
+        return 0
+    f = conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
+    if f is None or int(f["size"] or 0) <= 0 or f["sensitivity"] or f["status"] != "ok":
+        return 0
+    peers = [i for i in repo.size_collisions(conn, file_id)]
+    hashed_peer = conn.execute(
+        "SELECT 1 FROM files WHERE size = ? AND id <> ? AND status = 'ok' AND sensitivity = 0 AND content_hash IS NOT NULL "
+        "LIMIT 1", (f["size"], file_id)).fetchone() is not None
+    if peers:
+        keep = {int(r["id"]) for r in conn.execute(
+            f"SELECT id FROM files WHERE id IN ({', '.join('?' * len(peers))}) AND sensitivity = 0", peers)}
+        peers = [p for p in peers if p in keep]
+    if not peers and not hashed_peer:
+        return 0
+    n = 0
+    for fid in [file_id] + peers:
+        row = conn.execute("SELECT state FROM tasks WHERE file_id = ? AND stage = 'hash'", (fid,)).fetchone()
+        if row is not None and row["state"] in (DONE, QUEUED, RUNNING):
+            continue
+        enqueue(conn, fid, {"hash": st.priority}, env, reset=row is not None)
+        n += 1
+    return n
+
+
+def _required_ok(name: str, rows: dict[str, int], f: FileRow, env: Env) -> bool:
+    if name in rows:
+        return rows[name] in FINAL_OK
+    req = env.stages.get(name)
+    if req is None:
+        return True
+    try:
+        return not req.applies(f)          # a required stage that never applies to this file is satisfied
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def enqueue_followups(conn, file_id: int, env: Env, f: Optional[FileRow] = None) -> list[str]:
+    """Rule 2: every discovered stage with no task row for this file whose `requires` are all done/skipped and
+    whose `applies(f)` is true gets a task at `priority_for(f)` (blocked when its model/ffmpeg is missing)."""
+    f = f or _file_row(conn, file_id)
+    if f is None or f.sensitivity or f.status != "ok":
+        return []
+    rows = {r["stage"]: int(r["state"]) for r in conn.execute("SELECT stage, state FROM tasks WHERE file_id = ?",
+                                                             (file_id,))}
+    added = []
+    for name, st in env.stages.items():
+        if name == "hash" or name in rows:
+            continue
+        if not all(_required_ok(r, rows, f, env) for r in st.requires):
+            continue
+        try:
+            if not st.applies(f):
+                continue
+            prio = int(st.priority_for(f))
+        except Exception as e:  # noqa: BLE001
+            _LOG.warning("stage %s applies() failed: %s", name, log.exc_summary(e, file_id=file_id))
+            continue
+        enqueue(conn, file_id, {name: prio}, env, f=f)
+        added.append(name)
+    return added
+
+
+def _make_private(conn, file_id: int) -> None:
+    """§7.7: extracted text with a private-key header -> the file becomes names-only."""
+    conn.execute("UPDATE files SET sensitivity = 1 WHERE id = ?", (file_id,))
+    repo.set_doc(conn, file_id, **_DOC_CLEAR)
+    conn.execute("DELETE FROM segments WHERE file_id = ?", (file_id,))
+    conn.execute("DELETE FROM file_labels WHERE file_id = ? AND dismissed = 0", (file_id,))
+    conn.execute("DELETE FROM tasks WHERE file_id = ? AND state IN (0, 1, 5)", (file_id,))
+    repo.set_flags(conn, file_id)
+
+
+def _has_private_key(doc: Optional[dict]) -> bool:
+    return bool(doc) and any(isinstance(v, str) and _PRIVATE_KEY.search(v) for v in doc.values())
+
+
+def _clear_file_error(conn, file_id: int) -> None:
+    if conn.execute("SELECT 1 FROM tasks WHERE file_id = ? AND state = 3 LIMIT 1", (file_id,)).fetchone() is None:
+        conn.execute("UPDATE files SET error = NULL WHERE id = ? AND error IS NOT NULL", (file_id,))
+
+
+def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
+    """Apply one finished task. `claim` = {file_id, stage, claimed_at} from `claim()`. A result whose task row was
+    deleted or reset while it ran (file changed, root removed, orderly stop) is discarded."""
+    fid, stage_name = int(claim["file_id"]), str(claim["stage"])
+    row = conn.execute("SELECT state, attempts, updated_at FROM tasks WHERE file_id = ? AND stage = ?",
+                       (fid, stage_name)).fetchone()
+    if row is None or row["state"] != RUNNING or abs(float(row["updated_at"]) - float(claim["claimed_at"])) > 1e-9:
+        return {"applied": False, "state": None}
+    st = env.stages.get(stage_name)
+    now = env.now()
+    version = int(st.version) if st else 1
+    if result.error:
+        return _apply_error(conn, fid, stage_name, int(row["attempts"]), result, env, now)
+    try:
+        result.validate()
+    except ValueError as e:
+        _LOG.error("stage %s returned an invalid result: %s", stage_name, log.exc_summary(e, file_id=fid))
+        bad = StageResult(error={"code": E_INTERNAL, "message": "invalid stage result", "retry": False})
+        return _apply_error(conn, fid, stage_name, int(row["attempts"]), bad, env, now)
+    doc_changed = False
+    if result.skip:
+        conn.execute("UPDATE tasks SET state = 4, error = ?, producer = ?, version = ?, updated_at = ? "
+                     "WHERE file_id = ? AND stage = ?", (str(result.skip)[:64], result.producer, version, now, fid,
+                                                         stage_name))
+    else:
+        if _has_private_key(result.doc):
+            _make_private(conn, fid)
+            conn.execute("UPDATE tasks SET state = 2, error = NULL, producer = ?, version = ?, updated_at = ? "
+                         "WHERE file_id = ? AND stage = ?", (result.producer, version, now, fid, stage_name))
+            repo.add_activity(conn, "kept_private", fid, {"stage": stage_name}, at=now)
+            if env.on_changed:
+                env.on_changed(fid, True)
+            return {"applied": True, "state": DONE, "private": True}
+        upd = {k: v for k, v in (result.files or {}).items() if k in FILES_WHITELIST}
+        if upd:
+            conn.execute(f"UPDATE files SET {', '.join(f'{k} = ?' for k in upd)} WHERE id = ?",
+                         list(upd.values()) + [fid])
+        if result.doc:
+            repo.set_doc(conn, fid, **result.doc)
+            doc_changed = True
+        for col, segs in (result.segments or {}).items():
+            repo.set_segments(conn, fid, col, segs or [])
+        if result.labels is not None:
+            by_src: dict[str, list] = {}
+            for lab in result.labels:
+                by_src.setdefault(str(lab.get("source") or "vision"), []).append(lab)
+            for src, labs in by_src.items():
+                repo.set_labels(conn, fid, labs, src)
+            doc_changed = True
+        conn.execute("UPDATE tasks SET state = 2, error = NULL, producer = ?, version = ?, updated_at = ? "
+                     "WHERE file_id = ? AND stage = ?", (result.producer, version, now, fid, stage_name))
+        if stage_name == "text":
+            conn.execute("UPDATE files SET indexed_at = ? WHERE id = ?", (now, fid))
+        repo.set_flags(conn, fid)
+        _clear_file_error(conn, fid)
+    f = _file_row(conn, fid)
+    enqueue_followups(conn, fid, env, f)
+    if result.enqueue:
+        overrides = {s: p for s, p in result.enqueue.items() if s in env.stages}
+        if overrides and f is not None and not f.sensitivity:
+            enqueue(conn, fid, overrides, env, args=result.enqueue_args or None, f=f)
+    if env.on_changed:
+        env.on_changed(fid, doc_changed)
+    return {"applied": True, "state": SKIPPED if result.skip else DONE}
+
+
+def _apply_error(conn, fid: int, stage_name: str, attempts: int, result: StageResult, env: Env, now: float) -> dict:
+    err = result.error or {}
+    code = str(err.get("code") or E_INTERNAL)[:64]
+    if code == E_DATALESS:
+        # §7.2: skipped, previous results kept, files.error = E_DATALESS; never counted as failed
+        conn.execute("UPDATE tasks SET state = 4, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?",
+                     (code, now, fid, stage_name))
+        conn.execute("UPDATE files SET error = ? WHERE id = ?", (code, fid))
+        return {"applied": True, "state": SKIPPED}
+    attempts += 1
+    if err.get("retry") and attempts < env.max_attempts:
+        delay = env.backoff_base * (env.backoff_factor ** (attempts - 1))
+        conn.execute("UPDATE tasks SET state = 0, attempts = ?, not_before = ?, error = ?, updated_at = ? "
+                     "WHERE file_id = ? AND stage = ?", (attempts, now + delay, code, now, fid, stage_name))
+        return {"applied": True, "state": QUEUED, "retry_at": now + delay}
+    conn.execute("UPDATE tasks SET state = 3, attempts = ?, error = ?, updated_at = ? WHERE file_id = ? AND stage = ?",
+                 (attempts, code, now, fid, stage_name))
+    conn.execute("UPDATE files SET error = ? WHERE id = ?", (code, fid))
+    repo.add_activity(conn, "stage_failed", fid, {"stage": stage_name, "code": code}, at=now)
+    if env.on_changed:
+        env.on_changed(fid, False)
+    return {"applied": True, "state": FAILED}
+
+
+# --------------------------------------------------------------------------------------------------- state machine
+
+def _requires_clause(env: Env, stages: Iterable[str]) -> tuple[str, list]:
+    parts, params = [], []
+    for s in stages:
+        req = [r for r in env.stages[s].requires if r in env.stages] if s in env.stages else []
+        if req:
+            parts.append(f"(t.stage = ? AND NOT EXISTS (SELECT 1 FROM tasks r WHERE r.file_id = t.file_id AND "
+                         f"r.stage IN ({', '.join('?' * len(req))}) AND r.state NOT IN (2, 4)))")
+            params += [s, *req]
+        else:
+            parts.append("t.stage = ?")
+            params.append(s)
+    return " OR ".join(parts), params
+
+
+def claim(conn, stages: list[str], env: Env, limit: int = CLAIM_LIMIT) -> list[dict]:
+    """§7.2: claim up to `limit` queued rows of these stages (state=1, updated_at=now) in one short write. Order:
+    priority, then sort_key. Skips rows in back-off, rows of files that are not 'ok' or names-only, and rows whose
+    required stages are not done/skipped yet."""
+    stages = [s for s in stages if s in env.stages]
+    if not stages:
+        return []
+    now = env.now()
+    cand: list[dict] = []
+    for s in stages:
+        req_sql, req_params = _requires_clause(env, [s])
+        cand += [dict(r) for r in conn.execute(
+            "SELECT t.file_id, t.stage, t.args, t.priority, t.sort_key, t.attempts FROM tasks t "
+            "JOIN files f ON f.id = t.file_id "
+            f"WHERE t.state = 0 AND t.stage = ? AND t.not_before <= ? AND f.status = 'ok' AND f.sensitivity = 0 "
+            f"AND ({req_sql}) ORDER BY t.priority, t.sort_key LIMIT ?", [s, now, *req_params, limit])]
+    cand.sort(key=lambda r: (r["priority"], r["sort_key"], r["file_id"]))
+    out = []
+    for r in cand[:limit]:
+        cur = conn.execute("UPDATE tasks SET state = 1, updated_at = ? WHERE file_id = ? AND stage = ? AND state = 0",
+                           (now, r["file_id"], r["stage"]))
+        if cur.rowcount:
+            args = None
+            if r["args"]:
+                try:
+                    args = json.loads(r["args"])
+                except ValueError:
+                    args = None
+            out.append({"file_id": int(r["file_id"]), "stage": r["stage"], "args": args, "priority": r["priority"],
+                        "attempts": int(r["attempts"]), "claimed_at": now})
+    return out
+
+
+def release(conn, claims: Iterable[dict], now: float) -> int:
+    """Give claimed-but-not-started tasks back (no attempts+1): preemption by prioritize/pause, orderly stop."""
+    n = 0
+    for c in claims:
+        n += conn.execute("UPDATE tasks SET state = 0, updated_at = ? WHERE file_id = ? AND stage = ? AND state = 1 "
+                          "AND updated_at = ?", (now, c["file_id"], c["stage"], c["claimed_at"])).rowcount
+    return n
+
+
+def requeue_running(conn, now: float) -> int:
+    """Orderly stop (§7.2): every running row goes back to queued WITHOUT attempts+1."""
+    return conn.execute("UPDATE tasks SET state = 0, updated_at = ? WHERE state = 1", (now,)).rowcount
+
+
+def recover_session(conn, now: float, max_attempts: int) -> dict:
+    """Start (§7.2): if the last session did not end cleanly, every running row is a crash suspect: attempts+1 and
+    back to queued, or failed once it reached `max_attempts` (a poison file fails after 3 crashes without
+    blocking the queue). Then session.clean = 0 for the new session."""
+    clean = repo.get_setting(conn, "session.clean", None)
+    out = {"suspects": 0, "failed": 0, "clean": clean == 1}
+    rows = [dict(r) for r in conn.execute("SELECT file_id, stage, attempts FROM tasks WHERE state = 1")]
+    for r in rows:
+        if clean == 1:
+            conn.execute("UPDATE tasks SET state = 0, updated_at = ? WHERE file_id = ? AND stage = ?",
+                         (now, r["file_id"], r["stage"]))
+            continue
+        out["suspects"] += 1
+        a = int(r["attempts"]) + 1
+        if a >= max_attempts:
+            out["failed"] += 1
+            conn.execute("UPDATE tasks SET state = 3, attempts = ?, error = ?, updated_at = ? WHERE file_id = ? AND "
+                         "stage = ?", (a, E_CORRUPT, now, r["file_id"], r["stage"]))
+            conn.execute("UPDATE files SET error = ? WHERE id = ?", (E_CORRUPT, r["file_id"]))
+            repo.add_activity(conn, "stage_failed", r["file_id"], {"stage": r["stage"], "code": E_CORRUPT,
+                                                                   "crash": True}, at=now)
+        else:
+            conn.execute("UPDATE tasks SET state = 0, attempts = ?, updated_at = ? WHERE file_id = ? AND stage = ?",
+                         (a, now, r["file_id"], r["stage"]))
+    repo.set_setting(conn, "session.clean", 0)
+    return out
+
+
+def mark_clean(conn) -> None:
+    repo.set_setting(conn, "session.clean", 1)
+
+
+def _ids_clause(ids: Optional[Iterable[int]]) -> tuple[str, list]:
+    if ids is None:
+        return "", []
+    ids = [int(i) for i in ids]
+    return f" AND file_id IN ({', '.join('?' * len(ids))})", ids
+
+
+def prioritize(conn, ids: list[int], include: Optional[list[str]], env: Env) -> int:
+    """P0 for every pending (queued/blocked) stage of these files; `include` stages are also enqueued at P0 with
+    args {'forced': True} (they ignore the duration limits of §7.1), resetting a failed/skipped row."""
+    if not ids:
+        return 0
+    where, params = _ids_clause(ids)
+    n = conn.execute(f"UPDATE tasks SET priority = 0, not_before = 0 WHERE state IN (0, 5){where}", params).rowcount
+    for s in include or []:
+        if s not in env.stages or s == "hash":
+            continue
+        for fid in ids:
+            f = _file_row(conn, fid)
+            if f is None or f.sensitivity or f.status != "ok":
+                continue
+            row = conn.execute("SELECT state FROM tasks WHERE file_id = ? AND stage = ?", (fid, s)).fetchone()
+            if row is not None and row["state"] in (DONE, RUNNING):
+                continue
+            enqueue(conn, fid, {s: 0}, env, args={s: {"forced": True}},
+                    reset=row is not None and row["state"] in (FAILED, SKIPPED), f=f)
+            n += 1
+    return n
+
+
+def retry(conn, ids: Optional[list[int]], now: float) -> int:
+    """Failed rows (and E_DATALESS skips: the file may be downloaded now) -> queued with a fresh attempt count."""
+    where, params = _ids_clause(ids)
+    return conn.execute(
+        "UPDATE tasks SET state = 0, attempts = 0, not_before = 0, error = NULL, updated_at = ? "
+        f"WHERE (state = 3 OR (state = 4 AND error = 'E_DATALESS')){where}", [now, *params]).rowcount
+
+
+def unblock(conn, reason: str, now: float) -> int:
+    """Blocked rows with this reason ('needs_model:<id>', 'needs_ffmpeg', 'needs_redrop') -> queued (one UPDATE)."""
+    return conn.execute("UPDATE tasks SET state = 0, error = NULL, updated_at = ? WHERE state = 5 AND error = ?",
+                        (now, reason)).rowcount
+
+
+def reblock_missing(conn, env: Env, now: float) -> int:
+    """Queued rows of stages whose model/ffmpeg is (no longer) available -> blocked with the reason."""
+    n = 0
+    for name, st in env.stages.items():
+        r = blocked_reason(st, env)
+        if r:
+            n += conn.execute("UPDATE tasks SET state = 5, error = ?, updated_at = ? WHERE stage = ? AND state = 0",
+                              (r, now, name)).rowcount
+    return n
+
+
+def requeue_versions(conn, env: Env, now: float) -> int:
+    """Stage version bump: done rows produced by an older version are re-queued at P7 (one pass per start)."""
+    prio = int(constants.get("priorities.polish", 7))
+    n = 0
+    for name, st in env.stages.items():
+        n += conn.execute("UPDATE tasks SET state = 0, priority = ?, attempts = 0, not_before = 0, updated_at = ? "
+                          "WHERE stage = ? AND state = 2 AND version < ?", (prio, now, name, int(st.version))).rowcount
+    return n
+
+
+def content_changed(conn, file_id: int, env: Env) -> None:
+    """§7.2/§7.6: the file's content changed. The old text stays searchable until the new result replaces it;
+    `meta` is reset to queued at P1 and every other task row is dropped so rule 2 re-adds the applicable stages
+    (text at P1, deep stages at their own priority) once meta is done. content_hash is no longer valid."""
+    conn.execute("UPDATE files SET content_hash = NULL WHERE id = ?", (file_id,))
+    conn.execute("DELETE FROM tasks WHERE file_id = ? AND stage <> 'meta'", (file_id,))
+    if "meta" in env.stages:
+        enqueue(conn, file_id, {"meta": env.stages["meta"].priority}, env, reset=True)
+    hash_rule(conn, file_id, env)
+
+
+def queue_new_file(conn, file_id: int, env: Env) -> None:
+    """The scan inserts rows and enqueues `meta` only (plus the hash rule); everything after follows rule 2."""
+    f = conn.execute("SELECT sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
+    if f is None or f["sensitivity"] or f["status"] != "ok":
+        return
+    if "meta" in env.stages:
+        enqueue(conn, file_id, {"meta": env.stages["meta"].priority}, env)
+    hash_rule(conn, file_id, env)
