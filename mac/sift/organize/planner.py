@@ -151,6 +151,22 @@ def root_for(path: str, roots: list[dict]) -> Optional[tuple[dict, str]]:
     return best
 
 
+def _link_under(base: str, parts: list[str]) -> bool:
+    """True when any existing component of base/parts[0]/parts[1]/... is a symlink (renamex_np would follow it and
+    the file would land wherever the link points, while the index row kept the lexical path)."""
+    p = base
+    for c in parts:
+        if c in ("", "."):
+            continue
+        p = os.path.join(p, c)
+        st = fsops.lstat(p)
+        if st is None:
+            return False                 # this and everything below it will be created by mkdir ops
+        if stat.S_ISLNK(st.st_mode):
+            return True
+    return False
+
+
 def is_indexed_dest(path: str, roots: list[dict], sensitive: bool) -> Optional[tuple[dict, str]]:
     """(root, rel) when a file at `path` would be indexed (inside a root and not excluded), else None."""
     hit = root_for(path, roots)
@@ -313,6 +329,8 @@ class Planner:
                 sub = naming.expand_template(tpl, rows[fid], self.env.tz()) if tpl else ""
                 o.folder = os.path.join(dest, sub) if sub else dest
                 o.want = rows[fid]["name"]
+                if sub and _link_under(dest, sub.split("/")):
+                    self._skip(o, "that folder is a link")
             ops.append(o)
         return ops
 
@@ -339,7 +357,13 @@ class Planner:
         parts = [c for c in (rel or "").split("/") if c not in ("", ".")]
         if any(c == ".." or "\x00" in c for c in parts):
             raise SiftError(E_BAD_REQUEST, "dest.rel may not leave the folder")
+        if _link_under(root["path"], parts):
+            raise SiftError(E_BAD_REQUEST, "that folder is a link", {"rootId": rid})
         p = os.path.join(root["path"], *parts) if parts else root["path"]
+        real_root = os.path.realpath(root["path"])
+        real = os.path.realpath(p)
+        if real != real_root and not real.startswith(real_root.rstrip("/") + "/"):
+            raise SiftError(E_BAD_REQUEST, "dest.rel may not leave the folder", {"rootId": rid})
         return unicodedata.normalize("NFC", p)
 
     def _trash(self, req: dict) -> list[Op]:

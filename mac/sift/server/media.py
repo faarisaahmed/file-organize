@@ -7,8 +7,9 @@
 
 `/media` serves ONLY files that are rows of the index, looked up by integer id: the path comes from the index,
 must still be inside its root (`realpath` may not leave it; any symlink on the way is refused), the row must be
-`status='ok'` and not names-only, and the file is opened with `sift.fsutil.open_regular` (O_NOFOLLOW, regular
-file, dataless -> 409 E_DATALESS). Bytes are streamed from that fd in 1 MiB chunks (shell spike: 64 KiB chunks
+`status='ok'` and not names-only, and the real path that passed that check is opened with
+`sift.fsutil.open_regular` (O_NOFOLLOW, regular file, dataless -> 409 E_DATALESS); the fd's (st_dev, st_ino) must
+match the lstat taken during the check, so a folder swapped for a symlink in between is refused. Bytes are streamed from that fd in 1 MiB chunks (shell spike: 64 KiB chunks
 were 15-20x slower). Content types other than image/* (not SVG), audio/*, video/*, application/pdf and
 text/plain are sent as `application/octet-stream` + `Content-Disposition: attachment`, so the webview never
 renders a user's HTML/SVG/XML.
@@ -150,8 +151,13 @@ def _media_row(state: Any, fid: int) -> Optional[dict]:
 
 
 def resolve_media_path(row: dict) -> str:
-    """The file's path if it may be served (raises SiftError otherwise): inside a known root, no symlink on the way
-    from the root to the file, row ok and not names-only."""
+    """The file's real path if it may be served (raises SiftError otherwise): inside a known root, no symlink on the
+    way from the root to the file, row ok and not names-only."""
+    return _resolve_media(row)[0]
+
+
+def _resolve_media(row: dict) -> tuple[str, os.stat_result]:
+    """(real path, lstat of it taken during the check); see resolve_media_path."""
     if row["status"] == "offline" or row["root_state"] == "offline":
         raise SiftError(E_OFFLINE, "The disk with this file is not connected.")
     if row["status"] != "ok" or row["sensitivity"] or not row["root_path"] or row["root_state"] == "removed":
@@ -163,7 +169,28 @@ def resolve_media_path(row: dict) -> str:
     expected = os.path.join(root, row["rel_path"])
     if nfc(real) != nfc(expected) or not nfc(real).startswith(nfc(root).rstrip("/") + "/"):
         raise SiftError(E_NOT_FOUND, "no such file")  # a symlink inside the root, or an escape
-    return path
+    try:
+        st = os.lstat(real)
+    except OSError:
+        raise SiftError(E_NOT_FOUND, "no such file") from None
+    return real, st
+
+
+def open_media(row: dict) -> int:
+    """Check the row's path and open the real path that passed the check. O_NOFOLLOW only guards the last
+    component, so an intermediate folder swapped for a symlink after the check is caught by comparing the opened
+    fd's (st_dev, st_ino) with the lstat taken during the check (404 on mismatch)."""
+    real, st = _resolve_media(row)
+    fd = fsutil.open_regular(real)
+    try:
+        got = os.fstat(fd)
+    except OSError:
+        os.close(fd)
+        raise SiftError(E_NOT_FOUND, "no such file") from None
+    if (got.st_dev, got.st_ino) != (st.st_dev, st.st_ino):
+        os.close(fd)
+        raise SiftError(E_NOT_FOUND, "no such file")  # the path changed between check and open
+    return fd
 
 
 async def media(request: Request) -> Response:
@@ -178,8 +205,7 @@ async def media(request: Request) -> Response:
     if row is None:
         return _plain(404)
     try:
-        path = resolve_media_path(row)
-        fd = await anyio.to_thread.run_sync(fsutil.open_regular, path, limiter=_lim())
+        fd = await anyio.to_thread.run_sync(open_media, row, limiter=_lim())
     except SiftError as e:
         if e.code in (E_DATALESS, E_OFFLINE):
             return _plain(http_status(e.code), e.code, e.message)

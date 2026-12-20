@@ -198,7 +198,7 @@ class SearchService:
         if col not in TEXT_COLS:
             raise SiftError(E_BAD_REQUEST, "col must be content, ocr or transcript", {"col": col})
         offset = _int_opt(opts, "offset", 0, 0, 1 << 40)
-        limit = _int_opt(opts, "limit", 200000, 0, 200000)
+        limit = min(_int_opt(opts, "limit", 200000, 0, 1 << 53), 200000)   # clamped, like search's limits
         q = opts.get("q")
         if q is not None and not isinstance(q, str):
             raise SiftError(E_BAD_REQUEST, "q must be a string")

@@ -239,6 +239,14 @@ def test_get_text_raw_with_marks_and_astral(api, tmp_path):
     with pytest.raises(SiftError) as ei:
         api.call("getText", fid, {"col": "name"})
     assert ei.value.code == E_BAD_REQUEST
+    # limit above 200000 is clamped (not refused); non-integers and negatives are still refused
+    for big in (200001, 10 ** 9):
+        r3 = api.call("getText", fid, {"limit": big})
+        assert r3["text"] == text and r3["truncated"] is False
+    for bad in (-1, 1.5, "10", True):
+        with pytest.raises(SiftError) as ei:
+            api.call("getText", fid, {"limit": bad})
+        assert ei.value.code == E_BAD_REQUEST, bad
     with pytest.raises(SiftError) as ei:
         api.call("getText", 999999, {})
     assert ei.value.code == E_NOT_FOUND

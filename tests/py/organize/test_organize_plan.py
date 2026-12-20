@@ -210,3 +210,33 @@ def test_dataless_source_is_skipped(env, monkeypatch):
     monkeypatch.setattr(fsutil, "is_dataless", lambda st: True)
     p = env.plan({"op": "trash", "ids": [a]})
     assert p["items"][0]["reason"] == "in iCloud, not downloaded"
+
+
+def test_move_dest_rel_through_a_symlinked_folder_is_refused(env, tmp_path):
+    """dest {rootId, rel} naming a symlinked folder inside the root: renamex_np would follow the link and the file
+    would land outside the root while the index row kept the lexical path. Refused at plan time."""
+    a = env.add("a.txt", "a")
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    os.symlink(outside, env.path("Linked"))
+    os.makedirs(env.path("real"))
+    os.symlink(outside, env.path("real/inner"))
+    for rel in ("Linked", "Linked/deeper", "real/inner", "real/inner/x"):
+        with pytest.raises(SiftError) as ei:
+            env.plan({"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": rel}})
+        assert ei.value.code == "E_BAD_REQUEST", rel
+        assert "link" in ei.value.message, rel
+    assert os.listdir(outside) == [] and os.path.isfile(env.path("a.txt"))
+    # an ordinary (or not yet existing) folder under the root still plans normally
+    p = env.plan({"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": "real/new"}})
+    assert p["items"][0]["dst"] == env.path("real/new/a.txt") and p["items"][0]["status"] == "ok"
+
+
+def test_move_template_subfolder_that_is_a_symlink_is_skipped(env, tmp_path):
+    a = env.add("a.jpg", "a", kind="image", taken_at=1709460000.0)   # 2024-03-03
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    os.makedirs(env.path("Sorted"))
+    os.symlink(outside, env.path("Sorted/2024"))
+    p = env.plan({"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": "Sorted"}, "template": "{yyyy}/{mm}"})
+    assert [(i["status"], i["reason"]) for i in p["items"]] == [("skip", "that folder is a link")]

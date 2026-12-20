@@ -182,8 +182,17 @@ def volume_info(path: str) -> dict:
                 info[k] = bool(val) if k in ("removable", "local") else str(val)
     except Exception:
         pass
-    try:
-        info["case_sensitive"] = bool(os.pathconf(path, "PC_CASE_SENSITIVE"))
-    except (OSError, ValueError):
-        pass
+    info["case_sensitive"] = _case_sensitive(path)
     return info
+
+
+_PC_CASE_SENSITIVE = 11   # <unistd.h> _PC_CASE_SENSITIVE on macOS; Python 3.10 has no name for it
+
+
+def _case_sensitive(path: str) -> bool:
+    """pathconf(_PC_CASE_SENSITIVE): by name when os.pathconf_names knows it, else by the macOS number."""
+    name = os.pathconf_names.get("PC_CASE_SENSITIVE", _PC_CASE_SENSITIVE)
+    try:
+        return bool(os.pathconf(path, name))
+    except (OSError, ValueError):
+        return False

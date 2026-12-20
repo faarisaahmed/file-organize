@@ -105,10 +105,12 @@ _REF: dict = {}
 
 
 def _reference(tmp_path, volume, scenario):
-    """Layout of an uncrashed run of the scenario (the same for every phase and volume, so it is cached)."""
-    if scenario not in _REF:
-        _REF[scenario] = _reference_run(tmp_path, volume, scenario)
-    return _REF[scenario]
+    """Layout of an uncrashed run of the scenario (the same for every phase on one kind of volume, so it is cached
+    per (scenario, volume kind): a case-sensitive APFS volume may lay files out differently from the boot volume)."""
+    key = (scenario, "boot" if volume is None else "cs_apfs")
+    if key not in _REF:
+        _REF[key] = _reference_run(tmp_path, volume, scenario)
+    return _REF[key]
 
 
 def _reference_run(tmp_path, volume, scenario):

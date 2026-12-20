@@ -18,6 +18,25 @@ def test_capability_probes_on_the_boot_volume(tmp_path):
     assert fsops.key_func(False)("Caf\u0065\u0301.TXT") == fsops.key_func(False)("caf\u00e9.txt")
 
 
+def test_volume_info_case_sensitive_uses_the_numeric_pathconf(tmp_path, monkeypatch):
+    """Python 3.10 has no 'PC_CASE_SENSITIVE' in os.pathconf_names: volume_info must fall back to the macOS number
+    (11) rather than swallowing ValueError, so the False here comes from the volume, not from an error."""
+    from sift.shell import native
+    real, calls = os.pathconf, []
+
+    def spy(path, name):
+        calls.append(name)
+        return real(path, name)
+
+    monkeypatch.setattr(native.os, "pathconf", spy)
+    info = native.volume_info(str(tmp_path))
+    assert info["case_sensitive"] is False
+    expected = os.pathconf_names.get("PC_CASE_SENSITIVE", 11)
+    assert calls == [expected]
+    if "PC_CASE_SENSITIVE" not in os.pathconf_names:
+        assert expected == 11 and real(str(tmp_path), 11) == 0     # answered by the volume, no ValueError
+
+
 def test_resolve_conflict_uses_the_volume_key():
     cs, ci = fsops.key_func(True), fsops.key_func(False)
     # case-sensitive volume: only "Photo.jpg" exists → "Photo.jpg" is taken, "photo.jpg" is free
@@ -59,6 +78,8 @@ def test_case_sensitive_volume_conflicts(tmp_path, cs_volume):
     env = Env(tmp_path, files, cs_volume / (files.name + "-Trash")).open()
     try:
         assert fsops.is_case_sensitive(env.root) is True
+        from sift.shell import native
+        assert native.volume_info(env.root)["case_sensitive"] is True
         env.add("misc/IMG_0001.JPG", "upper")
         env.add("misc/img_0001.jpg", "lower")              # case-variant names coexist here
         a = env.add("misc/a.jpg", "a")
@@ -116,9 +137,13 @@ def test_real_cross_volume_move_is_refused(env, cs_volume):
     assert p["totals"]["count"] == 0
 
 
+@pytest.mark.slow
+@pytest.mark.skipif(os.environ.get("SIFT_TEST_REAL_TRASH") != "1",
+                    reason="moves a temp file through the user's real ~/.Trash; opt in with SIFT_TEST_REAL_TRASH=1")
 def test_system_trash_round_trip(tmp_path, monkeypatch):
     """G4 with the real NSFileManager Trash: the file lands in the Trash, the row is kept as trashed, undo puts
-    it back. Uses a uniquely named temp file and always restores it."""
+    it back. Uses a uniquely named temp file and always restores it. Slow and opt-in (SIFT_TEST_REAL_TRASH=1)
+    because it touches the user's real Trash."""
     monkeypatch.delenv("SIFT_FAULT", raising=False)
     t = NativeTrash()
     env = Env(tmp_path).open(trash=t)

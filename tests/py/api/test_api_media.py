@@ -115,6 +115,39 @@ def test_symlinks_and_escapes_refused(api, client, lib, tmp_path):
         assert b"secret" not in r.content and b"outside" not in r.content
 
 
+def test_folder_swapped_for_symlink_between_check_and_open_is_404(api, client, lib, tmp_path, monkeypatch):
+    """TOCTOU: the containment check passes, then an intermediate folder is swapped for a symlink to a folder
+    outside the root before the open. O_NOFOLLOW guards only the last component; the (st_dev, st_ino) check of the
+    opened fd against the lstat taken during the check must refuse it."""
+    from sift.server import media as media_mod
+    root, rid = lib["root"], lib["rid"]
+    (root / "sub").mkdir()
+    (root / "sub" / "x.jpg").write_bytes(b"inside bytes")
+    fid = add_file(api, rid, root, "sub/x.jpg", kind="image", mime="image/jpeg")
+    outdir = tmp_path / "outdir"
+    outdir.mkdir()
+    (outdir / "x.jpg").write_bytes(b"outside secret")
+    assert client.get(f"/media/{fid}").content == b"inside bytes"      # served normally before the swap
+
+    expected = os.path.realpath(root / "sub" / "x.jpg")
+    real_open = fsutil.open_regular
+    opened = []
+
+    def swapping_open(path):
+        if not opened:
+            os.rename(root / "sub", root / "sub-old")
+            os.symlink(outdir, root / "sub")
+        opened.append(str(path))
+        return real_open(path)
+
+    monkeypatch.setattr(media_mod.fsutil, "open_regular", swapping_open)
+    r = client.get(f"/media/{fid}")
+    assert opened, "open_regular was not reached"
+    assert opened[0] == expected                                       # the real path that passed the check
+    assert r.status_code == 404
+    assert b"outside" not in r.content and b"secret" not in r.content
+
+
 def test_rows_that_may_not_be_served(api, client, lib):
     ids = lib["ids"]
     api.write(lambda c: c.execute("UPDATE files SET sensitivity = 1 WHERE id = ?", (ids["notes.txt"],)))
