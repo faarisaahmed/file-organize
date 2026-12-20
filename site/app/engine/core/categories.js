@@ -9,6 +9,8 @@ const SCREENSHOT_NAME = new RegExp(
   "^(?:(?:Screen ?Shot|Screenshot|Screenshot_|Capture d\u2019\u00e9cran|Capture d'\u00e9cran|Bildschirmfoto|" +
   `Schermafbeelding|CleanShot) |Screenshot_${PY_D})`, 'u');
 const SCAN_NAME = /^(?:scan|Scan|SCAN|Scanned)/;
+/** The screenshot file-name rule of computeCats (also used by the UI's grid tile fit). */
+export const isScreenshotName = (name) => SCREENSHOT_NAME.test(String(name || ''));
 const RECORDING_NAME = /^(?:New Recording|Recording|Voice Memo|REC)/;
 const SCREEN_REC_NAME = /^(?:Screen Recording|Bildschirmaufnahme|Enregistrement de l\u2019\u00e9cran|Enregistrement de l'\u00e9cran)/;
 // Python's \b is Unicode-aware: a boundary between a \w and a non-\w character.

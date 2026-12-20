@@ -3,6 +3,7 @@
 
 import { h, icon, clear } from '../../dom.js';
 import { cpToUtf16 } from '../../../engine/core/cp.js';
+import { tileFit, imageHasPlainEdges } from '../../thumbfit.js';
 
 /** files.kind → sprite glyph (§3.11: kinds are told apart by icon, not colour). */
 export const KIND_ICON = Object.freeze({
@@ -131,6 +132,11 @@ export function invalidateThumbnails(ids) {
 /** <span class="thumb"> with the kind icon, replaced by the thumbnail when it arrives. */
 export function thumbBox(engine, hit, size, cls = 'thumb') {
   const box = h('span', { class: cls, 'aria-hidden': 'true', 'data-kind': hit.kind }, kindIcon(hit.kind, { class: 'thumb-icon' }));
+  if (box.classList.contains('thumb-l')) {
+    // grid tiles: text-heavy pictures are fitted inside the tile, photos fill it (thumbfit.js)
+    box.dataset.fit = tileFit(hit);
+    if (box.dataset.fit === 'contain') box.classList.add('fit-contain');
+  }
   if (hit.hasThumb) {
     box.dataset.thumbId = String(hit.id);
     box.dataset.thumbSize = String(size);
@@ -149,6 +155,7 @@ export function fillThumb(engine, box) {
     const img = h('img', { alt: '', decoding: 'async', draggable: 'false' });
     img.addEventListener('load', () => {
       clear(box);
+      if (box.dataset.fit === 'auto' && imageHasPlainEdges(img)) box.classList.add('fit-contain');
       box.appendChild(img);
       // grid tiles: a play badge on video frames, so a video reads as a video even when its frame is plain
       if (box.dataset.kind === 'video' && box.classList.contains('thumb-l')) box.appendChild(h('span', { class: 'thumb-play' }, icon('play')));

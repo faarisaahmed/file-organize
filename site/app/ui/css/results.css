@@ -91,6 +91,8 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .view-results .thumb-l { width: 160px; height: 150px; border-radius: var(--r); }
 .view-results .thumb-l .thumb-icon { width: 28px; height: 28px; }
 .view-results .thumb-l { position: relative; }
+/* text-heavy pictures (screenshots, documents, cards) fit inside the tile on its background; photos fill it */
+.view-results .thumb-l.fit-contain img { object-fit: contain; padding: 6px; box-sizing: border-box; }
 /* video tiles: play badge over the frame (white on a dark disc reads on light and dark frames) */
 .thumb-play {
   position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
