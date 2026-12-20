@@ -9,6 +9,8 @@ import * as seg from '../../../site/app/engine/core/segments.js';
 import * as id from '../../../site/app/engine/core/identifiers.js';
 import { marksOf, escapeMarked, trimSnippet } from '../../../site/app/engine/core/snippet.js';
 import { build } from '../../../site/app/engine/core/query.js';
+import { smartTitle } from '../../../site/app/engine/core/smarttitle.js';
+import { derive, videoOcrRatio } from '../../../site/app/engine/core/derive.js';
 
 const SH = shared();
 const P01_MODULES = ['query', 'dates', 'plan', 'snippet', 'segments', 'fuzzy', 'rank', 'identifiers', 'categories',
@@ -77,4 +79,21 @@ test('no DOM, network, storage or Node-only globals in the P01 core modules (§6
     }
     assert.doesNotMatch(raw, /notImplemented|E_NOT_IMPLEMENTED/, `${m}.js still has a stub`);
   }
+});
+
+test('smartTitle and derive work without shared (only query.parse/build require it, P01)', () => {
+  const file = { name: 'parse_invoice.py', ext: 'py', kind: 'code', lang: 'python', mtime: 1797000000.0, best_date: 1797000000.0 };
+  const segs = { symbol: [{ char_start: 4, char_end: 17, line: 1, symbol: 'parse_invoice' }] };
+  const doc = { content_head: 'def parse_invoice(path):\n    return 1\n', ocr: '', transcript_head: '' };
+  // the language suffix is omitted without shared, and present with it
+  assert.equal(smartTitle(file, doc, segs, [], 'Europe/Lisbon'), 'parse_invoice');
+  assert.equal(smartTitle(file, doc, segs, [], 'Europe/Lisbon', null), 'parse_invoice');
+  assert.equal(smartTitle(file, doc, segs, [], 'Europe/Lisbon', shared()), 'parse_invoice (Python)');
+  const out = derive(file, { content: 'def parse_invoice(path):\n    return 1\n' }, segs,
+    [{ label: 'whiteboard', confidence: 0.9, source: 'vision', dismissed: 0 }], undefined, 'Europe/Lisbon');
+  assert.equal(out.smart_title, 'parse_invoice');
+  assert.equal(out.has_text, 1);
+  assert.match(out.doc_labels, /whiteboard/);
+  // videoOcrRatio defaults videoMaxSamples to 1800 s without shared
+  assert.equal(videoOcrRatio({ kind: 'video', duration: 7200 }, { ocr: [{ t_start: 0, t_end: 900 }] }), 0.5);
 });

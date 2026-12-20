@@ -9,7 +9,6 @@ derive(file, doc, segments, labels, shared, tz) -> {best_date, has_text, has_ocr
 """
 from __future__ import annotations
 
-import math
 import re
 from typing import Any, Optional
 
@@ -30,17 +29,40 @@ def best_date(file: dict) -> float:
     return min(float(ctime) if ctime is not None else mtime, mtime)
 
 
-def video_ocr_ratio(file: dict, segments: dict) -> float:
-    """Share of the sampled seconds (1 frame/s, ≤ limits.videoMaxSamples) whose frame had text.
-    SPEC-GAP: §11.3 names the input but not its formula; this is it (both ports)."""
+def video_ocr_ratio(file: dict, segments: dict, shared: Optional[dict] = None) -> float:
+    """Share of the video's sampled time covered by on-screen text (§11.3 screen-recording input; both ports).
+
+    The video stages write one OCR segment per tracked line spanning [t_start, t_end], so the ratio is covered
+    time: the union of the OCR segments' [t_start, t_end] intervals (t_end missing -> t_start + 1 s) divided by
+    min(duration, limits.videoMaxSamples seconds), or by the union's span when the duration is unknown; clamped
+    to [0, 1]."""
     if file.get("kind") != "video":
         return 0.0
-    dur = float(file.get("duration") or 0.0)
-    frames = {round(float(s["t_start"]), 3) for s in (segments or {}).get("ocr") or [] if s.get("t_start") is not None}
-    if not frames:
+    spans = []
+    for s in (segments or {}).get("ocr") or []:
+        if s.get("t_start") is None:
+            continue
+        a = float(s["t_start"])
+        b = float(s["t_end"]) if s.get("t_end") is not None else a + 1.0
+        spans.append((a, max(a, b)))
+    if not spans:
         return 0.0
-    samples = max(1, min(1800, math.ceil(dur))) if dur > 0 else len(frames)
-    return min(1.0, len(frames) / samples)
+    spans.sort()
+    covered = 0.0
+    cur_a, cur_b = spans[0]
+    for a, b in spans[1:]:
+        if a <= cur_b:
+            cur_b = max(cur_b, b)
+        else:
+            covered += cur_b - cur_a
+            cur_a, cur_b = a, b
+    covered += cur_b - cur_a
+    dur = float(file.get("duration") or 0.0)
+    max_samples = float(_shared.C(shared, "limits.videoMaxSamples", 1800))
+    denom = min(dur, max_samples) if dur > 0 else max(b for _, b in spans) - spans[0][0]
+    if denom <= 0:
+        return 0.0
+    return max(0.0, min(1.0, covered / denom))
 
 
 def derive(file: dict, doc: dict, segments: dict, labels: list, shared: Optional[dict] = None,
@@ -60,7 +82,7 @@ def derive(file: dict, doc: dict, segments: dict, labels: list, shared: Optional
         "ocr_len": len(ocr),
         "transcript_words": len(_WORDS.findall(transcript)),
         "ocr_text_head": ocr[:HEAD],
-        "video_ocr_ratio": video_ocr_ratio(file, segments),
+        "video_ocr_ratio": video_ocr_ratio(file, segments, sh),
         "has_text_layer": bool(has_text) and file.get("kind") == "pdf",
         "speech_done": bool(file.get("speech_done") or doc.get("speech_done")),
     }

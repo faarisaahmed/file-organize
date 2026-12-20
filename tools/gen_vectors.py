@@ -755,6 +755,42 @@ def gen_derive() -> list:
         l = labelsets[rnd.randrange(len(labelsets))]
         out = derive.derive(copy.deepcopy(f), copy.deepcopy(d), copy.deepcopy(s), copy.deepcopy(l), SH, TZ)
         res.append({"file": f, "doc": d, "segments": s, "labels": l, "tz": TZ, "out": norm(out)})
+    # screen recordings: one tracked OCR line per segment spanning [t_start, t_end] (§11.3 covered-time ratio)
+    rec = {"name": "clip.mov", "ext": "mov", "kind": "video", "mtime": 1717320000.0, "duration": 60.0,
+           "audio_track": 1, "width": 2880, "height": 1800}
+    line = lambda a, b, n=0: {"char_start": n, "char_end": n + 10, "t_start": a, "t_end": b, "box": [0.1, 0.1, 0.5, 0.1]}
+    rec_docs = {"content": "", "ocr": "Terminal: make test\nAll tests passed", "transcript": ""}
+    for segs in ([line(1.0, 58.0)],                                   # one long-lived line -> ~0.95
+                 [line(0.0, 20.0), line(10.0, 45.0, 11)],             # overlapping lines -> 0.75
+                 [line(5.0, 6.0), line(30.0, 31.0, 11)],              # brief text -> 0.033
+                 [line(0.0, 40.0), line(39.0, 41.0, 11), line(50.0, None, 22)]):  # t_end missing -> +1 s
+        res.append({"file": rec, "doc": rec_docs, "segments": {"ocr": segs}, "labels": [], "tz": TZ,
+                    "out": norm(derive.derive(copy.deepcopy(rec), copy.deepcopy(rec_docs), {"ocr": copy.deepcopy(segs)},
+                                              [], SH, TZ))})
+    return res
+
+
+def gen_video_ocr_ratio() -> list:
+    """derive.json key `videoOcrRatio` (beside `entries`, so entry-shaped readers of derive.json are unaffected)."""
+    line = lambda a, b: {"char_start": 0, "char_end": 10, "t_start": a, "t_end": b, "box": [0.1, 0.1, 0.5, 0.1]}
+    res = []
+    ratio_cases = [
+        ({"kind": "video", "duration": 60.0}, [line(1.0, 58.0)]),
+        ({"kind": "video", "duration": 60.0}, [line(0.0, 20.0), line(10.0, 45.0)]),
+        ({"kind": "video", "duration": 60.0}, [line(5.0, 6.0), line(30.0, 31.0)]),
+        ({"kind": "video", "duration": 60.0}, [line(0.0, 40.0), line(39.0, 41.0), line(50.0, None)]),
+        ({"kind": "video", "duration": 60.0}, [line(10.0, None), line(10.0, None), line(10.5, None)]),
+        ({"kind": "video", "duration": 7200.0}, [line(0.0, 1700.0), line(1750.0, 1800.0)]),  # capped at videoMaxSamples
+        ({"kind": "video", "duration": 30.0}, [line(0.0, 90.0)]),            # clamped to 1
+        ({"kind": "video", "duration": None}, [line(10.0, 20.0), line(30.0, 40.0)]),  # union span 30 s
+        ({"kind": "video", "duration": 0}, [line(3.0, 3.0)]),                # zero span -> 0
+        ({"kind": "video", "duration": 60.0}, [line(8.0, 4.0)]),             # t_end < t_start -> empty interval
+        ({"kind": "video", "duration": 60.0}, [{"char_start": 0, "char_end": 5, "t_start": None, "t_end": None}]),
+        ({"kind": "video", "duration": 60.0}, []),
+        ({"kind": "image", "duration": None}, [line(0.0, 50.0)]),
+    ]
+    for f, segs in ratio_cases:
+        res.append({"file": f, "segments": {"ocr": segs}, "out": norm(derive.video_ocr_ratio(f, {"ocr": segs}, SH))})
     return res
 
 
@@ -1254,6 +1290,7 @@ GENERATORS = [
     ("quickhash.json", gen_quickhash, 12), ("derive.json", gen_derive, 60), ("naming.json", gen_naming, 60),
     ("lang.json", gen_lang, 300), ("filetypes.json", gen_filetypes, 150), ("e2e-queries.json", gen_e2e, 60),
 ]
+EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # extra top-level keys of a file
 MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30}
 
 
@@ -1263,7 +1300,8 @@ def generate() -> dict[str, str]:
         entries = fn()
         if len(entries) < minimum:
             raise SystemExit(f"{name}: {len(entries)} entries < required {minimum}")
-        files[name] = dumps({"now": NOW, "tz": TZ, "home": HOME, "entries": entries})
+        files[name] = dumps({"now": NOW, "tz": TZ, "home": HOME, "entries": entries,
+                             **(EXTRA[name]() if name in EXTRA else {})})
     corpus = build_corpus()
     files["corpus.json"] = dumps(corpus)
     fam = gen_search_family(json.loads(files["corpus.json"]))

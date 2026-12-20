@@ -185,6 +185,12 @@ test('derive.json: derive()', () => {
   }
 });
 
+test('derive.json videoOcrRatio: covered time of the tracked OCR lines', () => {
+  const es = vectorFile('derive.json').videoOcrRatio;
+  assert.ok(es.length >= 10 && es.some((e) => e.out >= 0.9));
+  for (const e of es) assert.deepEqual(norm(derive.videoOcrRatio(clone(e.file), clone(e.segments), SH)), e.out, JSON.stringify(e));
+});
+
 test('naming.json: sanitize, nameKey, suggestName, resolveConflict, expandTemplate', () => {
   const es = vectors('naming.json');
   assert.ok(es.length >= 60);

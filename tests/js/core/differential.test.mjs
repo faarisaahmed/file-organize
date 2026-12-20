@@ -119,6 +119,14 @@ function buildCases() {
       segments: { ocr: ocrSegs, symbol: kind === 'code' ? [{ char_start: 3, char_end: 9, line: 2, symbol: 'parse_invoice' }] : [] },
       labels: r() < 0.5 ? [{ label: pick(r, ['dog', 'beach', 'receipt', 'screenshot', 'document']), confidence: r(), source: 'model', dismissed: 0 }] : [] });
   }
+  // video_ocr_ratio: random tracked-line intervals (some overlapping, some without t_end)
+  for (let i = 0; i < 60; i++) {
+    const segs = Array.from({ length: Math.floor(r() * 6) }, () => {
+      const a = Math.floor(r() * 1200) / 4;
+      return { char_start: 0, char_end: 5, t_start: r() < 0.1 ? null : a, t_end: r() < 0.3 ? null : a + Math.floor(r() * 400) / 4 - 5 };
+    });
+    cases.push({ fn: 'video_ocr_ratio', file: { kind: pick(r, ['video', 'video', 'image']), duration: pick(r, [null, 0, 45, 300, 5400]) }, segments: { ocr: segs } });
+  }
   return cases;
 }
 
@@ -157,6 +165,9 @@ for c in json.load(sys.stdin):
         elif fn == "derive":
             from sift.core import derive as _derive
             v = _derive.derive(c["file"], c["doc"], c["segments"], c["labels"], SH, c["tz"])
+        elif fn == "video_ocr_ratio":
+            from sift.core import derive as _derive
+            v = _derive.video_ocr_ratio(c["file"], c["segments"], SH)
         elif fn == "locate_code": v = segments.locate(c["s"], "content", [], "code")
         else: v = {"unknown": fn}
     except Exception as e:
@@ -188,6 +199,7 @@ function runJs(c) {
     case 'cats': return categories.computeCats(c.file, [], c.doc, SH);
     case 'window': return snippet.windowAround(c.s, c.n);
     case 'derive': return derive.derive(structuredClone(c.file), c.doc, c.segments, c.labels, SH, c.tz);
+    case 'video_ocr_ratio': return derive.videoOcrRatio(c.file, c.segments, SH);
     case 'locate_code': return segments.locate(c.s, 'content', [], 'code');
     default: throw new Error(c.fn);
   }

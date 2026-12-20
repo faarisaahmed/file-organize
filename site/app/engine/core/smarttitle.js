@@ -219,7 +219,8 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
     if (syms.length) {
       const sym = String(syms[0].symbol);
       let langName = null;
-      if (truthy(file.lang)) langName = displayName(shared.languages, String(file.lang));
+      // without shared (P01: only query.parse/build require it) the language suffix is omitted
+      if (truthy(file.lang) && shared?.languages) langName = displayName(shared.languages, String(file.lang));
       const t = clean(langName ? `${sym} (${langName})` : sym);
       if (ok(t)) return t;
     }

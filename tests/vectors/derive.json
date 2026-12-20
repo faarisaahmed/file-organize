@@ -3075,9 +3075,619 @@
     ]
    },
    "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "Terminal: make test\nAll tests passed",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 60.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "clip.mov",
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "Video · 1:00 · 2 Jun 2024",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Video · 1:00 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 58.0,
+      "t_start": 1.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "Terminal: make test\nAll tests passed",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 60.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "clip.mov",
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "Video · 1:00 · 2 Jun 2024",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Video · 1:00 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 20.0,
+      "t_start": 0.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 11,
+      "t_end": 45.0,
+      "t_start": 10.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "Terminal: make test\nAll tests passed",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 60.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "clip.mov",
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Video · 1:00 · 2 Jun 2024",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Video · 1:00 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 6.0,
+      "t_start": 5.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 11,
+      "t_end": 31.0,
+      "t_start": 30.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "Terminal: make test\nAll tests passed",
+    "transcript": ""
+   },
+   "file": {
+    "audio_track": 1,
+    "duration": 60.0,
+    "ext": "mov",
+    "height": 1800,
+    "kind": "video",
+    "mtime": 1717320000.0,
+    "name": "clip.mov",
+    "width": 2880
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1717320000.0,
+    "cats": 64,
+    "doc_labels": "screen-recording",
+    "doc_title": "Video · 1:00 · 2 Jun 2024",
+    "has_ocr": 1,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Video · 1:00 · 2 Jun 2024"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 40.0,
+      "t_start": 0.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 11,
+      "t_end": 41.0,
+      "t_start": 39.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 32,
+      "char_start": 22,
+      "t_end": null,
+      "t_start": 50.0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
   }
  ],
  "home": "/Users/u",
  "now": 1797700000.0,
- "tz": "Europe/Lisbon"
+ "tz": "Europe/Lisbon",
+ "videoOcrRatio": [
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.95,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 58.0,
+      "t_start": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.75,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 20.0,
+      "t_start": 0.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 45.0,
+      "t_start": 10.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.03333333333333333,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 6.0,
+      "t_start": 5.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 31.0,
+      "t_start": 30.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.7,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 40.0,
+      "t_start": 0.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 41.0,
+      "t_start": 39.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": null,
+      "t_start": 50.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.025,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": null,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": null,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": null,
+      "t_start": 10.5
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 7200.0,
+    "kind": "video"
+   },
+   "out": 0.9722222222222222,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 1700.0,
+      "t_start": 0.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 1800.0,
+      "t_start": 1750.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 30.0,
+    "kind": "video"
+   },
+   "out": 1.0,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 90.0,
+      "t_start": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": null,
+    "kind": "video"
+   },
+   "out": 0.6666666666666666,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 20.0,
+      "t_start": 10.0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 40.0,
+      "t_start": 30.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 0,
+    "kind": "video"
+   },
+   "out": 0.0,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 3.0,
+      "t_start": 3.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.0,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 4.0,
+      "t_start": 8.0
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.0,
+   "segments": {
+    "ocr": [
+     {
+      "char_end": 5,
+      "char_start": 0,
+      "t_end": null,
+      "t_start": null
+     }
+    ]
+   }
+  },
+  {
+   "file": {
+    "duration": 60.0,
+    "kind": "video"
+   },
+   "out": 0.0,
+   "segments": {
+    "ocr": []
+   }
+  },
+  {
+   "file": {
+    "duration": null,
+    "kind": "image"
+   },
+   "out": 0.0,
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.5,
+       0.1
+      ],
+      "char_end": 10,
+      "char_start": 0,
+      "t_end": 50.0,
+      "t_start": 0.0
+     }
+    ]
+   }
+  }
+ ]
 }

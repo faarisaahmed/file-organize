@@ -9,7 +9,7 @@
 //   optional file/doc key `speech_done` (the speech task is done; SPEC-GAP in categories.py).
 import { computeCats, catNames, comparePy } from './categories.js';
 import { isJunk, smartTitle } from './smarttitle.js';
-import { pyStrip, pyRound } from './identifiers.js';
+import { pyStrip } from './identifiers.js';
 import { cpLength, cpSlice } from './cp.js';
 
 export const HEAD = 4000;
@@ -24,17 +24,33 @@ export function bestDate(file) {
   return Math.min(ctime !== null && ctime !== undefined ? Number(ctime) : mtime, mtime);
 }
 
-/** Share of the sampled seconds (1 frame/s, ≤ limits.videoMaxSamples) whose frame had text (SPEC-GAP in derive.py). */
-export function videoOcrRatio(file, segments) {
+/** Share of the video's sampled time covered by on-screen text (§11.3 screen-recording input; port of derive.py).
+ * Union of the OCR segments' [t_start, t_end] intervals (t_end missing -> t_start + 1 s) divided by
+ * min(duration, limits.videoMaxSamples seconds), or by the union's span when the duration is unknown; clamped to
+ * [0, 1]. `shared` is optional (default videoMaxSamples 1800). */
+export function videoOcrRatio(file, segments, shared = null) {
   if (file.kind !== 'video') return 0.0;
-  const dur = Number(file.duration || 0.0);
-  const frames = new Set();
+  const spans = [];
   for (const s of (segments || {}).ocr || []) {
-    if (s.t_start !== null && s.t_start !== undefined) frames.add(pyRound(Number(s.t_start), 3));
+    if (s.t_start === null || s.t_start === undefined) continue;
+    const a = Number(s.t_start);
+    const b = s.t_end !== null && s.t_end !== undefined ? Number(s.t_end) : a + 1.0;
+    spans.push([a, Math.max(a, b)]);
   }
-  if (!frames.size) return 0.0;
-  const samples = dur > 0 ? Math.max(1, Math.min(1800, Math.ceil(dur))) : frames.size;
-  return Math.min(1.0, frames.size / samples);
+  if (!spans.length) return 0.0;
+  spans.sort((x, y) => (x[0] - y[0]) || (x[1] - y[1]));
+  let covered = 0.0;
+  let [curA, curB] = spans[0];
+  for (const [a, b] of spans.slice(1)) {
+    if (a <= curB) curB = Math.max(curB, b);
+    else { covered += curB - curA; curA = a; curB = b; }
+  }
+  covered += curB - curA;
+  const dur = Number(file.duration || 0.0);
+  const maxSamples = Number(shared?.constants?.limits?.videoMaxSamples ?? 1800);
+  const denom = dur > 0 ? Math.min(dur, maxSamples) : Math.max(...spans.map((x) => x[1])) - spans[0][0];
+  if (!(denom > 0)) return 0.0;
+  return Math.max(0.0, Math.min(1.0, covered / denom));
 }
 
 export function derive(file, doc, segments, labels, shared, tz = null) {
@@ -52,7 +68,7 @@ export function derive(file, doc, segments, labels, shared, tz = null) {
     ocr_len: cpLength(ocr),
     transcript_words: (transcript.match(WORDS) || []).length,
     ocr_text_head: cpSlice(ocr, 0, HEAD),
-    video_ocr_ratio: videoOcrRatio(file, segments),
+    video_ocr_ratio: videoOcrRatio(file, segments, shared),
     has_text_layer: Boolean(hasText) && file.kind === 'pdf',
     speech_done: Boolean(truthy(file.speech_done) || truthy(doc.speech_done)),
   };
@@ -67,8 +83,9 @@ export function derive(file, doc, segments, labels, shared, tz = null) {
   const stDoc = { content_head: cpSlice(content, 0, HEAD), ocr, transcript_head: cpSlice(transcript, 0, HEAD) };
   const title = smartTitle(stFile, stDoc, segments, active, tz, shared);
   const docTitle = pyStrip(String(file.embedded_title || '') + ' ' + String(title || ''));
-  const minIdx = Number(shared.constants.labels.minIndexConfidence);
-  const canon = shared.labels.canonical;
+  // shared is optional here (P01: only query.parse/build require it); without it, label words are the raw ids
+  const minIdx = Number(shared?.constants?.labels?.minIndexConfidence ?? 0.3);
+  const canon = shared?.labels?.canonical || {};
   const words = [];
   const sorted = active.map((l, i) => [l, i])
     .sort((a, b) => (Number(b[0].confidence || 0) - Number(a[0].confidence || 0)) ||

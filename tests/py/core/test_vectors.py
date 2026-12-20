@@ -196,6 +196,13 @@ def test_derive(shared):
         assert norm(out) == e["out"], e["file"]["name"]
 
 
+def test_video_ocr_ratio(shared):
+    es = json.loads((VEC / "derive.json").read_text(encoding="utf-8"))["videoOcrRatio"]
+    assert len(es) >= 10 and any(e["out"] >= 0.9 for e in es)        # a long-lived line covers most of the video
+    for e in es:
+        assert norm(derive.video_ocr_ratio(e["file"], e["segments"], shared)) == e["out"], e
+
+
 def test_naming():
     for e in load("naming.json"):
         fn = e["fn"]
