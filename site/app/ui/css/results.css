@@ -111,6 +111,10 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .tile:hover .tile-reason, .tile.active .tile-reason { display: flex; }
 .tile .hit-right { position: absolute; top: 6px; right: 6px; background: var(--bg-raised); border-radius: var(--r-pill); padding: 0 2px; }
 .tile .hit-right:not(:has(.on, .glyph)) { background: transparent; }
+/* tiles: a hidden star takes no room, so a status glyph alone sits in a small pill (not beside an empty slot) */
+.tile .hit-star { display: none; }
+.tile:hover .hit-star, .tile.selected .hit-star, .tile .hit-star.on { display: grid; }
+.tile .hit-right .glyph { min-width: 20px; height: 24px; }
 
 .res-newpill {
   position: absolute; top: var(--s2); left: 50%; transform: translateX(-50%); z-index: 3; border: 0; background: var(--accent);
