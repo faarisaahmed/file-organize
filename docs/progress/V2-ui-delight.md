@@ -7,4 +7,5 @@ write docs/v2-audit/ui-delight.md. No product code changes.
   light/dark/phone, the ?demo sample library: Home, the four example searches, labels, grid, badly named files,
   "Give readable names", phone). Commit 92bc92a. Never fails the job.
 - Shots come from CI run 50661415132 (branch ci-audit-shots, started by the UX critic; includes 92bc92a).
-- Report: docs/v2-audit/ui-delight.md (in progress).
+- Report: docs/v2-audit/ui-delight.md.
+- 2026-12-20: report written: docs/v2-audit/ui-delight.md (17 defects, 10 proposals, phased order). Done.
