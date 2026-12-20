@@ -48,6 +48,7 @@ body[data-sidebar="hidden"] #view-sidebar.app-sidebar {
 .app-top.app-toolbar {
   display: flex; align-items: center; gap: var(--s2); height: var(--h-toolbar); min-width: 0;
   padding: 0 var(--s4) 0 var(--s3); background: var(--bg); border: 0;
+  transition: box-shadow var(--dur-1) var(--ease-out);
 }
 .app-toolbar > .view-topbar { flex: 1; min-width: 0; }
 .tb-sidebar { flex: none; }
@@ -56,7 +57,13 @@ body[data-sidebar="shown"] .tb-sidebar { display: none; }
 /* filter bar: hidden while both halves are empty */
 .app-filterbar {
   display: flex; align-items: center; gap: var(--s3); height: var(--h-bar); min-width: 0;
-  padding: 0 var(--s4); background: var(--bg); box-shadow: inset 0 -.5px 0 var(--line);
+  padding: 0 var(--s4); background: var(--bg); transition: box-shadow var(--dur-1) var(--ease-out);
+}
+/* the hairline under the bars appears only when the content below is scrolled (body[data-scrolled], ui/app.js):
+   under the filter bar when it is shown, else under the toolbar */
+body[data-scrolled="true"] .app-filterbar { box-shadow: inset 0 -.5px 0 var(--line); }
+body[data-scrolled="true"] .app-top.app-toolbar:has(+ .app-filterbar:not(:has(> .view-chips:not([hidden]) > *)):not(:has(> .results-tools:not([hidden]) > *))) {
+  box-shadow: inset 0 -.5px 0 var(--line);
 }
 .app-filterbar > .view-chips { flex: 1; min-width: 0; }
 .app-filterbar > .results-tools { flex: none; display: flex; align-items: center; gap: var(--s2); }

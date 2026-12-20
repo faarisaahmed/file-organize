@@ -7,7 +7,9 @@
   flex: none; display: flex; align-items: center; gap: var(--s2); height: var(--h-toolbar);
   padding: 0 var(--s2) 0 var(--s4);
 }
-.sb-mark { width: 20px; height: 20px; flex: none; border-radius: 22.4%; box-shadow: var(--shadow-1); }
+/* .sb-head raises the specificity above the kit's `.cont { border-radius: var(--r-l) }` (linked later), which would
+   clip the 20 px mark to a circle in engines without corner-shape (Safari, WKWebView, Firefox) */
+.sb-head .sb-mark { width: 20px; height: 20px; flex: none; border-radius: 22.4%; box-shadow: var(--shadow-1); }
 .sb-brand {
   flex: 1; min-width: 0; font-family: var(--font-display); font-size: var(--fs-headline); font-weight: var(--fw-semibold);
   letter-spacing: -0.01em; color: var(--text);
@@ -60,7 +62,13 @@
 .sb-item:hover .sb-more, .sb-more:focus-visible, .sb-item:focus-within .sb-more { opacity: 1; }
 .sb-item.has-more:hover .sb-count, .sb-item.has-more:focus-within .sb-count,
 .sb-item.has-more:hover .sb-new, .sb-item.has-more:focus-within .sb-new { opacity: 0; }
-@media (hover: none) { .sb-more { opacity: 1; } .sb-item.has-more .sb-count, .sb-item.has-more .sb-new { opacity: 0; } }
+/* touch: the ⋯ button is always there, so counts and "N new" sit left of it instead of under it */
+@media (hover: none) {
+  .sb-more { opacity: 1; }
+  .sb-item.has-more .sb-count, .sb-item.has-more .sb-new,
+  .sb-item.has-more:hover .sb-count, .sb-item.has-more:focus-within .sb-count,
+  .sb-item.has-more:hover .sb-new, .sb-item.has-more:focus-within .sb-new { opacity: 1; margin-right: 0; }
+}
 .sb-disclose {
   position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: var(--r-xs); color: var(--text-3);

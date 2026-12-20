@@ -6,6 +6,7 @@
 // the whole selection when the file is part of it.
 import { applyCapabilities } from '../../engine/contract.js';
 import { openFile } from './preview/_common.js';
+import * as quicklookView from './quicklook.js';
 
 export const KEYS = [{ combo: 'Shift+F10', scope: 'list', label: 'File menu' }];
 
@@ -65,7 +66,9 @@ export function mount(ctx) {
       case 'open': for (const id of ids.slice(0, 5)) await openFile(ctx, id).catch(() => {}); break;
       case 'quicklook':
         if (caps.quickLook) { Promise.resolve().then(() => engine.quickLook(first)).catch(() => {}); break; }
-        store.set({ previewId: first, quicklook: first });
+        // wave 1: while the quicklook view is still the W1 stub (STUB), only the preview opens, so the next Esc is
+        // not spent on an invisible Quick Look
+        store.set(quicklookView.STUB ? { previewId: first } : { previewId: first, quicklook: first });
         break;
       case 'tag': actions.tag(ids, anchorEl); break;
       case 'rename': actions.rename(ids, anchorEl); break;

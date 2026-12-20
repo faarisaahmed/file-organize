@@ -99,15 +99,33 @@ export function paneState(st, width = globalThis.innerWidth || 1200) {
   return 'open';
 }
 
-/** Keep body[data-pane] and body[data-sidebar] in step with the store and the window width. */
+/** True when a scroll event comes from the content under the bars (Home, results), not the inspector or a layer. */
+function isContentScroll(t) {
+  return Boolean(t && t.nodeType === 1 && t.closest && t.closest('.app-body') && !t.closest('.app-inspector'));
+}
+
+/**
+ * Keep body[data-pane], body[data-sidebar] and body[data-scrolled] (the toolbar hairline, §3.4) in step with the
+ * store, the window width and the content's scroll position.
+ */
 export function bindShell(st, body = globalThis.document && document.body) {
   if (!body) return () => {};
   const pane = () => { body.dataset.pane = paneState(st); };
   const side = () => { body.dataset.sidebar = st.get('sidebar') === 'hidden' ? 'hidden' : 'shown'; };
-  const offs = [st.on('previewId', pane), st.on('result', pane), st.on('sidebar', side)];
+  const setScrolled = (v) => { const s = v ? 'true' : 'false'; if (body.dataset.scrolled !== s) body.dataset.scrolled = s; };
+  const onScroll = (ev) => { if (isContentScroll(ev.target)) setScrolled(ev.target.scrollTop > 1); };
+  const unscroll = () => setScrolled(false);   // a new view starts at the top
+  const offs = [st.on('previewId', pane), st.on('result', pane), st.on('sidebar', side), st.on('q', unscroll),
+    st.on('result', (v, old) => { if (Boolean(v) !== Boolean(old)) unscroll(); })];
   globalThis.addEventListener('resize', pane);
-  pane(); side();
-  return () => { offs.forEach((f) => f()); globalThis.removeEventListener('resize', pane); };
+  const doc = body.ownerDocument;
+  if (doc) doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  pane(); side(); setScrolled(false);
+  return () => {
+    offs.forEach((f) => f());
+    globalThis.removeEventListener('resize', pane);
+    if (doc) doc.removeEventListener('scroll', onScroll, { capture: true });
+  };
 }
 
 function showGone() {
