@@ -135,7 +135,8 @@ try {
     for (let i = 0; i < 4 && await page.locator('[role="dialog"]:visible, [role="menu"]:visible').count(); i++) {
       await page.keyboard.press('Escape'); await page.waitForTimeout(250);
     }
-    await page.evaluate(() => globalThis.__sift && globalThis.__sift.store.set({ popover: null, sheet: null }));
+    // the large preview (Space) and the narrow slide-over are not dialogs and cover the search field: close them too
+    await page.evaluate(() => globalThis.__sift && globalThis.__sift.store.set({ popover: null, sheet: null, previewId: null }));
   };
   const uxStep = async (name, fn) => {
     try { await fn(); await shootUx(name); } catch (e) { report.audit.push(`ux ${name}: FAILED ${String(e && e.message || e).slice(0, 200)}`); }
