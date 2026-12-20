@@ -195,6 +195,7 @@ export function diffScan(known, found, failedDirs = []) {
 export function createFs(o) {
   const { db, writer, repo, deps, shared } = o;
   const now = o.now || (() => Date.now() / 1000);
+  const idb = o.idb || { get: idbGet, put: idbPut, delete: idbDelete };   // injectable for tests
   const K = shared.constants;
   const handles = new Map();          // rootId -> FileSystemDirectoryHandle
   const snapshots = new Map();        // rootId -> Map<rel, File>
@@ -249,7 +250,7 @@ export function createFs(o) {
   async function getRootHandle(rootId) {
     if (handles.has(rootId)) return handles.get(rootId);
     let h = null;
-    try { h = await idbGet('handles', rootId); } catch { h = null; }
+    try { h = await idb.get('handles', rootId); } catch { h = null; }
     if (h) handles.set(rootId, h);
     return h || null;
   }
@@ -353,7 +354,7 @@ export function createFs(o) {
       const absorb = await checkOverlap(h);
       const name = uniqueName(h.name);
       const id = await writer.submit((d) => d.run("INSERT INTO roots(kind, path, name, state, added_at) VALUES ('handle', NULL, ?, 'scanning', ?)", [name, t]).lastId, { urgent: true });
-      await idbPut('handles', id, h);
+      await idb.put('handles', id, h);
       handles.set(id, h);
       if (absorb.length) await absorbRoots(id, name, absorb);
       await firstRootSideEffects();
@@ -402,7 +403,7 @@ export function createFs(o) {
       await writer.submit((d) => d.run('DELETE FROM roots WHERE id = ?', [rootId]), { urgent: true });
       handles.delete(rootId);
       unwatch(rootId);
-      try { await idbDelete('handles', rootId); } catch { /* gone */ }
+      try { await idb.delete('handles', rootId); } catch { /* gone */ }
     }
   }
 
@@ -420,7 +421,7 @@ export function createFs(o) {
     snapshots.delete(row.id);
     attention.delete(row.id);
     unwatch(row.id);
-    try { await idbDelete('handles', row.id); } catch { /* gone */ }
+    try { await idb.delete('handles', row.id); } catch { /* gone */ }
     rootsChanged();
   }
 
@@ -437,7 +438,7 @@ export function createFs(o) {
     }
     if (src && src.source === 'handle') {
       if (row.kind !== 'handle') throw new SiftError(ERR.BAD_REQUEST, 'not a live folder');
-      await idbPut('handles', row.id, src.handle);
+      await idb.put('handles', row.id, src.handle);
       handles.set(row.id, src.handle);
       watch(row.id, src.handle);
     }

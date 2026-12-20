@@ -43,11 +43,15 @@ test('scan with exclusions, stages through the writer rule, search, getFile, thu
   expect(info.engine).toBe('web');
   expect(info.limits).toEqual({ maxFiles: 100000, rankCap: 20000 });
   const root = await page.evaluate(async (tree) => {
+    // §10.8: persist() is requested (in the page, window-only) when the first root is added
+    window.__persistCalls = 0;
+    Object.defineProperty(navigator.storage, 'persist', { configurable: true, value: async () => { window.__persistCalls++; return true; } });
     const dir = await window.__p07.tree('Docs', tree);
     return window.__p07.engine.addRoot({ source: 'handle', handle: dir });
   }, TREE);
   expect(root).toMatchObject({ kind: 'handle', name: 'Docs', path: null });
   await page.evaluate(() => window.__p07.flush());
+  expect(await page.evaluate(() => window.__persistCalls)).toBe(1);
   const rows = await page.evaluate(() => window.__p07.q('SELECT rel_path, path, sensitivity, kind FROM files ORDER BY rel_path'));
   expect(rows.map((r) => r.rel_path)).toEqual(['.env', 'a/b/c/deep.txt', 'notes/lighthouse.txt', 'notes/todo.md', 'pics/IMG_0001.png', 'same1.bin', 'same2.bin']);
   expect(rows.find((r) => r.rel_path === '.env').sensitivity).toBe(1);

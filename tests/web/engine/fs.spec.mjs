@@ -1,0 +1,135 @@
+// P07 fs.js with fake FileSystemDirectoryHandles in Node (docs/SPEC.md §7.6, §7.7, §10.5): permission states
+// (prompt / denied -> needs_permission, never deletion), an unlistable sub-folder keeps its rows, bundles are one
+// row and never walked, names-only rules, diffScan, relPath of dropped files, unique root names, listFolders.
+import { test, expect } from 'playwright/test';
+import { memoryDbs, coreDeps, sharedData, mod } from './_node.mjs';
+
+let W; let F; let dbs; let deps; let shared;
+test.beforeAll(async () => { [W, F] = await Promise.all([mod('engine/web/writer.js'), mod('engine/web/fs.js')]); deps = await coreDeps(); shared = sharedData(); });
+test.beforeEach(async () => { dbs = await memoryDbs(); });
+test.afterEach(() => dbs.close());
+
+/** A fake directory handle over a plain object tree: {name: string(body) | {..}}; '!' marks an unlistable dir. */
+function dirHandle(name, tree, state) {
+  return {
+    kind: 'directory', name,
+    async queryPermission() { return state.perm; },
+    async *entries() {
+      if (tree['!']) throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+      if (state.gone && name === state.rootName) throw Object.assign(new Error('gone'), { name: 'NotFoundError' });
+      for (const [k, v] of Object.entries(tree)) {
+        if (k === '!') continue;
+        yield [k, typeof v === 'string' ? fileHandle(k, v) : dirHandle(k, v, state)];
+      }
+    },
+    keys() { const it = this.entries(); return { next: async () => { const r = await it.next(); return r.done ? r : { done: false, value: r.value[0] }; }, return: async () => ({ done: true }) }; },
+    async getDirectoryHandle(n) { const v = tree[n]; if (!v || typeof v === 'string') throw Object.assign(new Error('nf'), { name: 'NotFoundError' }); return dirHandle(n, v, state); },
+    async getFileHandle(n) { const v = tree[n]; if (typeof v !== 'string') throw Object.assign(new Error('nf'), { name: 'NotFoundError' }); return fileHandle(n, v); },
+    async isSameEntry(o) { return o === this; },
+    async resolve() { return null; },
+  };
+}
+function fileHandle(name, body) {
+  return { kind: 'file', name, async getFile() { return new File([body], name, { lastModified: 1700000000000 }); } };
+}
+
+function mkFs(state) {
+  const db = dbs.index;
+  const repo = W.createRepo({ deps, shared });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const store = new Map();
+  const idb = { get: async (s, k) => store.get(`${s}:${k}`), put: async (s, k, v) => { store.set(`${s}:${k}`, v); }, delete: async (s, k) => { store.delete(`${s}:${k}`); } };
+  const notices = [];
+  const fs = F.createFs({ db, writer, repo, deps, shared, idb, emit: () => {}, settings: () => ({ 'privacy.sensitiveDefaults': true }), notice: (n) => notices.push(n) });
+  return { db, fs, notices };
+}
+
+const TREE = {
+  'a.txt': 'aaa', 'Keynote.app': { Contents: { 'x.bin': 'inside bundle' } }, '.ssh': { id_ed25519: 'key' },
+  locked: { 'l1.txt': 'one', 'l2.txt': 'two' }, '.DS_Store': 'junk', 'notes.tmp': 'tmp',
+};
+
+test('walk: bundles are one row, names-only rules, always-skipped names; unlistable sub-folder keeps its rows', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const tree = structuredClone(TREE);
+  const { db, fs } = mkFs(state);
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', tree, state) });
+  await fs.idle();
+  const rows = db.all('SELECT rel_path, sensitivity, status FROM files ORDER BY rel_path');
+  expect(rows).toEqual([
+    { rel_path: '.ssh/id_ed25519', sensitivity: 1, status: 'ok' },
+    { rel_path: 'Keynote.app', sensitivity: 0, status: 'ok' },
+    { rel_path: 'a.txt', sensitivity: 0, status: 'ok' },
+    { rel_path: 'locked/l1.txt', sensitivity: 0, status: 'ok' },
+    { rel_path: 'locked/l2.txt', sensitivity: 0, status: 'ok' },
+  ]);
+  expect(db.value("SELECT count(*) FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.rel_path IN ('.ssh/id_ed25519', 'Keynote.app')")).toBe(0);
+  // the folder becomes unlistable: its rows keep their state (not missing); a.txt vanishing is marked missing
+  tree.locked['!'] = true;
+  delete tree['a.txt'];
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(db.all("SELECT rel_path, status FROM files WHERE rel_path LIKE 'locked/%' OR rel_path = 'a.txt' ORDER BY rel_path")).toEqual([
+    { rel_path: 'a.txt', status: 'missing' }, { rel_path: 'locked/l1.txt', status: 'ok' }, { rel_path: 'locked/l2.txt', status: 'ok' }]);
+});
+
+test('permission prompt/denied and NotFoundError on the root -> needs_permission; rows are never marked missing', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const { db, fs } = mkFs(state);
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', { 'a.txt': 'a', 'b.txt': 'b' }, state) });
+  await fs.idle();
+  for (const perm of ['prompt', 'denied']) {
+    state.perm = perm;
+    await fs.rescan(root.id);
+    await fs.idle();
+    expect(fs.listRoots()[0].state).toBe('needs_permission');
+    expect(await fs.probe(root.id)).toBe('needs_permission');
+  }
+  state.perm = 'granted';
+  state.gone = true;
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0].state).toBe('needs_permission');
+  expect(db.value("SELECT count(*) FROM files WHERE status = 'ok'")).toBe(2);
+  await expect(fs.getFile({ root_id: root.id, root_kind: 'handle', rel_path: 'zzz.txt', name: 'zzz.txt' })).rejects.toMatchObject({ code: 'E_NOT_FOUND' });
+  state.gone = false;
+  const r = await fs.reconnectRoot(root.id);
+  await fs.idle();
+  expect(r.id).toBe(root.id);
+  expect(fs.listRoots()[0].state).toBe('ok');
+});
+
+test('unique root names, listFolders skips exclusions, root settings re-evaluate exclusions', async () => {
+  const state = { perm: 'granted', rootName: 'Docs' };
+  const { db, fs } = mkFs(state);
+  const tree = { Taxes: { '2023': { 'x.pdf': 'x' } }, node_modules: { p: { 'i.js': 'i' } }, Photos: { 'p.jpg': 'p' } };
+  const r1 = await fs.addRoot({ source: 'handle', handle: dirHandle('Docs', tree, state) });
+  const r2 = await fs.addRoot({ source: 'files', files: [new File(['z'], 'z.txt')], paths: ['z.txt'], name: 'Docs' });
+  await fs.idle();
+  expect([r1.name, r2.name]).toEqual(['Docs', 'Docs 2']);
+  expect(await fs.listDir(r1.id, '')).toEqual([{ name: 'Photos', rel: 'Photos' }, { name: 'Taxes', rel: 'Taxes' }]);
+  expect(await fs.listDir(r1.id, 'Taxes')).toEqual([{ name: '2023', rel: 'Taxes/2023' }]);
+  await fs.setRootSettings(r1.id, { exclude: ['Photos'], namesOnly: ['Taxes/**'] });
+  await fs.idle();
+  expect(db.all('SELECT rel_path, sensitivity FROM files WHERE root_id = ? ORDER BY rel_path', [r1.id])).toEqual([{ rel_path: 'Taxes/2023/x.pdf', sensitivity: 1 }]);
+  await expect(fs.setRootSettings(r1.id, { exclude: 'nope' })).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
+});
+
+test('diffScan and relPathOf', () => {
+  const known = [
+    { id: 1, rel_path: 'a', size: 1, mtime: 10, status: 'ok', sensitivity: 0 },
+    { id: 2, rel_path: 'b', size: 2, mtime: 10, status: 'ok', sensitivity: 0 },
+    { id: 3, rel_path: 'sub/c', size: 3, mtime: 10, status: 'ok', sensitivity: 0 },
+    { id: 4, rel_path: 'd', size: 4, mtime: 10, status: 'missing', sensitivity: 0 },
+  ];
+  const found = [{ rel: 'a', size: 1, mtime: 10, sens: 0 }, { rel: 'b', size: 5, mtime: 10, sens: 0 }, { rel: 'd', size: 4, mtime: 10, sens: 0 }, { rel: 'e', size: 1, mtime: 1, sens: 1 }];
+  const d = F.diffScan(known, found, ['sub']);
+  expect(d.added.map((x) => x.rel)).toEqual(['e']);
+  expect(d.changed.map((x) => x.row.id)).toEqual([2]);
+  expect(d.reappeared.map((x) => x.row.id)).toEqual([4]);
+  expect(d.gone).toEqual([]);                                  // sub/c is under an unlistable folder
+  expect(d.unchanged).toBe(2);
+  expect(F.relPathOf({ name: 'x.txt', webkitRelativePath: 'Trip/day1/x.txt' })).toBe('day1/x.txt');
+  expect(F.relPathOf({ name: 'x.txt', webkitRelativePath: '' })).toBe('x.txt');
+  expect(F.relPathOf({ name: 'x.txt' }, '/a/b/x.txt')).toBe('a/b/x.txt');
+});
