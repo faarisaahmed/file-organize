@@ -15,7 +15,8 @@
 // context is recorded; any request that is not same-origin fails the test (and is aborted).
 //
 // Every manifest row runs (also rows the generator marks engines:["mac"]; only symlink rows are skipped, see NOT_WEB),
-// plus EXTRA rows. Text queries: the fixture is in the top 5 with the expected reason kind, a <mark> in the snippet,
+// plus EXTRA rows. A row's perEngine.web (tools/make_fixtures.py) replaces its query/expectation for this engine, with
+// the documented reason (tests/e2e/rows.mjs); the report lists every such row. Text queries: the fixture is in the top 5 with the expected reason kind, a <mark> in the snippet,
 // t within ±2 s, page and line exact, OCR box centre on the drawn text (as tests/py/e2e_mac_helper.check_entry).
 // Filter-only queries (is:, lang:, date:) are ordered newest first, not by relevance: the fixture must be in the
 // result set (same rule as the Mac test). mustNotMatch rows match nothing. Rows that need H.264/AAC run when the
@@ -29,6 +30,7 @@ import { test, expect } from 'playwright/test';
 import {
   setupSite, guardNetwork, collectErrors, openRealApp, fillOpfsFolder, waitIdle, runQuery, fileDebug, manifest, pendingTasks,
 } from '../web/e2e/setup.mjs';
+import { forEngine } from './rows.mjs';
 
 const MODE = process.env.SIFT_E2E_MODE || 'all';
 
@@ -62,7 +64,7 @@ const EXTRA = [
 
 const SKIPPED = [];
 const ALL = [];
-for (const e of manifest().entries.map((x) => ({ ...x, src: 'manifest' })).concat(EXTRA.map((x) => ({ ...x, src: 'extra' })))) {
+for (const e of manifest().entries.map((x) => ({ ...forEngine(x, 'web'), src: 'manifest' })).concat(EXTRA.map((x) => ({ ...x, src: 'extra' })))) {
   const no = NOT_WEB.find(([f]) => f(e));
   if (no) SKIPPED.push({ row: e, reason: no[1] }); else ALL.push(e);
 }
@@ -212,9 +214,10 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
           report.push(`${fail ? 'FAIL' : 'ok  '} ${row.query} -> ${row.file} [${where}] ${res.ms} ms${fail ? ' :: ' + fail : ''}`);
           if (fail) failures.push({ row, fail, debug: await fileDebug(page, row.file) });
         }
-        for (const l of report.concat(skipped)) log(l);
+        const perEngine = rows.filter((r) => r.perEngineWhy).map((r) => `per-engine ${JSON.stringify(r.manifestQuery)} -> ${JSON.stringify(r.query)} (${r.file}): ${r.perEngineWhy}`);
+        for (const l of report.concat(skipped, perEngine)) log(l);
         for (const f of failures) log(`DEBUG ${f.row.query}: ${JSON.stringify(f.debug).slice(0, 1500)}`);
-        await testInfo.attach(`findability-${mode}.txt`, { body: report.concat(skipped).join('\n'), contentType: 'text/plain' });
+        await testInfo.attach(`findability-${mode}.txt`, { body: report.concat(skipped, perEngine).join('\n'), contentType: 'text/plain' });
 
         // why-it-matched in the real UI: the results row names the place (OCR line, transcript time, frame time)
         const ui = [

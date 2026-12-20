@@ -79,8 +79,8 @@ them yourself in your browser's developer tools.
   supported.
 - **The browser app is less capable than the Mac app.** It reads text in pictures with Tesseract, which is slower
   and less accurate than Apple's Vision. Its speech model (whisper-tiny.en) understands English only and makes
-  more mistakes. In tests it heard "coastal erosion" in a long lecture as "coastal irration", so that recording
-  was not found. Photo labels (such as "dog" or "beach") are not available in the browser yet, because their model
+  more mistakes. In tests it heard "coastal erosion" in a long lecture as "coastal irration", so a search for that
+  phrase did not find the recording. Photo labels (such as "dog" or "beach") are not available in the browser yet, because their model
   is not published on the site. The browser app is designed for about 25,000 files, the Mac app for about
   200,000.
 - **Safari and Firefox** can only index a read-only copy of a folder that you drop in again to refresh. They

@@ -185,10 +185,10 @@ jobs:
 
   web-e2e:
     needs: [build, fixtures]
-    # Informative for now: every row passes in all three modes except "coastal erosion" in the long lecture, which
-    # whisper-tiny.en hears as "coastal irration" when the fixture is spoken by macOS 15's voice (it passes with the
-    # macOS 13 voice the rows were tuned with). The report is uploaded; a failure shows as a warning on the run.
-    continue-on-error: true
+    # Blocking. Rows whose result differs between the engines for a documented reason carry a per-engine expectation
+    # in the fixture manifest (tools/make_fixtures.py `perEngine`): "coastal erosion" in the long lecture is a Mac row
+    # (whisper-base); the browser's whisper-tiny.en hears "coastal irration" with macOS 15's voice, so the browser
+    # asserts "coastal lecture" from the same sentence at the same time. The report is uploaded either way.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

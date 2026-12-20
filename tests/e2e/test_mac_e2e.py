@@ -43,7 +43,9 @@ def _manifest() -> dict:
 
 
 MANIFEST = _manifest()
-MAC_ENTRIES = [e for e in MANIFEST["entries"] if "mac" in e["engines"]]
+# a row's perEngine.mac (tools/make_fixtures.py) is how the Mac runs it, with the documented reason
+MAC_ENTRIES = [{**e, **{k: v for k, v in ((e.get("perEngine") or {}).get("mac") or {}).items() if k in ("query", "expect")}}
+               for e in MANIFEST["entries"] if "mac" in e["engines"]]
 
 
 def _manifest_spec() -> dict:

@@ -30,6 +30,8 @@ def test_fixtures_generate_and_are_deterministic(tmp_path):
         assert p.exists() or p.is_symlink(), e["file"]
         assert set(e["engines"]) <= {"mac", "web"} and e["engines"]
         assert e["expect"] is None or "reasonKind" in e["expect"]
+        for eng, o in (e.get("perEngine") or {}).items():      # per-engine rows say why the engine differs
+            assert eng in {"mac", "web"} and o["query"] and o["why"], e
     for s in man.get("skipped", []):
         assert s.get("reason")
     kinds = {e["kind"] for e in man["entries"]}
@@ -51,3 +53,20 @@ def test_net_fixtures_use_the_given_port(tmp_path):
     text = "".join(p.read_text(errors="replace") for p in tmp_path.rglob("*") if p.is_file())
     assert "127.0.0.1:54321" in text
     assert "8765" not in text
+
+
+def test_per_engine_rows_need_a_query_and_a_reason(tmp_path):
+    """A row may say how one engine runs it (`perEngine`), always with the reason; the generator refuses one
+    without (tests/e2e/rows.mjs and test_mac_e2e.py apply it)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_fixtures
+    b = make_fixtures.Builder(tmp_path, False, 0)
+    b.entry("audio/x.m4a", "audio", "coastal erosion", "speech", engines=make_fixtures.MAC, t=0.0,
+            per_engine={"web": {"query": "coastal lecture", "why": "smaller model"}})
+    assert b.manifest[-1]["perEngine"] == {"web": {"query": "coastal lecture", "why": "smaller model"}}
+    assert b.manifest[-1]["expect"] == {"reasonKind": "speech", "t": 0.0}
+    b.entry("a.txt", "text", "q", "text")
+    assert "perEngine" not in b.manifest[-1]
+    for bad in ({"web": {"query": "q"}}, {"web": {"why": "w"}}, {"linux": {"query": "q", "why": "w"}}):
+        with pytest.raises(AssertionError):
+            b.entry("a.txt", "text", "q", "text", per_engine=bad)
