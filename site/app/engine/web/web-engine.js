@@ -122,7 +122,7 @@ export class WebEngine {
     g.addEventListener('pagehide', () => {
       // a normal close: mark this session closed first (synchronous, survives the tab), then ask the leader for the
       // orderly stop, which a closing tab usually kills before it commits (§7.2, docs/progress/P07.md SPEC-GAP 22)
-      if (this._session) lsSet(CLOSED_SESSION_KEY, this._session);
+      if (this._session && !this._closed) lsSet(CLOSED_SESSION_KEY, this._session);
       this._rpc.call('_pagehide', []).catch(() => {});
       // a reload with a verified update waiting applies it (SPEC-GAP "update apply")
       import('../../boot.js').then((b) => { if (!this._batchApplying) b.applyUpdate(); }).catch(() => {});
@@ -174,7 +174,18 @@ export class WebEngine {
       snapshotRoots: !fsa,
       offline: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
       autoBackupFile: typeof g.showSaveFilePicker === 'function' };
-    return { ...info, capabilities: caps };
+    return { ...info, commit: info.commit || (await this._commit()), capabilities: caps };
+  }
+
+  /** The build's git commit: the service worker serves version `<commit8>-<hash>` (tools/build-site.mjs); '' on the
+   * dev server (no precache manifest) or without a controller. */
+  async _commit() {
+    try {
+      const b = await import('../../boot.js');
+      const sw = await b.swInfo();
+      const c = String((sw && sw.version) || '').split('-')[0];
+      return /^[0-9a-f]{7,40}$/.test(c) ? c : '';
+    } catch { return ''; }
   }
 
   async pickFolders() { return pagePickFolders(); }
@@ -269,7 +280,7 @@ export class WebEngine {
 
   async frameUrl(id, t) {
     const ms = Math.max(0, Math.round(Number(t || 0) * 1000));
-    try { return await this._blobUrl(await this._call('_render', [id, `f${ms}w640`])); } catch { return null; }
+    try { return await this._blobUrl(await this._call('_render', [id, `f${ms}`])); } catch { return null; }
   }
 
   async pageUrl(id, page, opts = {}) {
@@ -318,6 +329,7 @@ export class WebEngine {
     await this._call('wipeAll', [confirm]);
     try { this._rpc.close(); this._worker.terminate(); } catch { /* gone */ }
     this._closed = true;
+    this._session = null;            // nothing of Sift's may be written after the wipe (no close marker on reload)
     await wipePageSide({ scope: new URL('./', this.base).href });
     location.reload();
   }

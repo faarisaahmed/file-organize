@@ -1,7 +1,8 @@
 // Thumbnails, PDF page renders and video frames for the browser engine (docs/SPEC.md §6.2, §6.7, §10.2). Owner: P07.
 //
 // render(fileId, variant) -> {mime, bytes:Uint8Array} | null
-//   variant: 's96' | 's256' | 's1024' (thumbnail), 'p<n>w<width>' (PDF page), 'f<ms>w<width>' (video frame)
+//   variant: 's96' | 's256' | 's1024' (thumbnail), 'p<n>w<width>' (PDF page), 'f<ms>' (video frame, §6.6 name; 640 px
+//   wide; 'f<ms>w<width>' is also accepted)
 // Cache: thumbs.db (file_id, variant) — keyed by file id; invalidated when the file's content changes
 // (invalidate(ids)), when files are deleted, and capped at MAX_BYTES (oldest first). Concurrent requests for the
 // same (file, variant) share one render. A render waits at most render.waitSec; on timeout or any failure the result
@@ -10,7 +11,8 @@ import { THUMB_KINDS } from './search.js';
 
 export const THUMB_SIZES = Object.freeze([96, 256, 1024]);
 const MAX_BYTES = 256 * 1024 * 1024;
-const VARIANT = /^(?:s(96|256|1024)|p(\d{1,5})w(\d{2,4})|f(\d{1,9})w(\d{2,4}))$/;
+const VARIANT = /^(?:s(96|256|1024)|p(\d{1,5})w(\d{2,4})|f(\d{1,9})(?:w(\d{2,4}))?)$/;
+const FRAME_WIDTH = 640;
 
 /** Parse a variant string; null when invalid. */
 export function parseVariant(v) {
@@ -18,7 +20,7 @@ export function parseVariant(v) {
   if (!m) return null;
   if (m[1]) return { type: 'thumb', size: Number(m[1]) };
   if (m[2]) return { type: 'page', page: Math.max(1, Number(m[2])), width: Math.min(2400, Math.max(64, Number(m[3]))) };
-  return { type: 'frame', ms: Number(m[4]), width: Math.min(2400, Math.max(64, Number(m[5]))) };
+  return { type: 'frame', ms: Number(m[4]), width: m[5] ? Math.min(2400, Math.max(64, Number(m[5]))) : FRAME_WIDTH };
 }
 
 export function thumbVariant(size) {

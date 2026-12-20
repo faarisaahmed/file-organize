@@ -245,7 +245,8 @@ test('render: cache hit, shared in-flight renders, names-only never rendered, in
   await r.render(a, 's256');
   expect(renders).toBe(2);
   expect(R.parseVariant('p3w1200')).toEqual({ type: 'page', page: 3, width: 1200 });
-  expect(R.parseVariant('f1500w640')).toEqual({ type: 'frame', ms: 1500, width: 640 });
+  expect(R.parseVariant('f1500')).toEqual({ type: 'frame', ms: 1500, width: 640 });
+  expect(R.parseVariant('f1500w320')).toEqual({ type: 'frame', ms: 1500, width: 320 });
 });
 
 test('user data: snapshot row rewritten after changes, rebuilt index re-imports it, pending entries match after a scan', async () => {
@@ -515,4 +516,8 @@ test('engine capabilities from the worker follow §6.5 (Chromium column)', async
   expect(c).toMatchObject({ snapshotRoots: false, webgpu: false, ocrImages: true, imageLabels: true, transcribeAudio: true,
     pdfPageRender: true, serviceWorker: true, fileInput: true, jobsSurviveReload: true, exportIndex: true });
   expect(c.videoText).toBe(typeof globalThis.VideoDecoder === 'function');
+  expect(c.frameExtraction).toBe(true);                    // §6.5: true in every browser column
+  const { VERSION } = await mod('engine/web/leader.js');
+  const { readFileSync } = await import('node:fs');
+  expect(VERSION).toBe(JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version);
 });

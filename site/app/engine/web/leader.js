@@ -31,7 +31,7 @@ import { classify, isBundle } from '../core/exclusions.js';
 import { suggestTags, catNames } from '../core/categories.js';
 import * as searchFlow from '../core/search_flow.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.0';                   // = package.json version (tests/web/engine/services.spec.mjs)
 const APP_BASE = new URL('../../', import.meta.url).href;
 
 /** Merge handler tables; a duplicate name throws (§6.7). */
@@ -62,8 +62,8 @@ export function workerCaps() {
   caps.imageLabels = true;
   caps.transcribeAudio = true;
   caps.pdfPageRender = true;
-  caps.frameExtraction = typeof globalThis.VideoDecoder === 'function';
-  caps.videoText = caps.frameExtraction;
+  caps.frameExtraction = true;                       // §6.5: true in every browser column
+  caps.videoText = typeof globalThis.VideoDecoder === 'function';
   caps.threads = globalThis.crossOriginIsolated === true;
   caps.webgpu = false;
   caps.jobsSurviveReload = true;

@@ -18,7 +18,9 @@ export const stage = {
   timeoutMs(file) { return Math.max(10000, Math.ceil((Number(file.size || 0) / 1e9) * 10000)); },
   async run(file, ctx, args) {
     if (file.sensitivity === 1) return { skip: 'private' };
-    if (!(Number(file.size) > 0)) return { skip: 'empty' };
+    // 'private' is the shared names-only reason code (mac stages/text.py, P08 meta/text); an empty file has nothing
+    // to hash (the writer never enqueues hash for 0 bytes; this covers a file that shrank since)
+    if (!(Number(file.size) > 0)) return { skip: 'E_UNSUPPORTED_FORMAT' };
     const max = Number(ctx.limits && ctx.limits.hashMaxBytesWeb) || HASH_MAX_BYTES;
     if (Number(file.size) > max) return { skip: 'E_TOO_LARGE' };
     const blob = await ctx.getFile();

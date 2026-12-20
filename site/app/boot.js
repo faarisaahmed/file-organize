@@ -10,7 +10,16 @@
 // reloads on `controllerchange`. WebEngine also applies a waiting update on pagehide (a reload = the user's "Reload"
 // click), see docs/progress/P07.md SPEC-GAP "update apply".
 
-const COI_FLAG = 'sift-coi-reload';
+const COI_FLAG = 'sift.coiReload';
+// The guard must be written before the reload; when sessionStorage is blocked it cannot be, so no automatic reload
+// happens at all (the app starts without isolation instead of risking a reload loop).
+function markReload() {
+  try {
+    if (globalThis.sessionStorage.getItem(COI_FLAG)) return false;
+    globalThis.sessionStorage.setItem(COI_FLAG, '1');
+    return globalThis.sessionStorage.getItem(COI_FLAG) === '1';
+  } catch { return false; }
+}
 const never = () => new Promise(() => {});
 const state = { waiting: null, version: null };
 const listeners = new Set();
@@ -95,8 +104,7 @@ export async function setupServiceWorker(opts = {}) {
 
   // repeat visit
   if (hadController) {
-    if (coi && !isolated() && !sessionStorage.getItem(COI_FLAG)) {
-      sessionStorage.setItem(COI_FLAG, '1');
+    if (coi && !isolated() && markReload()) {
       reloadOnce();
       return never();
     }
@@ -115,8 +123,7 @@ export async function setupServiceWorker(opts = {}) {
     new Promise((resolve) => installing && installing.addEventListener('statechange', () => { if (installing.state === 'redundant') resolve('install-failed'); })),
     new Promise((resolve) => setTimeout(() => resolve('timeout'), firstInstallTimeoutMs)),
   ]);
-  if (outcome === 'claimed' && coi && !isolated() && !sessionStorage.getItem(COI_FLAG) && !started) {
-    sessionStorage.setItem(COI_FLAG, '1');
+  if (outcome === 'claimed' && coi && !isolated() && !started && markReload()) {
     reloadOnce();
     return never();
   }

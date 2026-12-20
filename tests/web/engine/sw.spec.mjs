@@ -52,6 +52,10 @@ test('install-first boot: verified precache, controlled + cross-origin isolated 
   expect(r).toMatchObject({ coep: 'require-corp', coop: 'same-origin', corp: 'same-origin', cc: 'no-cache', etag: null });
   expect(r.info).toMatchObject({ version: m.version, coi: true });
   expect(navs.length).toBeLessThanOrEqual(3);                       // first load + at most one automatic reload
+  // engineInfo().commit comes from the version the service worker serves (<commit8>-<hash>)
+  const commit = await page.evaluate(async () => (await import(new URL('./engine/web/web-engine.js', location.href).href)).WebEngine.prototype._commit.call({}));
+  const head = m.version.split('-')[0];
+  expect(commit).toBe(/^[0-9a-f]{7,40}$/.test(head) ? head : '');
   const nav = await page.reload();
   const csp = (await nav.allHeaders())['content-security-policy'] || '';
   expect(csp).toContain("frame-ancestors 'none'");
@@ -136,6 +140,23 @@ test('a planted or edited sift-shell cache of the same version is re-verified on
   await boot(page2);
   const after = await page2.evaluate(async (version) => (await (await caches.open(`sift-shell-${version}`)).match(new URL('ui/base.css', location.href).href)).text(), m.version);
   expect(after).toBe(css);
+});
+
+test('blocked sessionStorage: boot starts without the COI reload instead of throwing or looping', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });
+  });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const navs = [];
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
+  await page.goto(srv.appUrl);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 30000 });
+  await page.waitForTimeout(1000);
+  expect(navs).toHaveLength(1);                                     // no automatic reload without a guard
+  expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false);
+  expect(errors.filter((m) => /sessionStorage|blocked/i.test(m))).toEqual([]);
+  await expect(page).toHaveTitle('Sift');
 });
 
 test('update: a new verified version waits, the page is told, skipWaiting switches every tab to it', async ({ page }) => {

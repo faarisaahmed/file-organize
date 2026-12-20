@@ -87,13 +87,9 @@ test('scan with exclusions, stages through the writer rule, search, getFile, thu
     try { await e.reveal(tid); } catch (x) { unsupported = x.code; }
     return { search, st, detail, text, thumbBytes, thumbs: globalThis.__thumbs, thumb2: Boolean(thumb2), mediaText, exp: exp.name, head, unsupported };
   });
-  console.log('search:', JSON.stringify(r.search.error ? r.search : { total: r.search.total, tier: r.search.tier }));
-  if (!r.search.error) {
-    expect(r.search.total).toBe(1);
-    expect(r.search.hits[0].relPath).toBe('notes/lighthouse.txt');
-  } else {
-    expect(r.search.error).toBe('E_NOT_IMPLEMENTED');                  // core/search_flow not landed yet (P01)
-  }
+  expect(r.search.error).toBeUndefined();                              // the real core/search_flow (P01)
+  expect(r.search.total).toBe(1);
+  expect(r.search.hits[0].relPath).toBe('notes/lighthouse.txt');
   expect(r.st.roots).toHaveLength(1);
   expect(r.st.queue.coverage.files).toBe(7);
   expect(r.st.storage.quota).toBeGreaterThan(0);
