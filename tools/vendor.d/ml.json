@@ -1,6 +1,23 @@
 {
   "name": "ml",
-  "_owner": "stub->P09: P09 adds tesseract.js (+ core, eng.traineddata), mediabunny, @huggingface/transformers + ORT simd-threaded (docs/SPEC.md §13.1)",
-  "items": [],
-  "licenses": []
+  "_owner": "P09 (docs/SPEC.md §6.10.5, §10.7, §13.1). Browser ML runtimes used by site/app/engine/web/ml/. tesseract.js 7: LSTM-only cores (the worker picks relaxedsimd > simd > plain; the wasm is embedded in each .wasm.js) and tessdata_fast 4.1.0 eng, gzipped at vendoring time (tesseract is app code, lazy-precached, not an opt-in model). mediabunny: demux + WebCodecs for video frames and long audio. transformers.js 4.3.2 (ORT JS bundled inside) + ONLY the plain ort-wasm-simd-threaded build of the onnxruntime-web version it pins (1.31.0-dev.20260914-8d85527a0; no asyncify/jspi/jsep builds), for whisper and MobileCLIP.",
+  "items": [
+    {"from": "node_modules/tesseract.js/dist/tesseract.esm.min.js", "to": "tesseract/tesseract.esm.min.js"},
+    {"from": "node_modules/tesseract.js/dist/worker.min.js", "to": "tesseract/worker.min.js"},
+    {"from": "node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js", "to": "tesseract/core/tesseract-core-relaxedsimd-lstm.wasm.js"},
+    {"from": "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "to": "tesseract/core/tesseract-core-simd-lstm.wasm.js"},
+    {"from": "node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js", "to": "tesseract/core/tesseract-core-lstm.wasm.js"},
+    {"url": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata", "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2", "to": "tesseract/lang/eng.traineddata.gz", "gzip": true},
+    {"from": "node_modules/mediabunny/dist/bundles/mediabunny.min.mjs", "to": "mediabunny.min.mjs"},
+    {"from": "node_modules/@huggingface/transformers/dist/transformers.min.js", "to": "transformers/transformers.min.js"},
+    {"from": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs", "to": "transformers/ort-wasm-simd-threaded.mjs"},
+    {"from": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm", "to": "transformers/ort-wasm-simd-threaded.wasm"}
+  ],
+  "licenses": [
+    {"package": "tesseract.js", "file": "LICENSE.md", "spdx": "Apache-2.0"},
+    {"package": "tesseract.js-core", "file": "LICENSE", "spdx": "Apache-2.0 (tessdata_fast 4.1.0 eng.traineddata: Apache-2.0)"},
+    {"package": "mediabunny", "file": "LICENSE", "spdx": "MPL-2.0"},
+    {"package": "@huggingface/transformers", "file": "LICENSE", "spdx": "Apache-2.0"},
+    {"package": "onnxruntime-web", "file": "LICENSE", "spdx": "MIT (Copyright (c) Microsoft Corporation; the npm package ships no LICENSE file)"}
+  ]
 }
