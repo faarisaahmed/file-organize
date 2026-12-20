@@ -1,0 +1,82 @@
+/* Landing, privacy and 404 pages (docs/SPEC.md §3.15). Owner: P15. Same colours as the app (ui/tokens.css), system
+   fonts only, nothing loaded from anywhere else. */
+:root {
+  color-scheme: light dark;
+  --bg: #FFFFFF; --bg-sunk: #F5F5F7; --line: #E5E5EA; --text: #1D1D1F; --text-2: #6E6E73;
+  --accent: #3A5BD9; --accent-text: #FFFFFF; --accent-weak: rgba(58,91,217,.10);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1C1C1E; --bg-sunk: #141416; --line: #2C2C2E; --text: #F2F2F7; --text-2: #A1A1A6;
+          --accent: #7C93FF; --accent-text: #0B0B0F; --accent-weak: rgba(124,147,255,.16); }
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); font: 17px/1.55 var(--font); -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+code, kbd, pre { font-family: var(--mono); font-size: .86em; }
+kbd, code { background: var(--bg-sunk); border: 1px solid var(--line); border-radius: 5px; padding: .05em .35em; white-space: nowrap; }
+pre { background: var(--bg-sunk); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; overflow-x: auto;
+      line-height: 1.6; margin: .8rem 0 1rem; }
+pre code { background: none; border: 0; padding: 0; white-space: pre; font-size: .82rem; }
+
+.top, main, footer { max-width: 50rem; margin: 0 auto; padding: 0 1.4rem; }
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: 1.2rem; padding-bottom: 1.2rem; }
+.brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; color: var(--text); text-decoration: none; font-size: 1.05rem; }
+.quiet { color: var(--text-2); text-decoration: none; font-size: .9rem; }
+.quiet:hover { color: var(--text); }
+
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.15; letter-spacing: -.02em; margin: 2.2rem 0 .8rem; }
+h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 3.2rem 0 .8rem; }
+.lede { font-size: 1.2rem; color: var(--text-2); margin: 0 0 1.6rem; max-width: 38rem; }
+.note { color: var(--text-2); font-size: .92rem; }
+
+.cta { display: flex; flex-wrap: wrap; gap: .7rem; margin: 0 0 1rem; }
+.button { display: inline-block; padding: .65rem 1.15rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+          color: var(--text); text-decoration: none; font-weight: 500; }
+.button:hover { border-color: var(--text-2); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.button.primary:hover { filter: brightness(1.08); }
+
+.shot { margin: 2.6rem 0 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+.shot figcaption { color: var(--text-2); font-size: .88rem; margin-top: .6rem; text-align: center; }
+
+.examples { margin: 0; display: grid; gap: .1rem; }
+.examples div { display: grid; grid-template-columns: minmax(12rem, 1fr) 1.6fr; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.examples dt { color: var(--text-2); }
+.examples dd { margin: 0; }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-weight: 600; }
+thead th span { font-weight: 400; color: var(--text-2); font-size: .85rem; }
+tbody th { font-weight: 400; color: var(--text-2); }
+
+.needs { padding-left: 1.2rem; }
+.needs li { margin: .3rem 0; }
+.needs li.optional { color: var(--text-2); }
+details { margin: 1.2rem 0; }
+summary { cursor: pointer; color: var(--text-2); }
+
+/* privacy page */
+.claims { display: grid; gap: 1.2rem; }
+.claim { border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }
+.claim h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.claim p { margin: .4rem 0; }
+.claim .check { color: var(--text-2); font-size: .92rem; }
+.caveat { background: var(--accent-weak); border-radius: 12px; padding: 1rem 1.2rem; }
+
+footer { display: flex; gap: 1.4rem; padding-top: 3rem; padding-bottom: 2.4rem; margin-top: 3rem; border-top: 1px solid var(--line);
+         font-size: .9rem; }
+footer a { color: var(--text-2); text-decoration: none; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 560px) {
+  html { font-size: 16px; }
+  .examples div { grid-template-columns: 1fr; gap: .1rem; }
+  .button { flex: 1 1 100%; text-align: center; }
+}

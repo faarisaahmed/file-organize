@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy page (docs/SPEC.md §3.15, §12). Owner: P15. Static, no JavaScript. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Privacy - Sift</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./landing.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="./favicon.svg" width="24" height="24" alt=""> Sift</a>
+  <a class="quiet" href="./app/">Open the web app</a>
+</header>
+
+<main>
+  <h1>How Sift keeps your files private</h1>
+  <p class="lede">Each promise below says how it is enforced and how you can check it yourself. The checks run automatically on every change to Sift; the code is public.</p>
+
+  <div class="claims">
+    <section class="claim" id="never-leave">
+      <h3>Your files never leave your device.</h3>
+      <p>The web app reads only the folders you pick and keeps its index in this browser's own storage. Its pages carry a Content Security Policy that lets them talk only to this site (<code>connect-src 'self'</code>), and its service worker refuses requests to any other address. The Mac app's server listens only on your own Mac (127.0.0.1), and a guard inside it refuses any Python connection to another computer, except the model download you start.</p>
+      <p class="check">Check it: open the web app, then your browser's developer tools (View → Developer → Developer Tools in Chrome) → Network. Add a folder and search. Every request goes to <code>faarisaahmed.github.io</code>; your files are read from disk and never appear as uploads. Automated: <a href="https://github.com/faarisaahmed/file-organize/blob/main/tests/audit/network-audit.mjs" rel="noreferrer">tests/audit/network-audit.mjs</a> drives a whole session (add a folder, index, 20 searches, previews, tag, rename, undo, export, offline) and fails on any request to another address. It runs on every change and against this live site after each deploy.</p>
+    </section>
+
+    <section class="claim" id="no-tracking">
+      <h3>No account, no tracking.</h3>
+      <p>There is no sign-in, no analytics, no telemetry and no crash reporting. Fonts, scripts and libraries are served from this site, never from a CDN, and pages send no referrer.</p>
+      <p class="check">Check it: the Network panel shows no request to any other domain, on this page or in the app. Automated: every build is scanned for addresses of other sites (<a href="https://github.com/faarisaahmed/file-organize/blob/main/tools/scan_external_urls.mjs" rel="noreferrer">tools/scan_external_urls.mjs</a>); each one that remains, such as a licence link in a library's comments, is listed with the reason it is never fetched.</p>
+    </section>
+
+    <section class="claim" id="downloads">
+      <h3>Downloads happen only when you click, from fixed, verified versions.</h3>
+      <p>The speech model is optional. The web app downloads it from this site only when you ask, checks every file's size and SHA-256 fingerprint, and checks them again each time it loads. The Mac app downloads its model from Hugging Face the same way and records every address it contacted.</p>
+      <p class="check">Check it: before you click Download, the Network panel shows no request under <code>/app/models/</code>. Automated: the network audit asserts zero model requests before the click, and exactly the pinned files after it.</p>
+    </section>
+
+    <section class="claim" id="changes">
+      <h3>Nothing is moved, renamed or deleted unless you say so, and you can undo it.</h3>
+      <p>Every change is shown as a plan first. Deleting moves files to the Trash (the Mac's Trash, or a <code>_Sift Trash</code> folder in the browser), and every change is recorded so it can be undone. Only the organize code is allowed to change files; a check on every change to Sift fails if any other code calls a file-moving or file-deleting function.</p>
+      <p class="check">Automated: <a href="https://github.com/faarisaahmed/file-organize/blob/main/tools/lint_mutations.py" rel="noreferrer">tools/lint_mutations.py</a>, and tests that interrupt an organize at every step and check nothing is lost.</p>
+    </section>
+
+    <section class="claim" id="private-files">
+      <h3>Private files stay private.</h3>
+      <p>Files that look like keys, password stores or secrets (<code>.ssh</code>, <code>.env</code>, files containing a private key) are indexed by name only. Symbolic links are never followed. Logs never contain file contents.</p>
+    </section>
+
+    <section class="claim" id="open-safely">
+      <h3>Opening a file can't run it inside Sift.</h3>
+      <p>In the browser, only pictures, audio, video, PDFs and plain text open as a copy in a new tab; anything else (web pages, SVG, scripts) is downloaded instead, so it can never run with Sift's address.</p>
+    </section>
+  </div>
+
+  <h2 id="shared-address">One thing to know about the web app's address</h2>
+  <div class="caveat">
+    <p>The web app lives at <code>faarisaahmed.github.io/file-organize/</code>. Browsers protect data per address, and this address (<code>faarisaahmed.github.io</code>) is shared with other projects by the same author. A page from one of those projects could, in principle, read what Sift stores in this browser: its index of your files' names and text, but not the files themselves. Sift stores data only under its own names and never keeps write access to your folders between sessions.</p>
+    <p>If you don't trust those other pages, use the <a href="./#mac">Mac app</a>, whose server answers only Sift's own window, or run the web app from your own copy (<code>node tools/build-site.mjs &amp;&amp; node tools/dev-server.mjs</code> in the source).</p>
+  </div>
+
+  <h2>Removing Sift's data</h2>
+  <p>In Sift: Settings → Privacy → "Delete all Sift data". In the browser you can also clear this site's data (Chrome: the lock icon in the address bar → Site settings → Delete data). On the Mac, the data lives in <code>~/Library/Application Support/Sift</code>, <code>~/Library/Caches/Sift</code> and <code>~/Library/Logs/Sift</code>.</p>
+</main>
+
+<footer>
+  <a href="./">Home</a>
+  <a href="./app/">Web app</a>
+  <a href="https://github.com/faarisaahmed/file-organize" rel="noreferrer">Source</a>
+</footer>
+</body>
+</html>

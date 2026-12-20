@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Landing page (docs/SPEC.md §3.15). Owner: P15. Static HTML + CSS: no JavaScript, never registers the service
+     worker, stores nothing, loads nothing from any other site. Links are relative so the page works at any --base. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Sift finds any file by what's in it: text in photos and videos, words in recordings, code by language. Private: it runs on your own device.">
+<title>Sift - find any file by what's in it</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./landing.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="./favicon.svg" width="24" height="24" alt=""> Sift</a>
+  <a class="quiet" href="https://github.com/faarisaahmed/file-organize" rel="noreferrer">Source on GitHub</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Find any file by what's in it.</h1>
+    <p class="lede">Text in photos and videos, words in recordings, code by language, searched privately on your own device.</p>
+    <p class="cta">
+      <a class="button primary" id="open-web" href="./app/">Open the web app</a>
+      <a class="button" id="try-demo" href="./app/?demo">Try the sample library</a>
+      <a class="button" id="get-mac" href="#mac">Get the Mac app</a>
+    </p>
+    <p class="note">Nothing is uploaded. No account. No tracking. The sample library uses built-in example files, nothing from your computer.</p>
+  </section>
+
+  <figure class="shot">
+    <img src="./screenshot.png" width="1200" height="707" alt="Sift searching for 'wifi password': the photo IMG_4821.jpg is found because the words appear in the picture, and the matching line is boxed in the preview.">
+    <figcaption>"wifi password" finds IMG_4821.jpg by the words in the picture and boxes the line it read.</figcaption>
+  </figure>
+
+  <section>
+    <h2>How it finds things</h2>
+    <dl class="examples">
+      <div><dt>Text in photos and screenshots</dt><dd><kbd>wifi password</kbd> <span aria-hidden="true">→</span> IMG_4821.jpg</dd></div>
+      <div><dt>What was said in a recording</dt><dd><kbd>blue drawer</kbd> <span aria-hidden="true">→</span> recording.m4a, at 2:05</dd></div>
+      <div><dt>Code</dt><dd><kbd>invoice parser</kbd> <span aria-hidden="true">→</span> final_v2.py, def parse_invoice</dd></div>
+      <div><dt>On-screen text in videos</dt><dd><kbd>quota exceeded</kbd> <span aria-hidden="true">→</span> Screen Recording.mov, at 0:41</dd></div>
+    </dl>
+    <p class="note">Try these in the <a href="./app/?demo">sample library</a>. Plain words work. So do filters like <kbd>type:photo</kbd>, <kbd>lang:python</kbd>, <kbd>said:</kbd> or <kbd>last week</kbd>. Sift can also tag, rename, move and de-duplicate files, and every change can be undone.</p>
+  </section>
+
+  <section>
+    <h2>Browser or Mac?</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Browser<br><span>Chrome, Edge</span></th><th scope="col">Browser<br><span>Safari, Firefox</span></th><th scope="col">Mac app</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Search inside files</th><td>yes</td><td>yes</td><td>yes</td></tr>
+        <tr><th scope="row">Keeps up with folder changes</th><td>while open</td><td>re-add to refresh</td><td>yes</td></tr>
+        <tr><th scope="row">Rename, move, trash</th><td>inside one folder</td><td>no</td><td>yes</td></tr>
+        <tr><th scope="row">Speech</th><td>English*</td><td>English*</td><td>many languages*</td></tr>
+        <tr><th scope="row">Text in videos</th><td>up to 20 min</td><td>up to 20 min</td><td>any length (needs ffmpeg)</td></tr>
+        <tr><th scope="row">Comfortable size</th><td>~25,000 files</td><td>~25,000 files</td><td>200,000+ files</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">* a one-time optional download that you start yourself.</p>
+  </section>
+
+  <section class="privacy">
+    <h2>Private by design</h2>
+    <p>Your files never leave your device. The web app reads folders you choose and keeps its index in your browser's own storage; the Mac app runs a small engine on your Mac. Every change to this site is checked by an automated test that fails if the app contacts any other server. <a href="./privacy.html">How we check</a></p>
+  </section>
+
+  <section id="mac" class="mac">
+    <h2>Get the Mac app</h2>
+    <p>You need:</p>
+    <ul class="needs">
+      <li>macOS 13 or newer on an Apple Silicon Mac</li>
+      <li>Python 3.10: the <a href="https://www.python.org/downloads/release/python-31011/" rel="noreferrer">python.org 3.10.11 macOS installer</a>, or <code>brew install python@3.10</code></li>
+      <li class="optional">Optional, for speech and text in videos: ffmpeg, <code>brew install ffmpeg</code> (needs Homebrew)</li>
+    </ul>
+    <p>Paste into Terminal. It downloads Sift into a folder called <code>Sift</code> in your home folder, installs its pinned, hash-checked Python packages there, and opens the app. No developer tools or git are needed.</p>
+<pre><code>mkdir -p ~/Sift &amp;&amp; cd ~/Sift
+curl -fsSL https://github.com/faarisaahmed/file-organize/archive/refs/heads/main.tar.gz | tar xz --strip-components 1
+python3.10 -m venv .venv
+.venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
+cd mac &amp;&amp; ../.venv/bin/python -m sift</code></pre>
+    <p>Next time, open it with <code>cd ~/Sift/mac &amp;&amp; ../.venv/bin/python -m sift</code>. A one-line installer and a double-clickable Sift app come with the first release.</p>
+    <details>
+      <summary>Uninstall</summary>
+      <p>In Sift, Settings → Privacy → "Delete all Sift data", then delete the <code>~/Sift</code> folder. Or delete these folders by hand: <code>~/Sift</code>, <code>~/Library/Application Support/Sift</code>, <code>~/Library/Caches/Sift</code> and <code>~/Library/Logs/Sift</code>. (macOS manages its own Quick Look thumbnail cache.)</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <a href="./privacy.html">Privacy</a>
+  <a href="https://github.com/faarisaahmed/file-organize/blob/main/LICENSES/THIRD_PARTY.md" rel="noreferrer">Licences</a>
+  <a href="https://github.com/faarisaahmed/file-organize" rel="noreferrer">Source</a>
+</footer>
+</body>
+</html>
