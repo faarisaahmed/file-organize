@@ -54,7 +54,7 @@ async function search(page, q) {
   await input.press('Enter');
 }
 
-const report = { shots: [], errors: [], external: [], models: null };
+const report = { shots: [], errors: [], external: [], models: null, videos: [] };
 const env = await setupSite();
 const browser = await chromium.launch({ channel });
 try {
@@ -62,6 +62,7 @@ try {
   const net = await guardNetwork(context, env.srv.origin);
   const page = await context.newPage();
   const errors = collectErrors(page);
+  page.on('console', (m) => { if (m.type() === 'warning') console.error('console warning:', m.text()); });
   const shoot = async (name) => {
     for (const theme of FINAL ? ['light'] : ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme });
@@ -101,6 +102,21 @@ try {
   await page.waitForTimeout(800);
   if (!FINAL) await shoot('02-home');
 
+  // every video's thumbnail and a frame through the real engine, timed (the grid's posters and the preview's still)
+  for (const hit of (await runQuery(page, 'type:video')).hits) {
+    const d = await page.evaluate(async (id) => {
+      const e = globalThis.__sift.engine;
+      const size = async (u) => (u ? (await (await fetch(u)).blob()).size : null);
+      const t0 = performance.now();
+      const thumb = await size(await e.thumbnailUrl(id, { size: 256 }));
+      const t1 = performance.now();
+      const frame = await size(await e.frameUrl(id, 1));
+      return { thumb, thumbMs: Math.round(t1 - t0), frame, frameMs: Math.round(performance.now() - t1) };
+    }, hit.id);
+    report.videos.push({ relPath: hit.relPath, ...d });
+    console.error('video render', hit.relPath, JSON.stringify(d));
+  }
+
   let n = 3;
   for (const [scene, q, rel] of FINAL ? FINAL_SCENES : SCENES) {
     await search(page, q);
@@ -110,8 +126,10 @@ try {
       const hit = res.hits.find((h) => h.relPath === rel);
       if (!hit) throw new Error(`${q}: ${rel} not found`);
       await page.locator(`#hit-${hit.id}`).click();
-      await page.waitForTimeout(1500);          // preview: page render / frame / transcript
-    } else await page.waitForTimeout(3000);      // grid thumbnails and video posters
+      // preview: page render / frame / transcript (the media module replaces .pv-loading when it is done)
+      await page.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => report.errors.push(`${q}: preview still loading after 30 s`));
+      await page.waitForTimeout(1500);
+    } else await page.waitForTimeout(4000);      // grid thumbnails and video posters
     await shoot(FINAL ? scene : `${String(n++).padStart(2, '0')}-${scene}`);
   }
   report.errors.push(...errors);
