@@ -1,6 +1,9 @@
 // render.js (P08) - on-demand thumbnails and PDF page renders in the extract worker (docs/SPEC.md §7.1 "Rendering is
 // not a stage", decision 23). P07's engine/web/render.js caches the results in thumbs.db; nothing here is cached
-// except the last opened PDF document for a few seconds (page-by-page previews and OCR page renders reuse it).
+// except the last opened PDF document for a few seconds (page-by-page previews and OCR page renders reuse it). That
+// document is keyed by the file's index identity (info.id, else info.rootId + info.rel) plus size and lastModified:
+// two different PDFs with the same name, size and mtime in different folders never share it. A caller that passes
+// no identity gets a fresh document every time (never a cached one).
 // Lifted from docs/spikes/web-formats/site/js/formats/thumbs.js (Cache Storage removed: thumbs.db is the cache).
 //
 //   const r = createRenderer(formats)
@@ -16,11 +19,17 @@ const PDF_KEEP_MS = 15000;
 
 export function createRenderer(formats, { maxPixels = 100000000 } = {}) {
   let cached = null;           // {key, doc: Promise<PDFDocumentProxy>, timer}
+  let anon = 0;
 
-  const keyOf = (file) => `${file.name || ''}|${file.size}|${file.lastModified || 0}`;
-  async function pdfDoc(file) {
+  function keyOf(file, info) {
+    const tail = `${file.size}|${file.lastModified || 0}|${file.name || ''}`;
+    if (info && info.id != null) return `id:${info.id}|${tail}`;
+    if (info && info.rootId != null && info.rel != null) return `rel:${info.rootId}|${info.rel}|${tail}`;
+    return `anon:${++anon}`;                     // no identity: never matches a cached document
+  }
+  async function pdfDoc(file, info) {
     const { openPdf } = await import('./formats/pdfx.js');
-    const key = keyOf(file);
+    const key = keyOf(file, info);
     if (cached && cached.key === key) {
       clearTimeout(cached.timer);
       cached.timer = setTimeout(dropPdf, PDF_KEEP_MS);
@@ -40,8 +49,8 @@ export function createRenderer(formats, { maxPixels = 100000000 } = {}) {
     c.doc.then((d) => d.loadingTask.destroy()).catch(() => {});
   }
 
-  async function pdfPage(file, n, { width, maxSide }) {
-    const doc = await pdfDoc(file);
+  async function pdfPage(file, info, n, { width, maxSide }) {
+    const doc = await pdfDoc(file, info);
     if (!(n >= 1 && n <= doc.numPages)) return null;
     const page = await doc.getPage(n);
     try {
@@ -75,7 +84,7 @@ export function createRenderer(formats, { maxPixels = 100000000 } = {}) {
       if (det.mime === 'image/svg+xml' || det.ext === 'svg' || det.ext === 'svgz') return null;
       canvas = await fromBlob(file, size);
     } else if (kind === 'pdf' || (det.mime === 'application/pdf')) {
-      canvas = await pdfPage(file, 1, { maxSide: size });
+      canvas = await pdfPage(file, info, 1, { maxSide: size });
     } else if (kind === 'audio') {
       try {
         const { audioMeta } = await import('./formats/media.js');
@@ -107,7 +116,7 @@ export function createRenderer(formats, { maxPixels = 100000000 } = {}) {
     width = Math.max(16, Math.min(4096, Number(width) || 1200));
     const det = await formats.detect(file, (info && info.name) || file.name || '');
     if (!(det.kind === 'pdf' || det.mime === 'application/pdf')) return null;
-    const canvas = await pdfPage(file, Number(n), { width });
+    const canvas = await pdfPage(file, info, Number(n), { width });
     return canvas ? encodeCanvas(canvas, 0.9) : null;
   }
 

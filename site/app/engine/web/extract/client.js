@@ -10,6 +10,8 @@
 //   x.decodeImage(file, info, maxSide)        -> ImageBitmap | null    (EXIF-rotated; null if > limits.webImageMaxPixels)
 //   x.imageSize(file, info)                   -> {width, height} | null (header only, no decode)
 //   x.close()
+// limits: the leader's K.limits. Every spawned worker gets them first (rpc 'configure'), so limits.webImageMaxPixels,
+// maxChars, zip/part caps etc. come from the leader; the worker's own constants.json only fills keys not sent.
 // opts (extract/meta only, an addition to §6.7): {signal?: AbortSignal, timeoutMs?: number}. An aborted signal removes a
 // queued job or kills the worker running it (a parser stuck in a loop cannot be interrupted any other way).
 //
@@ -44,10 +46,14 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
   const queue = [];                 // jobs waiting
   let seq = 0, closed = false;
   const stats = { spawned: 0, killed: 0, timeouts: 0, crashes: 0, recycled: 0 };
+  const sendLimits = {};
+  for (const [k, v] of Object.entries(limits || {})) if (typeof v === 'number' && Number.isFinite(v) && v > 0) sendLimits[k] = v;
 
   function spawn() {
     const w = spawnWorker(workerUrl, { name: 'sift-extract' });
     const rpc = createRpc(w, null);
+    // first message to the worker: handled before any job (messages are served in order)
+    if (Object.keys(sendLimits).length) rpc.call('configure', [sendLimits]).catch(() => {});
     const slot = { w, rpc, busy: null, jobs: 0, idle: null };
     stats.spawned++;
     workers.add(slot);
@@ -156,10 +162,17 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
     });
   }
 
-  const infoOf = (file, info) => ({
-    name: (info && info.name) || (file && file.name) || '', ext: (info && info.ext) || '', kind: (info && info.kind) || '',
-    size: Number((info && info.size) ?? (file && file.size) ?? 0), mime: (info && info.mime) || null,
-  });
+  const infoOf = (file, info) => {
+    const out = {
+      name: (info && info.name) || (file && file.name) || '', ext: (info && info.ext) || '', kind: (info && info.kind) || '',
+      size: Number((info && info.size) ?? (file && file.size) ?? 0), mime: (info && info.mime) || null,
+    };
+    // identity of the file in the index (the PDF render cache must never hand one file's pages to another)
+    if (info && info.id != null) out.id = info.id;
+    if (info && info.rootId != null) out.rootId = info.rootId;
+    if (info && info.rel != null) out.rel = String(info.rel);
+    return out;
+  };
 
   return {
     extract(file, info, opts) { return submit('extract', [file, infoOf(file, info)], opts); },

@@ -69,7 +69,7 @@ export function createRender(o) {
 
   async function produce(row, spec) {
     const file = await o.fs.getFile(row);
-    const info = { name: row.name, ext: row.ext, kind: row.kind, size: row.size, mime: row.mime, duration: row.duration };
+    const info = { id: row.id, name: row.name, ext: row.ext, kind: row.kind, size: row.size, mime: row.mime, duration: row.duration };
     if (spec.type === 'thumb') {
       if (row.kind === 'video' && o.ml && o.ml.frameAt) {
         const t = Math.min(Math.max(0, Number(row.duration || 0) * 0.1), 10);

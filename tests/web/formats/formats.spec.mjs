@@ -240,7 +240,7 @@ test('meta(): fixture kinds through the worker match the manifest (content beats
   for (const p of files) expect(got[p], p).toBe(OVERRIDE[p] || kinds[p]);
 });
 
-test('imageSize reads headers only; images over 100 MP are refused; decodeImage is EXIF-rotated', async ({ page }) => {
+test('imageSize reads headers only; decodeImage is EXIF-rotated', async ({ page }) => {
   await openHarness(page, srv);
   const out = await page.evaluate(async () => {
     const x = __p08.fresh();
@@ -251,8 +251,6 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
     const shot = await __p08.file('Screenshots/Screenshot 2024-05-01 at 10.00.00.png');
     const size = { huge: await x.imageSize(huge, {}), rot: await x.imageSize(rot, {}), tif: await x.imageSize(tif, {}),
       heic: await x.imageSize(heic, {}), shot: await x.imageSize(shot, {}) };
-    const hugeBmp = await x.decodeImage(huge, {}, 1024);
-    const hugeThumb = await x.renderThumb(huge, { name: 'huge.png' }, 256);
     const bmp = await x.decodeImage(rot, {}, 1024);
     const c = new OffscreenCanvas(bmp.width, bmp.height);
     const g = c.getContext('2d');
@@ -265,7 +263,7 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
     const g2 = c2.getContext('2d');
     g2.drawImage(rs, 0, 0);
     const rsTop = [...g2.getImageData(Math.floor(rs.width / 2), 1, 1, 1).data];
-    return { size, hugeBmp, hugeThumb, rot: { w: bmp.width, h: bmp.height, isBitmap: bmp instanceof ImageBitmap, top, bottom },
+    return { size, rot: { w: bmp.width, h: bmp.height, isBitmap: bmp instanceof ImageBitmap, top, bottom },
       small: { w: small.width, h: small.height }, rs: { w: rs.width, h: rs.height, top: rsTop } };
   });
   expect(out.size.huge).toEqual({ width: 12000, height: 12000 });
@@ -273,8 +271,6 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
   expect(out.size.tif).toEqual({ width: 64, height: 48 });
   expect(out.size.shot).toEqual({ width: 2560, height: 1600 });
   expect(out.size.heic && out.size.heic.width).toBeGreaterThan(0);
-  expect(out.hugeBmp).toBeNull();
-  expect(out.hugeThumb).toBeNull();
   expect(out.rot.isBitmap).toBe(true);
   expect([out.rot.w, out.rot.h]).toEqual([40, 80]);
   expect(out.rot.top[0]).toBeGreaterThan(200);           // orientation 6: the stored left (red) is on top
@@ -283,6 +279,156 @@ test('imageSize reads headers only; images over 100 MP are refused; decodeImage 
   expect(Math.max(out.small.w, out.small.h)).toBe(320);
   expect([out.rs.w, out.rs.h]).toEqual([10, 20]);
   expect(out.rs.top[0]).toBeGreaterThan(180);
+});
+
+// §7.5 out-of-memory guard. The extract worker is the spy worker (fixtures/spy-worker.js): createImageBitmap is
+// counted inside it, so "refused" means "no decoder ever saw the bytes", not "decoded, then dropped". Every image
+// here is one Chromium decodes fine, so a null can only come from the guard.
+test('pixel guard runs before any decode: client limits, late JPEG headers, unreadable sizes, header-only 144 MP', async ({ page }) => {
+  await openHarness(page, srv);
+  const out = await page.evaluate(async () => {
+    const url = new URL('./spy-worker.js', location.href).href;
+    const client = (maxPixels) => __p08.createExtractClient({ spawnWorker: __p08.spawnWorker, count: 1, workerUrl: url,
+      limits: { webImageMaxPixels: maxPixels } });
+    const spy = async (x) => { const r = await x.imageSize(new File(['x'], '__spy__'), {}); return { decodes: r.width, maxPixels: r.height }; };
+    const canvasBlob = async (w, h, type) => {
+      const c = new OffscreenCanvas(w, h);
+      const g = c.getContext('2d');
+      g.fillStyle = '#c00'; g.fillRect(0, 0, w, h); g.fillStyle = '#00c'; g.fillRect(0, 0, w / 2, h);
+      return new Uint8Array(await (await c.convertToBlob({ type, quality: 0.9 })).arrayBuffer());
+    };
+    // a JPEG with `n` APP15 segments of 64 KiB between SOI and the rest (the SOF comes after all of them)
+    const padJpeg = (jpg, n) => {
+      const seg = new Uint8Array(65537);
+      seg.set([0xff, 0xef, 0xff, 0xff]);
+      return new File([jpg.subarray(0, 2), ...Array(n).fill(seg), jpg.subarray(2)], 'padded.jpg', { type: 'image/jpeg' });
+    };
+    const dims = (b) => (b ? [b.width, b.height] : null);
+    const r = {};
+    // 1. a valid 400x300 PNG under a lowered limit (100,000 px < 120,000 px): refused by decodeImage and renderThumb
+    const png = new File([await canvasBlob(400, 300, 'image/png')], 'p.png', { type: 'image/png' });
+    let x = client(100000);
+    r.low = { size: await x.imageSize(png, {}), bmp: dims(await x.decodeImage(png, {}, 1024)),
+      thumb: await x.renderThumb(png, { name: 'p.png' }, 256), spy: await spy(x) };
+    x.close();
+    // ... and the very same file decodes under the default limit (so it was the guard above, not the file)
+    x = client(100000000);
+    r.dflt = { bmp: dims(await x.decodeImage(png, {}, 1024)), spy: await spy(x) };
+    x.close();
+    // 2. a valid 300x200 JPEG whose SOF sits after 5 x 64 KiB APP15 segments (past the first 256 KiB)
+    const jpg = await canvasBlob(300, 200, 'image/jpeg');
+    const padded = padJpeg(jpg, 5);
+    x = client(50000);
+    r.late = { bytes: padded.size, size: await x.imageSize(padded, {}), bmp: dims(await x.decodeImage(padded, {}, 1024)), spy: await spy(x) };
+    x.close();
+    x = client(100000000);
+    r.lateOk = { bmp: dims(await x.decodeImage(padded, {}, 1024)), spy: await spy(x) };
+    // 3. SOF past the 16 MiB header scan: the size is unknown -> never decoded, even under the default limit
+    const far = padJpeg(jpg, 260);
+    r.far = { bytes: far.size, size: await x.imageSize(far, {}), bmp: dims(await x.decodeImage(far, {}, 1024)),
+      thumb: await x.renderThumb(far, { name: 'far.jpg' }, 256), spy: await spy(x) };
+    // 4. header-only over the limit: a PNG header claiming 12000 x 12000 (144 MP), default limit
+    const huge = await __p08.file('local:huge.png');
+    r.huge = { size: await x.imageSize(huge, {}), bmp: dims(await x.decodeImage(huge, {}, 1024)),
+      thumb: await x.renderThumb(huge, { name: 'huge.png' }, 256), spy: await spy(x) };
+    x.close();
+    return r;
+  });
+  expect(out.low.size).toEqual({ width: 400, height: 300 });
+  expect(out.low.bmp).toBeNull();
+  expect(out.low.thumb).toBeNull();
+  expect(out.low.spy).toEqual({ decodes: 0, maxPixels: 100000 });          // the client's limit reached the worker
+  expect(out.dflt.bmp).toEqual([400, 300]);
+  expect(out.dflt.spy).toEqual({ decodes: 1, maxPixels: 100000000 });
+  expect(out.late.bytes).toBeGreaterThan(256 << 10);
+  expect(out.late.size).toEqual({ width: 300, height: 200 });
+  expect(out.late.bmp).toBeNull();
+  expect(out.late.spy.decodes).toBe(0);
+  expect(out.lateOk.bmp).toEqual([300, 200]);
+  expect(out.lateOk.spy.decodes).toBe(1);
+  expect(out.far.bytes).toBeGreaterThan(16 << 20);
+  expect(out.far.size).toBeNull();
+  expect(out.far.bmp).toBeNull();
+  expect(out.far.thumb).toBeNull();
+  expect(out.far.spy.decodes).toBe(1);                                      // still only the lateOk decode
+  expect(out.huge.size).toEqual({ width: 12000, height: 12000 });
+  expect(out.huge.bmp).toBeNull();
+  expect(out.huge.thumb).toBeNull();
+  expect(out.huge.spy.decodes).toBe(1);
+});
+
+test('imageSize finds headers that sit late: TIFF IFD past 256 KiB, HEIF meta after mdat, PNG inside an ICO', async ({ page }) => {
+  await openHarness(page, srv);
+  const out = await page.evaluate(async () => {
+    const x = __p08.fresh();
+    const le = (n, bytes) => Array.from({ length: bytes }, (_, i) => (n >>> (8 * i)) & 255);
+    const be = (n, bytes) => le(n, bytes).reverse();
+    const str = (s) => [...s].map((c) => c.charCodeAt(0));
+    // TIFF (little-endian): IFD0 at 300 KiB with width 640, height 480 and orientation 6 (displayed 480 x 640)
+    const off = 300 * 1024;
+    const entry = (tag, type, val) => [...le(tag, 2), ...le(type, 2), ...le(1, 4), ...le(val, 4)];
+    const tiff = new Uint8Array(off + 2 + 3 * 12 + 4);
+    tiff.set([0x49, 0x49, 0x2a, 0, ...le(off, 4)]);
+    tiff.set([...le(3, 2), ...entry(256, 4, 640), ...entry(257, 3, 480), ...entry(274, 3, 6), 0, 0, 0, 0], off);
+    // HEIF: ftyp, a 1 MiB mdat, THEN meta/iprp/ipco/ispe 4032 x 3024
+    const box = (type, body) => [...be(8 + body.length, 4), ...str(type), ...body];
+    const ispe = box('ispe', [0, 0, 0, 0, ...be(4032, 4), ...be(3024, 4)]);
+    const meta = box('meta', [0, 0, 0, 0, ...box('iprp', box('ipco', ispe))]);
+    const ftyp = box('ftyp', [...str('heic'), 0, 0, 0, 0, ...str('mif1'), ...str('heic')]);
+    const mdat = new Uint8Array(8 + (1 << 20));
+    mdat.set([...be(mdat.length, 4), ...str('mdat')]);
+    const heif = new File([new Uint8Array(ftyp), mdat, new Uint8Array(meta)], 'late.heic');
+    // ICO whose only entry is a 300 x 260 PNG (the directory says 0 x 0, i.e. ">= 256")
+    const c = new OffscreenCanvas(300, 260);
+    c.getContext('2d').fillRect(0, 0, 10, 10);
+    const png = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    const ico = new File([new Uint8Array([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0, ...le(png.length, 4), ...le(22, 4)]), png], 'big.ico');
+    return { tiff: await x.imageSize(new File([tiff], 'late.tif'), {}), heif: await x.imageSize(heif, {}), ico: await x.imageSize(ico, {}) };
+  });
+  expect(out.tiff).toEqual({ width: 480, height: 640 });
+  expect(out.heif).toEqual({ width: 4032, height: 3024 });
+  expect(out.ico).toEqual({ width: 300, height: 260 });
+});
+
+test('PDF render cache: two different PDFs with the same name, size and mtime never share page renders', async ({ page }) => {
+  await openHarness(page, srv);
+  const out = await page.evaluate(async () => {
+    // a one-page PDF filled with one colour; 'r g b' has the same length for both, so the files have equal sizes
+    const pdf = (rgb) => {
+      const content = `${rgb} rg 0 0 200 200 re f`;
+      const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`];
+      let s = '%PDF-1.4\n';
+      const offs = [];
+      objs.forEach((o, i) => { offs.push(s.length); s += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+      const xref = s.length;
+      s += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('');
+      s += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      return new File([s], 'report.pdf', { type: 'application/pdf', lastModified: 1700000000000 });
+    };
+    const red = pdf('1 0 0'), blue = pdf('0 0 1');
+    const centre = async (r) => {
+      const bmp = await createImageBitmap(new Blob([r.bytes], { type: r.mime }));
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const g = c.getContext('2d');
+      g.drawImage(bmp, 0, 0);
+      return [...g.getImageData(bmp.width >> 1, bmp.height >> 1, 1, 1).data].slice(0, 3);
+    };
+    const x = __p08.fresh();
+    const a = await centre(await x.renderPage(red, { name: 'report.pdf', id: 11 }, 1, 200));
+    const b = await centre(await x.renderPage(blue, { name: 'report.pdf', id: 12 }, 1, 200));
+    const c = await centre(await x.renderPage(red, { name: 'report.pdf', rootId: 1, rel: 'a/report.pdf' }, 1, 200));
+    const d = await centre(await x.renderPage(blue, { name: 'report.pdf', rootId: 1, rel: 'b/report.pdf' }, 1, 200));
+    const e = await centre(await x.renderPage(red, { name: 'report.pdf' }, 1, 200));          // no identity: never cached
+    const f = await centre(await x.renderPage(blue, { name: 'report.pdf' }, 1, 200));
+    return { sizes: [red.size, blue.size], a, b, c, d, e, f };
+  });
+  expect(out.sizes[0]).toBe(out.sizes[1]);
+  const isRed = (p) => p[0] > 200 && p[2] < 60;
+  const isBlue = (p) => p[2] > 200 && p[0] < 60;
+  for (const k of ['a', 'c', 'e']) expect(isRed(out[k]), `${k}: ${out[k]}`).toBe(true);
+  for (const k of ['b', 'd', 'f']) expect(isBlue(out[k]), `${k}: ${out[k]}`).toBe(true);
 });
 
 test('thumbnails and page renders: HEIC, TIFF, JPEG, PDF, office thumbnail; video/svg null', async ({ page }) => {

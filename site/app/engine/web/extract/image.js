@@ -4,14 +4,21 @@
 // decode-worker.js (native decode -> libheif-js for HEIC/HEIF, utif for TIFF; measured in Chromium/WebKit/Firefox).
 //
 //   await imageHeader(blob)   -> {format, width, height, orientation} | null    width/height as DISPLAYED (EXIF / irot
-//                                applied), read from at most the first 256 KiB (TIFF: the IFD it points at)
+//                                applied). Fixed-offset headers come from the first 256 KiB; headers that can sit later
+//                                are found by walking the file's own structure with small blob.slice() reads, never
+//                                past HEADER_SCAN_MAX (16 MiB): JPEG markers by segment length up to SOFn (large
+//                                APP/XMP/ICC segments first), the TIFF IFD at its offset, the HEIF/AVIF `meta` box
+//                                after a leading `mdat`, the PNG inside an ICO entry
 //   await decodeToBitmap(blob, {maxSide, maxPixels, format}) -> ImageBitmap | null  EXIF-rotated, scaled so the longer side
-//                                is <= maxSide; null when the image is larger than maxPixels (never decoded) or when no
-//                                decoder in this browser can read it (SVG: workers cannot rasterise it)
+//                                is <= maxSide; null when the image is larger than maxPixels (never decoded), when its
+//                                header cannot be read (never decoded: the size is unknown), or when no decoder in this
+//                                browser can read it (SVG: workers cannot rasterise it)
 //   await encodeCanvas(canvas, quality) -> {mime, bytes}    WebP, or JPEG where OffscreenCanvas cannot encode WebP (WebKit)
 //
 // The 100 MP rule (limits.webImageMaxPixels): a dedicated worker shares the tab's renderer process, so an
-// out-of-memory decode would kill the UI too. Images over the limit are never decoded (names, EXIF and tags only).
+// out-of-memory decode would kill the UI too. Images over the limit are never decoded (names, EXIF and tags only), and
+// neither are images whose dimensions cannot be read from the header: the guard must know the size BEFORE a decoder
+// sees the bytes (createImageBitmap allocates the full bitmap before anything can check it).
 const V = new URL('../../../vendor/', import.meta.url).href;
 let heifP = null, utifP = null;
 const heif = () => (heifP ??= import(V + 'libheif/libheif-bundle.mjs').then(async (m) => { const lib = m.default(); return lib && lib.then ? await lib : lib; }));
@@ -22,6 +29,27 @@ const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o 
 const le16 = (b, o) => b[o] | (b[o + 1] << 8);
 const le32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 const asc = (b, o, n) => String.fromCharCode(...b.subarray(o, Math.min(b.length, o + n)));
+
+/** headers that can sit late in a file are looked for no further than this (and never past the file's end) */
+export const HEADER_SCAN_MAX = 16 << 20;
+const WINDOW = 64 << 10;
+
+/** a byte window over a Blob, refilled by bounded blob.slice() reads: at(off, n) -> Uint8Array(n) | null (past EOF) */
+function windowed(blob, head) {
+  let buf = head;
+  let base = 0;
+  return {
+    reads: 0,
+    async at(off, n) {
+      if (!(off >= 0) || !(n > 0) || off + n > blob.size) return null;
+      if (off >= base && off + n <= base + buf.length) return buf.subarray(off - base, off - base + n);
+      buf = new Uint8Array(await blob.slice(off, Math.min(blob.size, off + Math.max(n, WINDOW))).arrayBuffer());
+      base = off;
+      this.reads++;
+      return buf.length >= n ? buf.subarray(0, n) : null;
+    },
+  };
+}
 
 /** format from magic bytes (never the extension) */
 export function sniffImage(b) {
@@ -68,9 +96,10 @@ async function tiffHeader(blob, head) {
   const le = head[0] === 0x49;
   const r16 = (b, o) => (le ? le16(b, o) : be16(b, o)), r32 = (b, o) => (le ? le32(b, o) : be32(b, o));
   const off = r32(head, 4);
+  if (!(off >= 8) || off + 2 > blob.size) return null;
   let ifd = off + 2 <= head.length ? head.subarray(off) : null;
   if (!ifd || ifd.length < 2 || 2 + r16(ifd, 0) * 12 > ifd.length) {
-    ifd = new Uint8Array(await blob.slice(off, off + 2 + 12 * 512).arrayBuffer());
+    ifd = new Uint8Array(await blob.slice(off, off + 2 + 12 * 512).arrayBuffer());     // the IFD wherever it points
     if (ifd.length < 2) return null;
   }
   const n = r16(ifd, 0);
@@ -111,6 +140,75 @@ function heifHeader(b) {
   return rot === 1 || rot === 3 ? { width: best.height, height: best.width, orientation: 1, rotated: rot } : { ...best, orientation: 1 };
 }
 
+/** JPEG: walk the markers by segment length (incremental reads) until the first SOFn; EXIF orientation on the way */
+async function jpegHeader(blob, head) {
+  const w = windowed(blob, head);
+  const limit = Math.min(blob.size, HEADER_SCAN_MAX);
+  let orientation = 1;
+  let p = 2;
+  for (let steps = 0; p + 4 <= limit && steps < 1048576; steps++) {
+    const m4 = await w.at(p, 4);
+    if (!m4) return null;
+    if (m4[0] !== 0xff) { p++; continue; }                     // garbage between segments: resynchronise
+    const m = m4[1];
+    if (m === 0xff) { p++; continue; }                         // fill byte
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+    if (m === 0xd9 || m === 0xda) return null;                 // end of image / scan data before any frame header
+    const len = be16(m4, 2);
+    if (len < 2) return null;
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      const sof = await w.at(p, 9);
+      return sof ? { height: be16(sof, 5), width: be16(sof, 7), orientation } : null;
+    }
+    if (m === 0xe1) {
+      const seg = await w.at(p, 2 + len);
+      if (seg && asc(seg, 4, 4) === 'Exif') orientation = tiffOrientation(seg.subarray(10));
+    }
+    p += 2 + len;
+  }
+  return null;
+}
+
+/** HEIF/AVIF: the `meta` box from the first bytes, else found by walking the top-level boxes (it may follow mdat) */
+async function heifTop(blob, head) {
+  const r = heifHeader(head);
+  if (r || blob.size <= head.length) return r;
+  const w = windowed(blob, head);
+  let p = 0;
+  for (let i = 0; i < 4096 && p + 8 <= blob.size; i++) {
+    const h = (await w.at(p, 16)) || (await w.at(p, 8));
+    if (!h) return null;
+    let size = be32(h, 0);
+    const type = asc(h, 4, 4);
+    if (size === 1) { if (h.length < 16) return null; size = be32(h, 8) * 4294967296 + be32(h, 12); } else if (size === 0) size = blob.size - p;
+    if (size < 8) return null;
+    if (type === 'meta') {
+      if (size > HEADER_SCAN_MAX) return null;
+      const box = await w.at(p, Math.min(size, blob.size - p));
+      return box ? heifHeader(box) : null;
+    }
+    p += size;
+  }
+  return null;
+}
+
+/** ICO: the largest entry; an entry stored as PNG (sizes >= 256 are recorded as 0) is measured by its own IHDR */
+async function icoHeader(blob, head) {
+  const w = windowed(blob, head);
+  const n = Math.min(le16(head, 4), 256);
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const e = await w.at(6 + i * 16, 16);
+    if (!e) break;
+    let width = e[0] || 256, height = e[1] || 256;
+    const off = le32(e, 12);
+    const png = await w.at(off, 24);
+    if (png && png[0] === 0x89 && asc(png, 1, 3) === 'PNG') { width = be32(png, 16); height = be32(png, 20); }
+    if (!best || width * height > best.width * best.height) best = { width, height, orientation: 1 };
+  }
+  return best;
+}
+
 /**
  * Dimensions from the header only (no decode). Width/height are as displayed (EXIF orientation 5-8 swaps them).
  * @returns {Promise<{format:string, width:number, height:number, orientation:number}|null>}
@@ -122,28 +220,15 @@ export async function imageHeader(blob) {
   if (format === 'png' && b.length >= 24) r = { width: be32(b, 16), height: be32(b, 20), orientation: 1 };
   else if (format === 'gif' && b.length >= 10) r = { width: le16(b, 6), height: le16(b, 8), orientation: 1 };
   else if (format === 'bmp' && b.length >= 26) r = { width: le32(b, 18), height: Math.abs(le32(b, 22) | 0), orientation: 1 };
-  else if (format === 'ico' && b.length >= 8) r = { width: b[6] || 256, height: b[7] || 256, orientation: 1 };
+  else if (format === 'ico' && b.length >= 8) r = await icoHeader(blob, b);
   else if (format === 'webp') {
     const f = asc(b, 12, 4);
     if (f === 'VP8X') r = { width: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), height: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)), orientation: 1 };
     else if (f === 'VP8 ') r = { width: le16(b, 26) & 0x3fff, height: le16(b, 28) & 0x3fff, orientation: 1 };
     else if (f === 'VP8L') { const v = le32(b, 21); r = { width: (v & 0x3fff) + 1, height: ((v >> 14) & 0x3fff) + 1, orientation: 1 }; }
-  } else if (format === 'jpeg') {
-    let orientation = 1;
-    for (let p = 2; p + 9 < b.length;) {
-      if (b[p] !== 0xff) { p++; continue; }
-      const m = b[p + 1];
-      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
-      const len = be16(b, p + 2);
-      if (m === 0xe1 && asc(b, p + 4, 4) === 'Exif') orientation = tiffOrientation(b.subarray(p + 10, p + 2 + len));
-      else if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { r = { height: be16(b, p + 5), width: be16(b, p + 7), orientation }; break; }
-      p += 2 + len;
-    }
-  } else if (format === 'tiff') r = await tiffHeader(blob, b);
-  else if (format === 'heic' || format === 'avif') {
-    r = heifHeader(b);
-    if (!r && blob.size > b.length) r = heifHeader(new Uint8Array(await blob.slice(0, 4 << 20).arrayBuffer()));
-  }
+  } else if (format === 'jpeg') r = await jpegHeader(blob, b);
+  else if (format === 'tiff') r = await tiffHeader(blob, b);
+  else if (format === 'heic' || format === 'avif') r = await heifTop(blob, b);
   if (!r || !(r.width > 0) || !(r.height > 0)) return format === 'unknown' ? null : (format === 'svg' ? { format, width: 0, height: 0, orientation: 1 } : null);
   if (r.orientation >= 5) [r.width, r.height] = [r.height, r.width];
   return { format, width: r.width, height: r.height, orientation: r.orientation || 1 };
@@ -204,15 +289,17 @@ function drawOriented(src, sw, sh, orientation, maxSide) {
  */
 export async function decodeToBitmap(blob, { maxSide = 4096, maxPixels = 100000000, header } = {}) {
   const h = header || await imageHeader(blob);
-  if (h && h.width && h.height && h.width * h.height > maxPixels) return null;          // never decoded (§7.5)
-  const format = h ? h.format : sniffImage(new Uint8Array(await blob.slice(0, 512).arrayBuffer()));
+  // §7.5: the size must be known before any decoder sees the bytes. No readable header (unknown format, or a raster
+  // format whose dimensions could not be found within HEADER_SCAN_MAX) -> never decoded.
+  if (!h || !(h.width > 0) || !(h.height > 0)) return null;
+  if (h.width * h.height > maxPixels) return null;                                      // never decoded (§7.5)
+  const format = h.format;
   if (format === 'svg') return null;                                                    // workers cannot rasterise SVG
-  if (!h && format === 'unknown') return null;
   // 1. the browser's own decoder (applies EXIF orientation itself: imageOrientation 'from-image' is the default)
   {
     try {
       let bmp;
-      if (h && h.width && h.height && Math.max(h.width, h.height) > maxSide) {
+      if (Math.max(h.width, h.height) > maxSide) {
         const k = maxSide / Math.max(h.width, h.height);
         bmp = await createImageBitmap(blob, { resizeWidth: Math.max(1, Math.round(h.width * k)), resizeHeight: Math.max(1, Math.round(h.height * k)), resizeQuality: 'high' });
       } else {
@@ -236,7 +323,7 @@ export async function decodeToBitmap(blob, { maxSide = 4096, maxPixels = 1000000
   if (!data) return null;
   if (data.width * data.height > maxPixels) return null;
   const src = await createImageBitmap(data);
-  const orientation = format === 'tiff' && h ? h.orientation : 1;     // libheif applies irot/imir itself
+  const orientation = format === 'tiff' ? h.orientation : 1;          // libheif applies irot/imir itself
   const c = drawOriented(src, src.width, src.height, orientation, maxSide);
   src.close();
   return c.transferToImageBitmap();

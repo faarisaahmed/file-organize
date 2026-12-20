@@ -19,10 +19,14 @@ export function forced(args) {
   return Boolean(args && typeof args === 'object' && (args.force || args.forced));
 }
 
-/** The file info the extract/ml clients expect. */
+/** The file info the extract/ml clients expect (id/rootId/rel: the index identity, e.g. for the PDF render cache). */
 export function infoOf(f) {
-  return { name: f.name, ext: extOf(f), kind: f.kind, size: Number(f.size) || 0, mime: f.mime || null,
+  const out = { name: f.name, ext: extOf(f), kind: f.kind, size: Number(f.size) || 0, mime: f.mime || null,
     duration: f.duration == null ? null : Number(f.duration) };
+  if (f.id != null) out.id = f.id;
+  if (f.root_id != null) out.rootId = f.root_id;
+  if (f.rel_path != null) out.rel = f.rel_path;
+  return out;
 }
 
 export function checkAbort(signal) {
