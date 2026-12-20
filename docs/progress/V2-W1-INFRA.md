@@ -83,8 +83,19 @@ gh run watch <id>
 gh run download <id> -n screenshots -D <scratch dir>     # <set>/<nn>-<name>-<theme>.png + report.json
 ```
 
+## CI runs
+- Legacy screenshots: dispatch run **50681913427** (`-f sets=legacy`, commit 3a0d818): success; it kept running
+  through four pushes to main (their push runs were cancelled among themselves, not the dispatch). Output:
+  legacy-final 6 PNGs (landing + 5 README scenes, max 113 KB, 0 console errors, 0 off-origin requests) +
+  probe.json, legacy-audit 16 scenes x light/dark (the v1 a-01..a-16; `narrow-900` fails exactly as in v1 run
+  50661415132: the search field is covered at 900 px), legacy-ux 36, legacy-delight 16. Fixture setup 32 s; model
+  states: whisper-tiny.en, tinyclip-39m, moonshine-base, silero-vad ready (the v1 engine downloads every
+  `bundle: true` model until W1-ENGINE's stage declarations land, so the Welcome offer reads 281 MB for now).
+- Push run 50681472960 (catalogue commit): build, network-audit (incl. CSP audit), web, web-e2e, mac-e2e, unit-py,
+  lint green; unit-js red only on the unowned catalogue-ids assertion listed under Requests.
+
 ## Left
-- Legacy dispatch run id (below) and the CI run of the runner commit.
+- Nothing in this package; see Requests.
 
 ## Requests
 - `tests/web/ml/units.test.mjs` (unowned): the test "catalog: models-web.json parses…" asserts the exact id list
