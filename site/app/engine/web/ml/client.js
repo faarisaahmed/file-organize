@@ -117,7 +117,7 @@ export function createMlClient(opts = {}) {
   async function ensureModel(lane, id) {
     if (!store.isReady(id)) throw new SiftError(ERR.UNSUPPORTED, `${id} is not installed`, { model: id });
     if (lane.worker && lane.loaded === id) return;
-    if (!(await store.verify(id))) throw new SiftError(ERR.UNSUPPORTED, `${id} failed verification and was removed`, { model: id });
+    if (!(await store.verify(id))) throw new SiftError(ERR.UNSUPPORTED, `${id} is not ready (it failed verification, or its runtime is missing)`, { model: id });
     await lane.call('load', [id]);
     lane.loaded = id;
   }

@@ -214,3 +214,44 @@ test('update: a new verified version waits, the page is told, skipWaiting switch
   const shells = await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('sift-shell-')));
   expect(shells).toEqual([`sift-shell-${v1}-v2`]);
 });
+
+test('an update keeps the lazy files the last version cached when their hash is unchanged, and they work offline (W1)', async ({ page, context }) => {
+  await boot(page);
+  const m1 = manifest();
+  const lazy = m1.files.filter((f) => f.lazy);
+  test.skip(lazy.length < 2, 'the build has no lazy files');
+  const [kept, changed] = lazy;
+  // the current version caches two lazy files on first use; one of them is then edited in the old cache (a planted
+  // copy must never be carried over)
+  await page.evaluate(async ({ a, b }) => {
+    for (const u of [a, b]) await (await fetch(u)).arrayBuffer();
+    const shell = (await caches.keys()).find((k) => k.startsWith('sift-shell-'));
+    await (await caches.open(shell)).put(new URL(b, location.href).href, new Response('planted', { headers: { 'Content-Type': 'text/javascript' } }));
+  }, { a: kept.url, b: changed.url });
+  // a deploy: a new version, same lazy bytes
+  const m = manifest();
+  m.version = `${m1.version}-w1`;
+  writeFileSync(path.join(dist, 'app/precache-manifest.js'), `self.SIFT_PRECACHE = ${JSON.stringify(m)};\n`);
+  await page.evaluate(async () => {
+    const boot = await import(new URL('./boot.js', location.href).href);
+    const got = new Promise((resolve) => boot.onUpdate((u) => resolve(u)));
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg.update();
+    await Promise.race([got, new Promise((r) => setTimeout(r, 15000))]);
+  });
+  await Promise.all([page.waitForEvent('load'), page.evaluate(async () => {
+    (await import(new URL('./boot.js', location.href).href)).applyUpdate();
+  })]);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  const r = await page.evaluate(async ({ version, a, b }) => {
+    const shells = (await caches.keys()).filter((k) => k.startsWith('sift-shell-'));
+    const cache = await caches.open(`sift-shell-${version}`);
+    return { shells, kept: Boolean(await cache.match(new URL(a, location.href).href)), changed: Boolean(await cache.match(new URL(b, location.href).href)) };
+  }, { version: m.version, a: kept.url, b: changed.url });
+  expect(r).toEqual({ shells: [`sift-shell-${m.version}`], kept: true, changed: false });
+  // offline: the carried file is served from the new shell cache
+  await context.setOffline(true);
+  const body = await page.evaluate(async (u) => { const res = await fetch(u); return [res.status, (await res.arrayBuffer()).byteLength]; }, kept.url);
+  await context.setOffline(false);
+  expect(body).toEqual([200, kept.bytes]);
+});

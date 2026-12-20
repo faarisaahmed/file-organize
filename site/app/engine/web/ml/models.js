@@ -10,6 +10,10 @@
 // Every session re-verifies installed models before reporting them ready (other pages of this shared origin could
 // have replaced the cached files, §10.9); a mismatch deletes the model's files and the model becomes `absent`.
 // verify(id) re-hashes on demand: the client calls it before each worker load.
+// A model is ready only while its runtime is there too: verification also checks that every runtime URL is cached and
+// fetches the missing ones (the service worker verifies and caches them). When that fails (offline after an update
+// dropped the runtime) the model is `failed` E_DOWNLOAD with its files kept, so Helpers offers the download again
+// (which fetches only the runtime) and the stages wait as needs_model instead of failing.
 //
 // States: absent → downloading → verifying → (preparing) → ready; failed {error: E_*, received}. Cancel → absent.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
@@ -80,6 +84,42 @@ export function createModelStore(o = {}) {
     publish(m, true);
   }
 
+  /** Is the runtime file at url in Cache Storage now (the service worker's shell cache)? Updates runtime.get(url). */
+  async function runtimeCached(url) {
+    const r = runtime.get(url);
+    let hit = false;
+    try { hit = Boolean(cachesApi && (await cachesApi.match(url))); } catch { hit = false; }
+    if (r) r.cached = hit || r.fetched === true;
+    return hit;
+  }
+
+  /** Fetch one runtime file through the service worker (it verifies it against the precache manifest and caches it). */
+  async function fetchRuntimeFile(url, r, { signal, onBytes = () => {} } = {}) {
+    let res;
+    try { res = await fetchFn(url, { credentials: 'omit', signal }); } catch (e) {
+      if (signal && signal.aborted) throw abortError();
+      throw new SiftError(ERR.DOWNLOAD, 'The download stopped: connection lost.');
+    }
+    if (!res.ok) throw new SiftError(ERR.DOWNLOAD, `HTTP ${res.status}`, { status: res.status });
+    let n = 0;
+    await readBody(res, { signal, onBytes: (len) => { n += len; onBytes(len); } }).catch((e) => {
+      onBytes(-n);
+      if (signal && signal.aborted) throw abortError();
+      throw e instanceof SiftError ? e : new SiftError(ERR.DOWNLOAD, 'The download stopped: connection lost.');
+    });
+    r.cached = true;
+    r.fetched = true;            // served whole in this session (a dev server without a precache never caches it)
+  }
+
+  /** Every runtime URL cached (or fetched whole in this session); fetches the missing ones. Throws E_DOWNLOAD. */
+  async function ensureRuntime(signal) {
+    for (const [url, r] of runtime) {
+      if (await runtimeCached(url)) continue;
+      if (r.fetched) continue;
+      await fetchRuntimeFile(url, r, { signal });
+    }
+  }
+
   async function verifyFile(cache, url, f) {
     const res = cache && (await cache.match(url));
     if (!res) return false;
@@ -107,6 +147,12 @@ export function createModelStore(o = {}) {
     if (!ok) {
       await dropFiles(m);
       set(m, 'absent', { received: null, error: null });
+      return false;
+    }
+    try { await ensureRuntime(); } catch (e) {
+      // the model files are fine, the runtime they need is gone and cannot be fetched now: not ready, files kept
+      m.verified = false;
+      set(m, 'failed', { received: null, error: toSiftError(e).code });
       return false;
     }
     m.verified = true;
@@ -262,20 +308,9 @@ export function createModelStore(o = {}) {
 
   async function fetchRuntime(m, signal) {
     for (const [url, r] of runtime) {
-      if (r.cached) continue;
-      let res;
-      try { res = await fetchFn(url, { credentials: 'omit', signal }); } catch (e) {
-        if (signal && signal.aborted) throw abortError();
-        throw new SiftError(ERR.DOWNLOAD, 'The download stopped: connection lost.', { received: m.received });
-      }
-      if (!res.ok) throw new SiftError(ERR.DOWNLOAD, `HTTP ${res.status}`, { received: m.received });
-      let n = 0;
-      await readBody(res, { signal, onBytes: (len) => { n += len; m.received += len; publish(m, false); } }).catch((e) => {
-        m.received -= n;
-        if (signal && signal.aborted) throw abortError();
-        throw e instanceof SiftError ? e : new SiftError(ERR.DOWNLOAD, 'The download stopped: connection lost.');
-      });
-      r.cached = true;
+      if (await runtimeCached(url)) continue;          // the cached flag of init can be stale (an update dropped it)
+      if (r.fetched) continue;
+      await fetchRuntimeFile(url, r, { signal, onBytes: (len) => { m.received += len; publish(m, false); } });
       for (const other of models.values()) if (other !== m && other.visible && other.state !== 'ready') publish(other, true);
     }
   }
@@ -368,7 +403,8 @@ export function createModelStore(o = {}) {
       set(m, 'absent', { received: null, error: null });
       for (const fn of listeners) { try { fn(id); } catch { /* listener */ } }
     },
-    /** Re-hash an installed model now (before a worker loads it). False → it was deleted and is absent. */
+    /** Re-hash an installed model and check its runtime now (before a worker loads it). False → not ready any more
+     * (deleted and absent, or `failed` because the runtime is missing and could not be fetched). */
     async verify(id) {
       await ready;
       const m = models.get(id);

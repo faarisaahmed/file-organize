@@ -3,7 +3,8 @@
  *   1. App shell: EVERY install fetches every NON-lazy entry of precache-manifest.js with the HTTP cache bypassed,
  *      checks its SHA-256 and stores it in `sift-shell-<version>` (all-or-nothing: any mismatch fails the install and
  *      the old version keeps running; an existing cache of the same version is re-verified, never trusted). Lazy entries (pdf.js, tesseract, ORT wasm, mediabunny, libheif, hljs grammars) are
- *      fetched, verified and cached on first use. Stored without validators and with `Cache-Control: no-cache`.
+ *      fetched, verified and cached on first use, and carried over to the next version while their hash is unchanged.
+ *      Stored without validators and with `Cache-Control: no-cache`.
  *   2. Models (./models/...): a hit in `sift-models-v1` is served whatever the request headers; a miss goes to the
  *      network ONLY when the request carries `X-Sift-Model-Download: 1` (the P09 fetcher, which verifies and caches
  *      the file itself); anything else gets 403.
@@ -46,7 +47,8 @@ async function fetchVerified(f) {
 // page on the shared origin could have planted or edited it). Every non-lazy entry is fetched from the network and
 // checked before anything is written; only when all of them verify are they put in the cache, so a failed install
 // leaves the cache as it was. Lazy entries already in the cache are re-hashed and dropped when they do not match
-// (they are fetched and verified again on first use), and entries that are not in the manifest are removed.
+// (they are fetched and verified again on first use), and entries that are not in the manifest are removed. Lazy
+// entries of an older shell cache that still match are copied in (carryLazy) before activate deletes that cache.
 async function verifyCached(cache, f) {
   const key = abs(f.url);
   const hit = await cache.match(key);
@@ -54,6 +56,30 @@ async function verifyCached(cache, f) {
   let ok = false;
   try { ok = hex(await crypto.subtle.digest('SHA-256', await hit.arrayBuffer())) === f.sha256; } catch { ok = false; }
   if (!ok) await cache.delete(key);
+}
+
+// Every deploy has a new version (git hash), so without this each update would drop every lazy file the user had
+// cached. Each one found in an older `sift-shell-*` cache is re-hashed (never trusted) and copied only on a match.
+async function carryLazy(cache, lazy) {
+  const olds = (await caches.keys()).filter((n) => n.startsWith(SHELL_PREFIX) && n !== SHELL);
+  if (!olds.length || !lazy.length) return;
+  const opened = await Promise.all(olds.map((n) => caches.open(n)));
+  for (const f of lazy) {
+    const key = abs(f.url);
+    if (await cache.match(key)) continue;
+    for (const old of opened) {
+      let hit;
+      try { hit = await old.match(key); } catch { hit = null; }
+      if (!hit) continue;
+      try {
+        const buf = await hit.arrayBuffer();
+        if (hex(await crypto.subtle.digest('SHA-256', buf)) !== f.sha256) continue;
+        const headers = new Headers({ 'Content-Type': hit.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+        await cache.put(key, new Response(buf, { headers }));
+        break;
+      } catch { /* unreadable: fetched again on first use */ }
+    }
+  }
 }
 
 self.addEventListener('install', (event) => {
@@ -64,8 +90,12 @@ self.addEventListener('install', (event) => {
     for (const req of await cache.keys()) {
       if (!FILES.has(req.url)) await cache.delete(req);
     }
-    await Promise.all((M.files || []).filter((f) => f.lazy).map((f) => verifyCached(cache, f)));
+    const lazy = (M.files || []).filter((f) => f.lazy);
+    await Promise.all(lazy.map((f) => verifyCached(cache, f)));
     await Promise.all(fresh.map(([key, res]) => cache.put(key, res)));
+    // lazy entries the previous version cached (pdf.js, tesseract, ORT/transformers, ...) carry over when their bytes
+    // still match this manifest: activate deletes the old shell, and an offline session must not lose the runtime
+    await carryLazy(cache, lazy).catch(() => {});
     // no skipWaiting(): an update waits until the page asks; a first install has nothing to wait for
   })());
 });

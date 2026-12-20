@@ -432,6 +432,52 @@ test('model store: download hashes + caches, refuses a mismatch, re-verifies at 
   assert.ok(!s6.list().some((m) => m.id === 'hidden'));
 });
 
+test('model store: a model whose runtime is gone (update dropped it) is not ready offline; the download fetches only the runtime (W1)', async () => {
+  const { createModelStore } = await mod('engine/web/ml/models.js');
+  const a = Buffer.from('A'.repeat(500));
+  const ORT = `${BASE}vendor/transformers/ort.wasm`;
+  let online = false;
+  const requests = [];
+  const fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), init });
+    // vendor/manifest.json is a shell file: the service worker serves it offline too
+    if (String(url).endsWith('vendor/manifest.json')) return new Response(JSON.stringify({ files: [{ file: 'transformers/ort.wasm', bytes: 3 }] }));
+    if (!online) throw new TypeError('Failed to fetch');
+    if (String(url) === ORT) return new Response('ort');
+    if (String(url) === `${BASE}models/m1/a.bin`) return new Response(a);
+    return new Response('nope', { status: 404 });
+  };
+  const caches = memCaches();
+  // the model files were downloaded earlier and are intact; the runtime was in the old shell cache, now deleted
+  await (await caches.open('sift-models-v1')).put(`${BASE}models/m1/a.bin`, new Response(a));
+  const catalog = [fixtureModel('m1', [['a.bin', a]])];
+  const mk = () => createModelStore({ fetch, caches, base: BASE, catalog, runtimeUrls: [ORT], includeUnpublished: false });
+  const s = mk();
+  await s.ready;
+  assert.equal(s.isReady('m1'), false);
+  assert.deepEqual({ state: s.get('m1').state, error: s.get('m1').error, downloadBytes: s.get('m1').downloadBytes },
+    { state: 'failed', error: 'E_DOWNLOAD', downloadBytes: 3 });
+  assert.ok(await (await caches.open('sift-models-v1')).match(`${BASE}models/m1/a.bin`), 'model files are kept');
+  // back online: the download verifies the cached files and fetches the runtime only
+  online = true;
+  requests.length = 0;
+  await s.download(['m1']);
+  assert.equal(s.isReady('m1'), true);
+  assert.deepEqual(requests.map((r) => r.url).filter((u) => !u.endsWith('manifest.json')), [ORT]);
+  // the runtime in Cache Storage (the service worker's shell cache): ready with no runtime request at all
+  await (await caches.open('sift-shell-test')).put(ORT, new Response('ort'));
+  online = false;
+  requests.length = 0;
+  const s2 = mk();
+  await s2.ready;
+  assert.equal(s2.isReady('m1'), true);
+  assert.equal(requests.filter((r) => r.url === ORT).length, 0);
+  // the runtime disappears mid-session while offline: verify (before a worker load) says not ready
+  (await caches.open('sift-shell-test')).m.clear();
+  assert.equal(await s2.verify('m1'), false);
+  assert.equal(s2.get('m1').state, 'failed');
+});
+
 test('catalog: models-web.json parses, every file pinned (sha256 + bytes), commit-pinned URLs', async () => {
   const { parseCatalog } = await mod('engine/web/ml/catalog.js');
   const doc = json('shared/models-web.json');
