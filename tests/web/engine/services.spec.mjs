@@ -89,6 +89,7 @@ test('battery below 20% and discharging pauses heavy lanes only', async () => {
   await until(() => db.value("SELECT state FROM tasks WHERE stage = 'meta'") === 2);
   await sleep(100);
   expect(ocrRuns).toBe(0);
+  expect(scheduler.status()).toMatchObject({ paused: true, pauseReason: 'battery' });
   scheduler.setBattery({ charging: true, level: 0.1 });
   await until(() => ocrRuns === 1);
   scheduler.stop();

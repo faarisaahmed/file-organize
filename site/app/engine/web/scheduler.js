@@ -206,9 +206,11 @@ export function createScheduler(o) {
 
   function computeStatus() {
     const st = emptyQueueStatus();
-    st.paused = paused;
-    st.pauseReason = paused ? (pauseReason || 'user') : (heavyBlockedReason() === 'battery' ? null : null);
-    st.pausedUntil = pausedUntil;
+    // like the Mac scheduler: a battery pause of the heavy lanes reports paused with pauseReason 'battery'
+    const reason = heavyBlockedReason();
+    st.paused = reason != null;
+    st.pauseReason = reason;
+    st.pausedUntil = paused ? pausedUntil : null;
     st.throttled = false;
     const blankLane = () => ({ queued: 0, running: 0, done: 0, failed: 0, blocked: 0, ratePerMin: null, etaSec: null });
     const rows = db.all('SELECT stage, state, count(*) AS n FROM tasks GROUP BY stage, state');

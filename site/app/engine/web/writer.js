@@ -663,7 +663,13 @@ export function createWriter(o) {
       db._depth = (db._depth || 0) + 1;
       for (let i = 0; i < batch.length; i++) {
         const job = batch[i];
-        try { results.push({ ok: true, v: db.savepoint(job.fn) }); } catch (e) { results.push({ ok: false, e }); }
+        try {
+          results.push({ ok: true, v: db.savepoint((d) => {
+            const v = job.fn(d);
+            if (v && typeof v.then === 'function') throw new SiftError(ERR.INTERNAL, 'writer jobs must be synchronous');
+            return v;
+          }) });
+        } catch (e) { results.push({ ok: false, e }); }
         if (clock() > deadline && i < batch.length - 1) {
           // out of time: put the rest back at the head (they keep their order)
           const rest = batch.splice(i + 1);
