@@ -319,7 +319,16 @@ def _merge_tiled(full: list[dict], tiled: list[dict], w: int, h: int) -> list[di
                 full_kept.append(f)
         elif sum(_inter(f["box"], k["box"]) for k in tile_kept) <= 0.5 * fa:
             full_kept.append(f)
-    return tile_kept + full_kept
+    # a tile read that joins several whole-image lines of large text ("Espresso" + "2.50" -> "Espresso 2.50")
+    # repeats them: keep the whole-image lines
+    out_tiles = []
+    for k in tile_kept:
+        inside = [f for f in full_kept if f["box"][3] * h >= 0.012 * long_side
+                  and _inter(f["box"], k["box"]) > 0.7 * (area(f) or 1e-12) and _fragment_of(f["text"], k["text"])]
+        if len(inside) >= 2 and sum(len(_squash(f["text"])) for f in inside) >= 0.8 * len(_squash(k["text"])):
+            continue
+        out_tiles.append(k)
+    return out_tiles + full_kept
 
 
 def _upscaled(cgimage, factor: int):

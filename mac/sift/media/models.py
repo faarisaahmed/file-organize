@@ -76,7 +76,8 @@ class ModelsService:
             if spec["id"] in self._entries:
                 raise ValueError(f"duplicate model id {spec['id']}")
             self._entries[spec["id"]] = _Entry(spec)
-        self._queue: "queue.Queue[Optional[str]]" = queue.Queue()
+        self._queue: "queue.Queue[Optional[tuple[str, threading.Event]]]" = queue.Queue()
+        self._running: Optional[str] = None
         self._queued: set[str] = set()
         self._worker: Optional[threading.Thread] = None
         self._verifier: Optional[threading.Thread] = None
@@ -227,7 +228,7 @@ class ModelsService:
                 e.state, e.error, e.received = "downloading", None, self._part_bytes(e.spec)
                 self._queued.add(id)
             self._publish(e)
-            self._queue.put(id)
+            self._queue.put((id, e.cancel))       # the job's own cancel event identifies it
         self._ensure_worker()
 
     def cancel(self, id: str) -> None:
@@ -290,8 +291,8 @@ class ModelsService:
         t0 = time.monotonic()
         while time.monotonic() - t0 < timeout:
             with self._lock:
-                busy = bool(self._queued) or any(e.state in ("downloading", "verifying")
-                                                 for e in self._entries.values())
+                busy = bool(self._queued) or self._running is not None or any(
+                    e.state in ("downloading", "verifying") for e in self._entries.values())
             if not busy and (self._verifier is None or not self._verifier.is_alive()):
                 return True
             time.sleep(0.02)
@@ -379,25 +380,30 @@ class ModelsService:
     def _run_queue(self) -> None:
         while not self._stopping.is_set():
             try:
-                id = self._queue.get(timeout=1.0)
+                item = self._queue.get(timeout=1.0)
             except queue.Empty:
                 with self._lock:
                     if not self._queued:
                         return
                 continue
-            if id is None:
+            if item is None:
                 return
+            id, job = item
+            e = self._entries[id]
             with self._lock:
-                if id not in self._queued:
-                    continue                          # cancelled while queued
+                if e.cancel is not job or job.is_set() or id not in self._queued:
+                    continue                          # cancelled (and maybe re-queued) while waiting
+                self._running = id
             try:
-                self._download_one(self._entries[id])
+                self._download_one(e, job)
             finally:
                 with self._lock:
-                    self._queued.discard(id)
+                    self._running = None
+                    if e.cancel is job:               # a newer job for the same model keeps its slot
+                        self._queued.discard(id)
 
-    def _download_one(self, e: _Entry) -> None:
-        spec, cancel = e.spec, e.cancel
+    def _download_one(self, e: _Entry, cancel: threading.Event) -> None:
+        spec = e.spec
         total = sum(int(f["bytes"]) for f in spec["files"])
         done_before = 0
         try:
@@ -409,13 +415,13 @@ class ModelsService:
 
                 def progress(have: int, _tot: int, base: int = base) -> None:
                     with self._lock:
-                        if e.state == "downloading":
+                        if e.state == "downloading" and e.cancel is cancel:
                             e.received = base + have
                     self._publish(e, force=False)
 
                 def verifying() -> None:
                     with self._lock:
-                        if e.state == "downloading":
+                        if e.state == "downloading" and e.cancel is cancel:
                             e.state = "verifying"
                     self._publish(e)
 
@@ -424,10 +430,9 @@ class ModelsService:
                                     on_verify=verifying, cancelled=cancel.is_set)
                 done_before += int(f["bytes"])
                 with self._lock:
-                    if e.state == "verifying":
+                    if e.state == "verifying" and e.cancel is cancel:
                         e.state = "downloading"
-            if cancel.is_set():
-                raise SiftError(E_CANCELLED, "cancelled")
+            # every file is in place and verified: ready even if a cancel arrived during the final rename
             marker = {f["name"]: {"sig": self._sig(self._own_file(spec, f)), "sha256": f["sha256"]}
                       for f in spec["files"] if self._own_file(spec, f).is_file()}
             try:
@@ -442,15 +447,19 @@ class ModelsService:
         except SiftError as ex:
             if ex.code == E_CANCELLED or cancel.is_set():
                 with self._lock:
+                    if e.cancel is not cancel:
+                        return                        # a newer job owns the state now
                     if e.state in ("downloading", "verifying"):
                         e.state, e.error, e.received = "absent", None, None
                 self._publish(e)
                 return
             _LOG.warning("model %s download failed: %s", spec["id"], ex.code)
-            self._set(e, "failed", error=ex.code)
+            if e.cancel is cancel:
+                self._set(e, "failed", error=ex.code)
         except Exception as ex:  # noqa: BLE001
             _LOG.error("model %s download crashed: %s", spec["id"], log.exc_summary(ex))
-            self._set(e, "failed", error=E_INTERNAL if not isinstance(ex, OSError) else E_DOWNLOAD)
+            if e.cancel is cancel:
+                self._set(e, "failed", error=E_INTERNAL if not isinstance(ex, OSError) else E_DOWNLOAD)
 
 
 __all__ = ["ModelsService", "load_manifest", "STATES"]
