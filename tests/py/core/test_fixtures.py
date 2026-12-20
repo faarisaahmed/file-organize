@@ -34,6 +34,13 @@ def test_fixtures_generate_and_are_deterministic(tmp_path):
         assert s.get("reason")
     kinds = {e["kind"] for e in man["entries"]}
     assert {"pdf", "image", "code", "audio", "video", "doc"} & kinds
+    # manifest kinds agree with filetypes.json (docs/page.html is a 'document', like both engines detect); only
+    # files whose kind comes from content differ: a shebang without extension, an audio-only .webm
+    from sift.core import filetypes
+    by_ext = {e["file"]: (e["kind"], filetypes.classify(Path(e["file"]).name)["kind"]) for e in man["entries"]}
+    assert by_ext["docs/page.html"] == ("document", "document")
+    assert by_ext["private/id_ed25519"][0] == "other"
+    assert {f for f, (k, want) in by_ext.items() if k != want} <= {"code/run-backup", "audio/voice note.webm"}
     assert _digest(a) == _digest(b)
 
 

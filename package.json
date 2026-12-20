@@ -13,8 +13,8 @@
     "build": "node tools/build-site.mjs",
     "serve": "node tools/dev-server.mjs",
     "languages": "node tools/build_languages.mjs",
-    "test": "node --test \"tests/js/**/*.test.mjs\" && npx playwright test",
-    "test:js": "node --test \"tests/js/**/*.test.mjs\"",
+    "test": "node --test \"tests/js/**/*.test.mjs\" \"tests/web/**/*.test.mjs\" && npx playwright test",
+    "test:js": "node --test \"tests/js/**/*.test.mjs\" \"tests/web/**/*.test.mjs\"",
     "test:web": "npx playwright test"
   },
   "dependencies": {

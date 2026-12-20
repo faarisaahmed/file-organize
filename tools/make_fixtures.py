@@ -453,7 +453,7 @@ class Builder:
             "docs/deck.pptx": ("presentation", "Canary pptx sentence about the kestrel launch"),
             "docs/notes.odt": ("document", "Canary odt sentence about the pelican garden"),
             "docs/memo.rtf": ("document", "Canary rtf sentence about the observatory roof"),
-            "docs/page.html": ("text", "Canary html sentence about the ferry timetable change"),
+            "docs/page.html": ("document", "Canary html sentence about the ferry timetable change"),
             "docs/book.epub": ("ebook", "Canary epub sentence about the harbour lantern"),
             "docs/mail.eml": ("email", "Canary eml sentence about the lease renewal"),
         }

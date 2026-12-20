@@ -10,7 +10,7 @@ traffic is an optional download of a speech model, which you start yourself.
 
 Sift runs two ways, with the same interface:
 
-- **Mac app** (macOS 13+, Apple Silicon or Intel): a small local Python engine with a native window. It uses
+- **Mac app** (macOS 13+, Apple Silicon): a small local Python engine with a native window. It uses
   Apple Vision for text in images and Whisper for speech.
 - **Browser app** (Chrome/Edge, with partial support in Safari and Firefox): the same UI, with the engine in Web
   Workers and SQLite in your browser's private storage. Nothing is uploaded.
@@ -25,7 +25,7 @@ The full design is in [docs/SPEC.md](docs/SPEC.md). That file is the single sour
 | `site/app/shared/` | Data both engines use: schema, constants, file types, languages, labels, models |
 | `mac/sift/` | The Mac engine (Python 3.10): server, security layer, database, search core, pipeline |
 | `tools/` | Vendoring, site build, dev server, vector/fixture generators |
-| `tests/` | `py/` (pytest), `js/` (node --test), `web/` (Playwright), `vectors/` (cross-engine test data) |
+| `tests/` | `py/` (pytest), `js/` (node --test), `web/` (Playwright, plus `*.test.mjs` node unit tests), `vectors/` (cross-engine test data) |
 | `docs/spikes/` | Read-only reference code from the feasibility spikes |
 
 ## Development setup
@@ -56,7 +56,7 @@ node tools/dev-server.mjs          # serve dist/ (or site/) like GitHub Pages at
 ```sh
 scripts/test.sh            # everything available locally (add --fast to skip slow tests)
 .venv/bin/python -m pytest tests/py
-node --test "tests/js/**/*.test.mjs"
+node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs"
 npx playwright test
 python tools/gen_vectors.py --check      # cross-engine vectors are committed and up to date
 python tools/make_fixtures.py            # generated test media into tests/_generated/ (gitignored)

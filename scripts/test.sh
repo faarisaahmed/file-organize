@@ -2,7 +2,7 @@
 # Run every test suite available on this machine (docs/SPEC.md §14). Owner: P00.
 #   scripts/test.sh          all suites (slow ones included)
 #   scripts/test.sh --fast   skip slow tests (pytest -m "not slow", Playwright --grep-invert @slow)
-# Suites: pytest tests/py, node --test tests/js, gen_vectors --check, Playwright tests/web.
+# Suites: pytest tests/py, node --test tests/js and tests/web/**/*.test.mjs, gen_vectors --check, Playwright tests/web.
 # A suite whose runner is missing is reported as skipped, not failed.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +30,7 @@ else
 fi
 
 if command -v node >/dev/null 2>&1; then
-  run "node --test tests/js" node --test "tests/js/**/*.test.mjs"
+  run "node --test tests/js + tests/web unit tests" node --test "tests/js/**/*.test.mjs" "tests/web/**/*.test.mjs"
   if [ -x node_modules/.bin/playwright ]; then
     if [ $FAST = 1 ]; then run "playwright tests/web (fast)" node_modules/.bin/playwright test --grep-invert @slow
     else run "playwright tests/web" node_modules/.bin/playwright test; fi
@@ -38,7 +38,7 @@ if command -v node >/dev/null 2>&1; then
     skip "playwright tests/web" "run npm ci"
   fi
 else
-  skip "node --test tests/js" "no node"
+  skip "node --test tests/js + tests/web unit tests" "no node"
   skip "playwright tests/web" "no node"
 fi
 
