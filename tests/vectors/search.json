@@ -5813,7 +5813,7 @@
     "q": "type:photos",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 107,
     "warnings": []
    },
@@ -6396,7 +6396,7 @@
     "q": "type:code",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 60,
     "warnings": []
    },
@@ -6763,7 +6763,7 @@
     "q": "lang:python",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 12,
     "warnings": []
    },
@@ -7338,7 +7338,7 @@
     "q": "tag:receipts",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 14,
     "warnings": []
    },
@@ -7624,7 +7624,7 @@
     "q": "tag:\"tax 2023\"",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -7775,7 +7775,7 @@
     "q": "tag:\"tax 2023\"",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -8007,7 +8007,7 @@
     "q": "tag:taxes-2024",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 7,
     "warnings": []
    },
@@ -8131,7 +8131,7 @@
     "q": "tag:café",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 3,
     "warnings": []
    },
@@ -8255,7 +8255,7 @@
     "q": "tag:café",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 3,
     "warnings": []
    },
@@ -8406,7 +8406,7 @@
     "q": "tag:c#",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 4,
     "warnings": []
    },
@@ -8503,7 +8503,7 @@
     "q": "tag:日本",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 2,
     "warnings": []
    },
@@ -8789,7 +8789,7 @@
     "q": "label:dog",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -9318,7 +9318,7 @@
     "q": "in:Taxes",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 18,
     "warnings": []
    },
@@ -9631,7 +9631,7 @@
     "q": "in:Taxes",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 18,
     "warnings": []
    },
@@ -10201,7 +10201,7 @@
     "q": "in:~/Documents",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 384,
     "warnings": [
      "'~' paths are not available here: '~/Documents'"
@@ -10368,7 +10368,7 @@
     "q": "in:~/Documents",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 384,
     "warnings": [
      "'~' paths are not available here: '~/Documents'"
@@ -10953,7 +10953,7 @@
     "q": "in:Screenshots",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 35,
     "warnings": []
    },
@@ -11536,7 +11536,7 @@
     "q": "date:2024",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 101,
     "warnings": []
    },
@@ -12119,7 +12119,7 @@
     "q": "last month",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 41,
     "warnings": []
    },
@@ -12432,7 +12432,7 @@
     "q": "last month",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 41,
     "warnings": []
    },
@@ -13015,7 +13015,7 @@
     "q": "this year",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 184,
     "warnings": []
    },
@@ -13328,7 +13328,7 @@
     "q": "today",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 10,
     "warnings": []
    },
@@ -13911,7 +13911,7 @@
     "q": "size:>10mb",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 253,
     "warnings": []
    },
@@ -14494,7 +14494,7 @@
     "q": "has:speech",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 39,
     "warnings": []
    },
@@ -14807,7 +14807,7 @@
     "q": "has:speech",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 39,
     "warnings": []
    },
@@ -14985,7 +14985,7 @@
     "q": "has:speech",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 39,
     "warnings": []
    },
@@ -15568,7 +15568,7 @@
     "q": "has:ocr",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 67,
     "warnings": []
    },
@@ -16151,7 +16151,7 @@
     "q": "has:gps",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 29,
     "warnings": []
    },
@@ -16734,7 +16734,7 @@
     "q": "has:tags",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 40,
     "warnings": []
    },
@@ -17020,7 +17020,7 @@
     "q": "is:favorite",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -17306,7 +17306,7 @@
     "q": "is:favorite",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -17889,7 +17889,7 @@
     "q": "is:screenshot",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 35,
     "warnings": []
    },
@@ -18472,7 +18472,7 @@
     "q": "is:photo",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 60,
     "warnings": []
    },
@@ -19055,7 +19055,7 @@
     "q": "is:recording",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 25,
     "warnings": []
    },
@@ -19233,7 +19233,7 @@
     "q": "is:recording",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 25,
     "warnings": []
    },
@@ -19816,7 +19816,7 @@
     "q": "is:music",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 25,
     "warnings": []
    },
@@ -20129,7 +20129,7 @@
     "q": "is:music",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 25,
     "warnings": []
    },
@@ -20550,7 +20550,7 @@
     "q": "is:screen-recording",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 14,
     "warnings": []
    },
@@ -20620,7 +20620,7 @@
     "q": "is:missing",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 1,
     "warnings": []
    },
@@ -21203,7 +21203,7 @@
     "q": "is:unnamed",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 168,
     "warnings": []
    },
@@ -21273,7 +21273,7 @@
     "q": "is:unreadable",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 1,
     "warnings": []
    },
@@ -21343,7 +21343,7 @@
     "q": "is:unreadable",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 1,
     "warnings": []
    },
@@ -21440,7 +21440,7 @@
     "q": "is:private",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 2,
     "warnings": []
    },
@@ -21537,7 +21537,7 @@
     "q": "is:duplicate",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 2,
     "warnings": []
    },
@@ -21579,7 +21579,7 @@
     "q": "is:duplicate",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 2,
     "warnings": []
    },
@@ -22162,7 +22162,7 @@
     "q": "is:untagged",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 344,
     "warnings": []
    },
@@ -22745,7 +22745,7 @@
     "q": "is:tagged",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 40,
     "warnings": []
    },
@@ -23058,7 +23058,7 @@
     "q": "is:tagged",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 40,
     "warnings": []
    },
@@ -31679,7 +31679,7 @@
     "q": "",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 384,
     "warnings": []
    },
@@ -37228,7 +37228,7 @@
     "q": "😀",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 384,
     "warnings": [
      "ignored '😀' (nothing searchable in it)"
@@ -42598,7 +42598,7 @@
     "q": "type:audio",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 50,
     "warnings": []
    },
@@ -42911,7 +42911,7 @@
     "q": "type:audio",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 50,
     "warnings": []
    },
@@ -43494,7 +43494,7 @@
     "q": "type:video",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 29,
     "warnings": []
    },
@@ -43780,7 +43780,7 @@
     "q": "kind:presentation",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 9,
     "warnings": []
    },
@@ -44363,7 +44363,7 @@
     "q": "ext:mp3",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 25,
     "warnings": []
    },
@@ -44946,7 +44946,7 @@
     "q": "ext:jpg,heic",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 63,
     "warnings": []
    },
@@ -45259,7 +45259,7 @@
     "q": "ext:jpg,heic",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 63,
     "warnings": []
    },
@@ -45437,7 +45437,7 @@
     "q": "ext:jpg,heic",
     "scope": null,
     "terms": [],
-    "tier": "recent",
+    "tier": "ranked",
     "total": 63,
     "warnings": []
    },

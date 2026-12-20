@@ -139,3 +139,27 @@ test('safety: random hostile queries never throw and always yield SQL/MATCH that
     db.close();
   }
 });
+
+test('tier: total <= rankCap is ranked for filter-only and empty queries too; above it recent (§6.1, §8.2)', async () => {
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    for (const q of ['type:pdf', 'is:screenshot', '', 'invoice']) {
+      for (const limit of [50, 0]) {
+        const r = sf.runSearch(a, q, { limit }, NOW, SH);
+        assert.ok(r.total > 0 && r.total <= SH.constants.search.rankCap, `${q}: ${r.total}`);
+        assert.equal(r.tier, 'ranked', `${JSON.stringify(q)} limit ${limit}`);
+        const small = { ...SH, constants: { ...SH.constants, search: { ...SH.constants.search, rankCap: r.total - 1 } } };
+        const s = sf.runSearch(a, q, { limit }, NOW, small);
+        assert.equal(s.tier, 'recent', `${JSON.stringify(q)} limit ${limit} over a lowered rankCap`);
+        assert.equal(s.total, r.total);
+      }
+    }
+    // filter-only rows stay newest first whatever the label
+    const r = sf.runSearch(a, '', { limit: 20 }, NOW, SH);
+    const dates = r.hits.map((h) => h.date);
+    assert.deepEqual(dates, [...dates].sort((x, y) => y - x));
+  } finally {
+    db.close();
+  }
+});

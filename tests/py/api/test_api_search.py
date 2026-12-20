@@ -58,7 +58,7 @@ def test_three_tiers(api, shared):
     r = api.call("search", "invoice", {"mode": "submit"})
     assert r["tier"] == "ranked" and r["total"] > 0 and r["hits"][0]["reason"] is not None
     r = api.call("search", "type:photos", {})
-    assert r["tier"] == "recent"                  # filter-only: newest first
+    assert r["tier"] == "ranked"                  # filter-only: newest first; total <= rankCap labels it 'ranked' (§8.2)
     dates = [h["date"] for h in r["hits"]]
     assert dates == sorted(dates, reverse=True)
     # a text query with more matches than rankCap is ordered by date (tier 'recent', §8.2)

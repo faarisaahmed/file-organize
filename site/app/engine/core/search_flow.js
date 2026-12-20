@@ -252,7 +252,7 @@ function execute(db, cq, opts, now, shared) {
   }
   let total = int(all(db, plan.planCount(cq))[0].n);
   db.check();
-  if (limit === 0) return { tier: !cq.match ? 'recent' : 'ranked', total, ids: [], scores: new Map(), namesHl: false };
+  if (limit === 0) return { tier: plan.tierFor(total, shared), total, ids: [], scores: new Map(), namesHl: false };
   const [sql, params, tier] = plan.planPage(cq, total, { limit, offset, sort }, shared);
   const rows = db.all(sql, params);
   let scores = new Map();

@@ -68,3 +68,16 @@ def test_sensitive_defaults_toggle():
     assert exclusions.classify(".ssh/id_ed25519", False, {}, True) == "names_only"
     assert exclusions.classify(".ssh/id_ed25519", False, {}, False) == "index"
     assert exclusions.classify("node_modules/x.js", False, {}, False) == "skip"
+
+
+def test_tier_is_total_against_rank_cap_for_every_query(shared):
+    """§6.1/§8.2: 'recent' means total > rankCap; filter-only and empty queries are 'ranked' below it."""
+    from sift.core import plan
+    cap = int(shared["constants"]["search"]["rankCap"])
+    for q in ("", "type:pdf", "is:screenshot", "invoice"):
+        cq = query_parser.build(q, now=NOW, home="/Users/u", shared=shared)
+        for total, want in ((0, "ranked"), (26, "ranked"), (cap, "ranked"), (cap + 1, "recent")):
+            sql, _params, tier = plan.plan_page(cq, total, {"limit": 50, "offset": 0}, shared)
+            assert tier == want == plan.tier_for(total, shared), (q, total)
+            if not cq.match:
+                assert "ORDER BY f.best_date DESC" in sql and "bm25" not in sql

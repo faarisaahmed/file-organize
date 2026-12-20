@@ -49,17 +49,22 @@ def plan_count(cq: Any) -> tuple[str, list]:
     return f"SELECT count(*) AS n FROM files f WHERE {w}", p
 
 
+def tier_for(total: int, shared: Optional[dict] = None) -> str:
+    """§6.1/§8.2: 'ranked' when total <= search.rankCap, else 'recent' (for text and filter-only queries alike)."""
+    return "ranked" if int(total) <= int(_shared.C(shared, "search.rankCap", 20000)) else "recent"
+
+
 def plan_page(cq: Any, total: int, opts: Optional[dict] = None, shared: Optional[dict] = None) -> tuple[str, list, str]:
     """opts: {limit, offset, sort}. ranked rows carry s (bm25) and the rescore inputs."""
     o = opts or {}
     limit, offset = int(o.get("limit", 50)), int(o.get("offset", 0))
     sort = o.get("sort") or "relevance"
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
-    rank_cap = int(_shared.C(shared, "search.rankCap", 20000))
+    tier = tier_for(total, shared)
     if not m:
+        # filter-only / empty: always newest first; the tier only labels whether total is within rankCap
         return (f"SELECT f.id FROM files f WHERE {w} ORDER BY {ORDER_NEWEST} LIMIT ? OFFSET ?",
-                p + [limit, offset], "recent")
-    tier = "ranked" if total <= rank_cap else "recent"
+                p + [limit, offset], tier)
     if tier == "ranked" and sort != "newest":
         top = max(int(_shared.C(shared, "search.rescoreTopN", 200)), offset + limit)
         return (f"SELECT f.id, bm25(fts_docs, {_weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, "

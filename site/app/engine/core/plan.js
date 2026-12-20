@@ -42,15 +42,20 @@ export function planCount(cq) {
   return [`SELECT count(*) AS n FROM files f WHERE ${w}`, p];
 }
 
+/** §6.1/§8.2: 'ranked' when total <= search.rankCap, else 'recent' (for text and filter-only queries alike). */
+export function tierFor(total, shared = null) {
+  return int(total) <= int(C(shared, 'search.rankCap', 20000)) ? 'ranked' : 'recent';
+}
+
 /** opts: {limit, offset, sort}. Ranked rows carry s (bm25) and the rescore inputs. */
 export function planPage(cq, total, opts = null, shared = null) {
   const o = opts || {};
   const limit = int(o.limit ?? 50), offset = int(o.offset ?? 0);
   const sort = o.sort || 'relevance';
   const m = cq.match, w = cq.where, p = [...cq.params];
-  const rankCap = int(C(shared, 'search.rankCap', 20000));
-  if (!m) return [`SELECT f.id FROM files f WHERE ${w} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [...p, limit, offset], 'recent'];
-  const tier = total <= rankCap ? 'ranked' : 'recent';
+  const tier = tierFor(total, shared);
+  // filter-only / empty: always newest first; the tier only labels whether total is within rankCap
+  if (!m) return [`SELECT f.id FROM files f WHERE ${w} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [...p, limit, offset], tier];
   if (tier === 'ranked' && sort !== 'newest') {
     const top = Math.max(int(C(shared, 'search.rescoreTopN', 200)), offset + limit);
     return [`SELECT f.id, bm25(fts_docs, ${weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, ` +

@@ -230,7 +230,7 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict) -> dict:
     total = int(_all(db, _plan.plan_count(cq))[0]["n"])
     db.check()
     if limit == 0:
-        return {"tier": "recent" if not cq.match else "ranked", "total": total, "ids": [], "scores": {},
+        return {"tier": _plan.tier_for(total, shared), "total": total, "ids": [], "scores": {},
                 "names_hl": False}
     sql, params, tier = _plan.plan_page(cq, total, {"limit": limit, "offset": offset, "sort": sort}, shared)
     rows = db.all(sql, params)
