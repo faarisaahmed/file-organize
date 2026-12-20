@@ -1,0 +1,397 @@
+"""Organize execution: apply a plan with a write-ahead journal (docs/SPEC.md §11.4, §11.6–§11.8). Owner: P06.
+
+For each op, in order:
+  a. preflight: the source still has the plan-time identity (size, mtime, inode; regular file, not dataless);
+     dedupe: the kept file and the copy are re-hashed with full SHA-256 and must still be identical;
+  b. the exact final name is decided now (destination re-listed, plus the index's names in that folder) and
+     committed to the journal together with state 'intent' (Mac trash: result_path stays NULL until d);
+  c. the file operation runs with no-overwrite semantics (renamex_np RENAME_EXCL; EEXIST → back to b with the
+     next " (n)" suffix, up to " (99)"); case-only renames go through a Sift temp name;
+  d. post_json (identity at result_path) is captured and the op is 'done';
+  e. the index row follows (rename/move/restore → repo.move_file_row; trash → the row is kept as 'trashed'
+     with rel_path '_Sift Trash/<batchId>/<rel_path>'; a move out of every root copies the file's user data to
+     settings 'import.pending' with origin 'organize' and deletes the row).
+
+Fault injection (§14.5): env SIFT_FAULT=<seq>:<phase> (phase before_intent|after_intent|after_op|after_done)
+ends the process with os._exit(137) at that point, to test recovery.
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+import stat
+import threading
+import time
+from typing import Any, Optional
+
+from sift import fsutil, log
+from sift.core import naming
+from sift.db import repo
+from sift.errors import E_DATALESS, E_FILE_CHANGED, SiftError
+from sift.organize import fsops
+from sift.organize.planner import Op, PlanRec, is_indexed_dest, root_for
+
+_LOG = log.get("organize")
+PHASES = ("before_intent", "after_intent", "after_op", "after_done")
+MAX_SUFFIX = 99
+EVENT_INTERVAL_S = 0.25
+
+
+def _fault_point() -> Optional[tuple[int, str]]:
+    raw = os.environ.get("SIFT_FAULT", "")
+    if ":" not in raw:
+        return None
+    seq, phase = raw.split(":", 1)
+    try:
+        return int(seq), phase.strip()
+    except ValueError:
+        return None
+
+
+class Executor:
+    def __init__(self, env: Any, plan: PlanRec, batch_id: str) -> None:
+        self.env = env
+        self.plan = plan
+        self.batch_id = batch_id
+        self.journal = env.journal
+        self.roots = env.roots()
+        self.sensitive = bool(env.sensitive_defaults())
+        self.fault = _fault_point()
+        self.created_dirs: set = set()
+        self.changed_ids: set = set()
+        self.removed_ids: set = set()
+        self.userdata_changed = False
+        self._hash_cache: dict[tuple, Optional[str]] = {}
+        self._last_event = 0.0
+        self.total = sum(1 for o in plan.ops if o.kind != "mkdir")
+        self.cancelled = threading.Event()
+
+    # ------------------------------------------------------------------ helpers
+    def _fault(self, seq: int, phase: str) -> None:
+        if self.fault is not None and self.fault == (seq, phase):
+            os._exit(137)
+
+    def _seq(self, o: Op) -> int:
+        return o.journal_seq if o.journal_seq is not None else o.seq
+
+    def _skip(self, o: Op, code: str) -> str:
+        self.journal.set_op(self.batch_id, self._seq(o), state="skipped", error=code, at=time.time())
+        return "skipped"
+
+    def _fail(self, o: Op, code: str) -> str:
+        self.journal.set_op(self.batch_id, self._seq(o), state="failed", error=code, at=time.time())
+        return "failed"
+
+    def _event(self, force: bool = False, state: str = "applying") -> None:
+        now = time.monotonic()
+        if not force and now - self._last_event < EVENT_INTERVAL_S:
+            return
+        self._last_event = now
+        c = self.journal.op_counts(self.batch_id)
+        self.env.publish("batch", {"batchId": self.batch_id, "state": state, "done": c["done"], "total": c["total"],
+                                   "failed": c["failed"]})
+
+    # ------------------------------------------------------------------ main loop
+    def run(self) -> str:
+        for o in self.plan.ops:
+            if not o.runs:
+                continue
+            try:
+                self._run_op(o)
+            except Exception as e:  # noqa: BLE001 - one op never ends the batch
+                _LOG.error("organize op failed: %s", log.exc_summary(e))
+                try:
+                    self._fail(o, getattr(e, "code", "E_INTERNAL"))
+                except Exception:  # noqa: BLE001
+                    pass
+            self._event()
+        return self._finish_batch()
+
+    def _run_op(self, o: Op) -> str:
+        seq = self._seq(o)
+        if o.kind == "mkdir":
+            self._fault(seq, "before_intent")
+            self.journal.set_op(self.batch_id, seq, state="intent", result_path=o.src, at=time.time())
+            self._fault(seq, "after_intent")
+            created = fsops.make_dir(o.src)
+            self._fault(seq, "after_op")
+            self.journal.set_op(self.batch_id, seq, state="done", post={"created": created}, at=time.time())
+            self._fault(seq, "after_done")
+            return "done"
+        # a. preflight
+        code = self._preflight(o)
+        if code:
+            return self._skip(o, code)
+        self._fault(seq, "before_intent")
+        if o.kind == "trash":
+            return self._trash(o, seq)
+        return self._rename(o, seq)
+
+    def _preflight(self, o: Op) -> Optional[str]:
+        st = fsops.lstat(o.src)
+        if st is None or not stat.S_ISREG(st.st_mode):
+            return E_FILE_CHANGED
+        if fsutil.is_dataless(st):
+            return E_DATALESS
+        if not fsops.same_identity(st, o.pre, self.env.volume_uuid(o.src)):
+            return E_FILE_CHANGED
+        keep = o.pre.get("keep")
+        if keep:
+            kst = fsops.lstat(keep["path"])
+            if kst is None or not stat.S_ISREG(kst.st_mode):
+                return E_FILE_CHANGED
+            if fsops.same_identity(kst, {"inode": st.st_ino, "size": st.st_size}, check_mtime=False):
+                return E_FILE_CHANGED                    # the "copy" is the kept file itself (hard link / moved)
+            a, b = self._sha(keep["path"], kst), self._sha(o.src, st)
+            if a is None or b is None or a != b:
+                return E_FILE_CHANGED
+        return None
+
+    def _sha(self, path: str, st: os.stat_result) -> Optional[str]:
+        k = (path, st.st_ino, st.st_size, st.st_mtime)
+        if k not in self._hash_cache:
+            try:
+                self._hash_cache[k] = fsops.sha256_file(path, self.cancelled.is_set)
+            except (SiftError, OSError, InterruptedError):
+                self._hash_cache[k] = None
+        return self._hash_cache[k]
+
+    # ------------------------------------------------------------------ rename / move / restore
+    def _taken(self, o: Op, keyf) -> set:
+        folder = o.folder or ""
+        taken = fsops.list_keys(folder, keyf)
+        taken |= {keyf(n) for i, n in self.env.names_in_folder(folder) if i != o.file_id}
+        if o.case_only:
+            taken.discard(keyf(os.path.basename(o.src)))
+        return taken
+
+    def _pick(self, o: Op, taken: set, keyf) -> Optional[str]:
+        planned = os.path.basename(o.dst) if o.dst else (o.want or "")
+        if planned and keyf(planned) not in taken:
+            return planned
+        want = o.want or planned
+        name = naming.resolve_conflict(want, taken | {keyf(planned)})
+        stem, ext = naming.split_name(name)
+        if stem.endswith(")") and " (" in stem:
+            try:
+                if int(stem.rsplit(" (", 1)[1][:-1]) > MAX_SUFFIX:
+                    return None
+            except ValueError:
+                pass
+        return name
+
+    def _rename(self, o: Op, seq: int) -> str:
+        folder = o.folder or os.path.dirname(o.dst or "")
+        if not os.path.isdir(folder):
+            return self._fail(o, "E_IO")
+        keyf = fsops.key_func(fsops.is_case_sensitive(folder))
+        taken = self._taken(o, keyf)
+        cur = o.src                                 # moves to the temp name during a case-only rename
+        temp = os.path.join(folder, fsops.temp_name_for(os.path.basename(o.src), f"{seq:04d}")) if o.case_only else None
+        result = None
+        for _ in range(MAX_SUFFIX + 1):
+            name = self._pick(o, taken, keyf)
+            if name is None:
+                break
+            result = os.path.join(folder, name)
+            # b. the exact final name is journaled before the file is touched
+            self.journal.set_op(self.batch_id, seq, state="intent", result_path=result, temp_path=temp,
+                                at=time.time())
+            self._fault(seq, "after_intent")
+            try:
+                if temp and cur == o.src:
+                    fsops.rename_excl(o.src, temp)
+                    cur = temp
+                fsops.rename_excl(cur, result)
+                cur = result
+                break
+            except FileExistsError:
+                taken.add(keyf(name))
+                result = None
+                continue
+            except OSError as e:
+                _LOG.warning("organize rename failed: errno %s", e.errno)
+                if cur == temp:
+                    try:
+                        fsops.rename_excl(temp, o.src)
+                        cur = o.src
+                    except OSError:
+                        pass
+                return self._fail(o, "E_IO")
+        if result is None or cur != result:
+            if temp and cur == temp:
+                try:
+                    fsops.rename_excl(temp, o.src)
+                except OSError:
+                    pass
+            return self._fail(o, "E_CONFLICT")
+        self._fault(seq, "after_op")
+        st = fsops.lstat(result)
+        post = fsops.ident(st, self.env.volume_uuid(result)) if st else {}
+        self.journal.set_op(self.batch_id, seq, state="done", result_path=result, post=post, at=time.time())
+        self._mark_undone(o)
+        self._fault(seq, "after_done")
+        self.index_moved(o.file_id, o.src, result, o.kind, batch_started=self.plan.created_at)
+        return "done"
+
+    # ------------------------------------------------------------------ trash
+    def _trash(self, o: Op, seq: int) -> str:
+        self.journal.set_op(self.batch_id, seq, state="intent", at=time.time())
+        self._fault(seq, "after_intent")
+        try:
+            result = self.env.trash.to_trash(o.src)
+        except Exception as e:  # noqa: BLE001 - NSFileManager failed: the file is untouched
+            _LOG.warning("move to Trash failed: %s", type(e).__name__)
+            return self._fail(o, "E_IO")
+        self._fault(seq, "after_op")
+        st = fsops.lstat(result)
+        post = fsops.ident(st, self.env.volume_uuid(result)) if st else {}
+        self.journal.set_op(self.batch_id, seq, state="done", result_path=result, post=post, at=time.time())
+        self._mark_undone(o)
+        self._fault(seq, "after_done")
+        self.index_trashed(o.file_id, o.src, result, self.batch_id, o.pre.get("keep"))
+        return "done"
+
+    def _mark_undone(self, o: Op) -> None:
+        ref = o.pre.get("undoOf")
+        if ref:
+            self.journal.set_op(ref["batch"], int(ref["seq"]), state="undone")
+
+    # ------------------------------------------------------------------ index updates (idempotent)
+    def index_moved(self, file_id: Optional[int], src: str, result: str, kind: str,
+                    batch_started: float = 0.0) -> None:
+        """The row of a renamed / moved / restored file follows it. Idempotent (recovery calls it again)."""
+        if file_id is None:
+            return
+        dest = is_indexed_dest(result, self.roots, self.sensitive)
+
+        def job(conn: sqlite3.Connection) -> str:
+            row = conn.execute("SELECT id, path, status FROM files WHERE id = ?", (file_id,)).fetchone()
+            if row is None:
+                return "gone"
+            if row["path"] == result and row["status"] == "ok":
+                return "same"
+            if row["path"] != src:
+                return "elsewhere"
+            if dest is None:
+                _copy_to_pending(conn, file_id, result)
+                repo.delete_files(conn, [file_id])
+                return "removed"
+            root, rel = dest
+            other = conn.execute("SELECT id, inode, first_seen FROM files WHERE path = ? AND id <> ?",
+                                 (result, file_id)).fetchone()
+            if other is not None:
+                st = fsops.lstat(result)
+                if st is not None and other["inode"] == st.st_ino and float(other["first_seen"]) >= batch_started:
+                    repo.delete_files(conn, [other["id"]])   # the scanner indexed our file as new meanwhile
+                else:
+                    return "conflict"
+            repo.move_file_row(conn, file_id, int(root["id"]), rel, result, status="ok")
+            return "moved"
+
+        try:
+            r = self.env.write(job)
+        except Exception as e:  # noqa: BLE001 - the next reconcile heals the index
+            _LOG.warning("organize index update failed: %s", log.exc_summary(e))
+            return
+        if r == "removed":
+            self.removed_ids.add(file_id)
+            self.userdata_changed = True
+        elif r == "moved":
+            self.changed_ids.add(file_id)
+
+    def index_trashed(self, file_id: Optional[int], src: str, result: str, batch_id: str,
+                      keep: Optional[dict]) -> None:
+        if file_id is None:
+            return
+
+        def job(conn: sqlite3.Connection) -> str:
+            row = conn.execute("SELECT id, root_id, path, rel_path, status FROM files WHERE id = ?",
+                               (file_id,)).fetchone()
+            if row is None:
+                return "gone"
+            if row["status"] == "trashed" and row["path"] == result:
+                return "same"
+            if row["path"] != src:
+                return "elsewhere"
+            rel = f"_Sift Trash/{batch_id}/{row['rel_path']}"
+            repo.move_file_row(conn, file_id, int(row["root_id"]), rel, result, status="trashed")
+            if keep and conn.execute("SELECT 1 FROM files WHERE id = ?", (keep["id"],)).fetchone():
+                names = [r["name"] for r in conn.execute(
+                    "SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ?",
+                    (file_id,))]
+                if names:
+                    repo.tag_files(conn, [int(keep["id"])], names)
+                fav = conn.execute("SELECT favorite FROM files WHERE id = ?", (file_id,)).fetchone()
+                if fav and fav["favorite"]:
+                    repo.set_favorite(conn, [int(keep["id"])], True)
+                return "trashed+union" if names or (fav and fav["favorite"]) else "trashed"
+            return "trashed"
+
+        try:
+            r = self.env.write(job)
+        except Exception as e:  # noqa: BLE001
+            _LOG.warning("organize index update failed: %s", log.exc_summary(e))
+            return
+        if r.startswith("trashed"):
+            self.removed_ids.add(file_id)
+            if keep:
+                self.changed_ids.add(int(keep["id"]))
+        if r == "trashed+union":
+            self.userdata_changed = True
+
+    # ------------------------------------------------------------------ end of batch
+    def _finish_batch(self) -> str:
+        c = self.journal.op_counts(self.batch_id)
+        if c["done"] == c["total"]:
+            state = "done"
+        elif c["done"] == 0 and c["failed"] > 0:
+            state = "failed"
+        else:
+            state = "partial"
+        self.journal.set_batch(self.batch_id, state=state, counts=c, finished_at=time.time())
+        if self.plan.undo_of and c["done"] > 0:
+            orig = self.journal.batch(self.plan.undo_of)
+            if orig is not None:
+                if orig["state"] == "applying":
+                    self.journal.skip_pending(orig["id"], "undone", time.time())
+                self.journal.set_batch(orig["id"], state="undone", counts=self.journal.op_counts(orig["id"]))
+                self._remove_created_dirs(orig["id"])
+        self._event(force=True, state=state)
+        ids = sorted(self.changed_ids | self.removed_ids)
+        if ids:
+            ev = {"added": 0, "changed": len(self.changed_ids), "removed": len(self.removed_ids)}
+            if len(ids) <= 200:
+                ev["ids"] = ids
+            self.env.publish("library", ev)
+        if self.userdata_changed:
+            self.env.userdata_changed()
+        return state
+
+    def _remove_created_dirs(self, orig_id: str) -> None:
+        """After an undo: folders the original batch created are removed again if they are empty."""
+        for j in sorted(self.journal.ops(orig_id), key=lambda j: -int(j["seq"])):
+            if j["kind"] == "mkdir" and (j["post"] or {}).get("created"):
+                fsops.rmdir_if_empty(j["src"])
+
+
+def _copy_to_pending(conn: sqlite3.Connection, file_id: int, new_path: str) -> None:
+    """§5.6: a file moved outside every root keeps its user data in settings 'import.pending'
+    (origin 'organize', never expires), so adding that folder later brings tags back."""
+    f = conn.execute("SELECT id, root_id, rel_path, size, quick_hash, content_hash, favorite FROM files WHERE id = ?",
+                     (file_id,)).fetchone()
+    if f is None:
+        return
+    tags = [r["name"] for r in conn.execute("SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
+                                            "WHERE ft.file_id = ? ORDER BY ft.added_at, t.name", (file_id,))]
+    dismissed = repo.dismissed_labels(conn, file_id)
+    if not tags and not f["favorite"] and not dismissed:
+        return
+    entry = {"relPath": os.path.basename(new_path), "rootName": None, "path": new_path, "size": int(f["size"] or 0),
+             "quickHash": f["quick_hash"], "contentHash": f["content_hash"], "tags": tags,
+             "favorite": bool(f["favorite"]), "dismissedLabels": dismissed, "origin": "organize", "at": time.time()}
+    pending = repo.get_setting(conn, "import.pending", []) or []
+    if not isinstance(pending, list):
+        pending = []
+    pending.append(entry)
+    repo.set_setting(conn, "import.pending", pending)
