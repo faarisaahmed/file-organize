@@ -13,6 +13,9 @@
 // With --final it also shoots a design-audit set (light and dark) into <outDir>/audit/a-<nn>-<scene>-<theme>.png: the
 // Welcome sheet, Home, the results/preview scenes, no results, More filters, a selection, the Settings, Activity and
 // Shortcuts sheets, a document preview and a narrow window. Audit failures are reported, never fail the job.
+// It also shoots a first-impression set into <outDir>/audit/delight-<nn>-<name>-<theme>.png: the whole landing page
+// (light, dark, a 390 px phone) and the sample library (?demo): Home, the four example searches, labels, a grid, badly
+// named files, "Give readable names" and a phone window. Also never fails the job.
 // Fixtures only, never real user data. Fails (exit 1) on console errors, on any request that leaves the origin, or on a
 // PNG of 400 KB or more.
 import { chromium } from 'playwright';
@@ -152,11 +155,101 @@ try {
     await page.waitForTimeout(1000);
   };
 
+  // first-impression audit (--final only): the whole landing page (light, dark, a phone) and the sample library
+  // (?demo) in its own browser context, into audit/delight-<nn>-<name>.png; never fails the job
+  async function shootDelight() {
+    const dctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
+    const dnet = await guardNetwork(dctx, env.srv.origin);
+    const dp = await dctx.newPage();
+    const derr = collectErrors(dp);
+    let dn = 1;
+    const snap = async (name, { theme = 'light', full = false } = {}) => {
+      mkdirSync(auditDir, { recursive: true });
+      await dp.emulateMedia({ colorScheme: theme });
+      await dp.waitForTimeout(400);
+      const file = path.join(auditDir, `delight-${String(dn++).padStart(2, '0')}-${name}-${theme}.png`);
+      await dp.screenshot({ path: file, fullPage: full });
+      report.audit.push(`${path.relative(ROOT, file)} (${Math.round(statSync(file).size / 1024)} KB)`);
+    };
+    const step = async (name, fn) => {
+      try { await fn(); } catch (e) { report.audit.push(`delight ${name}: FAILED ${String(e && e.message || e).slice(0, 200)}`); }
+      for (let i = 0; i < 3 && await dp.locator('[role="dialog"]:visible').count().catch(() => 0); i++) { await dp.keyboard.press('Escape'); await dp.waitForTimeout(250); }
+    };
+    const dsearch = async (q) => {
+      const input = dp.locator('#search-input');
+      await input.click(); await input.fill('');
+      for (let i = 0; i < 4; i++) await input.press('Backspace');
+      await input.fill(q); await input.press('Enter');
+      await dp.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+      await dp.waitForTimeout(800);
+    };
+    const openFirst = async () => {
+      await dp.locator('#results-list [role="option"]').first().click();
+      await dp.locator('.pv-loading').first().waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
+      await dp.waitForTimeout(1500);
+    };
+    const home = async () => { await dp.locator('.tb-brand').click(); await dp.waitForTimeout(1200); };
+    try {
+      await step('landing', async () => {
+        await dp.goto(env.srv.url);
+        await dp.locator('#open-web').waitFor({ timeout: 30000 });
+        await dp.evaluate(() => document.fonts.ready);
+        await snap('landing-full', { full: true });
+        await snap('landing-full', { theme: 'dark', full: true });
+        await dp.setViewportSize({ width: 390, height: 844 });
+        await snap('landing-phone', { full: true });
+        await dp.setViewportSize({ width: 1440, height: 900 });
+      });
+      await step('demo-open', async () => {
+        await dp.goto(env.srv.appUrl + '?demo');
+        await dp.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready === true, null, { timeout: 60000 });
+        await dp.waitForTimeout(2500);
+        await snap('demo-first-paint');
+        await snap('demo-home', { theme: 'dark' });
+        await snap('demo-home-scrolled', { full: true });
+      });
+      for (const [name, q] of [['demo-text-in-photo', 'wifi password'], ['demo-said', '"blue drawer"'],
+        ['demo-video-text', 'quota exceeded'], ['demo-code', 'parse_invoice'], ['demo-photo-labels', 'dog beach']]) {
+        await step(name, async () => { await dsearch(q); await openFirst(); await snap(name); });
+      }
+      await step('demo-grid', async () => {
+        await dsearch('type:photo');
+        await dp.locator('.seg-btn[data-layout="grid"]').click();
+        await dp.waitForTimeout(2000);
+        await snap('demo-grid');
+        await dp.locator('.seg-btn[data-layout="list"]').click();
+      });
+      await step('demo-unnamed', async () => { await dsearch('is:unnamed'); await snap('demo-unnamed'); });
+      await step('demo-rename', async () => {
+        await home();
+        await dp.locator('.home-rename').click();
+        await dp.locator('[role="dialog"]').first().waitFor({ timeout: 15000 });
+        await dp.waitForTimeout(1500);
+        await snap('demo-give-readable-names');
+      });
+      await step('demo-phone', async () => {
+        await home();
+        await dp.setViewportSize({ width: 390, height: 844 });
+        await dp.waitForTimeout(800);
+        await snap('demo-phone-home');
+        await dsearch('wifi password');
+        await openFirst();
+        await snap('demo-phone-preview');
+        await dp.setViewportSize({ width: 1440, height: 900 });
+      });
+    } finally {
+      for (const e of derr) report.audit.push(`delight console: ${e.slice(0, 200)}`);
+      for (const e of dnet.external()) report.audit.push(`delight EXTERNAL REQUEST: ${e.url}`);
+      await dctx.close().catch(() => {});
+    }
+  }
+
   if (FINAL) {
     await page.goto(env.srv.url);                 // the landing page (static, no service worker)
     await page.locator('#open-web').waitFor({ timeout: 30000 });
     await page.evaluate(() => document.fonts.ready);
     await shoot('final-0-landing');
+    await shootDelight();
   }
   await openRealApp(page, env.srv);
   await page.locator('.welcome-speech input[type="checkbox"]').waitFor({ timeout: 30000 });
