@@ -32,6 +32,7 @@
 #              gh workflow run ci.yml --ref main -f shots_only=false -f mac_runner=macos-15-intel (or macos-26: unit-py
 #              and mac-e2e on another Mac when no macos-15 runner is free; on Intel pywhispercpp is built from its pinned source;
 #              the 9 launcher, setup and whisper tests of unit-py that need Apple silicon fail there)
+#              gh workflow run ci.yml --ref main -f shots_only=false -f mac_only=true -f mac_runner=macos-26 (the Mac app only)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -76,6 +77,10 @@ on:
         type: choice
         options: [macos-15, macos-15-intel, macos-26]
         default: macos-15
+      mac_only:
+        description: "Only the Mac app (unit-py and mac-e2e) and the quick Linux jobs: no fixtures, browser specs or screenshots"
+        type: boolean
+        default: false
       fixtures_run:
         description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
         type: string
@@ -191,7 +196,8 @@ jobs:
           retention-days: 7
 
   fixtures:
-    if: github.event_name != 'workflow_dispatch' || !inputs.shots_only || inputs.perf == 'none'
+    # mac_only: the jobs that need the fixtures (web, web-e2e, network-audit, screenshots) are skipped with this one
+    if: github.event_name != 'workflow_dispatch' || (!inputs.mac_only && (!inputs.shots_only || inputs.perf == 'none'))
     # macOS: the speech fixtures are spoken by `say` (the voice the speech rows of the e2e tests were tuned with;
     # espeak-ng's voice is not transcribed reliably by whisper-tiny.en)
     runs-on: ${{ inputs.fixtures_run && 'ubuntu-24.04' || inputs.web_runner == 'macos-15-intel' && 'macos-15-intel' || 'macos-15' }}
@@ -459,11 +465,19 @@ jobs:
       - name: Mac end-to-end and offline test
         env:
           SIFT_REQUIRE_MODELS: "1"
+          SIFT_KEEP_MODEL: ${{ runner.temp }}/potion
         run: .venv/bin/python -m pytest tests/e2e/test_mac_e2e.py tests/e2e/test_mac_meaning.py tests/e2e/test_offline.py -q -p no:cacheprovider
+      - name: Meaning model, Python and JavaScript give the same vectors (the files the app just downloaded)
+        if: ${{ !cancelled() }}
+        env:
+          SIFT_REQUIRE_MODELS: "1"
+          SIFT_TEST_POTION: ${{ runner.temp }}/potion
+        run: .venv/bin/python -m pytest tests/py/pipeline/test_embed_stage.py -k "potion or published_table" -q -p no:cacheprovider
       - name: The real window (vibrancy, smallest size)
         if: ${{ !cancelled() }}
         env:
           SIFT_WINDOW_TEST: "1"
+          SIFT_WINDOW_MATERIAL: "1"
         run: .venv/bin/python -m pytest tests/e2e/test_mac_window.py -q -p no:cacheprovider
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

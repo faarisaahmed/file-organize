@@ -3,7 +3,8 @@ the fused search, the model service around it, and the same vectors as the brows
 
 Most tests use a small made-up model (a few hundred words over a few topics, the file format of potion-base-8M), so they
 need no download. The tests of the pinned model itself run when its three files are in $SIFT_MODELS_CACHE (the folder
-layout of the app or a flat folder) or in $SIFT_TEST_POTION, and are skipped otherwise.
+layout of the app or a flat folder) or in $SIFT_TEST_POTION, and are skipped otherwise; with SIFT_REQUIRE_MODELS=1 (the
+mac-e2e job of CI, after the app has downloaded the model) a missing model is a failure.
 
 Every test runs with SIFT_DATA_DIR in a temporary folder (autouse fixture `private_data`), never on the user's own index."""
 from __future__ import annotations
@@ -81,11 +82,13 @@ def tiny_model(tmp_path_factory):
 
 
 def _real_model():
+    """The folder with the pinned files, checked by size and SHA-256, or None."""
     spec = next(m for m in load_manifest()["models"] if m["id"] == ST.MODEL_ID)
     for var in ("SIFT_TEST_POTION", "SIFT_MODELS_CACHE"):
         base = os.environ.get(var)
         for d in (Path(base), Path(base) / ST.MODEL_ID) if base else ():
-            if all((d / f["name"]).is_file() and (d / f["name"]).stat().st_size == f["bytes"] for f in spec["files"]):
+            if all((d / f["name"]).is_file() and (d / f["name"]).stat().st_size == f["bytes"]
+                   and hashlib.sha256((d / f["name"]).read_bytes()).hexdigest() == f["sha256"] for f in spec["files"]):
                 return d
     return None
 
@@ -551,7 +554,7 @@ def _agree(folder: Path, tmp: Path) -> None:
 
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-needs_potion = pytest.mark.skipif(_real_model() is None, reason="potion-base-8M files not in SIFT_MODELS_CACHE")
+needs_potion = pytest.mark.skipif(_real_model() is None and os.environ.get("SIFT_REQUIRE_MODELS") != "1", reason="potion-base-8M files not in SIFT_MODELS_CACHE")
 
 
 @needs_node
@@ -562,11 +565,13 @@ def test_python_and_javascript_vectors_agree_small_model(tiny_model, tmp_path):
 @needs_node
 @needs_potion
 def test_python_and_javascript_vectors_agree_potion(tmp_path):
+    assert _real_model(), "potion-base-8M files missing (SIFT_REQUIRE_MODELS=1)"
     _agree(_real_model(), tmp_path)
 
 
 @needs_potion
 def test_the_table_made_in_memory_is_the_browsers_published_table():
+    assert _real_model(), "potion-base-8M files missing (SIFT_REQUIRE_MODELS=1)"
     table = E.quantize_safetensors((_real_model() / ST.TABLE_FILE).read_bytes()).to_bytes()
     web = next(m for m in json.loads((ROOT / "site/app/shared/models-web.json").read_text())["models"] if m["id"] == ST.MODEL_ID)
     assert hashlib.sha256(table).hexdigest() in {f["sha256"] for f in web["files"]}
