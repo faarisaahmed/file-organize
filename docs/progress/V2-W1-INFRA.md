@@ -97,7 +97,7 @@ gh run download <id> -n screenshots -D <scratch dir>     # <set>/<nn>-<name>-<th
 ## Left
 - Nothing in this package; see Requests.
 
-## Requests
+## Requests (all three done in W1-ENGINE's finish round)
 - `tests/web/ml/units.test.mjs` (unowned): the test "catalog: models-web.json parses…" asserts the exact id list
   `['whisper-tiny.en', 'whisper-base', 'mobileclip-s0']`; it must become the new catalogue order
   `['potion-base-8M', 'tinyclip-39m', 'moonshine-base', 'silero-vad', 'ppocr-v5', 'whisper-tiny.en', 'whisper-base',

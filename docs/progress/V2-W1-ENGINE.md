@@ -78,6 +78,32 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   part 9/9, services/core-fixes/fs 45/45, node --test 163/164 (the failure is W1-INFRA's units.test.mjs "catalog",
   pre-existing), lint_mutations clean.
 
+## Finish round (wave 1 closed; other owners' open items done here too)
+- Endless "Still reading this file" on every photo: closed in the results grid as well. `core/plan` (both ports) has
+  `waiting_sql()` / `waitingSql()`: a task counts as pending when queued, running, or blocked on something that can
+  change; `unavailable:<stage>` never counts (fileSelect `pending_deep`, planPending, the Mac's `file_detail`).
+  plan.json regenerated; behaviour tests in both ports.
+- `capabilities` is a real event now (contract EVENTS, `mac/sift/events.py`, SPEC §6.3): the leader emits the worker flags,
+  WebEngine merges the window's own, replaces `engine.info` / `engine.capabilities` and re-emits; ui/app.js re-applies the
+  `data-cap` elements and updates store `info`. engineInfo() cannot lose a change that arrives while it answers.
+- Mac Home saved-search counts: `run_home` / `runHome` take `home` (last argument) and the Mac service passes its home
+  folder, so `in:~/Documents` counts what search finds.
+- Disk images (cause of the red unit-py): hdiutil refuses an image another process holds ("Resource temporarily
+  unavailable", e.g. right after `hdiutil create`); `formats/textutil.py` now asks again, for at most 5 s in a scan, instead
+  of dropping the format. Tests hold a real lock.
+- unit-js: the catalogue id list in `tests/web/ml/units.test.mjs` follows models-web.json.
+- Network audit: allows the pinned files of the `auto` models the engine lists, only after the first folder (with the W1
+  stubs none is listed, so it still demands 0 requests), in both sessions. W2-MEANING needs no change there.
+- MobileCLIP HEAD probe (there since v1): the published catalogue no longer names `publish: false` models, so the page asks
+  for nothing; the audit checks for 0 probes on local builds. `build-site --unpublished` keeps the entries for the two test
+  set-ups that add the files themselves.
+- Screenshot runner: a set whose module cannot be loaded is recorded (`failed: [{step: 'load'}]`) and skipped.
+- `.gitignore` `!LICENSES/models/`; `pages.yml` pins Python 3.10 for the derive venv and hashes derive_model.py and
+  requirements-build.txt in its model cache key.
+- Playwright: the test build of Chromium 143 aborted the browser process (its own dangling-pointer debug check) when OPFS
+  pages closed, which made the next test fail ("browser has been closed"; organize-opfs.spec twice in a row once).
+  playwright.config.mjs turns that check off, keeping Playwright's own switches. thumbs.spec retries its style reads.
+
 ## CI
 - Pushes to main kept cancelling each other's `web` job, so a `workflow_dispatch` run (shots_only=false, sets=shell)
   checked eef67d5: run 50688622645. All 16 providers.spec tests (Node and browser parts) and the writer.spec additions
@@ -103,11 +129,10 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   only runs at start, so decide whether new text-less files should be embedded (title chunk) and set `applies`.
 - The embed lane is 1 slot, runs last and waits while more than 50 writer jobs are pending; its queued rows count in
   QueueStatus.stages.embed (the topbar 'Reading' state).
-- Capabilities rule: settle `capabilities` before `init()` resolves (engineInfo waits for init, up to 3 s). The page
-  reads engineInfo once at start; a flag that flips later must be followed by `ctx.capabilitiesChanged()` (emits a
-  `capabilities` event), and the page only reacts once W1-CORE adds that event. Until then prefer a flag that means
-  "this engine can answer meaning searches" (decided in init: model offered / installed) and let candidates return []
-  while vectors load.
+- Capabilities rule: settle `capabilities` before `init()` resolves (engineInfo waits for init, up to 3 s). A flag that
+  flips later must be followed by `ctx.capabilitiesChanged()`: the page then re-applies its `data-cap` elements, but views
+  that read `engine.capabilities` only while mounting do not follow. Prefer a flag that means "this engine can answer
+  meaning searches" (decided in init: model offered / installed) and let candidates return [] while vectors load.
 - Drop `stub: true` from `providers/semantic.js` too; until then potion is not listed and not fetched. ctx.models
   gives `list()`, `isReady(id)`, `url(id)`.
 - model2vec note: some model2vec versions cut raw text to `max_length * median_token_length` characters before
@@ -115,21 +140,7 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
   raw text could differ from the reference. Our rule is "first 512 tokens" (plan §7.4).
 
 ## Requests to other owners
-- W1-CORE (IMPORTANT, from review): `core/plan.js` fileSelect (`pending_deep`: `t.state IN (0, 1, 5)`) and its Python
-  twin `mac/sift/core/plan.py` should skip rows with `error LIKE 'unavailable:%'` (keep the parity vectors), so the
-  results grid stops showing the pending glyph on every photo whose labels stage is unavailable. `planPending` is
-  fine today (labels is not in it) but would want the same rule. search.js fileDetail already does it.
-- W1-CORE: add `'capabilities'` to contract.js EVENTS (data `{capabilities}`: the worker flags; WebEngine adds its
-  window-only flags as in engineInfo) and let engine/index.js + the UI re-apply `engine.capabilities` on it. The
-  leader already emits it when a provider calls `ctx.capabilitiesChanged()`.
-- W1-INFRA: `tests/web/ml/units.test.mjs` "catalog" test still expects only the three v1 ids; models-web.json now
-  has potion/tinyclip/moonshine/silero/ppocr (fails on main independently of this package).
 - W1-CORE: contract.js StageResult could document `embeddingModel` (string; replace that model's rows even when
   `embeddings` is empty). JS `runSearch` extra is the 6th argument (matches the Python signature).
-- Network-audit owner (plan §9, before W2-MEANING drops `stub: true` from providers/semantic.js and
-  stages/embed.js): `tests/audit/network-audit.mjs` must allow the potion-base-8M files (embeddings.int8.bin,
-  vocab.txt, config.json, tokenizer_config.json) after "add folder" and check they are same-origin and never fetched
-  before a folder exists; today "0 requests to /app/models/ before Download" and the no-SW "only pinned model files"
-  check would fail once the auto fetch is live.
 - P07/e2e owner: `tests/web/e2e/setup.mjs` waitIdle could treat `unavailable:*` as final (already excluded from the
   status stage counts here, so it does not hang).
