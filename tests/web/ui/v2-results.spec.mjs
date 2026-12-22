@@ -1,7 +1,7 @@
 // W2-RESULTS (docs/V2-PLAN.md §3.5.5-§3.5.7, §4.1 D1 D2 B14, §4.2): rows, tiles, results tools and empty states against
 // the FakeEngine: fluid grid columns, kind tiles and language names, smart titles without quotes, code reasons as source
 // lines, mini previews, thumbnail sizes, the tools slot, check boxes, the file menu, closest matches, typing state,
-// true zero, skeleton rows, grid arrow keys, Mac and browser capability flags.
+// true zero, skeleton rows, grid arrow keys, search and paging failures, touch targets, Mac and browser capability flags.
 import { test, expect } from 'playwright/test';
 import { startServer, openApp } from '../lib.mjs';
 import { gridMetrics, windowRange, removeWord, isShortQuery, rowFacts, pendingGlyph, ROW_H, ROW_GAP } from '../../../site/app/ui/views/results.js';
@@ -506,4 +506,164 @@ test('a slow first result shows skeleton rows; files still being read are counte
   await expect(page.locator('.res-skel')).toBeHidden();
   await expect(page.locator('.res > .res-pending')).toHaveText('Still reading: 3 photos. Results will update.');
   expect(app.errors).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------- failures
+const failSearch = (page, on) => page.evaluate((x) => { __siftFake.opts.fail = x ? { search: 'E_INTERNAL' } : null; }, on);
+/** Nothing of an earlier result may show next to the error: no rows, empty state, lines or tools. */
+const expectOnlyError = async (page) => {
+  await expect(page.locator('.res-error .empty-title')).toHaveText("Search didn't work");
+  for (const sel of ['.res-scroll', '.res-empty', '.res-skel', '.res-notice', '.res-closest', '.res-hint', '.res-newpill', '#results-tools']) await expect(page.locator(sel)).toBeHidden();
+  await expect(page.locator('.res > .res-pending')).toBeHidden();
+};
+
+test('a failed search replaces the earlier result and its tools, also while typing on, until a search works', async ({ page }) => {
+  const app = await boot(page, {}, { width: 1440, height: 420 });
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const base = e.state.files.find((f) => f.id === 16);
+    for (let i = 0; i < 12; i++) e.state.files.push({ ...structuredClone(base), id: 200 + i });
+  });
+  await search(page, 'pelican');
+  await setLayout(page, 'list');
+  await expect(page.locator('#results-tools .res-count')).toBeVisible();
+  await page.evaluate(() => { document.querySelector('.res-scroll').scrollTop = 150; });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.res-scroll').scrollTop)).toBeGreaterThan(0);
+  await failSearch(page, true);
+  await search(page, 'invoice');
+  await expectOnlyError(page);
+  expect(await page.evaluate(() => Boolean(__sift.store.get('result')))).toBe(true);        // the old result is still loaded
+  // typing on (a 'q' event) and late events of the old result do not bring its rows back
+  const typed = await page.evaluate(() => {
+    const seen = () => ['.res-scroll', '.res-empty', '#results-tools'].filter((s) => document.querySelector(s).getClientRects().length);
+    const inp = document.getElementById('search-input');
+    inp.value = 'invoice m'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const out = [__sift.store.get('q'), seen()];
+    const st = __sift.store;
+    if (st.get('facets')) st.set({ facets: { ...st.get('facets') } });
+    st.set({ newMatches: 2 });
+    st.set({ result: { ...st.get('result'), __derived: true } });
+    return [...out, seen()];
+  });
+  expect(typed).toEqual(['invoice m', [], []]);
+  await page.waitForTimeout(900);                                  // the typed search and the settled one fail as well
+  await expectOnlyError(page);
+  // the arrow keys do not walk through rows nobody sees
+  expect(await page.evaluate(() => {
+    const st = __sift.store; const before = st.get('previewId');
+    const free = document.getElementById('view-results').dispatchEvent(new CustomEvent('sift:enter-list', { cancelable: true }));
+    st.set({ newMatches: 0 });
+    return free && st.get('previewId') === before;
+  })).toBe(true);
+  await page.fill('#search-input', 'invoice');
+  await page.waitForTimeout(900);
+  await failSearch(page, false);
+  await page.locator('.res-error').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.res-error')).toBeHidden();
+  await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
+  await expect(page.locator('#results-list [role=option]').first()).toBeInViewport();
+  expect(await page.evaluate(() => document.querySelector('.res-scroll').scrollTop)).toBe(0);
+  await expect(page.locator('#results-tools .res-count')).toHaveText('2 files');
+  await expect(page.locator('#results-tools .res-sort')).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test('a failed search after nothing was found shows the error alone; a cleared field goes Home without it', async ({ page }) => {
+  const app = await boot(page);
+  await search(page, 'xylophone');
+  await expect(page.locator('.res-empty')).toBeVisible();
+  await failSearch(page, true);
+  await search(page, 'zeppelin');
+  await expectOnlyError(page);
+  await page.evaluate(() => { const st = __sift.store; if (st.get('facets')) st.set({ facets: { ...st.get('facets') } }); });
+  await page.fill('#search-input', 'zeppelins');
+  await expectOnlyError(page);
+  await page.fill('#search-input', '');
+  await expect(page.locator('#view-results')).toBeHidden();
+  await failSearch(page, false);
+  await search(page, 'xylophone');
+  await expect(page.locator('.res-empty .empty-title')).toHaveText('Nothing contains xylophone');
+  await expect(page.locator('.res-error')).toBeHidden();
+  expect(app.errors).toEqual([]);
+});
+
+test('a page that fails to load keeps the list and offers "Try again" under it', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const base = e.state.files.find((f) => f.id === 12);
+    for (let i = 0; i < 70; i++) e.state.files.push({ ...structuredClone(base), id: 200 + i });
+    const orig = e.search.bind(e);
+    window.__failPages = true;
+    e.search = async (q, o) => {
+      if (o.channel === 'page' && window.__failPages) throw Object.assign(new Error('page failed'), { code: 'E_INTERNAL' });
+      return orig(q, o);
+    };
+  });
+  await search(page, 'type:documents');
+  await setLayout(page, 'list');
+  const total = await page.evaluate(() => __sift.store.get('result').total);
+  expect(total).toBeGreaterThan(70);
+  const end = () => page.evaluate(() => { const s = document.querySelector('.res-scroll'); s.scrollTop = s.scrollHeight; });
+  await end();
+  const line = page.locator('.res-footer .res-loading');
+  await expect(line).toContainText("Couldn't load more.");
+  await end();                                                     // reaching the end again asks again, and says so again
+  await expect(line).toContainText("Couldn't load more.");
+  await expect(page.locator('.res-error')).toBeHidden();
+  await expect(page.locator('#results-tools .res-count')).toHaveText(`${total} files`);
+  await expect(page.locator('#results-list [role=option]').first()).toBeVisible();
+  expect(await page.evaluate(() => __sift.store.get('result').hits.length)).toBe(50);
+  await page.evaluate(() => { window.__failPages = false; });
+  // clicked in the page: scrolling to the button would load the page by itself
+  await line.getByRole('button', { name: 'Try again' }).evaluate((b) => b.click());
+  await expect.poll(() => page.evaluate(() => __sift.store.get('result').hits.length)).toBe(total);
+  await expect(line).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------- touch
+test('touch: check box, star, file menu and +N have 40 px targets; an unseen star takes no taps', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    const app = await openApp(page, srv, { fake: { kind: 'web' } });
+    expect(await page.evaluate(() => [matchMedia('(pointer: coarse)').matches, matchMedia('(hover: none)').matches])).toEqual([true, true]);
+    /** Width and height of the area around the middle of `sel` whose taps reach it. */
+    const area = (id, sel) => page.evaluate(([i, s]) => {
+      const el = document.querySelector(`#hit-${i} ${s}`);
+      const r = el.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const hits = (px, py) => { const t = document.elementFromPoint(px, py); return Boolean(t && (t === el || el.contains(t))); };
+      const reach = (dx, dy) => { let n = 0; while (n < 60 && hits(x + dx * (n + 0.5), y + dy * (n + 0.5))) n += 0.5; return n; };
+      return Math.min(reach(1, 0) + reach(-1, 0), reach(0, 1) + reach(0, -1));
+    }, [id, sel]);
+    await search(page, 'lighthouse4821');
+    await setLayout(page, 'list');
+    await unfocus(page);
+    for (const sel of ['.hit-check', '.hit-menu', '.hit-more']) {
+      await expect(row(page, 1).locator(sel)).toBeVisible();
+      await expect.poll(() => area(1, sel), { message: sel }).toBeGreaterThanOrEqual(39);
+    }
+    // the menu has a column of its own: it covers neither the date nor the text
+    const clear = await row(page, 1).evaluate((el) => el.querySelector('.hit-right').getBoundingClientRect().left - el.querySelector('.hit-body').getBoundingClientRect().right);
+    expect(clear).toBeGreaterThanOrEqual(0);
+
+    await search(page, 'type:photos');
+    await expect.poll(() => page.evaluate(() => (__sift.store.get('result') || {}).q)).toBe('type:photos');
+    await setLayout(page, 'grid');
+    await unfocus(page);
+    const id = await page.evaluate(() => __sift.store.get('result').hits.find((x) => !x.favorite).id);
+    const tile = row(page, id);
+    await expect.poll(() => area(id, '.hit-check')).toBeGreaterThanOrEqual(39);
+    await expect(tile.locator('.hit-star')).toHaveCSS('pointer-events', 'none');
+    const corner = async () => { const b = await tile.locator('.tile-media').boundingBox(); return [b.x + b.width - 18, b.y + 18]; };
+    await page.touchscreen.tap(...await corner());
+    await expect.poll(() => get(page, 'previewId')).toBe(id);              // the file opened, no star
+    expect(await page.evaluate(() => __siftFake.calls.filter((c) => c.method === 'setFavorite').length)).toBe(0);
+    // the picked tile shows its star, and there it works
+    await expect(tile.locator('.hit-star')).toHaveCSS('opacity', '1');
+    await expect(tile.locator('.hit-star')).toHaveCSS('pointer-events', 'auto');
+    expect(app.errors).toEqual([]);
+  } finally { await context.close(); }
 });

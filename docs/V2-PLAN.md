@@ -962,7 +962,7 @@ gh run download <id> -n screenshots -D <scratch dir>
 | W3-SHEETS | `ui/views/{settings,activity,helpers,banners,shortcuts,sidebar}.js`, `ui/css/{settings,activity,helpers,banners,shortcuts,sidebar,components,shell}.css`, `ui/{tokens,base}.css`, `ui/icons.svg`, `ui/dom.js`, `tests/web/ui/{sheets-settings,sheets-states,v2-sheets*}.spec.mjs`, `tests/e2e/shots/sheets.mjs*` |
 | W3-OCR | `engine/web/ml/{ocr,ppocr*,ppocr-worker*}.js`, `engine/web/stages/ocr.js`, `tests/web/ml/{ocr,ppocr*}.spec.mjs` |
 | W3-SPEECH | `engine/web/ml/{speech-worker,whisper,audio,moonshine*,vad*}.js`, `engine/web/stages/speech.js`, `site/app/shared/models-web.json`, `tests/web/ml/speech.spec.mjs`, `tests/e2e/{web-e2e,rows}.mjs`, `tools/make_fixtures.py`, `tests/js/e2e/rows.test.mjs` |
-| W3-MAC | `mac/sift/stages/embed.py*`, `mac/sift/search/service.py`, `mac/sift/media/models.py`, `mac/sift/rpc/models.py`, `mac/sift/capabilities.py`, `site/app/shared/models-mac.json`, `mac/sift/db/{writer,repo}.py`, `mac/sift/pipeline/apply.py`, `site/app/engine/web/writer.js`, `mac/sift/shell/window.py`, `tests/py/**/test_embed_stage.py*`, `tests/py/**/test_fts_coalesce.py*`, `tests/web/ui/v2-mac-caps.spec.mjs*`, `tests/web/engine/writer.spec.mjs` |
+| W3-MAC | `mac/sift/stages/embed.py*`, `mac/sift/search/service.py`, `mac/sift/media/models.py`, `mac/sift/rpc/models.py`, `mac/sift/capabilities.py`, `site/app/shared/models-mac.json`, `mac/sift/db/{writer,repo}.py`, `mac/sift/pipeline/apply.py`, `site/app/engine/web/writer.js`, `mac/sift/shell/window.py`, `tests/py/**/test_embed_stage.py*`, `tests/py/**/test_fts_coalesce.py*`, `tests/web/ui/v2-mac-caps.spec.mjs*`, `tests/web/engine/writer.spec.mjs`, `site/app/engine/mac/http-engine.js` and `mac/sift/server/media.py` (512 px thumbnails) |
 | W3-QUERY | core `query`/`query_parser`, `dates`, `plan`, `smarttitle` (both ports), `site/app/engine/contract.js`, `site/app/engine/web/storage.js`, `mac/sift/settings.py`, `ui/views/results.js` (sort menu only), `tools/gen_vectors.py`, `tests/vectors/{query,dates,plan,smarttitle,naming}.json`, `tests/py/core/test_vectors.py`, `tests/js/core/vectors.test.mjs`, `tests/web/ui/v2-query*.spec.mjs` |
 | W3-SHOWCASE | `site/app/engine/demo-engine.js`, `ui/views/topbar.js` (demo chip and placeholder only), `site/{index.html,landing.css,privacy.html,404.html}`, `site/assets/**`*, `site/screenshot.png` (delete), `README.md`, `docs/SPEC.md`, `docs/screenshots/*`, `docs/release-checklist.md`, `tests/audit/landing.test.mjs`, `tests/js/preview/demo-engine.test.mjs`, `tests/web/preview/shoot-demo.mjs`, `tests/web/ui/v2-demo*.spec.mjs`, `tests/e2e/shots/{final,landing,legacy-final}.mjs` |
 
@@ -1261,7 +1261,9 @@ gh run download <id> -n screenshots -D <scratch dir>
   quantise in memory (7.4), semantic candidates in `search/service.py` (numpy int8 matrix, RRF via `search_flow`
   `extra`), `capabilities.py` `semanticSearch` true when ready; FTS write coalescing in both writers (web
   `writer.js`, Mac `repo.py`/`writer.py`/`pipeline/apply.py`) with identical final rows; pywebview vibrancy and
-  minimum window size for the sidebar (`shell/window.py`); a UI spec with Mac capability flags.
+  minimum window size for the sidebar (`shell/window.py`); a UI spec with Mac capability flags; 512 px thumbnails
+  (`site/app/engine/mac/http-engine.js` turns a 512 request into 256 and `mac/sift/server/media.py` allows only
+  96/256/1024, so grid tiles are soft at DPR 2: a 182 px tile needs about 364 px; the browser engine has 512).
 - **Acceptance:** mac-e2e passes plus a paraphrase row; JS and Python embeddings of the same strings agree (cosine
   ≥ 0.9999); FTS row contents identical before/after coalescing (vectors/corpus); the Mac window shows the
   sidebar with vibrancy on macOS 13+.

@@ -188,9 +188,12 @@ export function mount(ctx) {
   let announceTimer = null;
   let skelTimer = null;
   let moreFailed = false;
+  let failed = null;                  // the last search failed: its message stands in for the list until a new result
   let waitingKey = Object.keys(waitingOnModel(store.get('queue'))).sort().join(',');
 
-  const hits = () => { const r = store.get('result'); return r ? r.hits : []; };
+  /** The result on screen: none while the error is shown (the store still holds the one from before it). */
+  const current = () => (failed ? null : store.get('result'));
+  const hits = () => { const r = current(); return r ? r.hits : []; };
   const layout = () => store.get('layout') || 'list';
   const isGrid = () => layout() === 'grid';
   const visible = () => Boolean(String(store.get('q') || '').trim() || store.get('result'));
@@ -349,7 +352,7 @@ export function mount(ctx) {
 
   function renderWindow() {
     const list_ = hits();
-    const res = store.get('result');
+    const res = current();
     measure();
     spacer.style.height = totalHeight(list_.length) + 'px';
     const top = scroller.scrollTop;
@@ -395,7 +398,7 @@ export function mount(ctx) {
 
   function renderFooter() {
     dom.clear(footer);
-    const res = store.get('result');
+    const res = current();
     if (!res) return;
     footer.style.transform = `translateY(${totalHeight(res.hits.length)}px)`;
     if (ctl.loadingMore) footer.appendChild(h('div', { class: 'res-loading muted' }, 'Loading more…'));
@@ -519,7 +522,7 @@ export function mount(ctx) {
     dom.clear(empty);
     const none = Boolean(res && res.total === 0);
     empty.hidden = !none;
-    scroller.hidden = none;
+    scroller.hidden = none || Boolean(failed);
     const typing = none && (namesOnly(res) || res.typing === true);
     empty.classList.toggle('typing', typing);
     if (!none) return;
@@ -565,23 +568,21 @@ export function mount(ctx) {
     ]));
   }
 
-  /** The search itself failed: the message replaces the list (a new result puts the list back). */
-  function renderError(e) {
+  /** The search itself failed: the message replaces the list and its tools (a new result puts them back). */
+  function setFailed(e) {
+    failed = e || null;
     dom.clear(error);
-    error.hidden = !e;
-    if (!e) return;
-    renderSkeleton(false);
-    scroller.hidden = true;
-    empty.hidden = true;
-    error.append(...emptyState('warning', h('h2', { class: 'empty-title' }, "Search didn't work"), `The reason: ${fmt.errorLabel(e.code)}.`,
+    error.hidden = !failed;
+    if (!failed) return;
+    error.append(...emptyState('warning', h('h2', { class: 'empty-title' }, "Search didn't work"), `The reason: ${fmt.errorLabel(failed.code)}.`,
       [h('button', { type: 'button', class: 'btn primary', onclick: () => ctl.rerun() }, 'Try again')]));
   }
 
   function renderNewPill() {
     const n = store.get('newMatches') || 0;
-    newPill.hidden = !n;
+    newPill.hidden = !n || Boolean(failed);
     dom.clear(newPill);
-    if (n) { newPill.append(icon('chevron-up'), fmt.plural(n, 'new match', 'new matches')); announce(fmt.plural(n, 'new match', 'new matches')); }
+    if (!newPill.hidden) { newPill.append(icon('chevron-up'), fmt.plural(n, 'new match', 'new matches')); announce(fmt.plural(n, 'new match', 'new matches')); }
   }
 
   function render() {
@@ -589,13 +590,14 @@ export function mount(ctx) {
     if (root) root.hidden = !vis;
     document.body.classList.toggle('mode-results', vis);
     document.body.classList.toggle('layout-grid', isGrid());
-    if (!vis) { clearRows(); renderError(null); renderSkeleton(false); shown = new Set(); if (toolsRoot) toolsRoot.hidden = true; lastResult = null; return; }
-    const res = store.get('result');
+    if (!vis) { clearRows(); setFailed(null); renderSkeleton(false); shown = new Set(); if (toolsRoot) toolsRoot.hidden = true; lastResult = null; return; }
+    let res = store.get('result');
     if (res !== lastResult) {
       // derived results (paging, live in-place updates, star changes) keep the scroll position
       const isNewQuery = !res || !res.__derived || !lastResult || lastResult.q !== res.q;
       lastResult = res;
       if (isNewQuery) {
+        if (res && failed) { setFailed(null); scroller.hidden = false; }      // shown first: a hidden box cannot be scrolled to the top
         clearRows();
         fresh = true;
         scroller.scrollTop = 0;
@@ -614,7 +616,8 @@ export function mount(ctx) {
         if (res) announce(res.total === 0 ? 'No results' : countText(res));
       }
     }
-    renderSkeleton(!res);
+    res = current();
+    renderSkeleton(!res && !failed);
     renderHead(res);
     renderNotice(res);
     renderClosest(res);
@@ -816,8 +819,8 @@ export function mount(ctx) {
 
   const offs = [
     store.on('result', render), store.on('q', render), store.on('layout', () => { clearRows(); render(); if (active >= 0) { scrollIntoView(active); renderWindow(); } }),
-    store.on('selection', () => renderWindow()), store.on('newMatches', renderNewPill), store.on('facets', () => { const r = store.get('result'); if (r && r.total === 0) renderEmpty(r); }),
-    store.on('sort', () => renderHead(store.get('result'))),
+    store.on('selection', () => renderWindow()), store.on('newMatches', renderNewPill), store.on('facets', () => { const r = current(); if (r && r.total === 0) renderEmpty(r); }),
+    store.on('sort', () => renderHead(current())),
     store.on('queue', (q) => {
       // a model download finishing (or a stage starting again) changes which rows wait on a helper
       const key = Object.keys(waitingOnModel(q)).sort().join(',');
@@ -837,9 +840,9 @@ export function mount(ctx) {
     }),
   ];
   const offCtl = ctl.on((type, data) => {
-    if (type === 'result') { moreFailed = false; renderError(null); }
+    if (type === 'result') { moreFailed = false; if (failed) { setFailed(null); render(); } }
     if (type === 'error') {
-      if (data === ctl.lastError) renderError(data);
+      if (data === ctl.lastError) { setFailed(data); render(); }
       else { moreFailed = true; renderFooter(); }          // paging or a quiet refresh: the list stays
     }
     if (type === 'loading') { if (data) moreFailed = false; renderFooter(); }
@@ -879,7 +882,7 @@ export function mount(ctx) {
       setStar(ids, !allOn);
       return true;
     }, { scope: 'list', label: 'Star', owner: 'P11' }),
-    keys.register('G', () => { if (!store.get('result')) return false; ctl.toggleLayout(); return true; }, { scope: 'list', label: 'List / grid', owner: 'P11' }),
+    keys.register('G', () => { if (!current()) return false; ctl.toggleLayout(); return true; }, { scope: 'list', label: 'List / grid', owner: 'P11' }),
   ];
 
   return () => {

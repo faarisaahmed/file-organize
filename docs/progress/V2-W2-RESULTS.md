@@ -19,6 +19,13 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - Pictures that are not 4:3 are cropped around their middle (the thumb box had an auto row that grew with the picture).
 - `.numbers` files have a NUM badge.
 
+- Failed search: while its message is shown the store still holds the result from before it; `current()` in results.js is
+  what is on screen (null then), so rows, empty state, lines, new-matches pill and `#results-tools` stay away until a
+  new result arrives. Specs: failure after rows, after nothing found, and of a further page ("Try again" in the footer).
+- Touch (`pointer: coarse`): 40 px targets. The star and ⋯ of a row get a column of their own; check box, tile star and +N
+  grow an unseen edge; the folder on line 2 takes no taps (the inspector's path has the same filter). `hover: none`: an
+  unseen tile star takes no taps, the active tile shows its star.
+
 ## Decisions
 - Check boxes on every row (§3.5.6 "once anything is selected") show when the selection was started with a check box or
   holds two files or more. A plain click also selects its row, and boxes on every row after each click would be noise.
@@ -48,7 +55,7 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 
 ## Requests
 - 512 px thumbnails on the Mac: `engine/mac/http-engine.js` and `mac/sift/server/media.py` know 96/256/1024 only, so
-  tiles get 256 px there and are soft at DPR 2 (W3-MAC). The browser engine has 512.
+  tiles get 256 px there and are soft at DPR 2 (W3-MAC; now in its brief in docs/V2-PLAN.md). The browser engine has 512.
 - Not looked at yet: the Mac app itself.
 - `tests/web/lib.mjs` FakeEngine has no `closest`, `missing`, `meaning`; the spec patches them in the page.
 - `tests/e2e/shots/legacy-ux.mjs` clicks `.res-save`; it moved into the ⋯ menu ("Save search").

@@ -131,8 +131,6 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .glyph { display: inline-grid; place-items: center; color: var(--text-2); }
 .glyph .icon { width: 14px; height: 14px; }
 .glyph-pending { width: 10px; height: 10px; margin: 0 var(--s15); border-radius: 50%; border: 1.5px dotted var(--text-2); }
-.glyph-needs { position: relative; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text-2); }
-.glyph-needs::after { content: ''; position: absolute; left: 50%; top: 1.5px; width: 1.5px; height: 3.5px; background: var(--text-2); transform: translateX(-50%); }
 .glyph-warn { color: var(--warn); }
 
 /* ---------------------------------------------------------------- grid */
@@ -239,6 +237,26 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 @media (hover: none) {
   .check.hit-check { opacity: 1; }
   .hit-row .hit-menu { display: inline-grid; }
+  .tile .hit-star:not(.on) { pointer-events: none; }      /* unseen, so a tap there opens the file; the picked tile shows its star */
+  .tile.active .hit-star { opacity: 1; pointer-events: auto; }
+}
+/* 40 px targets (§3.7): star and file menu get a column of their own; small marks grow an unseen edge */
+@media (pointer: coarse) {
+  .hit-row { grid-template-columns: var(--thumb-row) minmax(0, 1fr) auto; column-gap: var(--s2); padding-right: var(--s1); }
+  .hit-row .hit-right, .hit-row.two .hit-right { position: static; height: auto; gap: 0; }
+  .hit-l2 { padding-right: 0; }
+  .hit-row .hit-star, .view-results .hit-row .hit-menu { width: 40px; height: 40px; }
+  .hit-folder { pointer-events: none; }                    /* too small to hit: the inspector's path has the same filter */
+  :is(.hit-check, .tile .hit-star, .hit-more, .res-footer .link, .res-notice .link, .empty-tips)::before { content: ""; position: absolute; }
+  .hit-check::before { inset: -6px -12px -18px; }
+  .tile .hit-check::before { inset: -8px -16px -16px -8px; }
+  .tile .hit-star::before { inset: -6px -6px -10px -10px; }
+  .hit-more, .res-footer .link, .res-notice .link, .empty-tips { position: relative; }
+  .hit-more::before { inset: -19px -8px -5px -14px; }
+  :is(.res-footer .link, .res-notice .link, .empty-tips)::before { inset: -12px -4px; }
+  .res-tools :is(.res-seg, .res-dedupe) { height: 40px; }
+  .res-seg > .seg-btn { width: 40px; }
+  .view-results .chip, .res-newpill { height: 40px; }
 }
 @media (max-width: 759px) {
   .res-tools .res-count, .res-tools .res-seg { display: none; }

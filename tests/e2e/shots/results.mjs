@@ -140,4 +140,39 @@ export async function run(t) {
     await t.shoot('list-390', { themes: ['light'] });
     await t.setViewport(1440, 900);
   });
+  // a touch screen: 40 px targets, the file menu in a column of its own
+  await t.step('touch', async () => {
+    const cdp = await t.context.newCDPSession(page);
+    try {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      t.data.touch = await page.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, noHover: matchMedia('(hover: none)').matches }));
+      await t.setViewport(820, 1180);
+      await list('wifi password');
+      await t.shoot('touch-list-820', { themes: ['light'] });
+      await grid('type:photo,video');
+      await t.shoot('touch-grid-820', { themes: ['light'] });
+      await t.setViewport(390, 844);
+      await list('wifi password');
+      await t.shoot('touch-list-390', { themes: ['light'] });
+    } finally {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
+      await cdp.detach().catch(() => {});
+      await t.setViewport(1440, 900);
+    }
+  });
+  // the search fails while an earlier result is loaded, then typing goes on: the message alone
+  await t.step('failed', async () => {
+    await list('invoice');
+    await page.evaluate(() => {
+      const e = globalThis.__sift.engine;
+      e.search = async () => { throw Object.assign(new Error('screenshot: search failed'), { code: 'E_INTERNAL' }); };
+    });
+    try {
+      await page.fill('#search-input', 'invoice march');
+      await page.locator('.res-error').waitFor({ timeout: 15000 });
+      await page.fill('#search-input', 'invoice march total');
+      await page.waitForTimeout(1200);
+      await t.shoot('failed');
+    } finally { await page.evaluate(() => { delete globalThis.__sift.engine.search; }); }
+  });
 }
