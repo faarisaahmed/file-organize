@@ -51,6 +51,8 @@ from sift.pipeline.scan import Entry, RootRules, WalkResult, effective_settings,
 _LOG = log.get("pipeline.reconcile")
 CHUNK = 200
 QUICK_HASH_PASS_MAX = 20000
+# ignore files that were not written for Sift: the first time they would empty much of an index, the user is asked
+ASKED_REASONS = frozenset(("gitignore", "git-exclude", "ignorefile"))
 ASK_FULL = "full"
 
 
@@ -101,6 +103,8 @@ class Stats:
     stopped: bool = False
     rules_changed: bool = False                         # an ignore file or project marker changed: do a full pass
     needs_full: bool = False                            # nothing written: a full pass has to decide (on_new)
+    walked: bool = False                                # the folder was listed (not offline ...)
+    kept_ignored: int = 0                               # rows the ignore files would take out, kept until the answer
     ids: list = field(default_factory=list)
 
     def note(self, fid: Optional[int]) -> None:
@@ -279,11 +283,14 @@ def _op_guard(conn, fn: Callable[[], None]) -> bool:
 
 
 def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterable[str]] = None,
-                   accept_missing: bool = False, progress: Optional[Callable[[int, WalkResult], None]] = None,
+                   accept_missing: bool = False, accept_ignored: bool = True,
+                   progress: Optional[Callable[[int, WalkResult], None]] = None,
                    rules: Optional[RootRules] = None,
                    on_walk: Optional[Callable[[WalkResult], Optional[dict]]] = None,
                    on_new: Optional[Callable[[int], Any]] = None) -> Stats:
-    """One pass over `root` (a roots row as a dict). Returns Stats (state = the root's new state)."""
+    """One pass over `root` (a roots row as a dict). Returns Stats (state = the root's new state).
+    accept_ignored False: the ignore files have not been applied to this root's index yet. When they would take out more
+    than the mass-missing share of it, those rows stay and the root asks first ('many_ignored')."""
     stats = Stats()
     rid, rpath = int(root["id"]), str(root["path"])
     now = env.now()
@@ -321,8 +328,9 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         stats.state = str(root.get("state") or "ok")
         return stats
     if rel_dirs is not None and "" in wr.gone:
-        return reconcile_root(env, root, accept_missing=accept_missing, progress=progress,
+        return reconcile_root(env, root, accept_missing=accept_missing, accept_ignored=accept_ignored, progress=progress,
                               on_walk=on_walk)              # the root itself moved
+    stats.walked = True
     stats.rules_changed = wr.rules_changed
     hold = on_walk(wr) if on_walk is not None and rel_dirs is None else None
     known = env.read(lambda c: _load_known(c, rid, rpath, rel_dirs, wr.gone))
@@ -381,12 +389,14 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     # ---- phase 2: what is gone (never below a directory that could not be listed)
     vanished: dict[str, Known] = {}
     excluded: list[int] = []
+    ignored: list[int] = []
     for rel, k in known.items():
         if rel in seen and rel not in displaced:
             continue
         is_dir = exclusions.is_bundle(k.name)
-        if wr.rules.classify(rel, is_dir)[0] == "skip":
-            excluded.append(k.id)
+        verdict, why = wr.rules.classify(rel, is_dir)
+        if verdict == "skip":
+            (ignored if why in ASKED_REASONS and k.status in ("ok", "offline") else excluded).append(k.id)
             continue
         if under(k.folder_rel, wr.unlisted):
             continue
@@ -469,6 +479,12 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                                                 "('ok', 'offline')", (rid,)).fetchone()["n"])
     share = float(constants.get("missing.massShare", 0.2))
     mass_min = int(constants.get("missing.massMin", 50))
+    if not accept_ignored and (rel_dirs is not None or (len(ignored) > share * total_ok and len(ignored) > mass_min)):
+        if rel_dirs is None:
+            stats.attention = stats.attention or {"files": len(ignored), "reason": "many_ignored"}
+            stats.kept_ignored = len(ignored)
+    else:
+        excluded += ignored
     guard = len(to_mark) > share * total_ok and len(to_mark) > mass_min
     if guard and not accept_missing:
         # one question at a time: the full pass after the answer to the other one asks this again

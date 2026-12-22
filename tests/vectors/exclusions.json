@@ -3967,6 +3967,8 @@
      "Personal/Writing": null,
      "Personal/Writing/out": null,
      "acme-web": null,
+     "acme-web/build": null,
+     "acme-web/coverage": null,
      "acme-web/public": null,
      "acme-web/scratch": null,
      "acme-web/src": null,
@@ -4372,12 +4374,20 @@
       "build"
      ],
      "acme-web/build/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/build/main.js": [
+      "index",
+      null
      ],
      "acme-web/coverage/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/coverage/lcov.info": [
+      "index",
+      null
      ],
      "acme-web/dist/": [
       "skip",
@@ -7311,7 +7321,7 @@
   },
   {
    "fn": "scan",
-   "name": "root not in repo",
+   "name": "root with a .gitignore and no .git",
    "out": {
     "entered": {
      "": null,
@@ -7346,8 +7356,8 @@
       null
      ],
      "a.log": [
-      "index",
-      null
+      "skip",
+      "gitignore"
      ],
      "package.json": [
       "index",
@@ -11460,7 +11470,7 @@
      "outer/inner/env": "venv",
      "outer/inner/logs": null,
      "outer/sub": null,
-     "outer/sub/env": "venv",
+     "outer/sub/env": null,
      "outer/sub/logs": null
     },
     "projects": [
@@ -11547,6 +11557,14 @@
       null
      ],
      "outer/sub/env/": [
+      "index",
+      null
+     ],
+     "outer/sub/env/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "outer/sub/env/x.py": [
       "index",
       null
      ],
@@ -13417,13 +13435,17 @@
      "a": null,
      "a/data": null,
      "a/data/own": null,
+     "a/data/own/dist": null,
      "a/data/src": null,
      "a/data/sub": null,
      "a/repo": null,
+     "a/repo/dist": null,
      "b": null,
      "b/keep": null,
+     "b/keep/dist": null,
      "b/own": null,
      "b/web": null,
+     "b/web/out": null,
      "b/web/src": null
     },
     "projects": [
@@ -13630,8 +13652,8 @@
       "build-ambiguous"
      ],
      [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
      ],
      [
       "skip",
@@ -13642,20 +13664,20 @@
       "build-ambiguous"
      ],
      [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
      ],
      [
       "skip",
       "build-ambiguous"
      ],
      [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
      ],
      [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
      ]
     ],
     "verdicts": {
@@ -13688,8 +13710,12 @@
       null
      ],
      "a/data/own/dist/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "a/data/own/dist/x.js": [
+      "index",
+      null
      ],
      "a/data/own/package.json": [
       "index",
@@ -13736,8 +13762,12 @@
       null
      ],
      "a/repo/dist/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "a/repo/dist/x.js": [
+      "index",
+      null
      ],
      "a/repo/package.json": [
       "index",
@@ -13764,8 +13794,12 @@
       null
      ],
      "b/keep/dist/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "b/keep/dist/x.js": [
+      "index",
+      null
      ],
      "b/keep/package.json": [
       "index",
@@ -13800,8 +13834,12 @@
       "build-ambiguous"
      ],
      "b/web/out/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "b/web/out/committed.js": [
+      "index",
+      null
      ],
      "b/web/package.json": [
       "index",
@@ -13903,6 +13941,3223 @@
     "b/.gitignore": "dist/\nbuild/\n",
     "b/keep/.gitignore": "!dist/\n",
     "b/own/.gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "projects that are also virtualenvs",
+   "out": {
+    "entered": {
+     "": null,
+     "cproj": null,
+     "cproj/src": null,
+     "docs": null,
+     "dot": null,
+     "dot/pkg": null,
+     "env": "venv",
+     "mini": "venv",
+     "myapp": null,
+     "myapp/src": null,
+     "myapp/src/lib": null,
+     "py311": "venv",
+     "tracked": null,
+     "tracked/Scripts": null,
+     "tracked/bin": null,
+     "tracked/include": null,
+     "tracked/lib64": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "cproj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "cproj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "myapp",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "myapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "venv"
+     ]
+    ],
+    "verdicts": {
+     "cproj/": [
+      "index",
+      null
+     ],
+     "cproj/conda-meta/": [
+      "skip",
+      "venv"
+     ],
+     "cproj/package.json": [
+      "index",
+      null
+     ],
+     "cproj/pkgs/": [
+      "skip",
+      "venv"
+     ],
+     "cproj/src/": [
+      "index",
+      null
+     ],
+     "cproj/src/i.js": [
+      "index",
+      null
+     ],
+     "cproj/ssl/": [
+      "skip",
+      "venv"
+     ],
+     "docs/": [
+      "index",
+      null
+     ],
+     "docs/bin/": [
+      "skip",
+      "venv"
+     ],
+     "docs/include/": [
+      "skip",
+      "venv"
+     ],
+     "docs/lib/": [
+      "skip",
+      "venv"
+     ],
+     "docs/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "docs/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "docs/thesis.tex": [
+      "index",
+      null
+     ],
+     "dot/": [
+      "index",
+      null
+     ],
+     "dot/.gitignore": [
+      "index",
+      null
+     ],
+     "dot/.lock": [
+      "index",
+      null
+     ],
+     "dot/CACHEDIR.TAG": [
+      "index",
+      null
+     ],
+     "dot/bin/": [
+      "skip",
+      "venv"
+     ],
+     "dot/include/": [
+      "skip",
+      "venv"
+     ],
+     "dot/lib/": [
+      "skip",
+      "venv"
+     ],
+     "dot/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "dot/main.py": [
+      "index",
+      null
+     ],
+     "dot/pkg/": [
+      "index",
+      null
+     ],
+     "dot/pkg/m.py": [
+      "index",
+      null
+     ],
+     "dot/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "env/": [
+      "index",
+      null
+     ],
+     "mini/": [
+      "index",
+      null
+     ],
+     "myapp/": [
+      "index",
+      null
+     ],
+     "myapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "myapp/README.md": [
+      "index",
+      null
+     ],
+     "myapp/app.py": [
+      "index",
+      null
+     ],
+     "myapp/bin/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/include/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/lib/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "myapp/src/": [
+      "index",
+      null
+     ],
+     "myapp/src/lib/": [
+      "index",
+      null
+     ],
+     "myapp/src/lib/a.py": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/Scripts/": [
+      "index",
+      null
+     ],
+     "tracked/Scripts/x.ps1": [
+      "index",
+      null
+     ],
+     "tracked/bin/": [
+      "index",
+      null
+     ],
+     "tracked/bin/pip": [
+      "index",
+      null
+     ],
+     "tracked/include/": [
+      "index",
+      null
+     ],
+     "tracked/include/x.h": [
+      "index",
+      null
+     ],
+     "tracked/lib/": [
+      "skip",
+      "venv"
+     ],
+     "tracked/lib64/": [
+      "index",
+      null
+     ],
+     "tracked/lib64/y": [
+      "index",
+      null
+     ],
+     "tracked/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "tracked/setup.py": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "myapp/pyvenv.cfg",
+    "myapp/bin/pip",
+    "myapp/include/x.h",
+    "myapp/lib/python3.11/site-packages/x.py",
+    "myapp/lib64/y",
+    "myapp/.git/HEAD",
+    "myapp/app.py",
+    "myapp/README.md",
+    "myapp/src/lib/a.py",
+    "tracked/pyvenv.cfg",
+    "tracked/bin/pip",
+    "tracked/include/x.h",
+    "tracked/lib/python3.11/site-packages/x.py",
+    "tracked/lib64/y",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/setup.py",
+    "tracked/Scripts/x.ps1",
+    "dot/pyvenv.cfg",
+    "dot/bin/pip",
+    "dot/include/x.h",
+    "dot/lib/python3.11/site-packages/x.py",
+    "dot/lib64/y",
+    "dot/.gitignore",
+    "dot/CACHEDIR.TAG",
+    "dot/.lock",
+    "dot/main.py",
+    "dot/pkg/m.py",
+    "docs/pyvenv.cfg",
+    "docs/bin/pip",
+    "docs/include/x.h",
+    "docs/lib/python3.11/site-packages/x.py",
+    "docs/lib64/y",
+    "docs/thesis.tex",
+    "py311/pyvenv.cfg",
+    "py311/bin/pip",
+    "py311/include/x.h",
+    "py311/lib/python3.11/site-packages/x.py",
+    "py311/lib64/y",
+    "py311/.gitignore",
+    "py311/CACHEDIR.TAG",
+    "py311/.lock",
+    "env/pyvenv.cfg",
+    "env/bin/pip",
+    "env/include/x.h",
+    "env/lib/python3.11/site-packages/x.py",
+    "env/lib64/y",
+    "mini/conda-meta/a.json",
+    "mini/LICENSE.txt",
+    "mini/bin/python",
+    "mini/pkgs/a/b.py",
+    "cproj/conda-meta/a.json",
+    "cproj/package.json",
+    "cproj/pkgs/a/b.py",
+    "cproj/ssl/c.cnf",
+    "cproj/src/i.js"
+   ],
+   "queries": [
+    [
+     "myapp/lib/python3.11/site-packages/x.py",
+     false
+    ],
+    [
+     "tracked/bin/pip",
+     false
+    ],
+    [
+     "cproj/pkgs/a",
+     true
+    ]
+   ],
+   "settings": {},
+   "texts": {
+    "dot/.gitignore": "# Created by venv\n*\n",
+    "py311/.gitignore": "*\n",
+    "tracked/.gitignore": "__pycache__/\n/lib/\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "projects that are also virtualenvs, include",
+   "out": {
+    "entered": {
+     "": null,
+     "cproj": null,
+     "cproj/src": null,
+     "docs": null,
+     "dot": null,
+     "dot/pkg": null,
+     "env": "venv",
+     "mini": "venv",
+     "myapp": null,
+     "myapp/bin": null,
+     "myapp/src": null,
+     "myapp/src/lib": null,
+     "py311": null,
+     "py311/bin": null,
+     "py311/include": null,
+     "py311/lib": null,
+     "py311/lib/python3.11": null,
+     "py311/lib64": null,
+     "tracked": null,
+     "tracked/Scripts": null,
+     "tracked/bin": null,
+     "tracked/include": null,
+     "tracked/lib64": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "cproj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "cproj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "myapp",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "myapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "python",
+      "kinds": [
+       "python",
+       "git"
+      ],
+      "markers": [
+       "setup.py",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     }
+    ],
+    "verdicts": {
+     "cproj/": [
+      "index",
+      null
+     ],
+     "cproj/conda-meta/": [
+      "skip",
+      "venv"
+     ],
+     "cproj/package.json": [
+      "index",
+      null
+     ],
+     "cproj/pkgs/": [
+      "skip",
+      "venv"
+     ],
+     "cproj/src/": [
+      "index",
+      null
+     ],
+     "cproj/src/i.js": [
+      "index",
+      null
+     ],
+     "cproj/ssl/": [
+      "skip",
+      "venv"
+     ],
+     "docs/": [
+      "index",
+      null
+     ],
+     "docs/bin/": [
+      "skip",
+      "venv"
+     ],
+     "docs/include/": [
+      "skip",
+      "venv"
+     ],
+     "docs/lib/": [
+      "skip",
+      "venv"
+     ],
+     "docs/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "docs/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "docs/thesis.tex": [
+      "index",
+      null
+     ],
+     "dot/": [
+      "index",
+      null
+     ],
+     "dot/.gitignore": [
+      "index",
+      null
+     ],
+     "dot/.lock": [
+      "index",
+      null
+     ],
+     "dot/CACHEDIR.TAG": [
+      "index",
+      null
+     ],
+     "dot/bin/": [
+      "skip",
+      "venv"
+     ],
+     "dot/include/": [
+      "skip",
+      "venv"
+     ],
+     "dot/lib/": [
+      "skip",
+      "venv"
+     ],
+     "dot/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "dot/main.py": [
+      "index",
+      null
+     ],
+     "dot/pkg/": [
+      "index",
+      null
+     ],
+     "dot/pkg/m.py": [
+      "index",
+      null
+     ],
+     "dot/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "env/": [
+      "index",
+      null
+     ],
+     "mini/": [
+      "index",
+      null
+     ],
+     "myapp/": [
+      "index",
+      null
+     ],
+     "myapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "myapp/README.md": [
+      "index",
+      null
+     ],
+     "myapp/app.py": [
+      "index",
+      null
+     ],
+     "myapp/bin/": [
+      "index",
+      null
+     ],
+     "myapp/bin/pip": [
+      "index",
+      null
+     ],
+     "myapp/include/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/lib/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/lib64/": [
+      "skip",
+      "venv"
+     ],
+     "myapp/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "myapp/src/": [
+      "index",
+      null
+     ],
+     "myapp/src/lib/": [
+      "index",
+      null
+     ],
+     "myapp/src/lib/a.py": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "py311/.gitignore": [
+      "index",
+      null
+     ],
+     "py311/.lock": [
+      "index",
+      null
+     ],
+     "py311/CACHEDIR.TAG": [
+      "index",
+      null
+     ],
+     "py311/bin/": [
+      "index",
+      null
+     ],
+     "py311/bin/pip": [
+      "index",
+      null
+     ],
+     "py311/include/": [
+      "index",
+      null
+     ],
+     "py311/include/x.h": [
+      "index",
+      null
+     ],
+     "py311/lib/": [
+      "index",
+      null
+     ],
+     "py311/lib/python3.11/": [
+      "index",
+      null
+     ],
+     "py311/lib/python3.11/site-packages/": [
+      "skip",
+      "deps"
+     ],
+     "py311/lib64/": [
+      "index",
+      null
+     ],
+     "py311/lib64/y": [
+      "index",
+      null
+     ],
+     "py311/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/Scripts/": [
+      "index",
+      null
+     ],
+     "tracked/Scripts/x.ps1": [
+      "index",
+      null
+     ],
+     "tracked/bin/": [
+      "index",
+      null
+     ],
+     "tracked/bin/pip": [
+      "index",
+      null
+     ],
+     "tracked/include/": [
+      "index",
+      null
+     ],
+     "tracked/include/x.h": [
+      "index",
+      null
+     ],
+     "tracked/lib/": [
+      "skip",
+      "venv"
+     ],
+     "tracked/lib64/": [
+      "index",
+      null
+     ],
+     "tracked/lib64/y": [
+      "index",
+      null
+     ],
+     "tracked/pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "tracked/setup.py": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "myapp/pyvenv.cfg",
+    "myapp/bin/pip",
+    "myapp/include/x.h",
+    "myapp/lib/python3.11/site-packages/x.py",
+    "myapp/lib64/y",
+    "myapp/.git/HEAD",
+    "myapp/app.py",
+    "myapp/README.md",
+    "myapp/src/lib/a.py",
+    "tracked/pyvenv.cfg",
+    "tracked/bin/pip",
+    "tracked/include/x.h",
+    "tracked/lib/python3.11/site-packages/x.py",
+    "tracked/lib64/y",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/setup.py",
+    "tracked/Scripts/x.ps1",
+    "dot/pyvenv.cfg",
+    "dot/bin/pip",
+    "dot/include/x.h",
+    "dot/lib/python3.11/site-packages/x.py",
+    "dot/lib64/y",
+    "dot/.gitignore",
+    "dot/CACHEDIR.TAG",
+    "dot/.lock",
+    "dot/main.py",
+    "dot/pkg/m.py",
+    "docs/pyvenv.cfg",
+    "docs/bin/pip",
+    "docs/include/x.h",
+    "docs/lib/python3.11/site-packages/x.py",
+    "docs/lib64/y",
+    "docs/thesis.tex",
+    "py311/pyvenv.cfg",
+    "py311/bin/pip",
+    "py311/include/x.h",
+    "py311/lib/python3.11/site-packages/x.py",
+    "py311/lib64/y",
+    "py311/.gitignore",
+    "py311/CACHEDIR.TAG",
+    "py311/.lock",
+    "env/pyvenv.cfg",
+    "env/bin/pip",
+    "env/include/x.h",
+    "env/lib/python3.11/site-packages/x.py",
+    "env/lib64/y",
+    "mini/conda-meta/a.json",
+    "mini/LICENSE.txt",
+    "mini/bin/python",
+    "mini/pkgs/a/b.py",
+    "cproj/conda-meta/a.json",
+    "cproj/package.json",
+    "cproj/pkgs/a/b.py",
+    "cproj/ssl/c.cnf",
+    "cproj/src/i.js"
+   ],
+   "settings": {
+    "include": [
+     "myapp/bin",
+     "py311"
+    ]
+   },
+   "texts": {
+    "dot/.gitignore": "# Created by venv\n*\n",
+    "py311/.gitignore": "*\n",
+    "tracked/.gitignore": "__pycache__/\n/lib/\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "a root that is also a virtualenv",
+   "out": {
+    "entered": {
+     "": null,
+     "src": null
+    },
+    "projects": [],
+    "verdicts": {
+     "app.py": [
+      "index",
+      null
+     ],
+     "bin/": [
+      "skip",
+      "venv"
+     ],
+     "include/": [
+      "skip",
+      "venv"
+     ],
+     "lib/": [
+      "skip",
+      "venv"
+     ],
+     "lib64/": [
+      "skip",
+      "venv"
+     ],
+     "pyvenv.cfg": [
+      "index",
+      null
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/x.py": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "pyvenv.cfg",
+    "bin/pip",
+    "include/x.h",
+    "lib/python3.11/site-packages/x.py",
+    "lib64/y",
+    "app.py",
+    "src/x.py"
+   ],
+   "rootName": "app",
+   "settings": {}
+  },
+  {
+   "fn": "scan",
+   "name": "a virtualenv added on purpose",
+   "out": {
+    "entered": {
+     "": null,
+     "bin": null,
+     "include": null,
+     "lib": null,
+     "lib/python3.11": null,
+     "lib64": null
+    },
+    "projects": [],
+    "verdicts": {
+     "bin/": [
+      "index",
+      null
+     ],
+     "bin/pip": [
+      "index",
+      null
+     ],
+     "include/": [
+      "index",
+      null
+     ],
+     "include/x.h": [
+      "index",
+      null
+     ],
+     "lib/": [
+      "index",
+      null
+     ],
+     "lib/python3.11/": [
+      "index",
+      null
+     ],
+     "lib/python3.11/site-packages/": [
+      "skip",
+      "deps"
+     ],
+     "lib64/": [
+      "index",
+      null
+     ],
+     "lib64/y": [
+      "index",
+      null
+     ],
+     "pyvenv.cfg": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "pyvenv.cfg",
+    "bin/pip",
+    "include/x.h",
+    "lib/python3.11/site-packages/x.py",
+    "lib64/y"
+   ],
+   "rootName": "env",
+   "settings": {}
+  },
+  {
+   "fn": "scan",
+   "name": "committed build folders",
+   "out": {
+    "entered": {
+     "": null,
+     "kept": null,
+     "kept/target": null,
+     "norepo": null,
+     "out": null,
+     "svc": null,
+     "svc/bin": null,
+     "web": null,
+     "web/build": null,
+     "web/dist": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "kept",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "kept"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "norepo",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "norepo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "out",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "out"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "svc",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "svc"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "web"
+     }
+    ],
+    "verdicts": {
+     "kept/": [
+      "index",
+      null
+     ],
+     "kept/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "kept/.gitignore": [
+      "index",
+      null
+     ],
+     "kept/Cargo.toml": [
+      "index",
+      null
+     ],
+     "kept/target/": [
+      "index",
+      null
+     ],
+     "kept/target/notes.txt": [
+      "index",
+      null
+     ],
+     "norepo/": [
+      "index",
+      null
+     ],
+     "norepo/.gitignore": [
+      "index",
+      null
+     ],
+     "norepo/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norepo/package.json": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "out/.gitignore": [
+      "index",
+      null
+     ],
+     "out/in/": [
+      "skip",
+      "gitignore"
+     ],
+     "svc/": [
+      "index",
+      null
+     ],
+     "svc/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "svc/.gitignore": [
+      "index",
+      null
+     ],
+     "svc/a.log": [
+      "skip",
+      "gitignore"
+     ],
+     "svc/bin/": [
+      "index",
+      null
+     ],
+     "svc/bin/deploy.sh": [
+      "index",
+      null
+     ],
+     "svc/go.mod": [
+      "index",
+      null
+     ],
+     "svc/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "web/": [
+      "index",
+      null
+     ],
+     "web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "web/.gitignore": [
+      "index",
+      null
+     ],
+     "web/build/": [
+      "index",
+      null
+     ],
+     "web/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "web/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "web/dist/": [
+      "index",
+      null
+     ],
+     "web/dist/index.js": [
+      "index",
+      null
+     ],
+     "web/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "svc/.git/HEAD",
+    "svc/.gitignore",
+    "svc/go.mod",
+    "svc/bin/deploy.sh",
+    "svc/vendor/x.go",
+    "svc/a.log",
+    "web/.git/HEAD",
+    "web/.gitignore",
+    "web/package.json",
+    "web/build/webpack.config.js",
+    "web/dist/index.js",
+    "web/coverage/lcov.info",
+    "web/data/package.json",
+    "web/data/dist/x.js",
+    "kept/.git/HEAD",
+    "kept/.gitignore",
+    "kept/Cargo.toml",
+    "kept/target/notes.txt",
+    "norepo/.gitignore",
+    "norepo/package.json",
+    "norepo/dist/x.js",
+    "out/.git/HEAD",
+    "out/.gitignore",
+    "out/in/.git/HEAD",
+    "out/in/.gitignore",
+    "out/in/package.json",
+    "out/in/build/x.js"
+   ],
+   "settings": {},
+   "texts": {
+    "kept/.gitignore": "!/target/\n",
+    "norepo/.gitignore": "*.log\n",
+    "out/.gitignore": "in/\n",
+    "out/in/.gitignore": "*.log\n",
+    "svc/.gitignore": "*.log\n",
+    "web/.gitignore": "node_modules/\n/coverage/\n/data/\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "committed build folders, gitignore off",
+   "out": {
+    "entered": {
+     "": null,
+     "kept": null,
+     "kept/target": null,
+     "norepo": null,
+     "out": null,
+     "out/in": null,
+     "out/in/build": null,
+     "svc": null,
+     "svc/bin": null,
+     "web": null,
+     "web/build": null,
+     "web/data": null,
+     "web/dist": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "kept",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "kept"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "norepo",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": false,
+      "root": "norepo"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "out",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "out"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "in",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "out",
+      "repo": true,
+      "root": "out/in"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "svc",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "svc"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "web",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "web"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "data",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "web",
+      "repo": false,
+      "root": "web/data"
+     }
+    ],
+    "verdicts": {
+     "kept/": [
+      "index",
+      null
+     ],
+     "kept/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "kept/.gitignore": [
+      "index",
+      null
+     ],
+     "kept/Cargo.toml": [
+      "index",
+      null
+     ],
+     "kept/target/": [
+      "index",
+      null
+     ],
+     "kept/target/notes.txt": [
+      "index",
+      null
+     ],
+     "norepo/": [
+      "index",
+      null
+     ],
+     "norepo/.gitignore": [
+      "index",
+      null
+     ],
+     "norepo/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norepo/package.json": [
+      "index",
+      null
+     ],
+     "out/": [
+      "index",
+      null
+     ],
+     "out/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "out/.gitignore": [
+      "index",
+      null
+     ],
+     "out/in/": [
+      "index",
+      null
+     ],
+     "out/in/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "out/in/.gitignore": [
+      "index",
+      null
+     ],
+     "out/in/build/": [
+      "index",
+      null
+     ],
+     "out/in/build/x.js": [
+      "index",
+      null
+     ],
+     "out/in/package.json": [
+      "index",
+      null
+     ],
+     "svc/": [
+      "index",
+      null
+     ],
+     "svc/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "svc/.gitignore": [
+      "index",
+      null
+     ],
+     "svc/a.log": [
+      "index",
+      null
+     ],
+     "svc/bin/": [
+      "index",
+      null
+     ],
+     "svc/bin/deploy.sh": [
+      "index",
+      null
+     ],
+     "svc/go.mod": [
+      "index",
+      null
+     ],
+     "svc/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "web/": [
+      "index",
+      null
+     ],
+     "web/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "web/.gitignore": [
+      "index",
+      null
+     ],
+     "web/build/": [
+      "index",
+      null
+     ],
+     "web/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "web/coverage/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "web/data/": [
+      "index",
+      null
+     ],
+     "web/data/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "web/data/package.json": [
+      "index",
+      null
+     ],
+     "web/dist/": [
+      "index",
+      null
+     ],
+     "web/dist/index.js": [
+      "index",
+      null
+     ],
+     "web/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "svc/.git/HEAD",
+    "svc/.gitignore",
+    "svc/go.mod",
+    "svc/bin/deploy.sh",
+    "svc/vendor/x.go",
+    "svc/a.log",
+    "web/.git/HEAD",
+    "web/.gitignore",
+    "web/package.json",
+    "web/build/webpack.config.js",
+    "web/dist/index.js",
+    "web/coverage/lcov.info",
+    "web/data/package.json",
+    "web/data/dist/x.js",
+    "kept/.git/HEAD",
+    "kept/.gitignore",
+    "kept/Cargo.toml",
+    "kept/target/notes.txt",
+    "norepo/.gitignore",
+    "norepo/package.json",
+    "norepo/dist/x.js",
+    "out/.git/HEAD",
+    "out/.gitignore",
+    "out/in/.git/HEAD",
+    "out/in/.gitignore",
+    "out/in/package.json",
+    "out/in/build/x.js"
+   ],
+   "settings": {
+    "respectGitignore": false
+   },
+   "texts": {
+    "kept/.gitignore": "!/target/\n",
+    "norepo/.gitignore": "*.log\n",
+    "out/.gitignore": "in/\n",
+    "out/in/.gitignore": "*.log\n",
+    "svc/.gitignore": "*.log\n",
+    "web/.gitignore": "node_modules/\n/coverage/\n/data/\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include data",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "p0": null,
+     "p0/data": null,
+     "p1": null,
+     "p1/data": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/a.csv": [
+      "index",
+      null
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "index",
+      null
+     ],
+     "p0/data/big.csv": [
+      "index",
+      null
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "index",
+      null
+     ],
+     "p1/data/big.csv": [
+      "index",
+      null
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "data"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /data",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/a.csv": [
+      "index",
+      null
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/data"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /data/",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/a.csv": [
+      "index",
+      null
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/data/"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /data/**",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/a.csv": [
+      "index",
+      null
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/data/**"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /x.log",
+   "out": {
+    "entered": {
+     "": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "skip",
+      "gitignore"
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/x.log"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /p1/data",
+   "out": {
+    "entered": {
+     "": null,
+     "p0": null,
+     "p1": null,
+     "p1/data": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "skip",
+      "gitignore"
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "index",
+      null
+     ],
+     "p1/data/big.csv": [
+      "index",
+      null
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/p1/data"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include /node_modules",
+   "out": {
+    "entered": {
+     "": null,
+     "node_modules": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "skip",
+      "gitignore"
+     ],
+     "node_modules/": [
+      "index",
+      null
+     ],
+     "node_modules/a.js": [
+      "index",
+      null
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "/node_modules"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "include //data",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "p0": null,
+     "p1": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p0",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p0"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p1",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "p1"
+     }
+    ],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/a.csv": [
+      "index",
+      null
+     ],
+     "node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "p0/": [
+      "index",
+      null
+     ],
+     "p0/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p0/.gitignore": [
+      "index",
+      null
+     ],
+     "p0/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p0/x.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/": [
+      "index",
+      null
+     ],
+     "p1/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p1/.gitignore": [
+      "index",
+      null
+     ],
+     "p1/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p1/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/a.csv",
+    "x.log",
+    "p0/.git/HEAD",
+    "p0/.gitignore",
+    "p0/data/big.csv",
+    "p0/x.log",
+    "p1/.git/HEAD",
+    "p1/.gitignore",
+    "p1/data/big.csv",
+    "node_modules/a.js",
+    "p1/node_modules/a.js"
+   ],
+   "settings": {
+    "include": [
+     "//data"
+    ]
+   },
+   "texts": {
+    ".gitignore": "/data/\n*.log\n",
+    "p0/.gitignore": "/data/\n*.log\n",
+    "p1/.gitignore": "/data/\n*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "dotfiles in the home folder",
+   "out": {
+    "entered": {
+     "": null,
+     "Documents": null,
+     "code": null,
+     "code/p": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "u",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": ""
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p",
+      "outputs": [],
+      "parent": "",
+      "repo": true,
+      "root": "code/p"
+     }
+    ],
+    "verdicts": {
+     ".git/": [
+      "skip",
+      "vcs"
+     ],
+     ".gitignore": [
+      "index",
+      null
+     ],
+     ".zshrc": [
+      "index",
+      null
+     ],
+     "Documents/": [
+      "index",
+      null
+     ],
+     "Documents/a.txt": [
+      "index",
+      null
+     ],
+     "code/": [
+      "index",
+      null
+     ],
+     "code/p/": [
+      "index",
+      null
+     ],
+     "code/p/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "code/p/.gitignore": [
+      "index",
+      null
+     ],
+     "code/p/x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".git/HEAD",
+    ".gitignore",
+    ".zshrc",
+    "Documents/a.txt",
+    "code/p/.git/HEAD",
+    "code/p/.gitignore",
+    "code/p/x.log"
+   ],
+   "rootName": "u",
+   "settings": {},
+   "texts": {
+    ".gitignore": "*\n!.zshrc\n",
+    "code/p/.gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "dotfiles by info/exclude",
+   "out": {
+    "entered": {
+     "": null,
+     "Documents": null,
+     "code": null,
+     "code/p": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": ""
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "p",
+      "outputs": [],
+      "parent": "",
+      "repo": true,
+      "root": "code/p"
+     }
+    ],
+    "verdicts": {
+     ".git/": [
+      "skip",
+      "vcs"
+     ],
+     ".zshrc": [
+      "index",
+      null
+     ],
+     "Documents/": [
+      "index",
+      null
+     ],
+     "Documents/a.txt": [
+      "index",
+      null
+     ],
+     "code/": [
+      "index",
+      null
+     ],
+     "code/p/": [
+      "index",
+      null
+     ],
+     "code/p/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "code/p/.gitignore": [
+      "index",
+      null
+     ],
+     "code/p/x.log": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".git/HEAD",
+    ".zshrc",
+    "Documents/a.txt",
+    "code/p/.git/HEAD",
+    "code/p/.gitignore",
+    "code/p/x.log",
+    ".git/info/exclude"
+   ],
+   "settings": {},
+   "texts": {
+    ".git/info/exclude": "/*\n",
+    "code/p/.gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "a list of what may stay",
+   "out": {
+    "entered": {
+     "": null,
+     "a": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": ""
+     }
+    ],
+    "verdicts": {
+     ".git/": [
+      "skip",
+      "vcs"
+     ],
+     ".gitignore": [
+      "skip",
+      "gitignore"
+     ],
+     "a/": [
+      "index",
+      null
+     ],
+     "a/x.bin": [
+      "skip",
+      "gitignore"
+     ],
+     "a/x.txt": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    ".git/HEAD",
+    ".gitignore",
+    "a/x.txt",
+    "a/x.bin"
+   ],
+   "settings": {},
+   "texts": {
+    ".gitignore": "*\n!*/\n!*.txt\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "dotfiles below the root",
+   "out": {
+    "entered": {
+     "": null,
+     "home": null
+    },
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "git",
+      "kinds": [
+       "git"
+      ],
+      "markers": [
+       ".git/"
+      ],
+      "name": "home",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "home"
+     }
+    ],
+    "verdicts": {
+     "home/": [
+      "index",
+      null
+     ],
+     "home/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "home/.gitignore": [
+      "skip",
+      "gitignore"
+     ],
+     "home/.zshrc": [
+      "index",
+      null
+     ],
+     "home/Documents/": [
+      "skip",
+      "gitignore"
+     ],
+     "home/code/": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    "home/.git/HEAD",
+    "home/.gitignore",
+    "home/.zshrc",
+    "home/Documents/a.txt",
+    "home/code/p/.git/HEAD",
+    "home/code/p/.gitignore",
+    "home/code/p/x.log"
+   ],
+   "settings": {},
+   "texts": {
+    "home/.gitignore": "*\n!.zshrc\n",
+    "home/code/p/.gitignore": "*.log\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "everything in a .siftignore",
+   "out": {
+    "entered": {
+     "": null
+    },
+    "projects": [],
+    "verdicts": {
+     ".siftignore": [
+      "skip",
+      "siftignore"
+     ],
+     "a/": [
+      "skip",
+      "siftignore"
+     ]
+    }
+   },
+   "paths": [
+    ".siftignore",
+    "a/x.txt"
+   ],
+   "settings": {},
+   "texts": {
+    ".siftignore": "*\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "an unpacked copy",
+   "out": {
+    "entered": {
+     "": null,
+     "src": null
+    },
+    "projects": [],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "a.log": [
+      "skip",
+      "gitignore"
+     ],
+     "data/": [
+      "skip",
+      "gitignore"
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/.gitignore": [
+      "index",
+      null
+     ],
+     "src/a.py": [
+      "index",
+      null
+     ],
+     "src/b.bak": [
+      "skip",
+      "gitignore"
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/x.csv",
+    "a.log",
+    "src/a.py",
+    "src/.gitignore",
+    "src/b.bak"
+   ],
+   "settings": {},
+   "texts": {
+    ".gitignore": "data/\n*.log\n",
+    "src/.gitignore": "*.bak\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "an unpacked copy, gitignore off",
+   "out": {
+    "entered": {
+     "": null,
+     "data": null,
+     "src": null
+    },
+    "projects": [],
+    "verdicts": {
+     ".gitignore": [
+      "index",
+      null
+     ],
+     "a.log": [
+      "index",
+      null
+     ],
+     "data/": [
+      "index",
+      null
+     ],
+     "data/x.csv": [
+      "index",
+      null
+     ],
+     "src/": [
+      "index",
+      null
+     ],
+     "src/.gitignore": [
+      "index",
+      null
+     ],
+     "src/a.py": [
+      "index",
+      null
+     ],
+     "src/b.bak": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    ".gitignore",
+    "data/x.csv",
+    "a.log",
+    "src/a.py",
+    "src/.gitignore",
+    "src/b.bak"
+   ],
+   "settings": {
+    "respectGitignore": false
+   },
+   "texts": {
+    ".gitignore": "data/\n*.log\n",
+    "src/.gitignore": "*.bak\n"
+   }
+  },
+  {
+   "fn": "scan",
+   "name": "an unpacked copy below the root",
+   "out": {
+    "entered": {
+     "": null,
+     "sub": null,
+     "sub/data": null,
+     "sub/src": null
+    },
+    "projects": [],
+    "verdicts": {
+     "sub/": [
+      "index",
+      null
+     ],
+     "sub/.gitignore": [
+      "index",
+      null
+     ],
+     "sub/a.log": [
+      "index",
+      null
+     ],
+     "sub/data/": [
+      "index",
+      null
+     ],
+     "sub/data/x.csv": [
+      "index",
+      null
+     ],
+     "sub/src/": [
+      "index",
+      null
+     ],
+     "sub/src/.gitignore": [
+      "index",
+      null
+     ],
+     "sub/src/a.py": [
+      "index",
+      null
+     ],
+     "sub/src/b.bak": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "sub/.gitignore",
+    "sub/data/x.csv",
+    "sub/a.log",
+    "sub/src/a.py",
+    "sub/src/.gitignore",
+    "sub/src/b.bak"
+   ],
+   "settings": {},
+   "texts": {
+    "sub/.gitignore": "data/\n*.log\n",
+    "sub/src/.gitignore": "*.bak\n"
    }
   }
  ],

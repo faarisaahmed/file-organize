@@ -69,8 +69,16 @@ function klass(p, i) {
   return [body ? `(?!/)[${body}]` : '(?!)', j];
 }
 
-/** A gitignore pattern body (no '!', no leading or trailing '/') -> regex source for a full match, or null. */
-export function wildToRegex(pattern) {
+// the parts of a pattern that match any number of characters
+const STAR = '[^/]*';
+const FOLDERS = '(?:.*/)?';
+const REST = '.*';
+const ANY = new Set([STAR, FOLDERS, REST]);
+const STARS_MAX = 2; // a regex tries every way to split the text between more of them: Linear does not
+
+/** A gitignore pattern body (no '!', no leading or trailing '/') -> its parts as regex sources, each matching one
+ * character or being one of ANY; null when the pattern is malformed. */
+function tokensOf(pattern) {
   const p = Array.from(pattern);
   const out = [];
   let i = 0;
@@ -81,9 +89,9 @@ export function wildToRegex(pattern) {
       let j = i;
       while (j < n && p[j] === '*') j += 1;
       if (j - i >= 2 && (i === 0 || p[i - 1] === '/') && (j === n || p[j] === '/')) {
-        if (j === n) { out.push('.*'); i = j; } else { out.push('(?:.*/)?'); i = j + 1; }
+        if (j === n) { out.push(REST); i = j; } else { out.push(FOLDERS); i = j + 1; }
       } else {
-        out.push('[^/]*');
+        out.push(STAR);
         i = j;
       }
     } else if (c === '?') {
@@ -103,7 +111,63 @@ export function wildToRegex(pattern) {
       i += 1;
     }
   }
-  return out.join('');
+  return out;
+}
+
+/** A gitignore pattern body -> regex source for a full match, or null. */
+export function wildToRegex(pattern) {
+  const t = tokensOf(pattern);
+  return t && t.join('');
+}
+
+/** A pattern with more than STARS_MAX stars, matched in time (text x pattern) at most: it follows every way to match at
+ * once (the set of places in the pattern reached so far) instead of trying them one after the other. Same answers as the
+ * regex of the pattern (ignore.py _Linear). */
+class Linear {
+  constructor(tokens, flags) {
+    this.n = tokens.length;
+    this.any = tokens.map((t) => (ANY.has(t) ? t : null));
+    this.rx = tokens.map((t, i) => (this.any[i] ? null : new RegExp(`^(?:${t})$`, flags)));
+    let run = '';
+    let best = ''; // the longest plain text in it: names without that never match
+    tokens.forEach((t, i) => {
+      const cps = Array.from(t);
+      const plain = !this.any[i] && t !== '.' && (cps.length === 1 || (cps.length === 2 && cps[0] === '\\'));
+      run = plain ? run + cps[cps.length - 1] : '';
+      if (run.length > best.length) best = run;
+    });
+    this.must = flags.includes('i') ? '' : best;
+  }
+
+  /** Place i, and those after it that need no character. n + 1 + i = inside the folders of part i. */
+  reach(from, states) {
+    for (let i = from; !states.has(i); i++) {
+      states.add(i);
+      if (i >= this.n || this.any[i] === null) return;
+      if (this.any[i] === FOLDERS) states.add(this.n + 1 + i);
+    }
+  }
+
+  test(text) {
+    if (!text.includes(this.must)) return false;
+    let states = new Set();
+    this.reach(0, states);
+    for (const ch of text) {
+      const now = new Set();
+      for (const i of states) {
+        if (i > this.n) { // some folder's name goes on, or ends here
+          now.add(i);
+          if (ch === '/') this.reach(i - this.n, now);
+        } else if (i < this.n) {
+          const a = this.any[i];
+          if (a === null) { if (this.rx[i].test(ch)) this.reach(i + 1, now); } else if (a === REST || (a === STAR && ch !== '/')) this.reach(i, now);
+        }
+      }
+      if (!now.size) return false;
+      states = now;
+    }
+    return states.has(this.n);
+  }
 }
 
 function trimTrailingSpaces(s) {
@@ -132,8 +196,8 @@ export function parseLine(line) {
   const anchored = s.includes('/');
   if (s.startsWith('/')) s = s.slice(1);
   if (!s) return null;
-  const rx = wildToRegex(s);
-  return { pattern: raw, negated: neg, dirOnly, anchored, valid: rx !== null, body: s, _rx: rx };
+  const t = tokensOf(s);
+  return { pattern: raw, negated: neg, dirOnly, anchored, valid: t !== null, body: s, _tokens: t };
 }
 
 /** The rules of one ignore file, each with its 1-based line number. */
@@ -156,12 +220,16 @@ export class IgnoreFile {
     const flags = ignoreCase ? 'siu' : 'su';
     this.rules = [];
     for (const r of parse(text)) {
-      if (r._rx === null) continue;
-      this.rules.push({ neg: r.negated, dirOnly: r.dirOnly, anchored: r.anchored,
-        rx: new RegExp(`^(?:${r._rx})$`, flags), src: r._rx, r });
+      const t = r._tokens;
+      if (t === null) continue;
+      const slow = t.filter((x) => ANY.has(x)).length > STARS_MAX;
+      const src = t.join('');
+      this.rules.push({ neg: r.negated, dirOnly: r.dirOnly, anchored: r.anchored, slow, src, r,
+        rx: slow ? new Linear(t, flags) : new RegExp(`^(?:${src})$`, flags) });
     }
     const comb = (lst) => (lst.length ? new RegExp(`^(?:${lst.map((x) => `(?:${x.src})`).join('|')})$`, flags) : null);
-    const R = this.rules;
+    const R = this.rules.filter((x) => !x.slow);
+    this.slow = R.length < this.rules.length;
     this.quick = {
       true: [comb(R.filter((x) => !x.anchored)), comb(R.filter((x) => x.anchored))],
       false: [comb(R.filter((x) => !x.anchored && !x.dirOnly)), comb(R.filter((x) => x.anchored && !x.dirOnly))],
@@ -173,14 +241,22 @@ export class IgnoreFile {
     const sub = this.base ? rel.slice(this.base.length + 1) : rel;
     const name = sub.slice(sub.lastIndexOf('/') + 1);
     const [qn, qp] = this.quick[Boolean(isDir)];
-    if (!((qn && qn.test(name)) || (qp && qp.test(sub)))) return null;
+    const quick = (qn && qn.test(name)) || (qp && qp.test(sub));
+    if (!quick && !this.slow) return null;
     for (let k = this.rules.length - 1; k >= 0; k--) {
       const x = this.rules[k];
-      if (x.dirOnly && !isDir) continue;
+      if ((x.dirOnly && !isDir) || (!quick && !x.slow)) continue;
       if (x.rx.test(x.anchored ? sub : name)) return x.r;
     }
     return null;
   }
+}
+
+/** An ignore file that leaves out everything but what it names ('*', then '!.zshrc'): a made-up file and a made-up folder
+ * beside it are both ignored. */
+export function ignoresAll(text) {
+  const f = new IgnoreFile('', 'gitignore', text);
+  return [false, true].every((d) => { const r = f.match('\u00b7', d); return r !== null && !r.negated; });
 }
 
 const parentOf = (rel) => { const i = rel.lastIndexOf('/'); return i >= 0 ? rel.slice(0, i) : ''; };

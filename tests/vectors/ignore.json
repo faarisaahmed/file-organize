@@ -3255,6 +3255,912 @@
   {
    "cases": [
     [
+     "abc",
+     false
+    ],
+    [
+     "xaybzc",
+     false
+    ],
+    [
+     "cba",
+     false
+    ],
+    [
+     "aabbcc",
+     true
+    ],
+    [
+     "abcd",
+     false
+    ],
+    [
+     "a/b/c",
+     false
+    ],
+    [
+     "a",
+     true
+    ],
+    [
+     "a/b",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "*a*b*c\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild *a*b*c",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*b*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     false
+    ],
+    [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+     false
+    ],
+    [
+     "d/aaaaaab",
+     false
+    ],
+    [
+     "aaaaab",
+     false
+    ],
+    [
+     "d",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "*a*a*a*a*a*a*b\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild *a*a*a*a*a*a*b",
+   "out": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*a*a*a*a*a*b",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*a*a*a*a*a*b",
+     "source": ".gitignore"
+    },
+    null,
+    null
+   ],
+   "outCheck": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*a*a*a*a*a*b",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*a*a*a*a*a*a*b",
+     "source": ".gitignore"
+    },
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "xy/z",
+     false
+    ],
+    [
+     "a/b/xaya/zz",
+     false
+    ],
+    [
+     "a/xy/b/z",
+     false
+    ],
+    [
+     "a/x/y/z",
+     false
+    ],
+    [
+     "a/xy/z",
+     true
+    ],
+    [
+     "a",
+     true
+    ],
+    [
+     "a/b",
+     true
+    ],
+    [
+     "a/b/xaya",
+     true
+    ],
+    [
+     "a/x",
+     true
+    ],
+    [
+     "a/x/y",
+     true
+    ],
+    [
+     "a/xy",
+     true
+    ],
+    [
+     "a/xy/b",
+     true
+    ],
+    [
+     "xy",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "/**/x*y*/z*\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild /**/x*y*/z*",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "/**/x*y*/z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "a/b/c",
+     false
+    ],
+    [
+     "a/1/2/b/3/xc",
+     false
+    ],
+    [
+     "a/1/b",
+     false
+    ],
+    [
+     "a/bc",
+     false
+    ],
+    [
+     "a/b/b/cc",
+     false
+    ],
+    [
+     "a",
+     true
+    ],
+    [
+     "a/1",
+     true
+    ],
+    [
+     "a/1/2",
+     true
+    ],
+    [
+     "a/1/2/b",
+     true
+    ],
+    [
+     "a/1/2/b/3",
+     true
+    ],
+    [
+     "a/b",
+     true
+    ],
+    [
+     "a/b/b",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "a/**/b/**/*c\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild a/**/b/**/*c",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b/**/*c",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "a/b",
+     true
+    ],
+    [
+     "a/b/x",
+     false
+    ],
+    [
+     "a/q/bx/y/z",
+     false
+    ],
+    [
+     "a/q/b",
+     false
+    ],
+    [
+     "a/q/x/y",
+     false
+    ],
+    [
+     "a",
+     true
+    ],
+    [
+     "a/q",
+     true
+    ],
+    [
+     "a/q/bx",
+     true
+    ],
+    [
+     "a/q/bx/y",
+     true
+    ],
+    [
+     "a/q/x",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "a/**/b*/**\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild a/**/b*/**",
+   "out": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    null
+   ],
+   "outCheck": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "a/**/b*/**",
+     "source": ".gitignore"
+    },
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "k",
+     false
+    ],
+    [
+     "a/k",
+     false
+    ],
+    [
+     "a/b/k",
+     false
+    ],
+    [
+     "a/kk",
+     false
+    ],
+    [
+     "a",
+     true
+    ],
+    [
+     "a/b",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "**/*/**/k\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild **/*/**/k",
+   "out": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "**/*/**/k",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "**/*/**/k",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null
+   ],
+   "outCheck": [
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "**/*/**/k",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "**/*/**/k",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "a1z.*",
+     false
+    ],
+    [
+     "ax.*",
+     false
+    ],
+    [
+     "bxyz.*",
+     false
+    ],
+    [
+     "bxyz.q",
+     false
+    ],
+    [
+     "b😀ä.*",
+     false
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "*[a-c]*[!x]*?.\\*\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild *[a-c]*[!x]*?.\\*",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    }
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*[a-c]*[!x]*?.\\*",
+     "source": ".gitignore"
+    }
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "1.a2.b3.c",
+     true
+    ],
+    [
+     "1.a2.b3.c",
+     false
+    ],
+    [
+     "1.a2.b3.c/x",
+     false
+    ],
+    [
+     ".a.b.c",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "*.a*.b*.c/\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild *.a*.b*.c/",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*.a*.b*.c/",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*.a*.b*.c/",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*.a*.b*.c/",
+     "source": ".gitignore"
+    }
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*.a*.b*.c/",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "*.a*.b*.c/",
+     "source": ".gitignore"
+    }
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
+     "xyz",
+     false
+    ],
+    [
+     "1x2y3z4",
+     false
+    ],
+    [
+     "x/y/z",
+     false
+    ],
+    [
+     "x",
+     true
+    ],
+    [
+     "x/y",
+     true
+    ]
+   ],
+   "files": [
+    {
+     "dir": "",
+     "kind": "gitignore",
+     "text": "***x***y**z*\n"
+    }
+   ],
+   "fn": "tree",
+   "name": "wild ***x***y**z*",
+   "out": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "***x***y**z*",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "***x***y**z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null
+   ],
+   "outCheck": [
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "***x***y**z*",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 1,
+     "pattern": "***x***y**z*",
+     "source": ".gitignore"
+    },
+    null,
+    null,
+    null
+   ],
+   "repos": [
+    {
+     "dir": "",
+     "ignoreCase": false
+    }
+   ],
+   "rootInRepo": false
+  },
+  {
+   "cases": [
+    [
      "foo.log",
      false
     ],
@@ -3273,13 +4179,25 @@
     [
      "dx",
      false
+    ],
+    [
+     "1q2ä3z",
+     false
+    ],
+    [
+     "1Q2Ä3Z",
+     false
+    ],
+    [
+     "qz",
+     false
     ]
    ],
    "files": [
     {
      "dir": "",
      "kind": "gitignore",
-     "text": "Foo.LOG\n[A-C]x\n"
+     "text": "Foo.LOG\n[A-C]x\n*Q*Ä*Z\n"
     }
    ],
    "fn": "tree",
@@ -3313,6 +4231,21 @@
      "pattern": "[A-C]x",
      "source": ".gitignore"
     },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 3,
+     "pattern": "*Q*Ä*Z",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 3,
+     "pattern": "*Q*Ä*Z",
+     "source": ".gitignore"
+    },
     null
    ],
    "outCheck": [
@@ -3342,6 +4275,21 @@
      "kind": "gitignore",
      "line": 2,
      "pattern": "[A-C]x",
+     "source": ".gitignore"
+    },
+    null,
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 3,
+     "pattern": "*Q*Ä*Z",
+     "source": ".gitignore"
+    },
+    {
+     "ignored": true,
+     "kind": "gitignore",
+     "line": 3,
+     "pattern": "*Q*Ä*Z",
      "source": ".gitignore"
     },
     null

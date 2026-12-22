@@ -122,7 +122,7 @@ test('ScanFilter: incremental re-lists and gitignore off', () => {
   assert.deepEqual(f.classify('a/dist/sub/x.js', false), ['skip', 'build-ambiguous']);
   assert.deepEqual(f.classify('a/src/deep/y.log', false), ['skip', 'gitignore']);
   const g = new exclusions.ScanFilter({ respectGitignore: false });
-  assert.deepEqual(g.wanted('', ['.gitignore', '.siftignore', '.git/']), ['.siftignore', '.git/HEAD']);
+  assert.deepEqual(g.wanted('', ['.gitignore', '.siftignore', '.git/']), ['.siftignore', '.gitignore', '.git/HEAD', '.git/config', '.git/info/exclude']);
 });
 
 test('ScanFilter: folders skipped by a marker are remembered; entering again replaces the old rules', () => {
@@ -137,7 +137,7 @@ test('ScanFilter: folders skipped by a marker are remembered; entering again rep
   assert.deepEqual(f.classify('py311/notes.txt', false), ['index', null]);
   f.enter('w', ['lib/', 'package.json']);
   f.enter('w/lib', ['x.py']);
-  f.enter('w', ['lib/', 'pyvenv.cfg', 'package.json']);
+  f.enter('w', ['lib/', 'pyvenv.cfg']);
   assert.deepEqual(f.classify('w/lib/x.py', false), ['skip', 'venv']);
   assert.deepEqual(f.projects().map((p) => p.root), ['']);
   assert.equal(f.classify('a.log', false)[0], 'skip');
@@ -181,4 +181,21 @@ test('isIncluded names the path itself', () => {
   const inc = { include: ['proj/gen/api.js', 'proj/data', '*.min.js'] };
   assert.ok(exclusions.isIncluded('proj/gen/api.js', inc) && exclusions.isIncluded('x/a.min.js', inc));
   assert.ok(!exclusions.isIncluded('proj/data/x.js', inc) && !exclusions.isIncluded('a.js', { include: ['*'] }));
+});
+
+test('ignore patterns with many stars take no time and answer like the regex', () => {
+  const name = 'a'.repeat(200);
+  const path = Array(8).fill('a'.repeat(60)).join('/');
+  for (const [pat, sub] of [[`${'*a'.repeat(12)}*b`, name], [`**/${'*a'.repeat(12)}*b`, path], [`/${'*a*/'.repeat(8)}b`, path],
+    [`${'**/a*/'.repeat(6)}b`, path], [`${'*[ab]'.repeat(10)}*c`, name]]) {
+    const f = new ignore.IgnoreFile('', 'gitignore', `${pat}\n`);
+    const t = performance.now();
+    assert.equal(f.match(sub, false), null);
+    assert.equal(f.match(`${sub.slice(0, -1)}x`, false), null);
+    assert.ok(performance.now() - t < 500, pat);
+  }
+  const f = new ignore.IgnoreFile('', 'gitignore', '*a*b*c*d\n!x*a*b*c*d\n/s/**/*t*u*v\n');
+  assert.equal(f.match('1a2b3c4d', false).negated, false);
+  assert.equal(f.match('x1a2b3c4d', false).negated, true);
+  assert.deepEqual(['s/m/n/t_u_v', 's/tuv', 's/m/t_u/v', 'abc'].map((p) => f.match(p, false)?.line ?? null), [3, 3, null, null]);
 });

@@ -884,3 +884,142 @@ def test_globs_keep_the_spaces_of_folder_names(pstate, lib):
     roots.run_pending()
     assert {x["rel_path"] for x in q(pstate, "SELECT rel_path FROM files WHERE sensitivity = 1")} == {
         " lead/a.txt", " lead/b.md"}
+
+
+# ------------------------------------------------------------------------------------------- review findings (CF-R*)
+def test_the_globs_of_the_review_are_accepted_and_name_one_folder(pstate, lib):
+    deep = "/".join(["a folder with quite a long name " + str(i) for i in range(12)])
+    for d in ("", "p1/", "p2/", f"{deep}/"):
+        write(lib / f"{d}.gitignore", "/data/\n*.log\n")
+        write(lib / f"{d}.git/HEAD", "x")
+        write(lib / f"{d}data/{d.count('/')}.csv", "1")
+        write(lib / f"{d}src/a.log", "1")
+        write(lib / f"{d}src/a.txt", "1")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    s = roots.skip_summary(r["id"])
+    inc = {x["rel"]: x["include"] for x in s["topSkipped"] if x["include"]}
+    assert len(inc) == 8 and inc["data"] == "/data" and inc["p1/data"] == "p1/data" and max(map(len, inc.values())) > 300
+    roots.set_settings(r["id"], {"include": ["/data"]})
+    roots.run_pending()
+    assert {x for x in rels(pstate) if x.endswith(".csv")} == {"data/0.csv"}
+    out = [x["exclude"] for x in s["topIncluded"]] + [x["exclude"] for x in roots.preview(r["id"])["folders"]]
+    got = roots.set_settings(r["id"], {"include": list(inc.values()), "exclude": out})["settings"]
+    assert got["include"] == list(inc.values()) and set(got["exclude"]) == set(out)
+    with pytest.raises(SiftError):
+        roots.set_settings(r["id"], {"include": ["x" * 5000]})
+
+
+def test_absorbing_keeps_an_anchored_include_anchored(pstate, lib):
+    for d in ("", "in/"):
+        write(lib / f"kid/{d}data/x.csv", "1")
+    write(lib / "kid" / ".gitignore", "data/\n")
+    write(lib / "kid" / ".git" / "HEAD", "x")
+    _, roots = make_pipeline(pstate, {})
+    k = add_and_scan(roots, lib / "kid")
+    roots.set_settings(k["id"], {"include": ["/data"]})
+    roots.run_pending()
+    assert rels(pstate) == {".gitignore", "data/x.csv"}
+    add_and_scan(roots, lib)
+    assert roots.list()[0]["settings"]["include"] == ["kid/data"]
+    assert rels(pstate) == {"kid/.gitignore", "kid/data/x.csv"}
+
+
+def test_gitignore_off_on_the_mac_reads_the_files_for_what_git_keeps(pstate, lib):
+    write(lib / "repo" / ".git" / "HEAD", "x")
+    write(lib / "repo" / ".gitignore", "*.log\n")
+    write(lib / "repo" / "svc" / "go.mod", "module x")
+    write(lib / "repo" / "svc" / "bin" / "deploy.sh", "x")
+    write(lib / "repo" / "svc" / "a.log", "x")
+    for root, pre in ((lib / "repo" / "svc", ""), (lib / "repo", "svc/")):
+        assert f"{pre}bin/deploy.sh" in walked(root) and f"{pre}a.log" not in walked(root)
+        off = walked(root, {"respectGitignore": False})
+        assert {f"{pre}bin/deploy.sh", f"{pre}a.log"} <= off
+    assert {"repo/svc/bin/deploy.sh", "repo/svc/a.log"} <= walked(lib, {"gitignoreOff": ["repo/svc"]})
+    assert "repo/svc/a.log" not in walked(lib)
+
+
+def test_a_project_that_becomes_its_own_virtualenv_is_judged_again(pstate, lib):
+    write(lib / "app" / "main.py", "x = 1")
+    write(lib / "app" / "lib" / "x.py", "x = 1")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    assert rels(pstate) == {"app/main.py", "app/lib/x.py"}
+    write(lib / "app" / "pyvenv.cfg", "home = /usr")
+    roots.on_dirty(r["id"], {"app"})
+    roots.run_pending()
+    assert rels(pstate) == {"app/main.py", "app/pyvenv.cfg"}
+
+
+def _old_index(st, lib, n):
+    """An index from before ignore files counted: n of its files are git-ignored now."""
+    for i in range(n):
+        write(lib / "notes" / f"{i}.txt", "x")
+        write(lib / "src" / f"{i}.txt", "x")
+    write(lib / "sub" / ".git" / "HEAD", "x")
+    _, roots = make_pipeline(st, {})
+    r = add_and_scan(roots, lib)
+    q1(st, "SELECT 1")
+    st.writer.run(lambda c: c.execute("DELETE FROM settings WHERE key LIKE 'scan.settled.%'"))
+    write(lib / ".gitignore", "notes/\n")
+    return roots, r["id"]
+
+
+@pytest.mark.parametrize("answer", ["remove", "keep"])
+def test_ignore_files_that_would_drop_much_of_an_index_ask_first(pstate, lib, answer):
+    roots, rid = _old_index(pstate, lib, 60)
+    write(lib / "src" / "new.txt", "x")
+    roots.on_dirty(rid, {"", "notes"})                                      # a partial pass drops none of them either
+    roots.run_pending()
+    roots.rescan(rid)
+    roots.run_pending()
+    root = roots.list()[0]
+    assert root["state"] == "needs_attention" and root["attention"] == {"reason": "many_ignored", "files": 60}
+    assert len(rels(pstate)) == 122 and "src/new.txt" in rels(pstate)      # the rest goes on
+    if answer == "remove":
+        roots.rescan(rid, accept_missing=True)
+    else:
+        roots.set_settings(rid, {"respectGitignore": False})
+    roots.run_pending()
+    root = roots.list()[0]
+    assert (root["state"], root["attention"]) == ("ok", None)
+    assert len(rels(pstate)) == (62 if answer == "remove" else 122)
+    if answer == "remove":                                                  # asked once: rules that change later just count
+        write(lib / ".gitignore", "notes/\nsrc/\n")
+        roots.rescan(rid)
+        roots.run_pending()
+        assert rels(pstate) == {".gitignore"} and roots.list()[0]["state"] == "ok"
+    roots.remove(rid)
+    assert not q(pstate, "SELECT key FROM settings WHERE key LIKE 'scan.settled.%'")
+
+
+def test_the_answer_about_ignored_files_does_not_answer_the_one_about_vanished_files(pstate, lib):
+    roots, rid = _old_index(pstate, lib, 60)
+    roots.rescan(rid)
+    roots.run_pending()
+    assert roots.list()[0]["attention"]["reason"] == "many_ignored"
+    shutil.rmtree(lib / "src")
+    roots.rescan(rid, accept_missing=True)
+    roots.run_pending()
+    assert roots.list()[0]["attention"] == {"vanished": 60, "reason": "many_vanished"}
+    assert not q(pstate, "SELECT 1 FROM files WHERE status = 'missing' OR rel_path LIKE 'notes/%'")
+
+
+def test_few_ignored_files_just_go(pstate, lib):
+    roots, rid = _old_index(pstate, lib, 20)
+    roots.rescan(rid)
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok" and not [r for r in rels(pstate) if r.startswith("notes/")]
+
+
+def test_a_large_folder_question_keeps_the_ignored_files_too(pstate, lib, monkeypatch):
+    roots, rid = _old_index(pstate, lib, 60)
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 100)
+    for i in range(120):
+        write(lib / "more" / f"{i}.txt", "x")
+    roots.rescan(rid)
+    roots.run_pending()
+    assert roots.list()[0]["attention"]["reason"] == "large_folder" and len(rels(pstate)) == 120
+    roots.rescan(rid, accept_large=True)
+    roots.run_pending()
+    assert roots.list()[0]["attention"] == {"reason": "many_ignored", "files": 60}

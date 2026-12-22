@@ -13,7 +13,7 @@ Semantics are git's (gitignore(5) + wildmatch), combined the way ripgrep combine
     wins. Across kinds: .siftignore > .ignore > .gitignore > .git/info/exclude (ripgrep: .rgignore > .ignore >
     .gitignore > exclude).
   - .gitignore and .git/info/exclude apply only inside a git repository (a folder with '.git', or the whole root
-    with root_in_repo=True), and stop at the nearest repository root (an outer repo's .gitignore does not reach
+    with root_in_repo=True: also a root with a .gitignore and no .git, see exclusions.ScanFilter), and stop at the nearest repository root (an outer repo's .gitignore does not reach
     into a nested repo). .ignore and .siftignore apply anywhere.
   - A path inside an ignored folder is ignored (a '!' line cannot re-include it): `ignored()` checks the
     ancestors; a top-down walk that prunes ignored folders gets the same answer from `check()` alone.
@@ -100,8 +100,15 @@ def _class(p: str, i: int) -> Optional[tuple[str, int]]:
     return (f"(?!/)[{body}]" if body else "(?!)"), j
 
 
-def wild_to_regex(p: str) -> Optional[str]:
-    """A gitignore pattern body (no '!', no leading or trailing '/') -> regex source for a full match, or None."""
+# the parts of a pattern that match any number of characters
+_STAR, _FOLDERS, _REST = "[^/]*", "(?:.*/)?", ".*"
+_ANY = (_STAR, _FOLDERS, _REST)
+STARS_MAX = 2                       # a regex tries every way to split the text between more of them: _Linear does not
+
+
+def _tokens(p: str) -> Optional[list[str]]:
+    """A gitignore pattern body (no '!', no leading or trailing '/') -> its parts as regex sources, each matching one
+    character or being one of _ANY; None when the pattern is malformed."""
     out: list[str] = []
     i, n = 0, len(p)
     while i < n:
@@ -112,13 +119,13 @@ def wild_to_regex(p: str) -> Optional[str]:
                 j += 1
             if j - i >= 2 and (i == 0 or p[i - 1] == "/") and (j == n or p[j] == "/"):
                 if j == n:
-                    out.append(".*")
+                    out.append(_REST)
                     i = j
                 else:
-                    out.append("(?:.*/)?")
+                    out.append(_FOLDERS)
                     i = j + 1
             else:
-                out.append("[^/]*")
+                out.append(_STAR)
                 i = j
         elif c == "?":
             out.append("[^/]")
@@ -137,7 +144,70 @@ def wild_to_regex(p: str) -> Optional[str]:
         else:
             out.append(_lit(c))
             i += 1
-    return "".join(out)
+    return out
+
+
+def wild_to_regex(p: str) -> Optional[str]:
+    """A gitignore pattern body -> regex source for a full match, or None."""
+    t = _tokens(p)
+    return None if t is None else "".join(t)
+
+
+class _Linear:
+    """A pattern with more than STARS_MAX stars, matched in time (text x pattern) at most: it follows every way to match
+    at once (the set of places in the pattern reached so far) instead of trying them one after the other. Same answers
+    as the regex of the pattern."""
+
+    def __init__(self, tokens: list[str], flags: int) -> None:
+        self.n = len(tokens)
+        self.any = [t if t in _ANY else None for t in tokens]
+        self.rx = [None if a else re.compile(t, flags) for t, a in zip(tokens, self.any)]
+        run, best = "", ""                           # the longest plain text in it: names without that never match
+        for t, a in zip(tokens, self.any):
+            run = "" if a or len(t) > 2 or t == "." or (len(t) == 2 and t[0] != "\\") else run + t[-1]
+            best = run if len(run) > len(best) else best
+        self.must = "" if flags & re.I else best
+
+    def _reach(self, i: int, states: set) -> None:
+        """Place i, and those after it that need no character. n + 1 + i = inside the folders of part i."""
+        while i not in states:
+            states.add(i)
+            if i >= self.n or self.any[i] is None:
+                return
+            if self.any[i] == _FOLDERS:
+                states.add(self.n + 1 + i)
+            i += 1
+
+    def fullmatch(self, text: str) -> bool:
+        if self.must not in text:
+            return False
+        states: set[int] = set()
+        self._reach(0, states)
+        for ch in text:
+            now: set[int] = set()
+            for i in states:
+                if i > self.n:                       # some folder's name goes on, or ends here
+                    now.add(i)
+                    if ch == "/":
+                        self._reach(i - self.n, now)
+                elif i < self.n:
+                    a = self.any[i]
+                    if a is None:
+                        if self.rx[i].fullmatch(ch):
+                            self._reach(i + 1, now)
+                    elif a == _REST or (a == _STAR and ch != "/"):
+                        self._reach(i, now)
+            if not now:
+                return False
+            states = now
+        return self.n in states
+
+
+def ignores_all(text: str) -> bool:
+    """An ignore file that leaves out everything but what it names ('*', then '!.zshrc'): a made-up file and a made-up
+    folder beside it are both ignored."""
+    f = IgnoreFile("", "gitignore", text)
+    return all((r := f.match("\u00b7", d)) is not None and not r["negated"] for d in (False, True))
 
 
 def _trim_trailing_spaces(s: str) -> str:
@@ -180,9 +250,9 @@ def parse_line(line: str) -> Optional[dict]:
         s = s[1:]
     if not s:
         return None
-    rx = wild_to_regex(s)
-    return {"pattern": raw, "negated": neg, "dirOnly": dir_only, "anchored": anchored, "valid": rx is not None,
-            "body": s, "_rx": rx}
+    t = _tokens(s)
+    return {"pattern": raw, "negated": neg, "dirOnly": dir_only, "anchored": anchored, "valid": t is not None,
+            "body": s, "_tokens": t}
 
 
 def parse(text: str) -> list[dict]:
@@ -208,13 +278,18 @@ class IgnoreFile:
         flags = re.S | (re.I if ignore_case else 0)
         self.rules = []
         for r in parse(text):
-            if r["_rx"] is None:
+            t = r["_tokens"]
+            if t is None:
                 continue
-            self.rules.append((r["negated"], r["dirOnly"], r["anchored"], re.compile(r["_rx"], flags), r))
-        name_all = [r[3].pattern for r in self.rules if not r[2]]
-        path_all = [r[3].pattern for r in self.rules if r[2]]
-        name_files = [r[3].pattern for r in self.rules if not r[2] and not r[1]]
-        path_files = [r[3].pattern for r in self.rules if r[2] and not r[1]]
+            slow = sum(1 for x in t if x in _ANY) > STARS_MAX
+            self.rules.append((r["negated"], r["dirOnly"], r["anchored"],
+                               _Linear(t, flags) if slow else re.compile("".join(t), flags), r))
+        fast = [r for r in self.rules if not isinstance(r[3], _Linear)]
+        self._slow = len(fast) < len(self.rules)
+        name_all = [r[3].pattern for r in fast if not r[2]]
+        path_all = [r[3].pattern for r in fast if r[2]]
+        name_files = [r[3].pattern for r in fast if not r[2] and not r[1]]
+        path_files = [r[3].pattern for r in fast if r[2] and not r[1]]
 
         def comb(lst):
             return re.compile("|".join(f"(?:{x})" for x in lst), flags) if lst else None
@@ -225,10 +300,11 @@ class IgnoreFile:
         sub = rel[len(self.base) + 1:] if self.base else rel
         name = sub.rsplit("/", 1)[-1]
         qn, qp = self._quick[bool(is_dir)]
-        if not ((qn is not None and qn.fullmatch(name)) or (qp is not None and qp.fullmatch(sub))):
+        quick = (qn is not None and qn.fullmatch(name)) or (qp is not None and qp.fullmatch(sub))
+        if not quick and not self._slow:
             return None
         for neg, dir_only, anchored, rx, r in reversed(self.rules):
-            if dir_only and not is_dir:
+            if (dir_only and not is_dir) or (not quick and not isinstance(rx, _Linear)):
                 continue
             if rx.fullmatch(sub if anchored else name):
                 return r

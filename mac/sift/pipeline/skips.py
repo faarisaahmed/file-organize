@@ -55,6 +55,11 @@ def exclude_glob(rel: str) -> str:
     return rel if "/" in rel else f"{rel}/**"
 
 
+def include_glob(rel: str) -> str:
+    """The `include` glob for exactly this path (without a slash it would name everything of that name)."""
+    return rel if "/" in rel else f"/{rel}"
+
+
 class _Langs:
     """filetypes.classify(name).lang, asked once per extension (or name without one)."""
 
@@ -154,7 +159,7 @@ class Tally:
                 # loose files: 'rel/*' lifts ignore rules only, and at the top it would name files everywhere
                 no = why in exclusions.HARD_REASONS or (direct and (not rel or why not in IGNORE_REASONS))
                 r = {"rel": rel, "reason": why, "files": n, "direct": direct, "project": None,
-                     "include": None if no else f"{rel}/*" if direct else rel}
+                     "include": None if no else f"{rel}/*" if direct else include_glob(rel)}
                 if direct:
                     pr = f.project_of(f"{rel}/x" if rel else "x")
                     r["project"] = pr["root"] if pr else None
@@ -260,12 +265,19 @@ def save(conn: Any, root_id: int, report: Optional[dict], counts: Optional[dict]
 
 
 def forget(conn: Any, root_id: int) -> None:
-    conn.execute("DELETE FROM settings WHERE key IN (?, ?, ?)", (*_keys(root_id), sniffed_key(root_id)))
+    conn.execute("DELETE FROM settings WHERE key IN (?, ?, ?, ?)",
+                 (*_keys(root_id), sniffed_key(root_id), settled_key(root_id)))
 
 
 def sniffed_key(root_id: int) -> str:
     """Set once the text indexed before generated files were names-only has been looked at."""
     return f"scan.sniffed.{int(root_id)}"
+
+
+def settled_key(root_id: int) -> str:
+    """Set once a full pass has applied the ignore files to what was indexed: before that, the first pass that would take
+    a large part of the index out asks (Root.attention 'many_ignored')."""
+    return f"scan.settled.{int(root_id)}"
 
 
 class SkipCounter:

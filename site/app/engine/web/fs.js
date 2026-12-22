@@ -11,9 +11,10 @@
 //     (`needs_attention`, reason 'large_folder': scanPreview + acceptLarge); rootSkipSummary = what was skipped and why.
 //   - moves: gone + new paths in the same pass are paired by (size, quick_hash) among rows already known gone;
 //     the pair keeps its files.id. Unlistable subfolders keep their rows. Mass-missing guard: > massShare and
-//     > massMin of a root's files vanished -> `needs_attention`, nothing marked until rescan({acceptMissing}).
+//     > massMin of a root's files vanished -> `needs_attention`, nothing marked until rescan({acceptMissing}). The same
+//     share taken out by ignore files for the first time (`settled` in 'roots.scans') asks too: reason 'many_ignored'.
 //   - overlapping handles (§7.6): inside an existing root -> E_CONFLICT inside_root, the same folder -> same_root,
-//     a parent of existing roots absorbs them (ids kept, paths rewritten).
+//     a parent of existing roots absorbs them (ids kept, paths rewritten; their settings go on for their folder only).
 import { ERR, SiftError } from '../contract.js';
 import { classify as classifyType } from '../core/filetypes.js';
 import { isIncluded } from '../core/exclusions.js';
@@ -34,6 +35,8 @@ const COUNT_MAX_MS = 10000;
 const MAX_EXCLUDES = 5000;            // the large-folder question lists every top-level folder: all may be unticked
 const MAX_GLOBS = 500;
 const MAX_GLOB_LEN = 4096;           // a whole relative path
+// ignore files that were not written for Sift: the first time they would empty much of an index, the user is asked
+const ASKED_REASONS = new Set(['gitignore', 'git-exclude', 'ignorefile']);
 const NO_SKIPS = Object.freeze({ files: 0, folders: 0, uncounted: 0 });
 
 // ------------------------------------------------------------------ IndexedDB (handles, backup file handle)
@@ -149,7 +152,7 @@ export function createFs(o) {
       for (const [k, v] of Object.entries(saved)) {
         const id = Number(k);
         const row = db.get('SELECT state FROM roots WHERE id = ?', [id]);
-        if (row && row.state === 'needs_attention' && v && typeof v === 'object') attention.set(id, v.reason === 'large_folder' ? { reason: v.reason, files: Number(v.files) || 0 }
+        if (row && row.state === 'needs_attention' && v && typeof v === 'object') attention.set(id, v.reason === 'large_folder' || v.reason === 'many_ignored' ? { reason: v.reason, files: Number(v.files) || 0 }
           : { vanished: Number(v.vanished) || 0, reason: String(v.reason || 'many_vanished') });
       }
     }
@@ -162,7 +165,7 @@ export function createFs(o) {
     if (v && v.summary && v.preview) scans.set(Number(k), v);
   }
   const persistScans = (d) => repo.setSetting(d, 'roots.scans', Object.fromEntries([...scans].map(([id, x]) => [id,
-    { scannedAt: x.scannedAt, summary: x.summary, preview: x.preview }])));
+    { scannedAt: x.scannedAt, summary: x.summary, preview: x.preview, settled: Boolean(x.settled) }])));
   const langs = new Map();            // extension -> language, for the projects' language mix
   const langOf = (name) => {
     const i = name.lastIndexOf('.');
@@ -194,7 +197,14 @@ export function createFs(o) {
     return { exclude: list(s.exclude), namesOnly: list(s.namesOnly), include: list(s.include), respectGitignore: s.respectGitignore !== false };
   }
 
-  const filterOf = (row) => new RootFilter(rootSettings(row), sensitiveDefaults(), { rootName: row.name });
+  /** Internal: sub-folders that were roots of their own with respectGitignore off (scan.js RootFilter). */
+  function ignoreOff(row) {
+    const s = storedSettings(row);
+    return s.respectGitignore !== false && Array.isArray(s.gitignoreOff) ? s.gitignoreOff : [];
+  }
+  const settingsDoc = (s, off, accept) => JSON.stringify({ ...s, ...(off.length && s.respectGitignore ? { gitignoreOff: off } : {}), ...(accept ? { acceptLarge: true } : {}) });
+
+  const filterOf = (row) => new RootFilter({ ...rootSettings(row), gitignoreOff: ignoreOff(row) }, sensitiveDefaults(), { rootName: row.name });
 
   /** The user agreed to index this folder however large it is. */
   const acceptedLarge = (row) => storedSettings(row).acceptLarge === true;
@@ -369,7 +379,27 @@ export function createFs(o) {
     snapshots.get(rootId).__list = { files, paths };
   }
 
+  /** What an absorbed folder was told goes on for that folder only ("index it however large" does not). */
+  async function carrySettings(newId, absorb) {
+    const out = { exclude: [], namesOnly: [], include: [], respectGitignore: true };
+    const off = [];
+    for (const { rootId, prefix } of absorb) {
+      const row = rootRow(rootId);
+      const old = rootSettings(row);
+      off.push(...(old.respectGitignore ? ignoreOff(row).map((p) => `${prefix}/${p}`) : [prefix]));
+      for (const k of ['exclude', 'namesOnly', 'include']) {
+        for (const glob of old[k]) {
+          const g = glob.replace(/^\/+|\/+$/g, '');
+          const one = g.includes('/') || (k === 'include' && glob.trim().startsWith('/'));   // '/data' as an include is one path
+          out[k].push(one ? `${prefix}/${g}` : `${prefix}/**/${g}`);
+        }
+      }
+    }
+    await writer.submit((d) => d.run('UPDATE roots SET settings = ? WHERE id = ?', [settingsDoc(out, off, false), newId]), { urgent: true });
+  }
+
   async function absorbRoots(newId, newName, absorb) {
+    await carrySettings(newId, absorb);
     for (const { rootId, prefix } of absorb) {
       const rows = db.all('SELECT id, rel_path FROM files WHERE root_id = ?', [rootId]);
       for (let i = 0; i < rows.length; i += CHUNK) {
@@ -381,9 +411,11 @@ export function createFs(o) {
           }
         }, { weight: part.length });
       }
-      await writer.submit((d) => d.run('DELETE FROM roots WHERE id = ?', [rootId]), { urgent: true });
-      handles.delete(rootId);
+      queue.delete(rootId);
+      attention.delete(rootId);
       scans.delete(rootId);
+      await writer.submit((d) => { d.run('DELETE FROM roots WHERE id = ?', [rootId]); persistAttention(d); persistScans(d); }, { urgent: true });
+      handles.delete(rootId);
       unwatch(rootId);
       try { await idb.delete('handles', rootId); } catch { /* gone */ }
     }
@@ -469,7 +501,8 @@ export function createFs(o) {
       again.push(...textRows("t.state = 2 AND f.kind IN ('code', 'text')").filter((f) => isIncluded(f.rel_path, cur) && !isIncluded(f.rel_path, next)));
     }
     await writer.submit((d) => {
-      d.run('UPDATE roots SET settings = ? WHERE id = ?', [JSON.stringify(accept ? { ...next, acceptLarge: true } : next), row.id]);
+      // (a new respectGitignore answers for the whole folder)
+      d.run('UPDATE roots SET settings = ? WHERE id = ?', [settingsDoc(next, next.respectGitignore === cur.respectGitignore ? ignoreOff(row) : [], accept), row.id]);
       if (answered) d.run("UPDATE roots SET state = 'scanning' WHERE id = ?", [row.id]);
       persistAttention(d);
       for (const f of again) repo.enqueue(d, f.id, { text: Number(K.priorities.metaText) }, null, { reset: true });
@@ -482,7 +515,8 @@ export function createFs(o) {
   // ------------------------------------------------------------------ scan / reconcile
   function scheduleScan(rootId, opts) {
     const prev = queue.get(rootId) || {};
-    queue.set(rootId, { acceptMissing: Boolean(prev.acceptMissing || (opts && opts.acceptMissing)) });
+    const either = (k) => Boolean(prev[k] || (opts && opts[k]));
+    queue.set(rootId, { acceptMissing: either('acceptMissing'), acceptIgnored: either('acceptIgnored') });
     pump();
   }
 
@@ -528,8 +562,10 @@ export function createFs(o) {
     const ids = rootId == null ? db.all('SELECT id FROM roots ORDER BY id').map((r) => r.id) : [rootRow(rootId).id];
     for (const id of ids) {
       if (opts && opts.acceptLarge && rootId != null) { await setRootSettings(id, { acceptLarge: true }); continue; }
+      // the answer is to the question that is open: files that vanished meanwhile are asked about on their own
+      const ignored = Boolean(opts && opts.acceptMissing) && (attention.get(id) || {}).reason === 'many_ignored';
       if (opts && opts.acceptMissing && !isLargePending(id)) attention.delete(id);
-      scheduleScan(id, opts || {});
+      scheduleScan(id, ignored ? { acceptIgnored: true } : opts || {});
     }
   }
 
@@ -602,7 +638,7 @@ export function createFs(o) {
     const prev = scans.get(row.id);
     if (prev && prev.tally) res.tally.adoptCounts(prev.tally);
     const h = row.kind === 'handle' ? handles.get(row.id) : null;
-    scans.set(row.id, { scannedAt: now(), endedAt: Date.now(), tookMs, tally: res.tally, filter: res.filter,
+    scans.set(row.id, { settled: Boolean(prev && prev.settled), scannedAt: now(), endedAt: Date.now(), tookMs, tally: res.tally, filter: res.filter,
       counter: h ? new SkipCounter(h, res.tally) : null, counting: null, summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
   }
 
@@ -689,11 +725,25 @@ export function createFs(o) {
     // is exact only where it listed the folders; elsewhere (a removed folder) just the rules that need no listing count
     const filter = res.filter || new RootFilter(rootSettings(row), sensitiveDefaults());
     const found = new Set(res.files.map((f) => f.rel));
-    const skippedIds = new Set(known.filter((k) => k.status !== 'trashed' && !found.has(k.rel_path) && filter.skips(k.rel_path, false)).map((k) => k.id));
+    const okCount = known.filter((k) => k.status === 'ok').length;
+    const share = Number(K.missing.massShare);
+    const massMin = Number(K.missing.massMin);
+    const skippedIds = new Set();
+    const ignored = [];
+    for (const k of known) {
+      const why = k.status === 'trashed' || found.has(k.rel_path) ? null : filter.skipReason(k.rel_path, false);
+      if (why) skippedIds.add(k.id);
+      if (k.status === 'ok' && ASKED_REASONS.has(why)) ignored.push(k.id);
+    }
+    // the first time ignore files would take a large part of the index out, those rows stay until the user answers
+    const last = scans.get(row.id);
+    const kept = new Set(last && !last.settled && !opts.acceptIgnored && ignored.length > share * okCount && ignored.length > massMin ? ignored : []);
+    for (const id of kept) skippedIds.delete(id);
+    if (last && !kept.size) last.settled = true;
     // 1. moves: pair new paths with gone rows by (size, quick_hash) among rows already known gone
     const goneBySize = new Map();
     // (a truncated walk did not see every file, so a "gone" row may just lie past web.maxFiles: no pairing then)
-    for (const g of res.truncated ? [] : diff.gone) if (g.quick_hash && g.size > 0 && !skippedIds.has(g.id)) {
+    for (const g of res.truncated ? [] : diff.gone) if (g.quick_hash && g.size > 0 && !skippedIds.has(g.id) && !kept.has(g.id)) {
       if (!goneBySize.has(g.size)) goneBySize.set(g.size, []);
       goneBySize.get(g.size).push(g);
     }
@@ -711,17 +761,15 @@ export function createFs(o) {
       added.push(f);
     }
     const movedIds = new Set(moves.map((m) => m.g.id));
-    const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id));
+    const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id) && !kept.has(g.id));
     // 2. mass-missing guard
-    const okCount = known.filter((k) => k.status === 'ok').length;
     // a truncated walk may see other files than the one before it: the rows it did not see stay, so they count too
     if (res.truncated && res.room != null) added = added.slice(0, Math.max(0, res.room - (okCount - skippedIds.size)));
-    const share = Number(K.missing.massShare);
-    const massMin = Number(K.missing.massMin);
     // a walk truncated at web.maxFiles did not see every file: nothing is known to have vanished (and nothing is marked)
-    const mass = !res.truncated && vanished.length > share * okCount && vanished.length > massMin;
+    const mass = !res.truncated && !opts.acceptMissing && vanished.length > share * okCount && vanished.length > massMin;
     let state = 'ok';
-    if (mass && !opts.acceptMissing) { state = 'needs_attention'; attention.set(row.id, { vanished: vanished.length, reason: 'many_vanished' }); }
+    if (kept.size) { state = 'needs_attention'; attention.set(row.id, { reason: 'many_ignored', files: kept.size }); }   // one question at a time
+    else if (mass) { state = 'needs_attention'; attention.set(row.id, { vanished: vanished.length, reason: 'many_vanished' }); }
     else attention.delete(row.id);
 
     const inChunks = async (list, fn) => {
@@ -810,7 +858,7 @@ export function createFs(o) {
     }
     // 8. missing (guarded)
     const missing = vanished.map((g) => g.id);
-    const marked = state !== 'needs_attention' && !res.truncated ? missing.length : 0;
+    const marked = !mass && !res.truncated ? missing.length : 0;
     if (marked) {
       await writer.submit((d) => repo.markMissing(d, missing, t), { weight: missing.length });
     }

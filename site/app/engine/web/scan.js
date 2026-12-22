@@ -18,9 +18,12 @@ const COUNT_DIRS = 16;
 const RULE_FILE_MAX = 1 << 20;    // a larger ignore file is not read
 const TOP = 100;                  // entries of the review lists
 const TOP_DOUBT = 50;             // of them kept for folders skipped by an ambiguous name (build-ambiguous)
+const TOP_OWN = 20;               // ... and for folders the user excluded (never counted, so never "big")
 const SLICE_MS = 50;              // a walk that never waits for the disk (snapshots) lets the engine answer this often
 const MACHINE = new Set(['lockfile', 'minified', 'generated']);
 const IGNORE_FILE_REASONS = new Set(['gitignore', 'git-exclude', 'ignorefile', 'siftignore']);
+/** Never opened, not even to count (so not "uncounted" either): system folders and what the user told Sift to leave alone. */
+const NEVER_COUNTED = new Set(['system', 'excluded']);
 const PROGRESS_EVERY = 250;
 
 const nfc = (s) => String(s).normalize('NFC');
@@ -61,8 +64,8 @@ const coreGlobs = (list) => (Array.isArray(list) ? list : []).map((g) => `/${g}/
 /** ScanFilter plus:
  *  - `exclude` patterns that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
  *    unticking a thousand folders costs nothing per file, and 'docs/**' skips the folder docs itself unopened;
- *  - a .gitignore directly in the root counts although there is no .git beside it: the root is then a folder of a
- *    repository (whose top the browser cannot see) or an unpacked copy of one. */
+ *  - `gitignoreOff` (internal): folders that were roots with "Respect .gitignore" off before this root absorbed them. In
+ *    them only .siftignore files hide anything; the rest of the root keeps its own setting. */
 export class RootFilter extends ScanFilter {
   constructor(settings = null, sensitive = true, opts = {}) {
     const at = new Set();
@@ -78,6 +81,13 @@ export class RootFilter extends ScanFilter {
     super({ ...(settings || {}), exclude: coreGlobs(rest), namesOnly: coreGlobs(settings && settings.namesOnly) }, sensitive, opts);
     this.at = at;
     this.whole = whole;
+    this.off = new Set(this.respect ? ((settings && settings.gitignoreOff) || []).map(nfc) : []);
+  }
+
+  obeys(p, kind) {
+    if (!super.obeys(p, kind)) return false;
+    if (kind !== 'siftignore' && this.off.size) for (let a = p; a; a = parentOf(a)) if (this.off.has(a)) return false;
+    return true;
   }
 
   /** An exclude pattern names exactly p. */
@@ -90,24 +100,24 @@ export class RootFilter extends ScanFilter {
   level(p, isDir) { return this.named(p, isDir) ? ['skip', 'excluded'] : super.level(p, isDir); }
   alwaysClosed(d) { return this.named(d, true) || super.alwaysClosed(d); }
 
-  enter(relDir, names, files = null) {
-    if (!relDir && this.respect) {
-      const ns = new Set(names);
-      if (ns.has('.gitignore') && !ns.has('.git/') && !ns.has('.git')) this.ignores.rootInRepo = true;
-    }
-    return super.enter(relDir, names, files);
-  }
-
   /** Is this path skipped? Exact where the folders above it were listed; elsewhere by the rules that need no listing. */
-  skips(rel, isDir) {
-    if (!this.missingAncestors(parentOf(rel)).length) return this.classify(rel, isDir)[0] === 'skip';
-    for (let a = parentOf(rel); a; a = parentOf(a)) if (this.named(a, true)) return true;
-    return this.named(rel, isDir) || classify(rel, isDir, this.rs, this.sd) === 'skip';
+  skips(rel, isDir) { return this.skipReason(rel, isDir) !== null; }
+
+  /** ... and why: null = not skipped; 'rule' where only the rules that need no listing are known. */
+  skipReason(rel, isDir) {
+    if (!this.missingAncestors(parentOf(rel)).length) {
+      const [verdict, reason] = this.classify(rel, isDir);
+      return verdict === 'skip' ? reason : null;
+    }
+    for (let a = parentOf(rel); a; a = parentOf(a)) if (this.named(a, true)) return 'excluded';
+    return this.named(rel, isDir) || classify(rel, isDir, this.rs, this.sd) === 'skip' ? 'rule' : null;
   }
 }
 
 /** The exclude glob for exactly this folder (a glob without '/' would name every folder of that name). */
 export const excludeGlob = (rel) => (rel.includes('/') ? rel : `${rel}/**`);
+/** The include glob for exactly this path. */
+export const includeGlob = (rel) => (rel.includes('/') ? rel : `/${rel}`);
 
 // ------------------------------------------------------------------ what a scan kept and skipped
 export class ScanTally {
@@ -144,6 +154,11 @@ export class ScanTally {
   /** files: how many are inside (null: not known, the folder was not opened). */
   skipDir(rel, reason, files = null) {
     if (this.folders.has(rel)) return;
+    if (NEVER_COUNTED.has(reason)) {
+      this.folders.set(rel, { reason, files: null });
+      this.reason(reason).folders++;
+      return;
+    }
     this.folders.set(rel, { reason, files });
     const r = this.reason(reason);
     r.folders++;
@@ -161,7 +176,7 @@ export class ScanTally {
 
   setCount(rel, files) {
     const f = this.folders.get(rel);
-    if (!f || f.files !== null) return;
+    if (!f || f.files !== null || NEVER_COUNTED.has(f.reason)) return;
     f.files = files;
     const r = this.reason(f.reason);
     r.files += files;
@@ -212,11 +227,12 @@ export class ScanTally {
     all.sort((a, b) => (b.files ?? -1) - (a.files ?? -1) || rank(a) - rank(b) || byText(a.rel, b.rel));
     // a committed vendor/ or target/ is the one thing the rules can get wrong: those stay in the list however small
     const doubt = new Set(all.filter((x) => x.reason === 'build-ambiguous').slice(0, TOP_DOUBT));
+    for (const x of all.filter((y) => y.reason === 'excluded' && !y.direct).slice(0, TOP_OWN)) doubt.add(x);
     let room = TOP - doubt.size;
     return all.filter((x) => doubt.has(x) || room-- > 0).map((x) => {
       // loose files: 'rel/*' lifts ignore rules only, and at the top it would name files everywhere
       const no = HARD_REASONS.has(x.reason) || (x.direct && (!x.rel || !IGNORE_FILE_REASONS.has(x.reason)));
-      const out = { ...x, project: null, include: no ? null : x.direct ? `${x.rel}/*` : x.rel };
+      const out = { ...x, project: null, include: no ? null : x.direct ? `${x.rel}/*` : includeGlob(x.rel) };
       if (!filter) return out;
       const why = x.direct ? { project: (filter.projectOf(`${x.rel ? `${x.rel}/` : ''}x`) || {}).root ?? null } : filter.explain(x.rel, true);
       out.project = why.project ?? null;
@@ -516,7 +532,7 @@ export class SkipCounter {
     this.root = root;
     this.tally = tally;
     const rank = (r) => { const i = COUNT_ORDER.indexOf(r); return i < 0 ? COUNT_ORDER.length : i; };
-    this.jobs = [...tally.folders].filter(([, f]) => f.files === null).sort((a, b) => rank(b[1].reason) - rank(a[1].reason)).map(([rel]) => rel);
+    this.jobs = [...tally.folders].filter(([, f]) => f.files === null && !NEVER_COUNTED.has(f.reason)).sort((a, b) => rank(b[1].reason) - rank(a[1].reason)).map(([rel]) => rel);
     this.stack = [];              // {job:{rel, n, open}, h}: folders still to list
     this.open = new Set();        // jobs begun and not finished
     this.busy = 0;

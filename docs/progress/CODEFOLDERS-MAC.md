@@ -70,8 +70,6 @@ browser engine (CODEFOLDERS-WEB.md).
 ## Not done
 
 - Git's global excludes file (`core.excludesFile`, `~/.config/git/ignore`) is not read.
-- An `include` of a top-level folder cannot be anchored (core rule), as in the browser.
-- UI: `views/banners.js` has no text for `large_folder` yet (see CODEFOLDERS-WEB.md).
 
 ## Results
 

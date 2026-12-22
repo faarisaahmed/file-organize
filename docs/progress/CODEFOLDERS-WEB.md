@@ -62,11 +62,9 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
 
 ## For the UI package
 
-- **`views/banners.js` shows every `needs_attention` root as "Most of X seems to be gone"**: it needs a branch for
-  `attention.reason === 'large_folder'` (open the preview sheet; `scanPreview`), and Settings' "Check again" likewise.
+- Done: CODEFOLDERS-UI.md.
 - Use the `exclude` / `include` globs the lists give, not `rel`: a glob without `/` names every folder of that name, so a
-  top-level folder is excluded as `docs/**`. An `include` for a top-level folder cannot be anchored (core rule: `x/**` = `x`),
-  so it also brings back other skipped folders of that name.
+  top-level folder is excluded as `docs/**` and included as `/docs`.
 - Projects can be searched by folder name today: `in:acme-web` (core/query.js). A Projects facet can be built from
   `rootSkipSummary().projects`.
 - `scanPreview.maxFiles` is what the browser can take: say so when `files` is larger (the rest is cut off in listing order).

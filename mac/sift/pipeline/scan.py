@@ -176,8 +176,8 @@ class RootIgnores(ignore.IgnoreTree):
     """The ignore files under the root, plus those of the repository the root lies in (only the Mac can read them): as if
     the whole repository had been added. `outer` = their tree, whose root is the repository; `at` = this root in it."""
 
-    def __init__(self, repo: Optional[str], root_path: str, respect: bool) -> None:
-        super().__init__(root_in_repo=repo is not None and respect)
+    def __init__(self, repo: Optional[str], root_path: str) -> None:
+        super().__init__(root_in_repo=repo is not None)
         self.outer: Optional[ignore.IgnoreTree] = None
         self.at = ""
         self.fold = False
@@ -185,14 +185,13 @@ class RootIgnores(ignore.IgnoreTree):
             return
         self.at = nfc(os.path.relpath(root_path, repo))
         out = ignore.IgnoreTree()
-        if respect:
-            self.fold = ignore.git_ignore_case(_read_rule_file(f"{repo}/.git/config"))
-            out.mark_repo("", self.fold)
+        self.fold = ignore.git_ignore_case(_read_rule_file(f"{repo}/.git/config"))
+        out.mark_repo("", self.fold)
         dirs = [""] + ignore._ancestors(_parent(self.at))[-2::-1]           # the repository first, then down to the root
         for i, d in enumerate(dirs):
             up = "../" * (len(dirs) - i)
             for f in (*ignore.IGNORE_FILES, ".git/info/exclude"):
-                if (respect or f == ".siftignore") and (not d or f != ".git/info/exclude"):
+                if not d or f != ".git/info/exclude":
                     text = _read_rule_file(f"{_abs(repo, d)}/{f}")
                     if text is not None:
                         out.add(d, ignore.KIND_OF_FILE[f], text, up + f)
@@ -242,8 +241,8 @@ class RootFilter(exclusions.ScanFilter):
     """ScanFilter plus what only the engines need (browser twin: engine/web/scan.js RootFilter):
     - `exclude` globs that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
       unticking thousands of folders costs nothing per file, and 'docs/**' skips the folder docs itself unlisted;
-    - `gitignoreOff` (Mac, internal): folders that were roots with "Respect .gitignore" off before this root absorbed
-      them. In them only .siftignore files count; the rest of the root keeps its own setting;
+    - `gitignoreOff` (internal): folders that were roots with "Respect .gitignore" off before this root absorbed
+      them. In them only .siftignore files hide anything; the rest of the root keeps its own setting;
     - RootIgnores: a root inside a repository obeys the ignore files above it too."""
 
     def __init__(self, root_settings: Optional[dict], sensitive_defaults: bool, root_path: str) -> None:
@@ -261,7 +260,9 @@ class RootFilter(exclusions.ScanFilter):
         super().__init__({**(root_settings or {}), "exclude": _core_globs(rest),
                           "namesOnly": _core_globs((root_settings or {}).get("namesOnly"))}, sensitive_defaults,
                          root_name=os.path.basename(root_path))
-        self.ignores: RootIgnores = RootIgnores(repo_above(root_path), root_path, self.respect)
+        repo = repo_above(root_path)
+        self.in_repo = repo is not None
+        self.ignores: RootIgnores = RootIgnores(repo, root_path)
         self.off = {nfc(str(p)).strip("/") for p in (root_settings or {}).get("gitignoreOff") or []} if self.respect \
             else set()
 
@@ -285,25 +286,8 @@ class RootFilter(exclusions.ScanFilter):
     def _always_closed(self, d: str) -> bool:
         return self._named(d, True) or super()._always_closed(d)
 
-    def wanted(self, rel_dir: str, names: Iterable[str]) -> list:
-        out = super().wanted(rel_dir, names)
-        return [f for f in out if f in (".siftignore", ".git/HEAD")] if self._off_at(rel_dir) else out
-
-    def _rule(self, p: str, is_dir: bool) -> Optional[dict]:
-        ig = super()._rule(p, is_dir)
-        if ig is None and not self.ignores.files and self.ignores.outer is not None:
-            # no ignore file below the root: super() did not look at those above it (an include lifts them)
-            ig = self.ignores.check(p, is_dir)
-            if ig is not None and ig["ignored"] and self._included_above(p) is not None:
-                return None
-        if ig is not None and ig["kind"] != "siftignore":
-            off = self._off_at(p)
-            if off is not None:
-                return self.ignores.check(p, is_dir, off)       # not what the folders above it say
-        return ig
-
-    def _git_keeps(self, p: str) -> bool:
-        return self._off_at(p) is None and super()._git_keeps(p)
+    def _obeys(self, p: str, kind: str) -> bool:
+        return super()._obeys(p, kind) and (kind == "siftignore" or self._off_at(p) is None)
 
 
 class RootRules:
@@ -335,8 +319,9 @@ class RootRules:
         r = self.filter.enter(rel, names, texts)
         pr = r["project"]
         rules = tuple(sorted((k, v) for k, v in texts.items() if k != ".git/HEAD"))
-        sig = (r["skip"], tuple(pr["outputs"]) if pr else None, bool(pr and pr["repo"]), rules)
-        now = None if sig == (None, None, False, ()) else sig
+        sig = (r["skip"], tuple(pr["outputs"]) if pr else None, bool(pr and pr["repo"]), rules,
+               self.filter.is_env(rel))
+        now = None if sig == (None, None, False, (), False) else sig
         changed = rel in self.seen and self.seen[rel] != now
         self.seen[rel] = now
         return r["skip"], changed

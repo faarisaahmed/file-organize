@@ -179,6 +179,16 @@ WILD = [
     ("/", [("x", False)]),
     ("!", [("!", False)]),
     ("Foo.LOG", [("foo.log", False), ("Foo.LOG", False)]),
+    # more than two stars: matched without a regex (ignore._Linear)
+    ("*a*b*c", [("abc", False), ("xaybzc", False), ("cba", False), ("aabbcc", True), ("abcd", False), ("a/b/c", False)]),
+    ("*a*a*a*a*a*a*b", [("a" * 40, False), ("a" * 40 + "b", False), ("d/" + "a" * 6 + "b", False), ("aaaaab", False)]),
+    ("/**/x*y*/z*", [("xy/z", False), ("a/b/xaya/zz", False), ("a/xy/b/z", False), ("a/x/y/z", False), ("a/xy/z", True)]),
+    ("a/**/b/**/*c", [("a/b/c", False), ("a/1/2/b/3/xc", False), ("a/1/b", False), ("a/bc", False), ("a/b/b/cc", False)]),
+    ("a/**/b*/**", [("a/b", True), ("a/b/x", False), ("a/q/bx/y/z", False), ("a/q/b", False), ("a/q/x/y", False)]),
+    ("**/*/**/k", [("k", False), ("a/k", False), ("a/b/k", False), ("a/kk", False)]),
+    ("*[a-c]*[!x]*?.\\*", [("a1z.*", False), ("ax.*", False), ("bxyz.*", False), ("bxyz.q", False), ("b😀ä.*", False)]),
+    ("*.a*.b*.c/", [("1.a2.b3.c", True), ("1.a2.b3.c", False), ("1.a2.b3.c/x", False), (".a.b.c", True)]),
+    ("***x***y**z*", [("xyz", False), ("1x2y3z4", False), ("x/y/z", False)]),
 ]
 LINES = ["", "   ", "#x", "\\#x", "!x", "\\!x", "!", "/", "x/", "/x/", "a/b/", "x\\ ", "x   ", "x\\  ", "x\r",
          "**/a", "a/**", "[x", "\\", "x\\", "[[:alpha:]]", "[[:nope:]]", "!/a/", "\ufeffx", "a\tb", "Ä/"]
@@ -243,8 +253,8 @@ def gen_ignore() -> list:
     for pat, paths in WILD:
         res.append(tree_case(f"wild {pat}", [{"dir": "", "kind": "gitignore", "text": pat + "\n"}], repo,
                              [p + ("/" if d else "") for p, d in paths]))
-    res.append(tree_case("wild ignorecase", [{"dir": "", "kind": "gitignore", "text": "Foo.LOG\n[A-C]x\n"}],
-                         [{"dir": "", "ignoreCase": True}], ["foo.log", "FOO.LOG", "bx", "Bx", "dx"]))
+    res.append(tree_case("wild ignorecase", [{"dir": "", "kind": "gitignore", "text": "Foo.LOG\n[A-C]x\n*Q*Ä*Z\n"}],
+                         [{"dir": "", "ignoreCase": True}], ["foo.log", "FOO.LOG", "bx", "Bx", "dx", "1q2ä3z", "1Q2Ä3Z", "qz"]))
     res.append(tree_case("lab", LAB_IGNORES, repo, LAB_FILES))
     res.append(tree_case("lab, ignore case", LAB_IGNORES, [{"dir": "", "ignoreCase": True}],
                          ["APP.LOG", "Keep.log", "OUT/x", "Logs/important.txt", "SRC/A.SNAP"]))
@@ -537,6 +547,59 @@ CODE_WS_TEXTS = {
 }
 
 
+def _under(top: str, paths: list, texts: dict) -> tuple:
+    return [f"{top}/{p}" for p in paths], {f"{top}/{k}": v for k, v in texts.items()}
+
+
+# findings of the review before the merge (docs/progress/CODEFOLDERS-FIXES.md)
+ENV = ["pyvenv.cfg", "bin/pip", "include/x.h", "lib/python3.11/site-packages/x.py", "lib64/y"]
+ENV_PATHS = [f"myapp/{p}" for p in ENV + [".git/HEAD", "app.py", "README.md", "src/lib/a.py"]] + \
+    [f"tracked/{p}" for p in ENV + [".git/HEAD", ".gitignore", "setup.py", "Scripts/x.ps1"]] + \
+    [f"dot/{p}" for p in ENV + [".gitignore", "CACHEDIR.TAG", ".lock", "main.py", "pkg/m.py"]] + \
+    [f"docs/{p}" for p in ENV + ["thesis.tex"]] + [f"py311/{p}" for p in ENV + [".gitignore", "CACHEDIR.TAG", ".lock"]] + \
+    [f"env/{p}" for p in ENV] + ["mini/conda-meta/a.json", "mini/LICENSE.txt", "mini/bin/python", "mini/pkgs/a/b.py",
+                                 "cproj/conda-meta/a.json", "cproj/package.json", "cproj/pkgs/a/b.py", "cproj/ssl/c.cnf",
+                                 "cproj/src/i.js"]
+ENV_TEXTS = {"tracked/.gitignore": "__pycache__/\n/lib/\n", "dot/.gitignore": "# Created by venv\n*\n", "py311/.gitignore": "*\n"}
+OFF_PATHS = ["svc/.git/HEAD", "svc/.gitignore", "svc/go.mod", "svc/bin/deploy.sh", "svc/vendor/x.go", "svc/a.log",
+             "web/.git/HEAD", "web/.gitignore", "web/package.json", "web/build/webpack.config.js", "web/dist/index.js",
+             "web/coverage/lcov.info", "web/data/package.json", "web/data/dist/x.js", "kept/.git/HEAD", "kept/.gitignore",
+             "kept/Cargo.toml", "kept/target/notes.txt", "norepo/.gitignore", "norepo/package.json", "norepo/dist/x.js",
+             "out/.git/HEAD", "out/.gitignore", "out/in/.git/HEAD", "out/in/.gitignore", "out/in/package.json", "out/in/build/x.js"]
+OFF_TEXTS = {"svc/.gitignore": "*.log\n", "web/.gitignore": "node_modules/\n/coverage/\n/data/\n", "kept/.gitignore": "!/target/\n",
+             "norepo/.gitignore": "*.log\n", "out/.gitignore": "in/\n", "out/in/.gitignore": "*.log\n"}
+ANCHOR_PATHS = [".gitignore", "data/a.csv", "x.log", "p0/.git/HEAD", "p0/.gitignore", "p0/data/big.csv", "p0/x.log",
+                "p1/.git/HEAD", "p1/.gitignore", "p1/data/big.csv", "node_modules/a.js", "p1/node_modules/a.js"]
+ANCHOR_TEXTS = {k: "/data/\n*.log\n" for k in (".gitignore", "p0/.gitignore", "p1/.gitignore")}
+HOME_PATHS = [".git/HEAD", ".gitignore", ".zshrc", "Documents/a.txt", "code/p/.git/HEAD", "code/p/.gitignore", "code/p/x.log"]
+HOME_TEXTS = {".gitignore": "*\n!.zshrc\n", "code/p/.gitignore": "*.log\n"}
+ZIP_PATHS = [".gitignore", "data/x.csv", "a.log", "src/a.py", "src/.gitignore", "src/b.bak"]
+ZIP_TEXTS = {".gitignore": "data/\n*.log\n", "src/.gitignore": "*.bak\n"}
+REVIEW_SCANS = [
+    {"name": "projects that are also virtualenvs", "paths": ENV_PATHS, "texts": ENV_TEXTS, "settings": {},
+     "queries": [["myapp/lib/python3.11/site-packages/x.py", False], ["tracked/bin/pip", False], ["cproj/pkgs/a", True]]},
+    {"name": "projects that are also virtualenvs, include", "paths": ENV_PATHS, "texts": ENV_TEXTS,
+     "settings": {"include": ["myapp/bin", "py311"]}},
+    {"name": "a root that is also a virtualenv", "paths": ENV + ["app.py", "src/x.py"], "settings": {}, "rootName": "app"},
+    {"name": "a virtualenv added on purpose", "paths": ENV, "settings": {}, "rootName": "env"},
+    {"name": "committed build folders", "paths": OFF_PATHS, "texts": OFF_TEXTS, "settings": {}},
+    {"name": "committed build folders, gitignore off", "paths": OFF_PATHS, "texts": OFF_TEXTS,
+     "settings": {"respectGitignore": False}},
+    *({"name": f"include {g}", "paths": ANCHOR_PATHS, "texts": ANCHOR_TEXTS, "settings": {"include": [g]}}
+      for g in ("data", "/data", "/data/", "/data/**", "/x.log", "/p1/data", "/node_modules", "//data")),
+    {"name": "dotfiles in the home folder", "paths": HOME_PATHS, "texts": HOME_TEXTS, "settings": {}, "rootName": "u"},
+    {"name": "dotfiles by info/exclude", "paths": HOME_PATHS[:1] + HOME_PATHS[2:] + [".git/info/exclude"], "settings": {},
+     "texts": {".git/info/exclude": "/*\n", "code/p/.gitignore": "*.log\n"}},
+    {"name": "a list of what may stay", "paths": [".git/HEAD", ".gitignore", "a/x.txt", "a/x.bin"], "settings": {},
+     "texts": {".gitignore": "*\n!*/\n!*.txt\n"}},
+    dict(zip(("paths", "texts"), _under("home", HOME_PATHS, HOME_TEXTS)), name="dotfiles below the root", settings={}),
+    {"name": "everything in a .siftignore", "paths": [".siftignore", "a/x.txt"], "texts": {".siftignore": "*\n"}, "settings": {}},
+    {"name": "an unpacked copy", "paths": ZIP_PATHS, "texts": ZIP_TEXTS, "settings": {}},
+    {"name": "an unpacked copy, gitignore off", "paths": ZIP_PATHS, "texts": ZIP_TEXTS, "settings": {"respectGitignore": False}},
+    dict(zip(("paths", "texts"), _under("sub", ZIP_PATHS, ZIP_TEXTS)), name="an unpacked copy below the root", settings={}),
+]
+
+
 def exclusions_extra() -> list:
     res = []
     for rel, is_dir, rs in WHY:
@@ -567,7 +630,7 @@ def exclusions_extra() -> list:
          "paths": ["package.json", ".gitignore", "a.log", "src/x.ts", "dist/y.js", "build/z.js", "pyvenv.cfg",
                    "lib/x.py"],
          "texts": {".gitignore": "*.log\n"}},
-        {"name": "root not in repo", "rootName": "app", "settings": {},
+        {"name": "root with a .gitignore and no .git", "rootName": "app", "settings": {},
          "paths": ["package.json", ".gitignore", "a.log", "src/x.ts"], "texts": {".gitignore": "*.log\n"}},
         {"name": "lab", "rootName": "gitignore-lab", "settings": {},
          "paths": ["package.json", ".git/HEAD", ".gitignore", ".ignore", ".siftignore", "src/.gitignore",
@@ -592,6 +655,7 @@ def exclusions_extra() -> list:
                      ("build named by an include", {"include": ["a/data", "a/data/dist", "b/web/dist"]}),
                      ("build below an include, gitignore off", {"include": ["a/data", "b/web"], "respectGitignore": False})):
         scans.append({"name": name, "paths": BUILD_PATHS, "texts": BUILD_TEXTS, "settings": st, "queries": BUILD_QUERIES})
+    scans += REVIEW_SCANS
     for e in scans:
         if e["name"] == "lab":
             e["paths"] = e["paths"] + [".git/info/exclude"]

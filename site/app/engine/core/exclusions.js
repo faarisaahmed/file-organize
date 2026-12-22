@@ -10,7 +10,7 @@
 // whole relative path; a glob without '/' also matches any single component (and so everything below it).
 // A bundle directory classifies as 'index' (one row); the scanner must not walk into it: isBundle(name) tells it.
 import { casefold, pyStrip } from './identifiers.js';
-import { IgnoreTree, IGNORE_FILES, KIND_OF_FILE, PRIORITY, gitIgnoreCase } from './ignore.js';
+import { IgnoreTree, IGNORE_FILES, KIND_OF_FILE, PRIORITY, gitIgnoreCase, ignoresAll } from './ignore.js';
 import * as projects from './projects.js';
 
 const LEGACY_SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', '__pycache__', '.venv', 'venv', '.tox', '.cache',
@@ -82,25 +82,28 @@ export function globMatch(glob, relPath) {
 }
 
 const includeGlobs = new Map();
+/** -> [glob without the slashes and '/**' around it, it names one path: '/data' is the top one, 'data' any] */
 function includeGlob(raw) {
-  let g = includeGlobs.get(raw);
-  if (g === undefined) {
-    g = stripSlash(pyStrip(raw));
+  let x = includeGlobs.get(raw);
+  if (x === undefined) {
+    const s = pyStrip(raw);
+    let g = stripSlash(s);
     while (g.endsWith('/**')) g = g.slice(0, -3).replace(/\/+$/, '');
+    x = [g, s.startsWith('/') || g.includes('/')];
     if (includeGlobs.size > 1024) includeGlobs.clear();
-    includeGlobs.set(raw, g);
+    includeGlobs.set(raw, x);
   }
-  return g;
+  return x;
 }
 
 /** An `include` glob names the path p itself; `exact`: globs whose last part is only wildcards do not count (always so
  * for folders: 'proj/*' means the loose files of proj, not its build/). */
 function namesPath(rs, p, exact) {
   for (const raw of rs.include || []) {
-    const g = includeGlob(String(raw));
+    const [g, one] = includeGlob(String(raw));
     if (!g || (exact && /^[*?]*$/.test(g.slice(g.lastIndexOf('/') + 1)))) continue;
     const rx = globRx(g);
-    if (rx.test(p) || (!g.includes('/') && rx.test(p.slice(p.lastIndexOf('/') + 1)))) return true;
+    if (rx.test(p) || (!one && rx.test(p.slice(p.lastIndexOf('/') + 1)))) return true;
   }
   return false;
 }
@@ -204,9 +207,16 @@ const NO_EDIT = new RegExp('\\bdo not (?:edit|modify|change)(?: or (?:edit|modif
   + '(?: (?:it|this|(?:this|the) (?:generated )?(?:file|code|class)))?(?: (?:by hand|manually|directly))?'
   + '[ \\t]*(?:[.!;,:(\\u2013\\u2014-]|$)|'
   + '\\bdo not make direct changes to (?:this|the) (?:file|code|class)\\b', 'i');
-/** A folder holding one of these children is skipped whole (found when the folder itself is listed). */
+/** A folder holding one of these children is skipped whole (found when the folder itself is listed); the first that is
+ * there gives the reason. */
 export const DIR_MARKERS = new Map(Object.entries({ 'pyvenv.cfg': 'venv', 'conda-meta/': 'venv',
   'pods.xcodeproj/': 'deps', 'cachedir.tag': 'cache' }));
+/** `python -m venv .` in a project makes the project the environment: only these folders of it are the environment's. */
+const ENV_DIRS = new Set(['bin', 'lib', 'lib64', 'include', 'share', 'scripts', 'conda-meta', 'pkgs']);
+const CONDA_DIRS = new Set([...ENV_DIRS, 'etc', 'ssl', 'man', 'sbin', 'libexec', 'envs', 'condabin', 'compiler_compat', 'dlls']);
+/** ... and a file of one of these kinds at its top is somebody's work: no tool puts one there. */
+const WORK_EXTS = new Set([...CODE_EXTS, 'md', 'rst', 'ipynb', 'tex', 'bib', 'org', 'pdf', 'doc', 'docx', 'odt', 'rtf', 'pages',
+  'xls', 'xlsx', 'ods', 'csv', 'tsv', 'numbers', 'ppt', 'pptx', 'odp', 'html', 'htm', 'jpg', 'jpeg', 'png', 'heic', 'sql']);
 
 /** 'lockfile' | 'minified' | 'generated' for a machine-written file name, else null. */
 export function generatedName(name) {
@@ -383,6 +393,12 @@ export function classify(relPath, isDir, rootSettings = null, sensitiveDefaults 
 
 const parentOf = (rel) => { const i = rel.lastIndexOf('/'); return i >= 0 ? rel.slice(0, i) : ''; };
 const baseOf = (rel) => rel.slice(rel.lastIndexOf('/') + 1);
+/** Is a folder that holds a virtualenv's marker more than that: a repository, a code project, or somebody's files? */
+function hasWork(names) {
+  if (projects.detect(names)) return true;
+  const conda = names.some((n) => casefold(n) === 'conda-meta/'); // comes with a LICENSE.txt
+  return names.some((n) => !n.endsWith('/') && (WORK_EXTS.has(ext(n)) || (ext(n) === 'txt' && !conda)));
+}
 const nfcRel = (s) => stripSlash((s || '').normalize('NFC'));
 
 /**
@@ -397,32 +413,31 @@ export class ScanFilter {
     this.sd = Boolean(sensitiveDefaults);
     this.respect = this.rs.respectGitignore !== false;
     this.rootName = rootName;
-    this.ignores = new IgnoreTree(Boolean(rootInRepo) && this.respect);
+    this.inRepo = Boolean(rootInRepo);
+    this.ignores = new IgnoreTree(this.inRepo);
     this.projectMap = new Map();
     this.entered = new Set();
     this.marked = new Map(); // folders skipped for a child they hold (pyvenv.cfg ...)
+    this.envs = new Map(); // projects that are their own virtualenv -> its folders in them
     this.closedCache = new Map();
     this.projectOfCache = new Map();
   }
 
   marker(relDir, names) {
     if (!relDir) return null;
-    for (const n of names) {
-      const r = DIR_MARKERS.get(casefold(n));
-      if (r) return namesPath(this.rs, relDir, true) ? null : r;
+    const have = new Set(names.map(casefold));
+    for (const [m, r] of DIR_MARKERS) {
+      if (have.has(m)) return namesPath(this.rs, relDir, true) || (r === 'venv' && hasWork(names)) ? null : r;
     }
     return null;
   }
 
   wanted(relDir, names) {
-    const d = nfcRel(relDir);
-    if (this.marker(d, names)) return [];
-    const ns = new Set(names);
-    const out = IGNORE_FILES.filter((f) => ns.has(f) && (f === '.siftignore' || this.respect));
-    if (ns.has('.git/')) {
-      out.push('.git/HEAD');
-      if (this.respect) out.push('.git/config', '.git/info/exclude');
-    }
+    const list = Array.from(names);
+    if (this.marker(nfcRel(relDir), list)) return [];
+    const ns = new Set(list);
+    const out = IGNORE_FILES.filter((f) => ns.has(f));
+    if (ns.has('.git/')) out.push('.git/HEAD', '.git/config', '.git/info/exclude');
     return out;
   }
 
@@ -434,6 +449,7 @@ export class ScanFilter {
     if (this.entered.has(d) || this.marked.has(d)) { // listed again: forget the old state
       this.entered.delete(d);
       this.marked.delete(d);
+      this.envs.delete(d);
       this.projectMap.delete(d);
       this.ignores.forget(d);
       this.closedCache.clear();
@@ -450,14 +466,15 @@ export class ScanFilter {
     this.entered.add(d);
     const ns = new Set(list);
     const gitDir = ns.has('.git/');
-    if ((gitDir || ns.has('.git')) && this.respect) {
-      this.ignores.markRepo(d, gitDir ? gitIgnoreCase(get('.git/config')) : false);
-    }
-    for (const f of IGNORE_FILES) {
-      if (ns.has(f) && (f === '.siftignore' || this.respect) && get(f) !== null) this.ignores.add(d, KIND_OF_FILE[f], get(f));
-    }
-    if (gitDir && this.respect && get('.git/info/exclude') !== null) {
-      this.ignores.add(d, 'git-exclude', get('.git/info/exclude'), `${d ? `${d}/` : ''}.git/info/exclude`);
+    const low = new Set(list.map(casefold));
+    if ((low.has('pyvenv.cfg') || low.has('conda-meta/')) && hasWork(list)) this.envs.set(d, low.has('conda-meta/') ? CONDA_DIRS : ENV_DIRS);
+    if (!d) this.ignores.rootInRepo = this.inRepo || (ns.has('.gitignore') && !gitDir && !ns.has('.git'));
+    if (gitDir || ns.has('.git')) this.ignores.markRepo(d, gitDir ? gitIgnoreCase(get('.git/config')) : false);
+    for (const f of [...IGNORE_FILES, '.git/info/exclude']) {
+      const text = get(f);
+      if (text === null || !(ns.has(f) || (gitDir && f === '.git/info/exclude'))) continue;
+      if (f !== '.siftignore' && (!d || this.envs.has(d)) && ignoresAll(text)) continue;
+      this.ignores.add(d, KIND_OF_FILE[f], text, d ? `${d}/${f}` : f);
     }
     const pr = projects.detect(list);
     if (pr) {
@@ -493,16 +510,19 @@ export class ScanFilter {
       || why(d, true, this.rs, this.sd, d.split('/').length - 1)[0] === 'skip';
   }
 
-  /** The ignore rule that decides p itself; below an included folder only rules written inside that folder. */
+  /** The ignore rule that decides p itself; below an included folder only rules written inside that folder. With "Respect
+   * .gitignore" off only .siftignore ignores; what the others keep ('!') is kept. */
   rule(p, isDir) {
-    if (!this.ignores.files.size) return null;
-    const ig = this.ignores.check(p, isDir);
+    let ig = this.ignores.check(p, isDir);
     if (ig && ig.ignored) {
       const a = this.includedAbove(p);
-      if (a !== null) return this.ignores.check(p, isDir, a);
+      if (a !== null) ig = this.ignores.check(p, isDir, a);
     }
-    return ig;
+    return ig && ig.ignored && !this.obeys(p, ig.kind) ? null : ig;
   }
+
+  /** May an ignore file of this kind hide p? */
+  obeys(p, kind) { return this.respect || kind === 'siftignore'; }
 
   /** The nearest folder above p that an `include` glob names, or null. */
   includedAbove(p) {
@@ -511,17 +531,28 @@ export class ScanFilter {
     return null;
   }
 
-  /** No rule ignores the folder p; is that git's word that it is committed? Not when git ignores p after all and only an
-   * include above it lifted that rule: then only a .gitignore inside the included folder can say so. */
+  /** Is it git's word that the folder p is committed: a .gitignore with rules covers it and does not ignore it, nor a folder
+   * above it? Where git ignores it and only an include lifted that rule, a .gitignore inside the included folder can still
+   * say so. */
   gitKeeps(p) {
     const parent = parentOf(p);
     if (!this.ignores.hasGitignore(parent)) return false;
+    let x = p;
+    while (x) {
+      const ig = this.ignores.check(x, true);
+      if (ig && ig.ignored) break;
+      x = parentOf(x);
+      if (this.ignores.repos.has(x)) return true; // what lies above a repository says nothing about it
+    }
+    if (!x) return true;
     const a = this.includedAbove(p);
-    if (a === null) return true;
-    const own = this.ignores.check(p, true);
-    if (own && own.ignored) return false;
-    const ig = this.ignores.ignored(p, true);
-    return !ig || !ig.ignored || this.ignores.hasGitignore(parent, a);
+    return x !== p && a !== null && this.ignores.hasGitignore(parent, a);
+  }
+
+  /** p is one of the virtualenv's folders in a project that is its own virtualenv. */
+  inEnv(p) {
+    const dirs = this.envs.get(parentOf(p));
+    return Boolean(dirs) && dirs.has(casefold(baseOf(p)));
   }
 
   /** [verdict, reason] of p by its own name and rules, the folders above it taken as not skipped. */
@@ -533,6 +564,7 @@ export class ScanFilter {
       if (ig && !ig.ignored) return null; // re-included by a '!' line: keep, even a build folder
       if (isDir) {
         const name = baseOf(p);
+        if (this.inEnv(p) && (ig || casefold(name) === 'conda-meta' || !this.gitKeeps(p))) return 'venv';
         if (projects.isOutput(this.projectMap.get(parentOf(p)), name)
           && (ig || !projects.TRUST_GIT.has(casefold(name)) || !this.gitKeeps(p))) return 'build-ambiguous';
       }

@@ -45,14 +45,17 @@
 /** @typedef {{id:number, kind:'path'|'handle'|'snapshot', name:string, path:string|null,
  *   state:'ok'|'scanning'|'needs_permission'|'needs_attention'|'offline'|'removed', fileCount:number,
  *   lastScanAt:number|null, snapshotAt:number|null, removable:boolean, volumeName:string|null,
- *   attention:null|{vanished:number, reason:'many_vanished'|'volume_changed'}|{reason:'large_folder', files:number},
+ *   attention:null|{vanished:number, reason:'many_vanished'|'volume_changed'}|{reason:'large_folder'|'many_ignored', files:number},
  *   settings:RootSettings, skipped?:SkipCounts|null}} Root
  *  attention 'large_folder' (code folders): the scan found more than constants.scan.confirmFiles files to add, so nothing
  *  was indexed yet; the UI shows scanPreview(rootId) and answers with setRootSettings(rootId, {..., acceptLarge:true}) or
- *  rescan(rootId, {acceptLarge:true}). skipped: what the last scan left out (null before the first one). */
+ *  rescan(rootId, {acceptLarge:true}). 'many_ignored': ignore files (.gitignore ...) would take `files` files, a large part
+ *  of what is indexed, out of the index for the first time; they stay until rescan(rootId, {acceptMissing:true}) (take them
+ *  out) or setRootSettings(rootId, {respectGitignore:false}) (keep them). skipped: what the last scan left out (null before the first one). */
 /** @typedef {{exclude:string[], namesOnly:string[], include?:string[], respectGitignore?:boolean}} RootSettings
- *  include: folders/files (globs) brought back although a built-in rule or an ignore file skips them; respectGitignore
- *  (default true): honour .gitignore, .ignore and .git/info/exclude (.siftignore always counts). setRootSettings also
+ *  include: folders/files (globs) brought back although a built-in rule or an ignore file skips them ('/data' = the one at
+ *  the top of the folder, 'data' = every folder or file of that name, 'a/data' = that one); respectGitignore
+ *  (default true): .gitignore, .ignore and .git/info/exclude hide files (.siftignore always does). setRootSettings also
  *  takes acceptLarge:true (index the folder however large it is; remembered for this root, never asked again). */
 /** @typedef {'vcs'|'system'|'bundle-inner'|'junk'|'excluded'|'deps'|'venv'|'cache'|'build'|'build-ambiguous'|'gitignore'|
  *   'git-exclude'|'ignorefile'|'siftignore'} SkipReason  (core/exclusions REASONS) */
@@ -75,7 +78,7 @@
  *  do not ask again before the next scan, show "at least". Absent = true.
  *  topSkipped: direct false = the folder `rel` is skipped whole (files null until counted); direct true = single files
  *  in `rel` are skipped, the folder itself is not. include = the glob to add to settings.include to bring it back
- *  ('rel/*' for a direct row: the loose files only, never the skipped folders beside them; null: cannot be, e.g. .git or
+ *  ('/rel' for a top-level folder; 'rel/*' for a direct row: the loose files only, never the skipped folders beside them; null: cannot be, e.g. .git or
  *  loose *.pyc); reason 'excluded' is undone by editing settings.exclude. source/line/pattern: the ignore-file rule. topIncluded[].exclude = the glob to add to settings.exclude (a top-level folder needs 'name/**': a glob without '/'
  *  names every folder of that name). */
 /** scanPreview(rootId) -> the last scan by top-level folder, for the large-folder confirmation.

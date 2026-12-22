@@ -13,6 +13,9 @@ Folders the user added, their state, scans and live watching:
   'large_folder', no new file indexed, the rows it had are kept up to date) until `acceptLarge` (setRootSettings or
   rescan), or until settings make it smaller. An absorbed folder's OK does not count for its parent. Files that arrive
   while the folder is watched count from the last full pass (`_base`), so a big copy seen in pieces asks too;
+- the first pass whose ignore files would take a large part of the index out (an index from before they counted, an
+  absorbed folder) keeps those rows and asks ('many_ignored'): `acceptMissing` takes them out, respectGitignore off keeps
+  them;
 - offline roots are polled every minute and rescanned when they come back;
 - removing (or absorbing) a root while its pass runs stops that pass (its own stop event), and a pass that ends
   after its root is gone never re-watches the folder (`_root_lock` orders remove's unwatch against the watch).
@@ -38,7 +41,7 @@ _LOG = log.get("pipeline.roots")
 OFFLINE_POLL_S = 60.0
 MAX_GLOBS = 500
 MAX_EXCLUDES = 5000                  # the large-folder question lists every top-level folder: all may be unticked
-MAX_GLOB_LEN = 300
+MAX_GLOB_LEN = 4096                  # a whole relative path (the review lists hand them out)
 COUNT_WAIT_MAX_S = 10.0
 GLOB_KEYS = ("exclude", "namesOnly", "include")
 ROOT_COLS = ("id, kind, path, name, volume_uuid, volume_name, removable, state, added_at, last_scan_at, snapshot_at, "
@@ -81,19 +84,28 @@ def _dump_settings(s: dict, accepted: bool) -> str:
     return json.dumps({**s, "acceptLarge": True} if accepted else s)
 
 
+def _below(pre: str, glob: str, key: str) -> str:
+    """The glob of a folder that is now the sub-folder `pre` of another one. '/data' as an include is one path."""
+    g = glob.strip("/")
+    one = "/" in g or (key == "include" and glob.strip().startswith("/"))
+    return f"{pre}/{g}" if one else f"{pre}/**/{g}"
+
+
 def confirm_files() -> int:
     """More new files than this (after the skips): ask before indexing them."""
     return int(constants.get("scan.confirmFiles", 50000) or 50000)
 
 
 class _Job:
-    __slots__ = ("root_id", "full", "dirs", "accept_missing")
+    __slots__ = ("root_id", "full", "dirs", "accept_missing", "accept_ignored")
 
-    def __init__(self, root_id: int, full: bool, dirs: Optional[set[str]] = None, accept_missing: bool = False):
+    def __init__(self, root_id: int, full: bool, dirs: Optional[set[str]] = None, accept_missing: bool = False,
+                 accept_ignored: bool = False):
         self.root_id = root_id
         self.full = full
         self.dirs = set(dirs or ())
         self.accept_missing = accept_missing
+        self.accept_ignored = accept_ignored
 
 
 class RootsService:
@@ -418,9 +430,7 @@ class RootsService:
             old = _settings_of(ch)
             merged["gitignoreOff"] += [f"{pre}/{p}" for p in old["gitignoreOff"]] if old["respectGitignore"] else [pre]
             for key in GLOB_KEYS:
-                for g in old[key]:
-                    g = g.strip("/")
-                    merged[key].append(f"{pre}/{g}" if "/" in g else f"{pre}/**/{g}")
+                merged[key] += [_below(pre, g, key) for g in old[key]]
 
         def ins(c: Any) -> int:
             cur = c.execute("INSERT INTO roots(kind, path, name, volume_uuid, volume_name, removable, state, added_at, "
@@ -566,7 +576,11 @@ class RootsService:
                 s = _dump_settings(_settings_of(row), True)
                 self._write(lambda c, s=s, rid=rid: c.execute("UPDATE roots SET settings = ? WHERE id = ?", (s, rid)),
                             urgent=True)
-            self._queue(_Job(rid, True, accept_missing=bool(accept_missing)))
+            # the answer is to the question that is open: files that vanished meanwhile are asked about on their own
+            ignored = row["state"] == "needs_attention" and \
+                (self._attention.get(rid) or {}).get("reason") == "many_ignored"
+            self._queue(_Job(rid, True, accept_missing=bool(accept_missing) and not ignored,
+                             accept_ignored=bool(accept_missing) and ignored))
         if accept_large:
             self._publish_roots()                    # the question is gone
 
@@ -634,6 +648,7 @@ class RootsService:
                 cur.full = True
                 cur.dirs.clear()
                 cur.accept_missing = cur.accept_missing or job.accept_missing
+                cur.accept_ignored = cur.accept_ignored or job.accept_ignored
             elif not cur.full:
                 cur.dirs |= job.dirs
             self._cv.notify_all()
@@ -706,7 +721,8 @@ class RootsService:
             stop.set()
         try:
             stats = reconcile_root(self._env(stop), row, only_dirs=None if job.full else job.dirs,
-                                   accept_missing=job.accept_missing, progress=progress if job.full else None,
+                                   accept_missing=job.accept_missing,
+                                   accept_ignored=job.accept_ignored or self._settled(rid), progress=progress if job.full else None,
                                    rules=self._rules.get(rid), on_walk=lambda wr: self._walked(row, wr),
                                    on_new=lambda n: self._news(row, n))
         except Exception as e:  # noqa: BLE001 - the next periodic pass retries
@@ -723,6 +739,8 @@ class RootsService:
         if stats is None:
             self._publish_roots()
             return None
+        if job.full and not stats.stopped and stats.walked and not stats.kept_ignored:
+            self._settle(rid)
         if stats.attention:
             self._attention[rid] = stats.attention
         elif stats.state == "ok" and job.full and not stats.stopped:
@@ -743,6 +761,16 @@ class RootsService:
         self.scheduler.wake()
         return stats
 
+    def _settled(self, rid: int) -> bool:
+        return bool(self._read(lambda c: repo.get_setting(c, skips.settled_key(rid))))
+
+    def _settle(self, rid: int) -> None:
+        def job(c: Any) -> None:
+            if c.execute("SELECT 1 FROM roots WHERE id = ?", (rid,)).fetchone() is not None:
+                repo.set_setting(c, skips.settled_key(rid), True)
+        if not self._settled(rid):
+            self._write(job)
+
     def _row_count(self, rid: int) -> int:
         r = self._read(lambda c: c.execute("SELECT file_count FROM roots WHERE id = ?", (rid,)).fetchone())
         return int(r["file_count"] or 0) if r is not None else 0
@@ -758,7 +786,7 @@ class RootsService:
         if stats.state == "ok" and (stats.added or stats.missing or stats.changed):
             self._write(lambda c: repo.add_activity(c, "scan_done", None, {
                 "rootId": rid, "added": stats.added, "changed": stats.changed, "missing": stats.missing}))
-        if stats.state == "ok" or (stats.attention or {}).get("reason") == "large_folder":
+        if stats.state == "ok" or (stats.attention or {}).get("reason") in ("large_folder", "many_ignored"):
             with self._root_lock:                    # not for a root removed/absorbed while this pass ran
                 if rid not in self._gone and self._read(
                         lambda c: c.execute("SELECT 1 FROM roots WHERE id = ?", (rid,)).fetchone()) is not None:

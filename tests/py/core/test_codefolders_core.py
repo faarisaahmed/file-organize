@@ -151,9 +151,10 @@ def test_scan_filter_incremental_and_explain():
     # a virtualenv is found when it is listed, not by its name
     assert f.wanted("a/src/myenv", ["pyvenv.cfg", "lib/"]) == []
     assert f.enter("a/src/myenv", ["pyvenv.cfg", "lib/"]) == {"skip": "venv", "project": None}
-    # .siftignore works with gitignore off; .gitignore does not
+    # with gitignore off only .siftignore hides anything; .gitignore is read for what git keeps (committed build folders)
     g = exclusions.ScanFilter({"respectGitignore": False})
-    assert g.wanted("", [".gitignore", ".siftignore", ".git/"]) == [".siftignore", ".git/HEAD"]
+    assert g.wanted("", [".gitignore", ".siftignore", ".git/"]) == [".siftignore", ".gitignore", ".git/HEAD",
+                                                                    ".git/config", ".git/info/exclude"]
     g.enter("", [".gitignore", ".siftignore", ".git/", "x.log", "y.psd"], {".gitignore": "*.log\n", ".siftignore": "*.psd\n"})
     assert g.classify("x.log", False) == ("index", None)
     assert g.classify("y.psd", False) == ("skip", "siftignore")
@@ -176,7 +177,7 @@ def test_marker_skipped_folders_are_remembered():
     f.enter("w", ["lib/", "package.json"])
     f.enter("w/lib", ["x.py"])
     assert f.classify("w/lib/x.py", False) == ("index", None) and [p["root"] for p in f.projects()] == ["w"]
-    f.enter("w", ["lib/", "pyvenv.cfg", "package.json"])
+    f.enter("w", ["lib/", "pyvenv.cfg"])
     assert f.classify("w/lib/x.py", False) == ("skip", "venv") and f.projects() == []
 
 
@@ -265,7 +266,7 @@ def test_missing_ancestors_looks_past_an_ignore_rule_that_may_be_overturned():
     assert f.missing_ancestors("outer/inner/env") == ["outer/inner", "outer/inner/env"]
     assert f.missing_ancestors("outer/inner/node_modules/a/b") == ["outer/inner"]   # nothing brings that back
     f.enter("outer/inner", [".git/", "env/"])
-    assert f.enter("outer/inner/env", ["pyvenv.cfg", "x.py"])["skip"] == "venv"
+    assert f.enter("outer/inner/env", ["pyvenv.cfg", "lib/"])["skip"] == "venv"
     assert f.classify("outer/inner/env/x.py", False) == ("skip", "venv")
 
 
@@ -364,3 +365,110 @@ def test_scan_filter_matches_the_workspace_oracle(workspace):
     for p in manifest["projects"]:
         assert p["path"] in mine, p["path"]
         assert mine[p["path"]]["branch"] == p["branch"], p["path"]
+
+
+# ------------------------------------------------------------------------------------------- review findings (CF-R*)
+def _walked(paths, texts=None, settings=None, **kw):
+    """What the reference walk keeps (files) and why the rest is skipped."""
+    import gen_vectors_codefolders as g
+    out = g.walk_tree({"paths": paths, "texts": texts or {}, "settings": settings or {}, **kw})
+    kept = {p for p, v in out["verdicts"].items() if not p.endswith("/") and v[0] != "skip"
+            and not any(out["entered"].get(p[:i]) for i, c in enumerate(p) if c == "/")}
+    why = {p.rstrip("/"): v[1] for p, v in out["verdicts"].items() if v[0] == "skip"}
+    return kept, {**why, **{d: r for d, r in out["entered"].items() if r}}
+
+
+def test_a_project_that_is_also_a_virtualenv_is_kept():
+    env = ["pyvenv.cfg", "bin/pip", "include/x.h", "lib/python3.11/site-packages/x.py"]
+    for own in ([".git/HEAD", "app.py"], ["pyproject.toml"], ["report.docx"], ["notes.txt"]):
+        kept, why = _walked([f"myapp/{p}" for p in env + own])
+        assert {f"myapp/{p}" for p in own if not p.startswith(".git/")} <= kept, own
+        assert why["myapp/lib"] == why["myapp/bin"] == why["myapp/include"] == "venv" and "myapp" not in why
+    # `python3.13 -m venv .` and uv write a .gitignore of '*' into the folder: it is about the environment
+    kept, _ = _walked([f"myapp/{p}" for p in env + [".git/HEAD", ".gitignore", "CACHEDIR.TAG", "app.py", "src/m.py"]],
+                      {"myapp/.gitignore": "# Created by venv\n*\n"})
+    assert {"myapp/app.py", "myapp/src/m.py"} <= kept and not [p for p in kept if "/lib/" in p]
+    # an ordinary environment is skipped whole, whatever it is called and whoever made it
+    for extra in ([], [".gitignore", "CACHEDIR.TAG", ".lock"], ["share/man/x.1", "lib64/x", "pip-selfcheck.json"]):
+        kept, why = _walked([f"py311/{p}" for p in env + extra] + [f"env/{p}" for p in env])
+        assert not kept and why["py311"] == why["env"] == "venv"
+    kept, why = _walked(["mini/conda-meta/x.json", "mini/LICENSE.txt", "mini/bin/python", "mini/ssl/x.pem"])
+    assert not kept and why["mini"] == "venv"
+
+
+def test_gitignore_off_never_hides_more():
+    paths = ["svc/.git/HEAD", "svc/.gitignore", "svc/go.mod", "svc/bin/deploy.sh", "web/.git/HEAD", "web/.gitignore",
+             "web/package.json", "web/build/webpack.config.js", "web/dist/index.js", "web/coverage/x.html",
+             "kept/.git/HEAD", "kept/.gitignore", "kept/Cargo.toml", "kept/target/notes.txt"]
+    texts = {"svc/.gitignore": "*.log\n", "web/.gitignore": "node_modules/\n/coverage/\n", "kept/.gitignore": "!/target/\n"}
+    on, _ = _walked(paths, texts)
+    off, why = _walked(paths, texts, {"respectGitignore": False})
+    assert {"svc/bin/deploy.sh", "web/build/webpack.config.js", "web/dist/index.js", "kept/target/notes.txt"} <= on
+    assert on <= off and why["web/coverage"] == "build-ambiguous"
+
+
+def test_gitignore_off_keeps_at_least_what_it_keeps_when_on():
+    for e in load("exclusions.json"):
+        if e["fn"] == "scan":
+            args = {k: v for k, v in e.items() if k in ("rootName", "rootInRepo", "sensitive")}
+            on, _ = _walked(e["paths"], e.get("texts"), {**e["settings"], "respectGitignore": True}, **args)
+            off, _ = _walked(e["paths"], e.get("texts"), {**e["settings"], "respectGitignore": False}, **args)
+            assert on <= off, (e["name"], sorted(on - off))
+
+
+def test_include_with_a_leading_slash_names_one_folder():
+    paths = [".gitignore", "data/a.csv", "x.log"]
+    texts = {".gitignore": "/data/\n*.log\n"}
+    for p in ("p0", "p1"):
+        paths += [f"{p}/.git/HEAD", f"{p}/.gitignore", f"{p}/data/big.csv", f"{p}/x.log"]
+        texts[f"{p}/.gitignore"] = "/data/\n*.log\n"
+    def data(include):
+        return {p for p in _walked(paths, texts, {"include": [include]})[0] if p.endswith((".csv", ".log"))}
+    assert data("/data") == data("/data/") == data("/data/**") == {"data/a.csv"}
+    assert data("/p1/data") == data("p1/data") == {"p1/data/big.csv"} and data("/x.log") == {"x.log"}
+    assert data("data") == {"data/a.csv", "p0/data/big.csv", "p1/data/big.csv"}         # a bare name still means any
+    assert exclusions.is_included("a.js", {"include": ["/a.js"]}) and not exclusions.is_included("p/a.js", {"include": ["/a.js"]})
+
+
+def test_a_root_whose_gitignore_ignores_everything():
+    home = [".git/HEAD", ".gitignore", ".zshrc", "Documents/a.txt", "code/p/.git/HEAD", "code/p/.gitignore", "code/p/x.log"]
+    texts = {".gitignore": "*\n!.zshrc\n", "code/p/.gitignore": "*.log\n"}
+    kept, _ = _walked(home, texts)
+    assert kept == {".gitignore", ".zshrc", "Documents/a.txt", "code/p/.gitignore"}
+    kept, _ = _walked(home[:1] + home[2:] + [".git/info/exclude"], {".git/info/exclude": "/*\n", **texts})
+    assert "Documents/a.txt" in kept
+    # a list of what may stay is a rule like any other; so is a repository like that below the root
+    kept, _ = _walked([".git/HEAD", ".gitignore", "a/x.txt", "a/x.bin"], {".gitignore": "*\n!*/\n!*.txt\n"})
+    assert kept == {"a/x.txt"}
+    kept, _ = _walked([f"home/{p}" for p in home], {f"home/{k}": v for k, v in texts.items()})
+    assert kept == {"home/.zshrc"}
+    kept, _ = _walked([".siftignore", "a/x.txt"], {".siftignore": "*\n"})                # Sift's own file is meant for Sift
+    assert not kept
+
+
+def test_a_gitignore_at_the_root_counts_without_git():
+    paths = [".gitignore", "data/x.csv", "a.log", "src/a.py", "src/.gitignore", "src/b.tmp2"]
+    texts = {".gitignore": "data/\n*.log\n", "src/.gitignore": "*.tmp2\n"}
+    assert _walked(paths, texts)[0] == {".gitignore", "src/a.py", "src/.gitignore"}
+    assert "sub/a.log" in _walked([f"sub/{p}" for p in paths], {f"sub/{k}": v for k, v in texts.items()})[0]
+    f = exclusions.ScanFilter()
+    f.enter("", [".gitignore", "a.log"], {".gitignore": "*.log\n"})
+    assert f.classify("a.log", False)[0] == "skip"
+    f.enter("", ["a.log", "p/"])
+    f.enter("p", [".gitignore", "a.log"], {".gitignore": "*.log\n"})
+    assert f.classify("p/a.log", False) == ("index", None)                               # it went away again
+
+
+def test_patterns_with_many_stars_take_no_time():
+    import time
+    name, path = "a" * 200, "/".join(["a" * 60] * 8)
+    for pat, sub in (("*a" * 12 + "*b", name), ("**/" + "*a" * 12 + "*b", path), ("/" + "*a*/" * 8 + "b", path),
+                     ("**/a*/" * 6 + "b", path), ("*[ab]" * 10 + "*c", name)):
+        f = ignore.IgnoreFile("", "gitignore", pat + "\n")
+        t = time.perf_counter()
+        assert f.match(sub, False) is None and f.match(sub[:-1] + "x", False) is None
+        assert time.perf_counter() - t < 0.5, pat
+    f = ignore.IgnoreFile("", "gitignore", "*a*b*c*d\n!x*a*b*c*d\n/s/**/*t*u*v\n")
+    assert f.match("1a2b3c4d", False)["negated"] is False and f.match("x1a2b3c4d", False)["negated"] is True
+    assert f.match("s/m/n/t_u_v", False)["line"] == 3 and f.match("s/tuv", False)["line"] == 3
+    assert f.match("s/m/t_u/v", False) is None and f.match("abc", False) is None

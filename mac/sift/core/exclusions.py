@@ -9,7 +9,8 @@ classify_why(...) -> (verdict, reason): the same verdict with the reason (REASON
   An `include` glob lifts the soft rule that skipped the very path it names (a dependency store, virtualenv, cache,
   build output, git-ignored folder, or a lockfile/minified/generated file name) and, below that folder, the ignore
   rules written above it. Everything else is still judged below it: including a git-ignored 'proj/data' does not bring
-  back 'proj/data/node_modules'. 'x/**' means 'x'; a glob whose last part is only wildcards ('proj/*') names the
+  back 'proj/data/node_modules'. 'x/**' means 'x'; '/x' is x at the top of the root only, 'x' any folder or file of that
+  name; a glob whose last part is only wildcards ('proj/*') names the
   single files there that an ignore file skips, never a folder, a cache file or a lockfile. Never lifted: the hard skips (version-control internals, system folders, bundle
   insides, junk files), `exclude`, and the private rules.
 These are stateless (a path alone). What needs the folder listings (ignore files, virtualenv markers, project
@@ -96,22 +97,25 @@ def glob_match(glob: str, rel_path: str) -> bool:
 
 
 @lru_cache(maxsize=1024)
-def _include_glob(glob: str) -> str:
-    g = glob.strip().strip("/")
+def _include_glob(glob: str) -> tuple:
+    """-> (glob without the slashes and '/**' around it, it names one path: '/data' is the top one, 'data' any)."""
+    g = glob.strip()
+    top = g.startswith("/")
+    g = g.strip("/")
     while g.endswith("/**"):
         g = g[:-3].rstrip("/")
-    return g
+    return g, top or "/" in g
 
 
 def _names(rs: dict, p: str, exact: bool) -> bool:
     """True when an `include` glob names the path p itself (not just a folder above it). `exact`: globs whose last part
     is only wildcards do not count (always so for folders: 'proj/*' means the loose files of proj, not its build/)."""
     for raw in rs.get("include") or []:
-        g = _include_glob(str(raw))
+        g, one = _include_glob(str(raw))
         if not g or (exact and not g.rsplit("/", 1)[-1].strip("*?")):
             continue
         rx = _glob_rx(g)
-        if rx.fullmatch(p) or ("/" not in g and rx.fullmatch(p.rsplit("/", 1)[-1])):
+        if rx.fullmatch(p) or (not one and rx.fullmatch(p.rsplit("/", 1)[-1])):
             return True
     return False
 
@@ -228,7 +232,15 @@ _NO_EDIT = re.compile(
     r"(?:file|code|class)))?(?: (?:by hand|manually|directly))?[ \t]*(?:[.!;,:(\u2013\u2014-]|$)|"
     r"\bdo not make direct changes to (?:this|the) (?:file|code|class)\b", re.I | re.A)
 # a folder holding one of these children is skipped whole (found when the folder itself is listed)
+# (the first of these that is there gives the reason)
 DIR_MARKERS = {"pyvenv.cfg": "venv", "conda-meta/": "venv", "pods.xcodeproj/": "deps", "cachedir.tag": "cache"}
+# `python -m venv .` in a project makes the project the environment: only these folders of it are the environment's
+ENV_DIRS = frozenset(("bin", "lib", "lib64", "include", "share", "scripts", "conda-meta", "pkgs"))
+CONDA_DIRS = frozenset(("etc", "ssl", "man", "sbin", "libexec", "envs", "condabin", "compiler_compat", "dlls"))
+# ... and a file of one of these kinds at its top is somebody's work: no tool puts one there
+_WORK_EXTS = CODE_EXTS | frozenset((
+    "md", "rst", "ipynb", "tex", "bib", "org", "pdf", "doc", "docx", "odt", "rtf", "pages", "xls", "xlsx", "ods", "csv",
+    "tsv", "numbers", "ppt", "pptx", "odp", "html", "htm", "jpg", "jpeg", "png", "heic", "sql"))
 
 
 def generated_name(name: str) -> Optional[str]:
@@ -419,6 +431,14 @@ def _parent(rel: str) -> str:
     return rel[:i] if i >= 0 else ""
 
 
+def _has_work(names) -> bool:
+    """Is a folder that holds a virtualenv's marker more than that: a repository, a code project, or somebody's files?"""
+    if projects.detect(names) is not None:
+        return True
+    conda = any(n.casefold() == "conda-meta/" for n in names)           # comes with a LICENSE.txt
+    return any(_ext(n) in _WORK_EXTS or (_ext(n) == "txt" and not conda) for n in names if not n.endswith("/"))
+
+
 class ScanFilter:
     """The scan's view of one root: stateless rules + ignore files + virtualenv markers + project roots.
 
@@ -430,6 +450,13 @@ class ScanFilter:
     `names` = the folder's children, folders with a trailing '/'. Unreadable files: leave them out of the dict.
     A folder may be entered again after it changed (watcher): its old rules are replaced. Skipped folders are
     remembered, so classify() of any single path gives the walk's answer: the first skipped folder above it decides.
+
+    With respectGitignore off the ignore files are read all the same, but only .siftignore hides anything: what git says
+    still keeps folders the built-in rules would skip (a committed build/, a '!' line), so 'off' never shows less.
+    A root with a .gitignore and no .git is taken for a folder of a repository, or an unpacked copy of one. An ignore file
+    of the root that ignores everything but what it names (dotfiles kept in the home folder: '*', '!.zshrc') is no rule
+    for what to search: the root was added on purpose. The same in a project that is its own virtualenv (venv and uv
+    write a .gitignore of '*' into it).
     """
 
     def __init__(self, root_settings: Optional[dict] = None, sensitive_defaults: bool = True, *,
@@ -438,10 +465,12 @@ class ScanFilter:
         self.sd = bool(sensitive_defaults)
         self.respect = self.rs.get("respectGitignore", True) is not False
         self.root_name = root_name
-        self.ignores = ignore.IgnoreTree(root_in_repo=bool(root_in_repo) and self.respect)
+        self.in_repo = bool(root_in_repo)
+        self.ignores = ignore.IgnoreTree(root_in_repo=self.in_repo)
         self._projects: dict[str, dict] = {}
         self._entered: set[str] = set()
         self._marked: dict[str, str] = {}           # folders skipped for a child they hold (pyvenv.cfg ...)
+        self._envs: dict[str, frozenset] = {}       # projects that are their own virtualenv -> its folders in them
         self._closed_c: dict[str, Optional[str]] = {}
         self._project_of: dict[str, Optional[dict]] = {}
 
@@ -449,22 +478,20 @@ class ScanFilter:
     def _marker(self, rel_dir: str, names) -> Optional[str]:
         if not rel_dir:
             return None
-        for n in names:
-            r = DIR_MARKERS.get(n.casefold())
-            if r:
-                return None if _names(self.rs, rel_dir, True) else r
-        return None
+        have = {n.casefold() for n in names}
+        r = next((why for m, why in DIR_MARKERS.items() if m in have), None)
+        if r is None or _names(self.rs, rel_dir, True) or (r == "venv" and _has_work(names)):
+            return None
+        return r
 
     def wanted(self, rel_dir: str, names) -> list:
         rel_dir = unicodedata.normalize("NFC", rel_dir or "").strip("/")
         if self._marker(rel_dir, names):
             return []
         ns = set(names)
-        out = [f for f in ignore.IGNORE_FILES if f in ns and (f == ".siftignore" or self.respect)]
+        out = [f for f in ignore.IGNORE_FILES if f in ns]
         if ".git/" in ns:
-            out.append(".git/HEAD")
-            if self.respect:
-                out += [".git/config", ".git/info/exclude"]
+            out += [".git/HEAD", ".git/config", ".git/info/exclude"]
         return out
 
     def enter(self, rel_dir: str, names, files: Optional[dict] = None) -> dict:
@@ -474,6 +501,7 @@ class ScanFilter:
         if rel_dir in self._entered or rel_dir in self._marked:     # listed again: forget the old state
             self._entered.discard(rel_dir)
             self._marked.pop(rel_dir, None)
+            self._envs.pop(rel_dir, None)
             self._projects.pop(rel_dir, None)
             self.ignores.forget(rel_dir)
             self._closed_c.clear()
@@ -489,14 +517,20 @@ class ScanFilter:
         self._entered.add(rel_dir)
         ns = set(names)
         git_dir = ".git/" in ns
-        if (git_dir or ".git" in ns) and self.respect:
+        low = {n.casefold() for n in names}
+        if ("pyvenv.cfg" in low or "conda-meta/" in low) and _has_work(names):
+            self._envs[rel_dir] = ENV_DIRS | CONDA_DIRS if "conda-meta/" in low else ENV_DIRS
+        if not rel_dir:
+            self.ignores.root_in_repo = self.in_repo or (".gitignore" in ns and not git_dir and ".git" not in ns)
+        if git_dir or ".git" in ns:
             self.ignores.mark_repo(rel_dir, ignore.git_ignore_case(files.get(".git/config")) if git_dir else False)
-        for f in ignore.IGNORE_FILES:
-            if f in ns and (f == ".siftignore" or self.respect) and files.get(f) is not None:
-                self.ignores.add(rel_dir, ignore.KIND_OF_FILE[f], files[f])
-        if git_dir and self.respect and files.get(".git/info/exclude") is not None:
-            self.ignores.add(rel_dir, "git-exclude", files[".git/info/exclude"],
-                             (rel_dir + "/" if rel_dir else "") + ".git/info/exclude")
+        for f in (*ignore.IGNORE_FILES, ".git/info/exclude"):
+            text = files.get(f)
+            if text is None or not (f in ns or (git_dir and f == ".git/info/exclude")):
+                continue
+            if f != ".siftignore" and (not rel_dir or rel_dir in self._envs) and ignore.ignores_all(text):
+                continue
+            self.ignores.add(rel_dir, ignore.KIND_OF_FILE[f], text, f"{rel_dir}/{f}" if rel_dir else f)
         pr = projects.detect(names)
         if pr is not None:
             head = projects.parse_git_head(files.get(".git/HEAD")) if git_dir else {"branch": None, "detached": None}
@@ -532,15 +566,18 @@ class ScanFilter:
 
     # -- asking
     def _rule(self, p: str, is_dir: bool) -> Optional[dict]:
-        """The ignore rule that decides p itself; below an included folder only rules written inside that folder."""
-        if not self.ignores.files:
-            return None
+        """The ignore rule that decides p itself; below an included folder only rules written inside that folder. With
+        "Respect .gitignore" off only .siftignore ignores; what the others keep ('!') is kept."""
         ig = self.ignores.check(p, is_dir)
         if ig is not None and ig["ignored"]:
             a = self._included_above(p)
             if a is not None:
-                return self.ignores.check(p, is_dir, a)
-        return ig
+                ig = self.ignores.check(p, is_dir, a)
+        return None if ig is not None and ig["ignored"] and not self._obeys(p, ig["kind"]) else ig
+
+    def _obeys(self, p: str, kind: str) -> bool:
+        """May an ignore file of this kind hide p?"""
+        return self.respect or kind == "siftignore"
 
     def _included_above(self, p: str) -> Optional[str]:
         """The nearest folder above p that an `include` glob names."""
@@ -549,19 +586,33 @@ class ScanFilter:
         return next((a for a in _ancestors_of(p) if _names(self.rs, a, True)), None)
 
     def _git_keeps(self, p: str) -> bool:
-        """No rule ignores the folder p; is that git's word that it is committed? Not when git ignores p after all and
-        only an include above it lifted that rule: then only a .gitignore inside the included folder can say so."""
+        """Is it git's word that the folder p is committed: a .gitignore with rules covers it and does not ignore it, nor a
+        folder above it? Where git ignores it and only an include lifted that rule, a .gitignore inside the included
+        folder can still say so."""
         parent = _parent(p)
         if not self.ignores.has_gitignore(parent):
             return False
-        a = self._included_above(p)
-        if a is None:
+        x = p
+        while x:
+            ig = self.ignores.check(x, True)
+            if ig is not None and ig["ignored"]:
+                break
+            x = _parent(x)
+            if x in self.ignores.repos:             # what lies above a repository says nothing about it
+                return True
+        if not x:
             return True
-        ig = self.ignores.check(p, True)
-        if ig is not None and ig["ignored"]:
-            return False
-        ig = self.ignores.ignored(p, True)
-        return ig is None or not ig["ignored"] or self.ignores.has_gitignore(parent, a)
+        a = self._included_above(p)
+        return x != p and a is not None and self.ignores.has_gitignore(parent, a)
+
+    def is_env(self, d: str) -> bool:
+        """The project d is its own virtualenv: that decides about folders in it."""
+        return d in self._envs
+
+    def _in_env(self, p: str) -> bool:
+        """p is one of the virtualenv's folders in a project that is its own virtualenv."""
+        d = _parent(p)
+        return d in self._envs and p.rsplit("/", 1)[-1].casefold() in self._envs[d]
 
     def _level(self, p: str, is_dir: bool) -> tuple:
         """(verdict, reason) of p by its own name and rules, the folders above it taken as not skipped."""
@@ -575,6 +626,8 @@ class ScanFilter:
                 return None                     # re-included by a '!' line: keep, even a build folder
             if is_dir:
                 name = p.rsplit("/", 1)[-1]
+                if self._in_env(p) and (ig is not None or name.casefold() == "conda-meta" or not self._git_keeps(p)):
+                    return "venv"
                 if projects.is_output(self._projects.get(_parent(p)), name) and (
                         ig is not None or name.casefold() not in projects.TRUST_GIT or not self._git_keeps(p)):
                     return "build-ambiguous"

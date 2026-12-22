@@ -207,6 +207,19 @@ test('a folder of a repository: its own .gitignore counts although .git is above
   expect(await kept({ notes: { '.gitignore': '*.log\n', 'a.log': 'l' } })).toEqual(['notes/.gitignore', 'notes/a.log']);
 });
 
+test('the include glob of a review row brings back that folder only', async () => {
+  const repo = () => ({ '.git': { HEAD: 'x' }, '.gitignore': '/data/\n', data: { 'big.csv': '1' } });
+  const tree = { '.gitignore': '/data/\n', data: { 'a.csv': '1' }, p1: repo(), p2: repo() };
+  const { db, fs } = mkFs();
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Code', tree) });
+  await fs.idle();
+  const rows = (await fs.rootSkipSummary(root.id)).topSkipped.filter((x) => x.reason === 'gitignore');
+  expect(rows.map((x) => [x.rel, x.include])).toEqual([['data', '/data'], ['p1/data', 'p1/data'], ['p2/data', 'p2/data']]);
+  await fs.setRootSettings(root.id, { include: [rows[0].include] });
+  await fs.idle();
+  expect(rels(db).filter((r) => r.endsWith('.csv'))).toEqual(['data/a.csv']);
+});
+
 test('excluded folders are not opened and are one row each; more than 200 of them can be unticked; no move target', async () => {
   const { db, fs } = mkFs({ constants: small(20) });
   const tree = { keep: { 'k.txt': 'k' }, 'top.txt': 't' };
@@ -222,8 +235,12 @@ test('excluded folders are not opened and are one row each; more than 200 of the
   expect(rels(db)).toEqual(['keep/k.txt', 'top.txt']);
   expect(h.log.listed.sort()).toEqual(['', 'keep']);
   const s = await fs.rootSkipSummary(root.id, { countMs: 5000 });
-  expect(s.byReason).toEqual([{ reason: 'excluded', files: 900, folders: 300, uncounted: 0 }]);
-  expect(s.topSkipped.every((x) => !x.rel.includes('/') && x.files === 3 && x.include === null)).toBe(true);
+  // nor to count what is in them: the user said to leave them alone
+  expect(s.byReason).toEqual([{ reason: 'excluded', files: 0, folders: 300, uncounted: 0 }]);
+  expect(s.canCount).toBe(true);
+  expect(s.topSkipped).toHaveLength(100);
+  expect(s.topSkipped.every((x) => !x.rel.includes('/') && x.files === null && x.include === null)).toBe(true);
+  expect(h.log.listed.sort()).toEqual(['', 'keep']);
   expect(s.projects).toEqual([]);
   expect(await fs.listDir(root.id)).toEqual([{ name: 'keep', rel: 'keep' }]);
   await expect(fs.setRootSettings(root.id, { exclude: Array(5001).fill('x/**') })).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
@@ -329,6 +346,97 @@ test('files indexed before a .gitignore covered them are removed, not "vanished"
   await fs.rescan(root.id);
   await fs.idle();
   expect(db.all('SELECT DISTINCT status FROM files')).toEqual([{ status: 'missing' }]);
+});
+
+test('system and excluded folders are never opened to be counted; excluded ones keep rows in the review', async () => {
+  const tree = { '.Trash': { Old: { 'x.db': 'x' } }, mine: { 'a.txt': 'a' }, zz: { 'z.txt': 'z' }, app: { 'package.json': '{}', } };
+  for (let i = 0; i < 120; i++) tree.app[`p${i}`] = { node_modules: { 'i.js': 'i' } };
+  const { fs } = mkFs();
+  const h = dirHandle('Me', tree);
+  const root = await fs.addRoot({ source: 'handle', handle: h });
+  await fs.setRootSettings(root.id, { exclude: ['zz/**', 'app/p7/**'] });
+  await fs.idle();
+  h.log.listed.length = 0;
+  const s = await fs.rootSkipSummary(root.id, { countMs: 5000 });
+  expect(h.log.listed.filter((d) => !d.endsWith("node_modules"))).toEqual([]);
+  expect(h.log.listed.filter((d) => /^(\.Trash|zz|app\/p7)(\/|$)/.test(d))).toEqual([]);
+  expect(s.skipped).toEqual({ files: 119, folders: 122, uncounted: 0 });
+  expect(s.byReason.find((x) => x.reason === 'system')).toEqual({ reason: 'system', files: 0, folders: 1, uncounted: 0 });
+  expect(s.topSkipped).toHaveLength(100);
+  expect(s.topSkipped.filter((x) => x.reason === 'excluded').map((x) => [x.rel, x.files])).toEqual([['app/p7', null], ['zz', null]]);
+  // a snapshot knows the numbers for free, but says the same
+  const snap = await F.walkFiles(flat({ '.Trash': { a: '1' }, 'b.txt': 'b' }).map(([rel, v]) => new File([v], rel.split('/').pop())), ['.Trash/a', 'b.txt'], { settings: {}, maxFiles: 1e6 });
+  expect(snap.tally.summary(snap.filter).skipped).toEqual({ files: 0, folders: 1, uncounted: 0 });
+});
+
+test('a parent keeps what its absorbed folders were told, for them only', async () => {
+  const kidTree = { '.git': { HEAD: 'x' }, '.gitignore': '*.log\ndata/\n', 'a.log': 'l', secret: { 's.txt': 's' }, 'keep.txt': 'k', data: { 'x.csv': 'x' }, sub: { data: { 'y.csv': 'y' }, 'n.key2': 'n' } };
+  const inTree = { 'package.json': '{}', '.gitignore': '*.log\n', '.git': { HEAD: 'x' }, 'b.log': 'l', secret: { 't.txt': 't' } };
+  const { db, fs } = mkFs();
+  const kid = dirHandle('Kid', kidTree);
+  const deep = dirHandle('Deep', inTree);
+  const a = await fs.addRoot({ source: 'handle', handle: kid });
+  const b = await fs.addRoot({ source: 'handle', handle: deep });
+  await fs.setRootSettings(a.id, { exclude: ['secret'], namesOnly: ['sub/*.key2'], include: ['/data'], acceptLarge: true });
+  await fs.setRootSettings(b.id, { respectGitignore: false });
+  await fs.idle();
+  const id = db.value("SELECT id FROM files WHERE rel_path = 'data/x.csv'");
+  expect(rels(db)).toEqual(['.gitignore', '.gitignore', 'b.log', 'data/x.csv', 'keep.txt', 'package.json', 'secret/t.txt', 'sub/n.key2']);
+  const top = dirHandle('Top', { Kid: kidTree, x: { Deep: inTree }, o: { '.git': { HEAD: 'x' }, '.gitignore': '*.log\n', 'c.log': 'l', secret: { 'u.txt': 'u' } } });
+  top.resolve = async (h) => (h === kid ? ['Kid'] : h === deep ? ['x', 'Deep'] : null);
+  const t = await fs.addRoot({ source: 'handle', handle: top });
+  await fs.idle();
+  const root = fs.listRoots()[0];
+  expect(fs.listRoots()).toHaveLength(1);
+  expect(root).toMatchObject({ id: t.id, state: 'ok', settings: { exclude: ['Kid/**/secret'], namesOnly: ['Kid/sub/*.key2'], include: ['Kid/data'], respectGitignore: true } });
+  expect(Object.keys(root.settings).sort()).toEqual(['exclude', 'include', 'namesOnly', 'respectGitignore']);
+  expect(rels(db)).toEqual(['Kid/.gitignore', 'Kid/data/x.csv', 'Kid/keep.txt', 'Kid/sub/n.key2', 'o/.gitignore', 'o/secret/u.txt',
+    'x/Deep/.gitignore', 'x/Deep/b.log', 'x/Deep/package.json', 'x/Deep/secret/t.txt']);
+  expect(db.value("SELECT id FROM files WHERE rel_path = 'Kid/data/x.csv'")).toBe(id);
+  expect(db.value("SELECT sensitivity FROM files WHERE rel_path = 'Kid/sub/n.key2'")).toBe(1);
+  expect(JSON.parse(db.value('SELECT settings FROM roots')).acceptLarge).toBe(undefined);
+  // other settings keep the internal list; a new answer for the whole folder replaces it
+  await fs.setRootSettings(t.id, { exclude: [] });
+  await fs.idle();
+  expect(rels(db)).toContain('x/Deep/b.log');
+  await fs.setRootSettings(t.id, { respectGitignore: false });
+  await fs.setRootSettings(t.id, { respectGitignore: true });
+  await fs.idle();
+  expect(rels(db).filter((r) => r.endsWith('.log'))).toEqual([]);
+});
+
+test('ignore files that would drop much of an index for the first time ask first', async () => {
+  for (const answer of ['remove', 'keep']) {
+    const tree = { notes: many(60, (i) => `n${i}.txt`), src: many(60, (i) => `s${i}.txt`) };
+    const old = [...Object.keys(tree.notes).map((n) => `notes/${n}`), ...Object.keys(tree.src).map((n) => `src/${n}`)];
+    tree['.gitignore'] = 'notes/\n';
+    tree.src['new.txt'] = 'n';
+    const { db, fs, root, again } = await oldIndex(shared.constants, tree, old);
+    await fs.rescan(root.id);
+    await fs.idle();
+    const asked = { state: 'needs_attention', attention: { reason: 'many_ignored', files: 60 } };
+    expect(fs.listRoots()[0]).toMatchObject(asked);
+    expect(rels(db)).toHaveLength(122);                                       // the rest goes on
+    const next = again();                                                     // the question survives a reload
+    expect(next.listRoots()[0]).toMatchObject(asked);
+    await next.rescan(root.id);
+    await next.idle();
+    expect(next.listRoots()[0]).toMatchObject(asked);
+    if (answer === 'remove') {
+      delete tree.src;                                                        // the answer is not about files that vanished meanwhile
+      await next.rescan(root.id, { acceptMissing: true });
+      await next.idle();
+      expect(next.listRoots()[0]).toMatchObject({ state: 'needs_attention', attention: { reason: 'many_vanished', vanished: 61 } });
+      expect(rels(db).filter((r) => r.startsWith('notes/'))).toEqual([]);
+      expect(db.value("SELECT count(*) FROM files WHERE status = 'missing'")).toBe(0);
+    } else {
+      await next.setRootSettings(root.id, { respectGitignore: false });
+      await next.idle();
+      expect(next.listRoots()[0]).toMatchObject({ state: 'ok', attention: null });
+      expect(rels(db)).toHaveLength(122);
+    }
+    await next.removeRoot(root.id);
+  }
 });
 
 test('large folder: nothing is indexed or read before the OK; the preview survives a reload; acceptLarge is remembered', async () => {
@@ -572,9 +680,10 @@ async function oldIndex(constants, tree, list) {
   await x.fs.idle();
   oldRows(x.db, x.repo, root.id, list);
   x.fs.close();
+  x.repo.setSetting(x.db, 'roots.scans', null);                             // written by a version that did not know it
   x.store.set(`handles:${root.id}`, dirHandle('Code', tree));
   const next = mkFs({ constants, store: x.store });
-  return { ...next, root };
+  return { ...next, root, again: () => { next.fs.close(); return mkFs({ constants, store: x.store }).fs; } };
 }
 const many = (n, name) => Object.fromEntries(Array.from({ length: n }, (_, i) => [name(i), 'x']));
 
@@ -636,7 +745,7 @@ test('organize: git-ignored and build folders are no move targets, and a move in
   const put = (o) => { for (const [k, v] of Object.entries(o)) disk.write(`Code/${k}`, v); };
   put({ 'app/.git/HEAD': 'ref: refs/heads/main\n', 'app/.gitignore': '/private/\n*.log\n', 'app/package.json': '{}', 'app/private/old.txt': 'o',
     'lib/package.json': '{}', 'lib/dist/x.js': 'x', 'app/docs/a.txt': 'a', 'app/docs/b.txt': 'b', 'app/docs/c.txt': 'c', 'app/docs/deep/.gitignore': 'out\n', 'app/docs/deep/out/o.txt': 'o',
-    'app/env/pyvenv.cfg': 'home = x', 'app/env/lib.py': 'l', 'dist/n.txt': 'n' });
+    'app/env/pyvenv.cfg': 'home = x', 'app/env/lib/x.py': 'l', 'dist/n.txt': 'n' });
   const { db, repo, writer, fs } = mkFs();
   const root = await fs.addRoot({ source: 'handle', handle: disk.dir('Code') });
   await fs.idle();
