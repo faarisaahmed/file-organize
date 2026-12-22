@@ -22,6 +22,8 @@ FILE_COLS = ("id", "root_id", "name", "smart_title", "junk_name", "kind", "ext",
              "sensitivity", "last_opened")
 DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')"
 ORDER_NEWEST = "f.best_date DESC, f.id DESC"
+# sort values that do not rank by the words (docs/V2-PLAN.md W3-QUERY): 'name' is the file name, as Finder sorts it
+ORDERS = {"newest": ORDER_NEWEST, "largest": "f.size DESC, f.id DESC", "name": "f.name COLLATE NOCASE, f.id"}
 
 
 def waiting_sql(t: str = "") -> str:
@@ -64,28 +66,31 @@ def tier_for(total: int, shared: Optional[dict] = None) -> str:
 
 
 def plan_page(cq: Any, total: int, opts: Optional[dict] = None, shared: Optional[dict] = None) -> tuple[str, list, str]:
-    """opts: {limit, offset, sort}. ranked rows carry s (bm25) and the rescore inputs."""
+    """opts: {limit, offset, sort: 'relevance'|'newest'|'largest'|'name'}. Ranked rows (sort relevance, tier 'ranked')
+    carry s (bm25) and the rescore inputs; every other sort is a plain ORDER BY whose rows must keep their order."""
     o = opts or {}
     limit, offset = int(o.get("limit", 50)), int(o.get("offset", 0))
     sort = o.get("sort") or "relevance"
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     tier = tier_for(total, shared)
+    order = ORDERS.get(sort, ORDER_NEWEST)
     if not m:
-        # filter-only / empty: always newest first; the tier only labels whether total is within rankCap
-        return (f"SELECT f.id FROM files f WHERE {w} ORDER BY {ORDER_NEWEST} LIMIT ? OFFSET ?",
+        # filter-only / empty: nothing to rank, so relevance is newest first; the tier only labels whether total is
+        # within rankCap
+        return (f"SELECT f.id FROM files f WHERE {w} ORDER BY {order} LIMIT ? OFFSET ?",
                 p + [limit, offset], tier)
-    if tier == "ranked" and sort != "newest":
+    if tier == "ranked" and sort not in ORDERS:
         top = max(int(_shared.C(shared, "search.rescoreTopN", 200)), offset + limit)
         return (f"SELECT f.id, bm25(fts_docs, {_weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, "
                 f"f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
                 f"WHERE fts_docs MATCH ? AND {w} ORDER BY s, f.id DESC LIMIT ?", [m] + p + [top], tier)
     return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w} "
-            f"ORDER BY {ORDER_NEWEST} LIMIT ? OFFSET ?", [m] + p + [limit, offset], tier)
+            f"ORDER BY {order} LIMIT ? OFFSET ?", [m] + p + [limit, offset], tier)
 
 
 def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list]]:
     """Names tier / names merge: trigram MATCH over fts_names for namesMatch, and a LIKE on ' ' || doc_text.name
-    for the short (< 3 chars) prefix. opts: {limit, offset, count:bool}. None when there is nothing to match."""
+    for the short (< 3 chars) prefix. opts: {limit, offset, sort, count:bool}. None when there is nothing to match."""
     o = opts or {}
     nm, npre = _get(cq, "names_match"), _get(cq, "names_prefix")
     w, p = _get(cq, "where"), list(_get(cq, "params"))
@@ -102,7 +107,7 @@ def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list
     where = " AND ".join(conds + [w])
     if o.get("count"):
         return f"SELECT count(*) AS n FROM {frm} WHERE {where}", params + p
-    return (f"SELECT f.id FROM {frm} WHERE {where} ORDER BY {ORDER_NEWEST} LIMIT ? OFFSET ?",
+    return (f"SELECT f.id FROM {frm} WHERE {where} ORDER BY {ORDERS.get(o.get('sort'), ORDER_NEWEST)} LIMIT ? OFFSET ?",
             params + p + [int(o.get("limit", 50)), int(o.get("offset", 0))])
 
 

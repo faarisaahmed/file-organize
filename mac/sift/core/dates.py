@@ -9,6 +9,9 @@ import re
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
 MONTHS.update({m.lower(): i for i, m in enumerate(calendar.month_abbr) if m})
 MONTHS["sept"] = 9
+WEEKDAYS = {d.lower(): i for i, d in enumerate(calendar.day_name)}                    # monday = 0
+SEASONS = {"spring": 3, "summer": 6, "autumn": 9, "fall": 9, "winter": 12}            # first month; three months long
+_AGO = re.compile(r"([0-9]{1,4})-(day|week|month|year)s?-ago")
 
 
 def _local(ts: float) -> dt.datetime:
@@ -36,7 +39,9 @@ def _ts(d: dt.datetime) -> float:
 
 def parse_period(s: str, now: float) -> list[float] | None:
     """'2023' | '2023-05' | '2023-05-17' | today | yesterday | this/last/past week|month|year | 7d 2w 3m 1y |
-    last-30-days | march-2024 | mar-2024 -> [start, end) or None. Never raises."""
+    last-30-days | march-2024 | mar-2024 | march (the most recent one) | summer-2023 | this/last-summer |
+    3-days-ago | monday (the most recent one, today included) | last-monday | this-morning
+    -> [start, end) or None. Never raises."""
     try:
         r = _parse(s, now)
     except (ValueError, OverflowError, OSError):
@@ -105,6 +110,53 @@ def _parse(s: str, now: float):
             return None
         a = dt.datetime(y, MONTHS[m.group(1)], 1)
         return a, _add_months(a, 1)
+    return _parse_words(s, today)
+
+
+def _parse_words(s: str, today: dt.datetime):
+    """The v2 periods of natural phrases (docs/V2-PLAN.md W3-QUERY)."""
+    if s == "this-morning":
+        return today, today.replace(hour=12)
+    if s in MONTHS:
+        a = today.replace(year=today.year if MONTHS[s] <= today.month else today.year - 1, month=MONTHS[s], day=1)
+        return a, _add_months(a, 1)
+    m = re.fullmatch(r"([a-z]{4,6})-([0-9]{4})", s)
+    if m and m.group(1) in SEASONS:                  # winter-2023 = December 2023 to February 2024
+        y = int(m.group(2))
+        if not 1900 <= y <= 2200:
+            return None
+        a = dt.datetime(y, SEASONS[m.group(1)], 1)
+        return a, _add_months(a, 3)
+    m = re.fullmatch(r"(this|last)-([a-z]{4,6})", s)
+    if m and m.group(2) in SEASONS:                  # this = the latest that has begun, last = the latest that is over
+        start = SEASONS[m.group(2)]
+        a = today.replace(year=today.year if start <= today.month else today.year - 1, month=start, day=1)
+        if m.group(1) == "last" and _add_months(a, 3) > today:
+            a = a.replace(year=a.year - 1)
+        return a, _add_months(a, 3)
+    m = re.fullmatch(r"(last-)?([a-z]{6,9})", s)
+    if m and m.group(2) in WEEKDAYS:
+        back = (today.weekday() - WEEKDAYS[m.group(2)]) % 7
+        if m.group(1) and back == 0:
+            back = 7
+        a = _days(today, -back)
+        return a, _days(a, 1)
+    m = _AGO.fullmatch(s)
+    if m:                                            # that day, that week, that month or that year
+        k, u = int(m.group(1)), m.group(2)
+        if k == 0 or k * {"day": 1, "week": 7, "month": 31, "year": 366}[u] > 36600:
+            return None
+        if u == "day":
+            a = _days(today, -k)
+            return a, _days(a, 1)
+        if u == "week":
+            a = _days(today, -today.weekday() - 7 * k)
+            return a, _days(a, 7)
+        if u == "month":
+            a = _add_months(today, -k)
+            return a, _add_months(a, 1)
+        a = today.replace(year=today.year - k, month=1, day=1)
+        return a, a.replace(year=a.year + 1)
     return None
 
 

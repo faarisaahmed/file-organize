@@ -64,7 +64,74 @@ def test_query(e, shared):
 
 def test_dates():
     for e in load("dates.json"):
-        assert norm(dates.parse_period(e["s"], NOW)) == e["out"], e["s"]
+        assert norm(dates.parse_period(e["s"], e.get("now", NOW))) == e["out"], e
+
+
+def test_natural_phrases_and_words_that_are_none():
+    """docs/V2-PLAN.md W3-QUERY: the committed vectors hold a chip for every phrase of NATURAL and none for NOT_NATURAL."""
+    import gen_vectors
+    out = {e["q"]: e["out"] for e in load("query.json") if e["opts"]["naturalDates"] and not e["opts"]["prefixLast"]}
+    for q in gen_vectors.NATURAL:
+        assert any(c["natural"] for c in out[q]["chips"]), q
+    for q in gen_vectors.NOT_NATURAL:
+        assert not [c for c in out[q]["chips"] if c["natural"]], q
+    want = {"pdfs from march": ["PDFs", "March 2026"], "big videos last summer": ["Big videos", "Last summer"],
+            "screenshots older than 6 months": ["Screenshots", "Older than 6 months"]}
+    for q, labels in want.items():
+        assert [c["label"] for c in out[q]["chips"]] == labels and out[q]["match"] is None, q
+
+
+def test_natural_chips_do_not_depend_on_order(shared):
+    """The search field keeps chips before the words: raws + rest must read the same as what was typed; the phrase of a
+    removed chip goes back in quotes and is plain text."""
+    import gen_vectors
+    build = lambda q: query_parser.build(q, now=NOW, home=HOME, shared=shared)  # noqa: E731
+    for q in gen_vectors.NATURAL:
+        cq = build(q)
+        if "OR" in q or "NOT" in q or "(" in q or any(c["negated"] for c in cq.chips):
+            continue
+        rest = q
+        for c in reversed(cq.chips):
+            rest = rest[:c["span"][0]] + rest[c["span"][1]:]
+        q2 = " ".join([c["raw"] for c in cq.chips] + rest.split())
+        again = build(q2)
+        assert [(c["raw"], c["label"]) for c in again.chips] == [(c["raw"], c["label"]) for c in cq.chips], q
+        assert [again.match, again.where, again.params] == [cq.match, cq.where, cq.params], q
+        for c in cq.chips:
+            if c["natural"]:
+                assert build(f'"{c["raw"]}"').chips == [], c["raw"]
+
+
+def test_big_and_huge_are_a_share_of_their_kind(shared):
+    import sqlite3
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE files(id INTEGER PRIMARY KEY, kind TEXT, size INTEGER, status TEXT, best_date REAL, name TEXT)")
+    db.executemany("INSERT INTO files VALUES (?, ?, ?, 'ok', ?, ?)",
+                   [(i, "video", i * 1000, float(1000 - i), f"v{i}.mp4") for i in range(1, 41)] +
+                   [(100, "pdf", 10**9, 5.0, "A.pdf"), (101, "pdf", 5, 9.0, "b.pdf"), (102, "pdf", 6, 7.0, "C.pdf")])
+
+    def ids(q, sort="relevance"):
+        sql, params, _ = plan.plan_page(query_parser.build(q, now=NOW, shared=shared), 3, {"limit": 50, "sort": sort}, shared)
+        return [r[0] for r in db.execute(sql, params)]
+    assert sorted(ids("big videos")) == list(range(31, 41))
+    assert sorted(ids("huge videos")) == [39, 40]
+    assert ids("big pdfs") == [100] and ids("huge archives") == []
+    assert ids("pdfs", "largest") == [100, 102, 101]
+    assert ids("pdfs", "name") == [100, 101, 102]
+    assert ids("pdfs") == ids("pdfs", "newest") == [101, 102, 100]
+
+
+def test_no_smart_title_holds_a_secret():
+    values = ("lighthouse", "4821", "horse", "hunter", "9047", "PT50", "4111", "123", "kestrel", "four eight", "one two")
+    seen = 0
+    for e in load("smarttitle.json"):
+        if e["fn"] != "smart_title":
+            continue
+        text = " ".join([e["doc"]["content_head"], e["doc"]["ocr"], e["doc"]["transcript_head"], e["file"]["embedded_title"] or ""])
+        if smarttitle._SECRET.search(text):
+            seen += 1
+            assert not [v for v in values if v in (e["out"]["title"] or "").lower().replace("pt50", "PT50")], (text, e["out"])
+    assert seen > 40
 
 
 def test_plan(shared):
@@ -90,6 +157,10 @@ def test_plan(shared):
         elif fn == "count_after":
             cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
             assert norm(plan.plan_count_after(cq, e["since"])) == e["out"], e
+        elif fn == "sort":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm({"page": plan.plan_page(cq, e["total"], e["opts"], shared),
+                         "names": plan.plan_names(cq, e["opts"])}) == e["out"], e
         elif fn == "term_known":
             assert norm(plan.plan_term_known(e["expr"])) == e["out"]
         else:

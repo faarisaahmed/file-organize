@@ -107,6 +107,23 @@ _NEAR_RE = re.compile(r"NEAR(?:/(\d{1,3}))?")
 _OPERATOR_WORDS = {"OR", "|", "||", "AND", "&&", "&", "NOT"}
 _UNITS = ("day", "days", "week", "weeks", "month", "months", "year", "years")
 
+# Natural phrases (v2, docs/V2-PLAN.md W3-QUERY). Each becomes a natural chip whose `raw` is the whole phrase, so a chip
+# never depends on its neighbours: the search field may reorder chips and words without changing what they mean.
+_NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+                 "nine": 9, "ten": 10}
+_MONTH_NAMES = tuple(m for m in _dates.MONTHS if len(m) > 3 and m != "sept") + ("may",)
+_TYPE_WORDS = {"pdfs": ("type", "pdf"), "spreadsheets": ("type", "spreadsheet"), "slides": ("type", "presentation"),
+               "slideshows": ("type", "presentation"), "presentations": ("type", "presentation"),
+               "screenshots": ("is", "screenshot"), "recordings": ("is", "recording")}
+# '<word> files' (and '<language> scripts'). Only languages people name this way: 'case files' and 'harbour files' are words
+_FILE_WORDS = ("pdf", "text", "audio", "video", "image", "zip")
+_LANG_WORDS = ("python", "javascript", "typescript", "java", "kotlin", "swift", "rust", "ruby", "go", "golang", "php", "perl",
+               "html", "css", "sql", "c++", "c#", "json", "yaml", "bash", "shell", "lua", "scala", "haskell", "matlab",
+               "markdown", "xml", "csv", "dart")
+_SIZE_WORDS = {"big": ("big", 4), "large": ("big", 4), "huge": ("huge", 20)}      # the largest 1/4 and 1/20 of their kind
+_SIZED_WORDS = ("photos", "pictures", "images", "videos", "movies", "documents", "archives")
+_FILE_NAME = re.compile(r"[^:]*[^.:]\.[a-z][a-z0-9]{1,4}")
+
 # --------------------------------------------------------------------------- AST
 
 
@@ -552,8 +569,11 @@ def _make_filter_unsafe(key: str, value: str, ctx: _Ctx, raw: str, span: tuple[i
 
 
 class _Parser:
-    def __init__(self, q: str, toks: list, ctx: _Ctx, natural_dates: bool, chips: list):
+    def __init__(self, q: str, toks: list, ctx: _Ctx, natural_dates: bool, chips: list, typing: bool = False):
         self.q = q
+        self.typing = typing
+        # a query that holds a file name is looked up as typed: 'in 2023 report.docx' is a name, not a year and a word
+        self.has_file_name = any(t[0] == "word" and t[2] is None and _FILE_NAME.fullmatch(t[1].lower()) for t in toks)
         self.toks, self.i = toks, 0
         self.ctx = ctx
         self.natural_dates = natural_dates
@@ -701,6 +721,166 @@ class _Parser:
         return Filter("date", "(f.best_date >= ? AND f.best_date < ?)", [per[0], per[1]],
                       _chip("date", phrase, label, raw, span, natural=True))
 
+    # -- natural phrases (v2). `k` are absolute token indexes; every *_at returns the index after what it read.
+    def _word_at(self, k: int) -> Optional[str]:
+        t = self.toks[k] if 0 <= k < len(self.toks) else None
+        return t[1].lower() if t is not None and t[0] == "word" and t[2] is None else None
+
+    def _period_at(self, k: int, link: Optional[str] = None) -> Optional[tuple]:
+        """A date phrase at token k -> (parse_period value, label, end). After a link word ('in', 'from', 'since',
+        'before', 'after') also a year, after in/from/since a month, after from/since a weekday."""
+        start = k
+        if link and self._word_at(k) == "the":
+            k += 1
+        w0, w1, w2 = self._word_at(k), self._word_at(k + 1), self._word_at(k + 2)
+        value, n = None, 0
+        if w0 is None:
+            return None
+        if k > start and w0 not in ("last", "past"):
+            return None
+        if w0 in ("last", "past") and w1 and re.fullmatch(r"[0-9]{1,4}", w1) and w2 in _UNITS:
+            value, n = f"last-{w1}-{w2}", 3
+        elif w0 in ("this", "last", "past") and w1 in ("week", "month", "year"):
+            value, n = f"{w0}-{w1}", 2
+        elif w0 in ("today", "yesterday"):
+            value, n = w0, 1
+        elif w0 == "this" and w1 == "morning":
+            value, n = "this-morning", 2
+        elif w0 in ("this", "last") and w1 in _dates.SEASONS:
+            value, n = f"{w0}-{w1}", 2
+        elif w0 == "last" and w1 in _dates.WEEKDAYS:
+            value, n = f"last-{w1}", 2
+        elif w2 == "ago" and w1 in _UNITS and self._number(w0):
+            value, n = f"{self._number(w0)}-{w1}-ago", 3
+        elif (w0 in _dates.MONTHS or w0 in _dates.SEASONS) and w1 and re.fullmatch(r"[0-9]{4}", w1):
+            value, n = f"{w0}-{w1}", 2
+        elif link in ("in", "from", "since") and w0 in _MONTH_NAMES:
+            per = _dates.parse_period(w0, self.ctx.now)
+            value, n = f"{w0}-{_dates.ymd(per[0])[:4]}", 1
+        elif link in ("from", "since") and w0 in _dates.WEEKDAYS:
+            value, n = w0, 1
+        elif link and re.fullmatch(r"[0-9]{4}", w0) and 1970 <= int(w0) <= int(_dates.ymd(self.ctx.now)[:4]):
+            value, n = w0, 1
+        if value is None or not _dates.parse_period(value, self.ctx.now):
+            return None
+        words = value.split("-") if n == 1 else [self._word_at(i) for i in range(k, k + n)]
+        label = " ".join(w[:1].upper() + w[1:] if w in _dates.WEEKDAYS or w in _dates.MONTHS or w in _dates.SEASONS and
+                         i == 0 else w for i, w in enumerate(words))
+        return value, label, k + n
+
+    @staticmethod
+    def _number(w: str) -> Optional[int]:
+        if w in _NUMBER_WORDS:
+            return _NUMBER_WORDS[w]
+        return int(w) if re.fullmatch(r"[0-9]{1,4}", w) else None
+
+    def _type_at(self, k: int) -> Optional[tuple]:
+        """'pdfs', 'screen recordings', 'python files' at token k -> (filter key, value, end)."""
+        w0, w1 = self._word_at(k), self._word_at(k + 1)
+        if w0 == "screen" and w1 == "recordings":
+            return "is", "screen-recording", k + 2
+        if w0 in _TYPE_WORDS:
+            return (*_TYPE_WORDS[w0], k + 1)
+        if w0 in _FILE_WORDS and w1 == "files":
+            return "type", w0, k + 2
+        if w0 in _LANG_WORDS and w1 in ("files", "scripts"):
+            return "lang", w0, k + 2
+        return None
+
+    def _natural_phrase(self, k: int) -> Optional[tuple]:
+        """The v2 phrase that starts at token k -> (Filter, end, keep typing) or None. `keep typing`: a month at the end
+        of a query still being typed filters already but shows no chip yet (its year may follow)."""
+        w0 = self._word_at(k)
+        if w0 is None or self.has_file_name or _NEAR_RE.fullmatch(self.toks[k - 1][1] if k else ""):
+            return None
+        open_month = False
+        key = value = label = None
+        end = k
+        if w0 in ("in", "from", "since", "before", "after"):
+            p = self._period_at(k + 1, w0)
+            if p is None:
+                return None
+            value, label, end = p
+            key = {"since": "after", "before": "before", "after": "after"}.get(w0, "date")
+            open_month = end == k + 2 and self._word_at(k + 1) in _MONTH_NAMES
+            if w0 == "from" and self._word_at(end) in ("to", "until", "till"):
+                p2 = self._period_at(end + 1, "from")
+                if p2 and (_dates.parse_period(value, self.ctx.now)[0] <= _dates.parse_period(p2[0], self.ctx.now)[0]):
+                    open_month = p2[2] == end + 2 and self._word_at(end + 1) in _MONTH_NAMES
+                    value, label, end = f"{value}..{p2[0]}", f"{label} to {p2[1]}", p2[2]
+            if key != "date":
+                label = f"{w0} {label}"
+        elif w0 in ("older", "newer") and self._word_at(k + 1) == "than":
+            w2, w3 = self._word_at(k + 2), self._word_at(k + 3)
+            n = self._number(w2) if w2 else None
+            key = "before" if w0 == "older" else "after"
+            if n and w3 in _UNITS:
+                value, label, end = f"{n}-{w3}", f"{w0} than {w2} {w3}", k + 4
+            else:
+                p = self._period_at(k + 2, key)
+                if p is None:
+                    return None
+                value, label, end = p[0], f"{w0} than {p[1]}", p[2]
+        else:
+            p = self._period_at(k)
+            if p is not None:
+                key, (value, label, end) = "date", p
+        if key is None:
+            return self._natural_type(k, w0)
+        span, raw = self._phrase_span(k, end)
+        f = _make_filter(key, value, _Ctx(self.ctx.now, None, self.ctx.shared, []), raw, span)
+        if f is None or self._near_at(end):
+            return None
+        f.chip.update(label=label[:1].upper() + label[1:], natural=True)
+        return f, end, open_month and self.typing and end == len(self.toks)
+
+    def _natural_type(self, k: int, w0: str) -> Optional[tuple]:
+        size, month = _SIZE_WORDS.get(w0), None
+        t = self._type_at(k + 1 if size else k)
+        if size and t is None:
+            w1 = self._word_at(k + 1)
+            if w1 == "files":
+                t = ("", "", k + 2)
+            elif w1 in _SIZED_WORDS:
+                t = ("type", w1, k + 2)
+        elif t is None and w0 in _MONTH_NAMES and w0 != "may":      # 'march pdfs'
+            t = self._type_at(k + 1)
+            month = _dates.parse_period(w0, self.ctx.now)
+        if t is None or self._near_at(t[2]):
+            return None
+        key, value, end = t
+        span, raw = self._phrase_span(k, end)
+        if not key:
+            f = Filter("size", "1", [], _chip("size", "", "files", raw, span, natural=True))
+        else:
+            f = _make_filter(key, value, _Ctx(self.ctx.now, None, self.ctx.shared, []), raw, span)
+            if f is None:
+                return None
+        name = f.chip["label"]
+        f.chip["natural"] = True
+        if size:
+            word, part = size
+            pool = f"FROM files f WHERE {f.sql} AND {STATUS_DEFAULT}"
+            f.sql = (f"({f.sql} AND f.size >= (SELECT f.size {pool} ORDER BY f.size DESC LIMIT 1 "
+                     f"OFFSET (SELECT (count(*) - 1) / {part} {pool})))")
+            f.params = f.params * 3
+            f.key = "size"
+            name = f"{name} files" if key == "lang" else name if name == "PDFs" else name.lower()
+            f.chip.update(key="size", value=word, label=f"{w0[:1].upper()}{w0[1:]} {name}")
+        elif month:
+            f.sql = f"({f.sql} AND f.best_date >= ? AND f.best_date < ?)"
+            f.params = f.params + [month[0], month[1]]
+            f.chip["label"] = f"{name} from {w0[:1].upper()}{w0[1:]} {_dates.ymd(month[0])[:4]}"
+        return f, end, False
+
+    def _near_at(self, k: int) -> bool:
+        t = self.toks[k] if k < len(self.toks) else None
+        return t is not None and t[0] == "word" and t[2] is None and bool(_NEAR_RE.fullmatch(t[1]))
+
+    def _phrase_span(self, k: int, end: int) -> tuple:
+        span = (self.toks[k][3], self.toks[end - 1][4])
+        return span, self.q[span[0]:span[1]]
+
     def parse_atom(self) -> Optional[Node]:
         tok = self.toks[self.i]
         kind, val, extra, start, end = tok
@@ -716,6 +896,12 @@ class _Parser:
             f = self._natural_date(tok)
             if f is not None:
                 self.chips.append(f.chip)
+                return f
+            got = self._natural_phrase(tok_index)
+            if got is not None:
+                f, self.i, hold = got
+                if not hold:
+                    self.chips.append(f.chip)
                 return f
         key, sep, value = val.partition(":")
         lkey = key.lower()
@@ -842,7 +1028,7 @@ def parse(q: str, now: Optional[float] = None, home: Optional[str] = None, natur
     chips: list = []
     ctx = _Ctx(now, home, sh, warnings)
     toks = _lex(text, typing=prefix_last)
-    p = _Parser(text, toks, ctx, natural_dates, chips)
+    p = _Parser(text, toks, ctx, natural_dates, chips, typing=prefix_last)
     try:
         tree = _simplify(p.parse_expr())
     except RecursionError:

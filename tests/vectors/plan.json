@@ -5590,6 +5590,1550 @@
    "total": 5000
   },
   {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "invoice",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "invoice",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "invoice",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "invoice",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "invoice",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "invoice",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"invoice\"",
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "invoice",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "invoice",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"invoice\"",
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "invoice",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"invoice\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "invoice",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "pdf",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "type:pdf",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pa",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pa",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pa",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pa",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pa",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pa",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"pa\"",
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pa",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pa",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"pa\"",
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pa",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"pa\"",
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pa",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": null,
+    "page": [
+     "SELECT f.id FROM files f WHERE (f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "video",
+      "video",
+      "video",
+      1780268400.0,
+      1788217200.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "big videos last summer",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "largest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "name"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "newest"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "relevance"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 30000
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id, bm25(fts_docs, 10, 6, 5, 2, 2, 3, 1.5, 1, 0.8, 0.6) AS s, f.best_date, f.favorite, f.last_opened, f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY s, f.id DESC LIMIT ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      200
+     ],
+     "ranked"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 10
+  },
+  {
+   "fn": "sort",
+   "opts": {
+    "limit": 20,
+    "offset": 40,
+    "sort": "bogus"
+   },
+   "out": {
+    "names": [
+     "SELECT f.id FROM fts_names JOIN files f ON f.id = fts_names.rowid WHERE fts_names MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ]
+    ],
+    "page": [
+     "SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+     [
+      "\"budget\"",
+      "pdf",
+      1772323200.0,
+      1774998000.0,
+      20,
+      40
+     ],
+     "recent"
+    ]
+   },
+   "q": "pdfs from march budget",
+   "total": 30000
+  },
+  {
    "fn": "seg_cols",
    "ids": [
     3,

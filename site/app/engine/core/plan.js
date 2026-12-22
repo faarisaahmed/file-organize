@@ -16,6 +16,9 @@ export const FILE_COLS = Object.freeze(['id', 'root_id', 'name', 'smart_title', 
   'sensitivity', 'last_opened']);
 const DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')";
 const ORDER_NEWEST = 'f.best_date DESC, f.id DESC';
+/** sort values that do not rank by the words (docs/V2-PLAN.md W3-QUERY): 'name' is the file name, as Finder sorts it */
+export const ORDERS = Object.freeze({ newest: ORDER_NEWEST, largest: 'f.size DESC, f.id DESC', name: 'f.name COLLATE NOCASE, f.id' });
+const orderFor = (sort) => (Object.hasOwn(ORDERS, String(sort)) ? ORDERS[sort] : ORDER_NEWEST);
 
 /** A task that will still run: queued, running, or blocked on something that can change (a model download, a re-drop).
  * A row blocked 'unavailable:<stage>' waits for nothing (this engine cannot run the stage). */
@@ -56,27 +59,29 @@ export function tierFor(total, shared = null) {
   return int(total) <= int(C(shared, 'search.rankCap', 20000)) ? 'ranked' : 'recent';
 }
 
-/** opts: {limit, offset, sort}. Ranked rows carry s (bm25) and the rescore inputs. */
+/** opts: {limit, offset, sort: 'relevance'|'newest'|'largest'|'name'}. Ranked rows (sort relevance, tier 'ranked') carry
+ * s (bm25) and the rescore inputs; every other sort is a plain ORDER BY whose rows must keep their order. */
 export function planPage(cq, total, opts = null, shared = null) {
   const o = opts || {};
   const limit = int(o.limit ?? 50), offset = int(o.offset ?? 0);
   const sort = o.sort || 'relevance';
   const m = cq.match, w = cq.where, p = [...cq.params];
   const tier = tierFor(total, shared);
-  // filter-only / empty: always newest first; the tier only labels whether total is within rankCap
-  if (!m) return [`SELECT f.id FROM files f WHERE ${w} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [...p, limit, offset], tier];
-  if (tier === 'ranked' && sort !== 'newest') {
+  const order = orderFor(sort);
+  // filter-only / empty: nothing to rank, so relevance is newest first; the tier only labels whether total is within rankCap
+  if (!m) return [`SELECT f.id FROM files f WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`, [...p, limit, offset], tier];
+  if (tier === 'ranked' && !Object.hasOwn(ORDERS, sort)) {
     const top = Math.max(int(C(shared, 'search.rescoreTopN', 200)), offset + limit);
     return [`SELECT f.id, bm25(fts_docs, ${weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, ` +
       `f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
       `WHERE fts_docs MATCH ? AND ${w} ORDER BY s, f.id DESC LIMIT ?`, [m, ...p, top], tier];
   }
   return [`SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w} ` +
-    `ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`, [m, ...p, limit, offset], tier];
+    `ORDER BY ${order} LIMIT ? OFFSET ?`, [m, ...p, limit, offset], tier];
 }
 
 /** Names tier / names merge: trigram MATCH over fts_names for namesMatch, and a LIKE on ' ' || doc_text.name for
- * the short (< 3 chars) prefix. opts: {limit, offset, count}. null when there is nothing to match. */
+ * the short (< 3 chars) prefix. opts: {limit, offset, sort, count}. null when there is nothing to match. */
 export function planNames(cq, opts = null) {
   const o = opts || {};
   const nm = cq.namesMatch, npre = cq.namesPrefix;
@@ -95,7 +100,7 @@ export function planNames(cq, opts = null) {
   }
   const where = [...conds, w].join(' AND ');
   if (o.count) return [`SELECT count(*) AS n FROM ${frm} WHERE ${where}`, [...params, ...p]];
-  return [`SELECT f.id FROM ${frm} WHERE ${where} ORDER BY ${ORDER_NEWEST} LIMIT ? OFFSET ?`,
+  return [`SELECT f.id FROM ${frm} WHERE ${where} ORDER BY ${orderFor(o.sort)} LIMIT ? OFFSET ?`,
     [...params, ...p, int(o.limit ?? 50), int(o.offset ?? 0)]];
 }
 

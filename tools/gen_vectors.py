@@ -79,6 +79,37 @@ def cq_json(cq):
 
 
 # ------------------------------------------------------------------------------------------------------ query
+# Natural phrases (docs/V2-PLAN.md W3-QUERY): every one becomes a chip ...
+NATURAL = [
+    "pdfs from march", "big videos last summer", "screenshots older than 6 months", "in march", "since march", "from may",
+    "since january tax", "from december", "invoice from march 2024", "in the last week", "from the last 30 days",
+    "notes from yesterday", "from last month receipts", "last summer", "this summer", "last winter", "this winter", "last fall",
+    "Last Autumn", "summer 2023", "winter 2023", "in spring 2024", "3 days ago", "2 weeks ago", "two months ago", "a year ago",
+    "a week ago", "since 3 days ago", "since monday", "Since Saturday", "from friday", "last monday", "last saturday",
+    "since yesterday", "since last week", "since 2023", "before 2020", "after 2020", "before 2020 tax", "after march 2024",
+    "before last summer", "in 2023", "from 2023 invoice", "from 2021 to 2023", "from january to march", "from march to 2020",
+    "older than 6 months", "newer than 2 weeks", "older than a year", "older than 2020", "newer than last summer", "this morning",
+    "pdfs", "PDFs", "spreadsheets", "slides", "slideshows", "presentations", "screenshots", "recordings", "screen recordings",
+    "python files", "python scripts", "rust files", "c++ files", "c# files", "pdf files", "audio files", "zip files",
+    "kestrel slides", "budget spreadsheets last year", "python files parse invoice", "big videos", "huge videos", "large pdfs",
+    "Big Photos", "big files", "huge python files", "big screenshots", "big documents invoice", "march pdfs",
+    "january screenshots", "march python files", "march 2024 pdfs", "-pdfs", "NOT screenshots", "-big videos",
+    "pdfs OR spreadsheets", "(slides OR pdfs) kestrel", "-(in 2023)", "invoice pdfs in:Taxes", "pdfs\u3000from  march"]
+# ... and none of these does: names, idioms and words that only look like one
+NOT_NATURAL = [
+    "march madness", "summer camp notes", "in 2023 report.docx", "report.docx in 2023", "pdfs from march.pdf", "slides.key pdfs",
+    "march", "may", "may flowers", "monday", "monday meeting", "monday notes", "last resort", "the big short", "big ben",
+    "big picture", "huge success", "since we met", "before the storm", "before march", "after hours", "after 8", "after monday",
+    "before monday", "in rainbows", "in monday", "from russia with love", "in the summer", "in summer", "summer", "winter coat",
+    "spring cleaning", "fall guys", "2020 vision", "2023", "in 1969", "in 2099", "in 20234", "3 days", "10 years",
+    "0 days ago", "an hour ago", "long ago", "older brother", "older than me", "newer than", "older", "morning routine", "in",
+    "from", "since", "files", "case files", "harbour files", "big case files", "python tutorial", "python", "pdf", "pdf editor",
+    "spreadsheet template", "slide deck", "screenshot tool", "recording studio", "screen", "photos", "wedding photos",
+    "march photos", "women's march", "may pdf", "since:monday", "in-2023", '"pdfs"', '"from march"', '"pdfs" "from march"',
+    '"big videos"', "name:pdfs", "slides NEAR photo", "photo NEAR slides", "photo NEAR/3 pdfs", "in jan", "from dec",
+    "said:screenshots", "the last of us", "this is it"]
+
+
 def query_cases() -> list[tuple[str, dict]]:
     qs: list[str] = []
     # grammar rows
@@ -151,6 +182,7 @@ def query_cases() -> list[tuple[str, dict]]:
            "rank", "bm25", "highlight", "snippet", "^start", "end$", "a-b-c", "e-mail", "re:invoice",
            "2024-03-03", "12:30", "#hashtag", "@mention", "100%", "1.5", "IMG_4821", "img 4821", "parse_invoice",
            "parseInvoice", "ParseInvoice", "parse-invoice", "pa", "par", "pars", "a", "ab", "abc"]
+    qs += NATURAL + NOT_NATURAL
     out: list[tuple[str, dict]] = []
     seen = set()
     for q in qs:
@@ -161,9 +193,13 @@ def query_cases() -> list[tuple[str, dict]]:
         out.append((q, {"prefixLast": False, "naturalDates": True, "home": HOME}))
     # option variants
     for q in ["pa", "par", "invoice ma", "invoice ma ", "wifi pass", "a b c", "name:inv", "IMG_48", "lang:py par",
-              "tag:receipts mar", '"wifi pa', "x", "budget 2024 q", "invoice -dra"]:
+              "tag:receipts mar", '"wifi pa', "x", "budget 2024 q", "invoice -dra",
+              # a month that ends the text being typed filters without a chip: its year may follow
+              "pdfs from march", "pdfs from march ", "from march 2024", "since march ", "from march invoice", "from 2023 to march ",
+              "pdfs", "in 2023", "march pdfs"]:
         out.append((q, {"prefixLast": True, "naturalDates": True, "home": HOME}))
-    for q in ["invoice last week", "today", "march 2024", "this year photos", "yesterday notes"]:
+    for q in ["invoice last week", "today", "march 2024", "this year photos", "yesterday notes",
+              "pdfs from march", "big videos last summer"]:
         out.append((q, {"prefixLast": False, "naturalDates": False, "home": HOME}))
     for q in ["in:~/Documents", "in:~", "in:Taxes", "in:/Users/u/Documents", "in:/u/Documents"]:
         out.append((q, {"prefixLast": False, "naturalDates": True, "home": None}))
@@ -190,8 +226,18 @@ def gen_dates() -> list:
           "march", "last 7 days", "last 30 days", "last 2 weeks", "last 3 months", "last 1 year", "last 0 days",
           "", " ", "garbage", "2024-1", "24-03-03", "2024/03/03", "03/03/2024", "tomorrow", "next-week",
           "last-7-days", "1000d", "100000d", "-7d", "7", "d", "2024-03-03T10:00", "2024..", "..", "2024-W10",
-          "this-quarter", "1970", "2026-03-29", "2026-10-25", "2025-03-30", "2025-10-26"]
-    return [{"s": s, "out": dates.parse_period(s, NOW)} for s in ss]
+          "this-quarter", "this-morning", "this morning", "december", "january", "sept", "mar", "this-summer", "last-summer",
+          "this-winter", "last-winter", "last autumn", "this-fall", "last-spring", "summer-2023", "winter 2023", "fall-1899",
+          "last-foo", "1-day-ago", "3 days ago", "0-days-ago", "2-weeks-ago", "1-month-ago", "12-months-ago", "2-years-ago",
+          "100-years-ago", "9999-days-ago", "9999-weeks-ago", "3-hours-ago", "monday", "saturday", "Sunday", "last-saturday",
+          "last-friday", "march-2024..may-2024", "1970", "2026-03-29", "2026-10-25", "2025-03-30", "2025-10-26"]
+    res = [{"s": s, "out": dates.parse_period(s, NOW)} for s in ss]
+    # other days: 28 February, New Year's Day, a Monday in July (summer time), the last day of August, 1 December
+    for now in (1772280000.0, 1767268800.0, 1783944000.0, 1788170400.0, 1796083200.0):
+        res += [{"s": s, "now": now, "out": dates.parse_period(s, now)} for s in (
+            "march", "february", "this-summer", "last-summer", "this-winter", "last-winter", "last-spring", "monday",
+            "last-monday", "sunday", "1-month-ago", "3-months-ago", "2-weeks-ago", "1-year-ago", "this-morning")]
+    return res
 
 
 # ------------------------------------------------------------------------------------------------------- plan
@@ -232,6 +278,14 @@ def gen_plan() -> list:
                             "names": plan.plan_names(cq, opts), "decorate": plan.plan_decorate(cq, [5], {}, SH),
                             "facets": plan.plan_facets(cq, NOW, SH, kinds_only=True),
                             "namesHl": plan.plan_names_hl(cq, [5])})})
+    # v2 (W3-QUERY): sort by size and name, for text, filter-only, names-only and 'recent' plans
+    for q in ("invoice", "type:pdf", "", "pa", "big videos last summer", "pdfs from march budget"):
+        for sort in ("largest", "name", "newest", "relevance", "bogus"):
+            cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+            for total in (10, 30000):
+                opts = {"limit": 20, "offset": 40, "sort": sort}
+                res.append({"fn": "sort", "q": q, "total": total, "opts": opts, "out": norm({
+                    "page": plan.plan_page(cq, total, opts, SH), "names": plan.plan_names(cq, opts)})})
     res.append({"fn": "seg_cols", "ids": [3, 1, 2], "out": norm(plan.plan_seg_cols([3, 1, 2]))})
     res.append({"fn": "segments", "ids": [1, 2], "cols": ["ocr", "content"], "out": norm(plan.plan_segments([1, 2], ["ocr", "content"]))})
     res.append({"fn": "files", "ids": [7, 8], "out": norm(plan.plan_files([7, 8]))})
@@ -582,6 +636,22 @@ OCR_LINES = [(t, [{"label": "dog", "confidence": 0.9}]) for t in (   # what tess
     "THANK YOU", "TOTAL 29.54", "Oat milk 1L 2.10", "Network: Harbour-5G", "\u65e5\u672c \u8a9e", "\u0414\u0430 \u043d\u0435\u0442", "\u00c9t\u00e9 \u00e0 la mer", "Room 12")]
 
 
+SECRET_OCR = [
+    [("Network: Harbour-5G", 0.05), ("WiFi Password: lighthouse4821", 0.1)],
+    [("Guest Wi-Fi", 0.05), ("Password", 0.05), ("correct horse battery staple", 0.2)],
+    [("PASSWORD: hunter2 forever", 0.1)], [("Passcode 4821 front door", 0.1)], [("Your PIN 9047", 0.1)], [("pin: 9047 garage", 0.1)],
+    [("Pin this message to the top", 0.1)], [("IBAN PT50 0002 0123 1234 5678 9015 4", 0.1)], [("Card number 4111 1111 1111 1111", 0.1)],
+    [("Card no", 0.05), ("4111 1111 1111 1111", 0.1)], [("This card no longer works", 0.1)], [("CVV 123 valid thru 12/29", 0.1)],
+    [("Forgot your password?", 0.1), ("Enter the email address", 0.05)], [("Spinning class timetable", 0.1)],
+    [("lighthouse4821", 0.2), ("Router password", 0.05)], [("Passport control ahead", 0.1)]]
+SECRET_TEXT = [
+    "The wifi password is lighthouse 4821", "Lighthouse is the wifi password today", "Password policy for all employees",
+    "Password-protected zip files explained here", "My password: hunter two forever", "Password:\ncorrect horse battery staple",
+    "Remember the pin is four eight two one", "Pin the notice to the board", "The card number is on the back of it",
+    "IBAN: PT50 0002 0123 1234", "The passport is in the blue drawer", "PIN: 4821 for the front door",
+    "Pwd = kestrel launch codes", "password 4821 for the shed", "The cvv is one two three"]
+
+
 def gen_smarttitle() -> list:
     junk_names = ["WhatsApp Image 2024-03-03 at 10.11.12.jpeg", "WhatsApp Video 2024-03-03 at 10.11.12.mp4",
                   "PHOTO-2024-03-03-10-11-12.jpg", "Screenshot_20240303-101112.png", "CleanShot 2024-03-03 at 10.11.12.png",
@@ -648,6 +718,19 @@ def gen_smarttitle() -> list:
         (F(name="track01.mp3", ext="mp3", kind="audio", duration=200.0, embedded_title="Harbour Nights"), D(), {}, []),
         (F(name="email.eml", ext="eml", kind="email", embedded_title="Re: Lease renewal"), D(content_head="Hi there"), {}, []),
     ]
+    # secrets (docs/V2-PLAN.md section 9): the label is the title, never the value
+    def ocr_file(lines, cats=2, name="IMG_4821.JPG"):          # lines: [(text, box height)], one below the other
+        segs, at, y = [], 0, 0.05
+        for t, hgt in lines:
+            segs.append({"char_start": at, "char_end": at + len(t), "box": [0.1, y, 0.8, hgt]})
+            at, y = at + len(t) + 1, y + hgt
+        return F(name=name, ext="jpg", kind="image", cats=cats), D(ocr="\n".join(t for t, _ in lines)), {"ocr": segs}, []
+    for lines in SECRET_OCR:
+        cases += [ocr_file(lines), ocr_file(lines, 1, "Screenshot 2024-05-01 at 10.00.00.png")]
+    for t in SECRET_TEXT:
+        cases.append((F(name="document.pdf", ext="pdf", kind="pdf"), D(content_head=t), {}, []))
+        cases.append((F(name="document.pdf", ext="pdf", kind="pdf", embedded_title=t), D(), {}, []))
+        cases.append((F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=65.0), D(transcript_head=t), {}, []))
     for f, d, s, l in cases:
         title = smarttitle.smart_title(copy.deepcopy(f), d, s, l, TZ, SH)
         res.append({"fn": "smart_title", "file": f, "doc": d, "segments": s, "labels": l, "tz": TZ,
@@ -848,7 +931,7 @@ def gen_naming() -> list:
         {"name": "noext", "ext": "", "kind": "other", "best_date": 1700000000.0, "camera": None, "duration": None},
         {"name": "VID_1.MOV", "ext": "mov", "kind": "video", "best_date": 1717320000.0, "camera": "Apple iPhone 15 Pro", "duration": 61.0},
     ]
-    titles = [None, "Quarterly planning for the harbour project", "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    titles = [None, "Quarterly planning for the harbour project", "Photo · 3 Mar 2024 · Apple iPhone 13",
               "Recording · 19 Dec 2026 · 2:05", "Quota exceeded: project/pelican", "x" * 200, "😀"]
     for i, f in enumerate(files):
         for t in titles[i % 3: i % 3 + 4]:

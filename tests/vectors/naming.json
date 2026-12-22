@@ -209,7 +209,7 @@
    },
    "fn": "suggest_name",
    "out": "2024-03-03 Photo 10.11 Apple iPhone 13.jpg",
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -250,8 +250,8 @@
     "name": "Untitled 3.docx"
    },
    "fn": "suggest_name",
-   "out": "2026-09-21 Photo 3 Mar 2024, 1011 Apple iPhone 13.docx",
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "out": "2026-09-21 Photo 3 Mar 2024 Apple iPhone 13.docx",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -292,8 +292,8 @@
     "name": "New Recording 12.m4a"
    },
    "fn": "suggest_name",
-   "out": "2026-12-18 Photo 3 Mar 2024, 1011 Apple iPhone 13.m4a",
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "out": "2026-12-18 Photo 3 Mar 2024 Apple iPhone 13.m4a",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -376,8 +376,8 @@
     "name": "Screenshot 2024-05-01 at 10.00.00.png"
    },
    "fn": "suggest_name",
-   "out": "2024-05-01 Photo 3 Mar 2024, 1011 Apple iPhone 13.png",
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "out": "2024-05-01 Photo 3 Mar 2024 Apple iPhone 13.png",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -419,7 +419,7 @@
    },
    "fn": "suggest_name",
    "out": null,
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -461,7 +461,7 @@
    },
    "fn": "suggest_name",
    "out": null,
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {
@@ -545,7 +545,7 @@
    },
    "fn": "suggest_name",
    "out": null,
-   "smartTitle": "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+   "smartTitle": "Photo · 3 Mar 2024 · Apple iPhone 13",
    "tz": "Europe/Lisbon"
   },
   {

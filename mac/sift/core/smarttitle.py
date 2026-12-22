@@ -28,6 +28,13 @@ DOC_KINDS = ("document", "pdf", "text", "ebook", "email", "spreadsheet", "presen
 _TRAIL = re.compile(r"[\s.,;:!?\-\u2013\u2014_·•|/\\]+$")
 _LEAD = re.compile(r"^[\s\-\u2013\u2014_·•|#*>]+")
 _WORD = re.compile(r"[^\W_]+(?:['\u2019][^\W_]+)*", re.U)
+# A title is shown everywhere, so it never holds a secret (docs/V2-PLAN.md section 9). ASCII case folding only (twin: /i).
+_SECRET = re.compile(r"(?<![a-z0-9])(pass ?word|passwd|pass ?code|passphrase|pwd|pin|iban|card ?(?:number|no\.?)|cvv2?|cvc2?)(?![a-z0-9])",
+                     re.I | re.A)
+_WIFI = re.compile(r"(?<![a-z0-9])(?:wi-?fi|wlan|wireless|network|ssid)(?![a-z0-9])", re.I | re.A)
+_SECRET_VALUE = re.compile(r" ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\uff1a] ?|[\-\u2013\u2014] )[^ ]|[ (]?[^ ]*[0-9]", re.I | re.A)
+_SECRET_FIRST = re.compile(r"(?<![a-z0-9])(?:is|are|was) [a-z' -]*$", re.I | re.A)      # '<value> is the wifi password'
+_PIN_WORD = re.compile(r"[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*", re.I | re.A)
 
 
 def stem_of(name: str) -> str:
@@ -101,8 +108,43 @@ def _readable(s: str) -> bool:
             and any(len(t) >= 4 or any(ord(c) >= 0x370 for c in t) for t in good))
 
 
+def _secret_label(text: str) -> Optional[tuple[str, str, bool]]:
+    """The first secret named in a line -> (label, rest of the line after the word, does the line hold its value?), or
+    None. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence), 'card
+    no' only the last two ways ('this card no longer works')."""
+    for m in _SECRET.finditer(text or ""):
+        w = m.group(1).lower().replace(" ", "")
+        rest = text[m.end():]
+        digit = bool(re.search(r"[0-9]", rest))
+        given = bool(_SECRET_VALUE.match(rest) or _SECRET_FIRST.search(text[:m.start()]))
+        if ((w == "pin" and m.group(1) != "PIN") or w.startswith("cardno")) and not (digit or given) and not _PIN_WORD.fullmatch(
+                text[:m.start()] + rest):
+            continue
+        if w in ("password", "passwd", "passphrase", "pwd"):
+            return ("Wi-Fi password" if _WIFI.search(text) else "Password"), rest, given
+        if w == "passcode":
+            return "Passcode", rest, given
+        if w == "pin":
+            return "PIN code", rest, given or digit
+        return ("Bank account (IBAN)" if w == "iban" else "Payment card"), rest, given or digit
+    return None
+
+
+def _bare_label(rest: str) -> bool:
+    """Nothing but punctuation after the word: its value is on the next line."""
+    return not re.search(r"[^\s.,:;=#*\-\u2013\u2014\uff1a]", rest)
+
+
+def _spoken_secret(text: str) -> Optional[str]:
+    """The label when the text gives a secret away ('the wifi password is ...', 'PIN 4821'), else None: a title like
+    'Password policy for employees' is no secret."""
+    got = _secret_label(text)
+    return got[0] if got and got[2] else None
+
+
 def media_title(file: dict, tz: Optional[str] = None, for_name: bool = False) -> Optional[str]:
-    """§11.5 rule 7. for_name=True drops the date and uses '.' in clock times (used by naming.suggest_name)."""
+    """§11.5 rule 7. Titles carry the day, not the clock time. for_name=True drops the date and keeps the clock with '.',
+    so names suggested for the photos of one day differ (used by naming.suggest_name)."""
     kind = file.get("kind")
     ts = float(file.get("best_date") or 0)
     sep = " " if for_name else " \u00b7 "
@@ -110,7 +152,7 @@ def media_title(file: dict, tz: Optional[str] = None, for_name: bool = False) ->
         head = "Screenshot" if int(file.get("cats") or 0) & 1 else "Photo"
         d = local_dt(ts, tz)
         clock = f"{d.hour:02d}:{d.minute:02d}"
-        parts = [head, clock.replace(":", ".") if for_name else f"{fmt_day(ts, tz)}, {clock}"]
+        parts = [head, clock.replace(":", ".") if for_name else fmt_day(ts, tz)]
         if file.get("camera"):
             parts.append(str(file["camera"]))
         return sep.join(parts)
@@ -134,9 +176,14 @@ def media_title(file: dict, tz: Optional[str] = None, for_name: bool = False) ->
 
 
 def _first_sentence(text: str, min_words: int = 4, cut: int = 60) -> Optional[str]:
+    """The first sentence of at least min_words words, cut to `cut`; the label alone when it gives a secret away."""
+    held = None
     for sent in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
         s = clean(sent)
         if _words(s) >= min_words:
+            secret = held or _spoken_secret(s)
+            if secret:
+                return secret
             if len(s) > cut:
                 piece = s[:cut]
                 sp = piece.rfind(" ")
@@ -144,6 +191,9 @@ def _first_sentence(text: str, min_words: int = 4, cut: int = 60) -> Optional[st
                     piece = piece[:sp]
                 s = clean(piece) + "\u2026"
             return s
+        if s:                                         # 'Password:' and its value in the next sentence
+            got = _secret_label(s)
+            held = got[0] if got and _bare_label(got[1]) else None
     return None
 
 
@@ -182,7 +232,7 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
     # 1. embedded title
     et = clean(file.get("embedded_title"))
     if et and not is_junk(et) and et.casefold() != stem_of(name).casefold() and _ok(et):
-        return et
+        return _spoken_secret(et) or et
     # 2. code: first symbol in line order
     if kind == "code":
         syms = sorted([s for s in segments.get("symbol") or [] if s.get("symbol")],
@@ -198,24 +248,47 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
                 return t
     # 3. document: first non-empty line with ≥ 3 words
     if kind in DOC_KINDS:
+        held = None                                  # the label of a secret whose value is on the next line
         for line in str(doc.get("content_head") or "").split("\n"):
             t = clean(line)
             if t and _words(t) >= 3:
+                secret = held or _spoken_secret(t)
+                if secret:
+                    return secret
                 if _ok(t):
                     return t
                 break
+            if t:
+                got = _secret_label(t)
+                held = got[0] if got and _bare_label(got[1]) else None
     # 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
     if kind == "image":
         ocr = str(doc.get("ocr") or "")
+        shot = int(file.get("cats") or 0) & 1
+        segs = [(s, clean(ocr[int(s["char_start"]):int(s["char_end"])])) for s in segments.get("ocr") or []
+                if s.get("box") is not None]
+        # a line that names a secret is titled by its label alone, and so is the line below a label without a value
+        labels_of: dict[int, str] = {}
+        held = None
+        for s, t in sorted(segs, key=lambda st: st[0]["char_start"]):
+            got = _secret_label(t)
+            if got:
+                labels_of[id(s)] = got[0]
+                held = None if got[2] else got[0]
+            elif t:
+                if held:
+                    labels_of[id(s)] = held
+                held = None
         lines = []
-        for s in segments.get("ocr") or []:
-            if s.get("box") is None:
-                continue
-            t = clean(ocr[int(s["char_start"]):int(s["char_end"])])
-            if _readable(t) and _ok(t):
+        for s, t in segs:
+            label = labels_of.get(id(s))
+            if label:
+                card = " card" if not shot and label in ("Wi-Fi password", "Password", "Passcode") else ""
+                lines.append((s, label + card))
+            elif _readable(t) and _ok(t):
                 lines.append((s, t))
         if lines:
-            if int(file.get("cats") or 0) & 1:
+            if shot:
                 lines.sort(key=lambda st: (_box_top(st[0].get("box")), st[0]["char_start"]))
             else:
                 lines.sort(key=lambda st: (-_box_area(st[0].get("box")), st[0]["char_start"]))

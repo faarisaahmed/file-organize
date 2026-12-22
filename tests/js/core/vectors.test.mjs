@@ -68,7 +68,7 @@ test('query.json: parse + compile, byte-for-byte', () => {
 test('dates.json: parsePeriod', () => {
   const es = vectors('dates.json');
   assert.ok(es.length >= 80);
-  for (const e of es) assert.deepEqual(norm(dates.parsePeriod(e.s, NOW)), e.out, label(e, 's'));
+  for (const e of es) assert.deepEqual(norm(dates.parsePeriod(e.s, e.now ?? NOW)), e.out, label(e, 's'));
 });
 
 test('plan.json: every plan function', () => {
@@ -90,6 +90,9 @@ test('plan.json: every plan function', () => {
     else if (fn === 'count_after') {
       const cq = query.build(e.q, { now: NOW, home: HOME, shared: SH });
       assert.deepEqual(norm(plan.planCountAfter(cq, e.since)), e.out, label(e));
+    } else if (fn === 'sort') {
+      const cq = query.build(e.q, { now: NOW, home: HOME, shared: SH });
+      assert.deepEqual(norm({ page: plan.planPage(cq, e.total, e.opts, SH), names: plan.planNames(cq, e.opts) }), e.out, label(e));
     } else if (fn === 'term_known') assert.deepEqual(norm(plan.planTermKnown(e.expr)), e.out);
     else {
       assert.equal(fn, undefined, `unknown plan fn ${fn}`);
