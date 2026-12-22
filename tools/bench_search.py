@@ -3,13 +3,14 @@
 
     python tools/bench_search.py build <index> [--profile real|harsh|books] [--files 25000] [--seed 5]
     python tools/bench_search.py compare <index> [<index> ...] [--base <git rev>] [--ports py,js] [--queries 340]
-    python tools/bench_search.py time <index> [--base <git rev>] [--ports py,js] [--rounds 7]
+    python tools/bench_search.py time <index> [--base <git rev>] [--ports py,js] [--rounds 7] [--best]
 
 `compare` runs a few hundred queries through the search code of --base (default HEAD, exported with `git archive`
 into a temporary folder) and through the working tree, on the same index, and compares everything a caller sees: ids,
 order, scores, totals, tier, reasons, highlights, corrections, missing words, warnings, chips, facets. Only `tookMs`
 is left out. It exits with 1 when one byte differs. `time` runs the two versions in turns, query by query, so a busy
-machine slows both; it prints the median and the 95th percentile per kind of query.
+machine slows both; it prints the median and the 95th percentile per kind of query. On a very busy machine --best takes
+the fastest round of each query: what the search costs when nothing is in its way.
 
 Ports: `py` is mac/sift/core over the system SQLite, as the Mac app reads it (one read-only connection); `js` is
 site/app/engine/core over the vendored sqlite-wasm in Node, with the whole index in memory: it shows the work, not the
@@ -419,6 +420,7 @@ def compare(a: argparse.Namespace, base: Path) -> int:
 
 
 def timing(a: argparse.Namespace, base: Path) -> int:
+    mid = 0 if a.best else 50
     for index in a.index:
         items = query_set(index, 0)
         kinds: dict[str, list[dict]] = {}
@@ -439,11 +441,11 @@ def timing(a: argparse.Namespace, base: Path) -> int:
                         pair[w].append((old, new)[w].ask(it, True)["ms"])
                 both = ms.setdefault(it["kind"], ([], []))
                 for w in (0, 1):
-                    both[w].append(pct(pair[w], 50))
-                slow.append((pct(pair[1], 50), pct(pair[0], 50), f"{it['fn']} {it['q']!r}"))
+                    both[w].append(pct(pair[w], mid))
+                slow.append((pct(pair[1], mid), pct(pair[0], mid), f"{it['fn']} {it['q']!r}"))
             old.close()
             new.close()
-            print(f"\n{index.name}, {port}: ms per query, median of {a.rounds} rounds in turns\n")
+            print(f"\n{index.name}, {port}: ms per query, {'fastest' if a.best else 'median'} of {a.rounds} rounds in turns\n")
             print("| Kind of query | n | base p50 | base p95 | now p50 | now p95 |\n| --- | --- | --- | --- | --- | --- |")
             for k, (o, w) in ms.items():
                 print(f"| {k} | {len(o)} | {pct(o, 50):.1f} | {pct(o, 95):.1f} | {pct(w, 50):.1f} | {pct(w, 95):.1f} |")
@@ -477,6 +479,7 @@ def main() -> int:
         s.add_argument("--queries", type=int, default=340)
         s.add_argument("--rounds", type=int, default=7)
         s.add_argument("--per-kind", type=int, default=14)
+        s.add_argument("--best", action="store_true", help="time: the fastest round of a query, not the median (a busy machine)")
         s.add_argument("--cross", action="store_true", help="a difference between the two ports counts as well")
     a = ap.parse_args()
     if a.cmd == "build":
