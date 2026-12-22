@@ -81,6 +81,16 @@ class _Conn:
 
 
 def main(argv: list[str]) -> int:
+    try:
+        return _main(argv)
+    except BaseException:                                           # no file of the user has been read by then
+        import traceback
+        with open(os.path.join(os.environ["SIFT_READER_TMP"], f"reader-{argv[1]}.log"), "w", encoding="utf-8") as fh:
+            fh.write(traceback.format_exc())
+        raise
+
+
+def _main(argv: list[str]) -> int:
     from multiprocessing.connection import PipeConnection           # type: ignore[attr-defined]
     from sift import paths
     handle, lane, nice = int(argv[0]), argv[1], int(argv[2])

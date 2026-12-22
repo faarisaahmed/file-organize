@@ -62,7 +62,7 @@ PY_ALLOW: dict[str, dict] = {
                                                       "forwards their calls"},
     "mac/sift/win/recycle.py": {"functions": {"rename"}, "why": "Windows: organize/fsops.rename_excl; removes the Recycle Bin's own note of "
                                                                 "a file that was brought back"},
-    "mac/sift/win/launcher.py": {"functions": {"_keep_render"}, "why": "a finished preview moves from Sift's temp folder to its cache"},
+    "mac/sift/win/launcher.py": {"functions": {"_keep_render", "_say_why"}, "why": "previews and notes of readers in Sift's temp folder"},
     "mac/sift/win/textutil.py": {"functions": {"_tar_exe"}, "why": "removes its own log in Sift's temp folder"},
     "mac/sift/shell/single_instance.py": {"functions": None, "why": "Sift's single-instance socket file"},
 }

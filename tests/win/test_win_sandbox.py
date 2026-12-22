@@ -78,7 +78,7 @@ def _row(path) -> dict:
     p = wpath.internal(str(path))
     st = wos.lstat(p)
     name = wpath.basename(p)
-    return FileRow(id=1, root_id=1, path=p, abspath=p, name=name, ext=name.rsplit(".", 1)[-1], size=st.st_size, mtime=st.st_mtime,
+    return FileRow(id=1, root_id=1, rel_path=name, folder=wpath.dirname(p), name_key=name.lower(), path=p, abspath=p, name=name, ext=name.rsplit(".", 1)[-1], size=st.st_size, mtime=st.st_mtime,
                    kind="document" if name.endswith("docx") else "text").to_dict()
 
 

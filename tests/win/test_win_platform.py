@@ -145,7 +145,8 @@ def test_data_folder_is_private(data_dir):
     from sift import paths
     d = paths.data_dir()
     sddl = acl.describe(str(d))
-    assert sddl.startswith("D:P") and sddl.count("(") == 2 and acl.user_sid() in sddl
+    me = "LA" if acl.user_sid().endswith("-500") else acl.user_sid()                 # the runner's user is the built-in administrator
+    assert sddl.startswith("D:P") and sddl.count("(") == 2 and f";;;{me})" in sddl and ";;;SY)" in sddl
     f = d / "x.txt"
     f.write_text("x")
     assert acl.describe(str(f)).count("(") == 2

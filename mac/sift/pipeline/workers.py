@@ -104,6 +104,9 @@ def _err(e: BaseException) -> tuple:
 def _net_check() -> str:
     """Loopback connect to the discard port: 'blocked' (EPERM, sandbox enforced) or 'open' (refused/connected).
     Never leaves the machine."""
+    if sys.platform == "win32":                 # a container's packets are dropped without an error: ask what we are
+        from sift.win import probes
+        return probes.net_check()
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(1.0)
     try:

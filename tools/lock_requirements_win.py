@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write requirements-win.lock.txt: requirements.txt without pyobjc, plus requirements-win.txt, plus the test tools, each with the
+"""Write requirements-win.lock.txt: the Mac lock without pyobjc, plus requirements-win.txt, plus the test tools, each with the
 hashes PyPI lists for it. Runs anywhere (the pins are complete, nothing is resolved); CI's `pip check` proves the set is consistent.
 
 Usage: .venv/bin/python tools/lock_requirements_win.py
@@ -10,18 +10,15 @@ import re
 
 import lock_requirements as L
 
-TEST_ONLY = ("pytest", "pytest-timeout", "httpx", "certifi")
 EXTRA = ("httpcore==1.0.9", "iniconfig==2.3.1", "pluggy==1.7.0", "tomli==2.5.0")      # what the test tools need
 
 
 def pins() -> dict[str, str]:
     out: dict[str, str] = {}
-    for f in ("requirements.txt", "requirements-win.txt", "requirements.lock.txt", "requirements-dev.txt"):
+    for f in ("requirements-win.txt", "requirements.txt", "requirements.lock.txt", "requirements-dev.txt"):
         for line in (L.ROOT / f).read_text().splitlines():
             m = re.match(r"([A-Za-z0-9_.-]+)==([^\s\\;]+)", line)
             if not m or m.group(1).lower().startswith("pyobjc"):
-                continue
-            if f in ("requirements.lock.txt", "requirements-dev.txt") and m.group(1) not in TEST_ONLY:
                 continue
             out.setdefault(m.group(1).lower().replace("_", "-"), f"{m.group(1)}=={m.group(2)}")
     for x in EXTRA:

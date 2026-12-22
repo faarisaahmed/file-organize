@@ -7,6 +7,7 @@ pycparser==2.23
 tzlocal==5.4.5
 tzdata==2026.6
 colorama==0.4.6
+pyreadline3==3.6.1
 # build only (tools/win_build.py)
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11

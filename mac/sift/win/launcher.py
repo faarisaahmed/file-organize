@@ -212,7 +212,21 @@ class Connection:
         self._render: Optional[tuple[str, str]] = None           # (temp file, where it belongs)
 
     def poll(self, timeout: float = 0.0) -> bool:
-        return self._c.poll(timeout)
+        try:
+            return self._c.poll(timeout)
+        except OSError:
+            self._say_why()
+            raise
+
+    def _say_why(self) -> None:
+        """A reader that could not start left a note (child.main)."""
+        from sift import log
+        for f in paths.tmp_dir().glob("reader-*.log"):
+            try:
+                log.get("win.reader").warning("a reader did not start: %s", f.read_text("utf-8")[-1500:])
+                f.unlink()
+            except OSError:
+                pass
 
     def close(self) -> None:
         self._c.close()

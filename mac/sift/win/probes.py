@@ -5,6 +5,32 @@ import os
 from typing import Callable
 
 
+def net_check() -> str:
+    """'blocked': this process is an AppContainer without capabilities, which Windows gives no network at all (tests/win checks that with
+    real connections, this machine's own included)."""
+    import ctypes
+    from ctypes import wintypes as W
+    k, a = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("advapi32", use_last_error=True)
+    k.GetCurrentProcess.restype = W.HANDLE
+    a.OpenProcessToken.argtypes = [W.HANDLE, W.DWORD, ctypes.POINTER(W.HANDLE)]
+    a.GetTokenInformation.argtypes = [W.HANDLE, ctypes.c_int, ctypes.c_void_p, W.DWORD, ctypes.POINTER(W.DWORD)]
+    tok, n, inside = W.HANDLE(), W.DWORD(), W.DWORD()
+    if not a.OpenProcessToken(k.GetCurrentProcess(), 8, ctypes.byref(tok)):
+        return "error"
+    try:
+        if not a.GetTokenInformation(tok, 29, ctypes.byref(inside), 4, ctypes.byref(n)):           # TokenIsAppContainer
+            return "error"
+        if not inside.value:
+            return "open"
+        a.GetTokenInformation(tok, 30, None, 0, ctypes.byref(n))                                   # TokenCapabilities
+        buf = ctypes.create_string_buffer(max(n.value, 8))
+        if not a.GetTokenInformation(tok, 30, buf, len(buf), ctypes.byref(n)):
+            return "error"
+        return "blocked" if int.from_bytes(buf.raw[:4], "little") == 0 else "open"
+    finally:
+        k.CloseHandle(tok)
+
+
 def _io(tmp: str) -> None:
     from sift import fsutil
     p = os.path.join(tmp, "probe.txt")
