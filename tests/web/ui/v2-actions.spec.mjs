@@ -72,6 +72,19 @@ test('what the toast says after an undo and a redo; a redo of a Trash batch take
   expect(primaryLabel({ op: 'dedupe', totals: { count: 1 } }, {})).toBe('Move 1 duplicate to Trash');
 });
 
+test('the toast counts files left alone once, whether or not the batch counts what the plan skipped', () => {
+  const plan = { op: 'undo', items: [{ id: 1, kind: 'restore', status: 'ok' }, { id: 2, kind: 'restore', status: 'skip', reason: 'changed since' }], totals: { count: 1, bytes: 0, skipped: 1 } };
+  // browser: skipped files are not part of the batch; Mac: they are
+  expect(doneMessage(plan, { state: 'done', done: 1, total: 1, failed: 0 }, {})).toBe('Put back 1 file · 1 left alone');
+  expect(doneMessage(plan, { state: 'partial', done: 1, total: 2, failed: 0 }, {})).toBe('Put back 1 file · 1 left alone');
+  // one more file changed while the batch ran
+  const three = { ...plan, totals: { count: 2, bytes: 0, skipped: 1 } };
+  expect(doneMessage(three, { state: 'partial', done: 1, total: 2, failed: 0 }, {})).toBe('Put back 1 file · 2 left alone');
+  expect(doneMessage(three, { state: 'partial', done: 1, total: 3, failed: 0 }, {})).toBe('Put back 1 file · 2 left alone');
+  expect(doneMessage(three, { state: 'partial', done: 1, total: 2, failed: 1 }, {})).toBe('Put back 1 file · 1 failed · 1 left alone');
+  expect(doneMessage(three, { state: 'partial', done: 1, total: 3, failed: 1 }, {})).toBe('Put back 1 file · 1 failed · 1 left alone');
+});
+
 // ---------------------------------------------------------------------------------------------------- capsule
 test('capsule: only for 2+ files, centred 16 px above the bottom, and keeps the focus while it changes', async ({ page }) => {
   const app = await boot(page);
@@ -358,6 +371,87 @@ test('rename preview: old name struck through, new name beside it; typing surviv
   await sheet.getByRole('button', { name: 'Rename 3 files' }).click();
   await expect(toast(page)).toContainText('Renamed 3 files');
   expect(await page.evaluate(() => __siftFake.state.files.find((f) => f.id === 1).name)).toBe('Router label.png');
+  expect(app.errors).toEqual([]);
+});
+
+const fileName = (page, id) => page.evaluate((i) => __siftFake.state.files.find((f) => f.id === i).name, id);
+/** Type in a row's name field and press the button in the same moment, before the preview can follow. */
+const typeAndPress = (page, i, text) => page.evaluate(([n, t]) => {
+  const sheet = document.querySelector('.organize-sheet');
+  const input = sheet.querySelectorAll('.name-input')[n];
+  input.focus();
+  input.value = t;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  sheet.querySelector('[data-primary]').click();
+}, [i, text]);
+
+test('rename preview: the name in the field is the one applied, also when it is typed back after Enter', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  const sheet = page.locator('.organize-sheet');
+  const field = sheet.locator('.name-input').first();
+  const go = sheet.getByRole('button', { name: 'Rename 3 files' });
+  await expect(go).toBeEnabled();
+  const first = await field.inputValue();
+  await field.fill('Other name.png');
+  await field.press('Enter');
+  await expect.poll(async () => JSON.stringify((await planReqs(page)).at(-1))).toContain('Other name.png');
+  await expect(go).toBeEnabled();
+  await field.fill(first);
+  await go.click();
+  await expect(toast(page)).toContainText('Renamed 3 files');
+  expect(await fileName(page, 1)).toBe(first);
+  expect(app.errors).toEqual([]);
+});
+
+test('rename preview: a name typed while the preview is being made is not lost', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  const sheet = page.locator('.organize-sheet');
+  const field = sheet.locator('.name-input').first();
+  const go = sheet.getByRole('button', { name: 'Rename 3 files' });
+  await expect(go).toBeEnabled();
+  await page.evaluate(() => {
+    const real = __siftFake.planOrganize.bind(__siftFake);
+    __siftFake.planOrganize = async (r) => { __siftFake.planOrganize = real; await new Promise((ok) => { globalThis.__go = ok; }); return real(r); };
+  });
+  await field.fill('First try.png');
+  await field.press('Enter');
+  await expect(go).toBeDisabled();
+  await field.fill('Second try.png');
+  await page.evaluate(() => __go());
+  await expect(go).toBeEnabled();
+  await expect(field).toHaveValue('Second try.png');
+  await go.click();
+  await expect(toast(page)).toContainText('Renamed 3 files');
+  expect(await fileName(page, 1)).toBe('Second try.png');
+});
+
+test('rename preview: a late edit is applied at once beside a refused row; when the files change, the sheet says so', async ({ page }) => {
+  const app = await boot(page);
+  const sheet = page.locator('.organize-sheet');
+  const go = sheet.locator('[data-primary]');
+  const refuseThird = async (ids) => {
+    await page.evaluate((x) => __p12.actions.rename(x), ids);
+    await expect(go).toHaveText('Rename 3 files');
+    const third = sheet.locator('.name-input').nth(2);
+    await third.fill(await fileName(page, ids[2]));       // the name it has already: skipped
+    await third.press('Enter');
+    await expect(go).toHaveText('Rename 2 files');
+    await expect(go).toBeEnabled();
+  };
+  await refuseThird([1, 2, 3]);
+  await typeAndPress(page, 2, 'Now it has one.png');
+  await expect(sheet.locator('.sheet-status')).toContainText('The preview changed');
+  await expect(go).toHaveText('Rename 3 files');
+  await expect(go).toBeFocused();
+  expect(await calls(page, 'applyPlan')).toHaveLength(0);
+  await page.evaluate(() => __sift.store.set({ sheet: null }));
+  await refuseThird([1, 2, 3]);
+  await typeAndPress(page, 0, 'Late edit.png');
+  await expect(toast(page)).toContainText('Renamed 2 files · 1 left alone');
+  await expect(sheet).toHaveCount(0);
+  expect(await fileName(page, 1)).toBe('Late edit.png');
   expect(app.errors).toEqual([]);
 });
 

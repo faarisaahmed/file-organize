@@ -67,10 +67,18 @@ export function doneMessage(plan, b, caps, { redo = false } = {}) {
     case 'undo': msg = redo ? redoneMessage(plan, n, caps) : `Put back ${plural(n, 'file')}`; break;
     default: msg = `Done: ${plural(n, 'file')}`;
   }
-  const skipped = (b.total != null && b.done != null ? Math.max(0, b.total - b.done - (b.failed || 0)) : 0) + ((plan.totals && plan.totals.skipped) || 0);
   if (b.failed) msg += ` · ${local(b.failed)} failed`;
-  else if (b.state === 'partial' && skipped) msg += ` · ${local(skipped)} left alone`;
+  const left = leftAlone(plan, b);
+  if (left) msg += ` · ${local(left)} left alone`;
   return msg;
+}
+/** Files not touched: skipped while the batch ran, and skipped by the plan (part of the Mac's total, not the browser's). */
+function leftAlone(plan, b) {
+  const t = plan.totals || {};
+  const planned = t.skipped || 0;
+  if (b.total == null || b.done == null) return planned;
+  const inTotal = b.total >= (t.count || 0) + planned;
+  return Math.max(0, b.total - b.done - (b.failed || 0)) + (inTotal ? 0 : planned);
 }
 const local = (n) => Number(n).toLocaleString('en-US');
 
@@ -213,18 +221,24 @@ export function mount(ctx) {
 
     const setStatus = (text, kind) => { status.textContent = text || ''; status.className = ['sheet-status', kind && `is-${kind}`].filter(Boolean).join(' '); };
 
+    let asked = 0;                         // only the newest request may change the preview
+    /** Plan again and show it. Resolves true when that plan is the one on screen now. */
     const replan = async (nextReq, why) => {
+      const mine = ++asked;
       busy = true; render();
       setStatus(why || 'Updating the preview…');
+      let ok = false;
       try {
         const p = await engine.planOrganize(nextReq);
-        if (!alive) return;
-        plan = p; req = nextReq;
+        if (!alive || mine !== asked) return false;
+        plan = p; req = nextReq; ok = true;
         setStatus('');
       } catch (e) {
-        if (!alive) return;
+        if (!alive || mine !== asked) return false;
         setStatus(errorText(e), 'error');
-      } finally { busy = false; if (alive) render(); }
+      }
+      busy = false; render();
+      return ok;
     };
 
     const footer = (primaryText, onPrimary, { disabled = false, danger = false, note } = {}) => {
@@ -367,7 +381,9 @@ export function mount(ctx) {
 
     // Renames are edited in place: the rows are built once from the first plan and updated after each re-plan, so an
     // unticked file stays in the list, and the field being typed in keeps its focus and text.
+    // e.on and e.name are what the row shows; e.at is what the current plan does with it.
     const planned = (item) => ({ item, name: item.dst ? base(item.dst) : base(item.src) });
+    const edited = (e) => e.on !== e.at.on || (e.on && e.name !== e.at.name);
     const renameRow = (e, i) => {
       const old = base(e.item.src);
       e.cb = h('input', { type: 'checkbox', class: 'row-check', 'aria-label': `Rename ${old}` });
@@ -375,7 +391,8 @@ export function mount(ctx) {
       e.meta = h('div', { class: 'plan-metaslot' });
       e.cb.addEventListener('change', () => { e.on = e.cb.checked; e.touched = true; paint(e); dirty(); });
       e.input.addEventListener('input', () => { e.name = e.input.value; });
-      e.input.addEventListener('change', () => { e.name = e.input.value; dirty(); });
+      // not `change`: it does not fire when the text is back to what it was before the edit, though Enter planned another
+      e.input.addEventListener('blur', () => { e.name = e.input.value; if (edited(e)) dirty(); });
       e.input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.name = e.input.value; dirty(true); } });
       e.el = h('li', { class: 'plan-row is-edit', 'data-seq': String(e.item.seq) },
         e.cb, kindTile(hits.get(e.item.id) || null, 28),
@@ -399,14 +416,24 @@ export function mount(ctx) {
     const renderRename = () => {
       if (roster) {
         const now = new Map(plan.items.map((i) => [i.id, i]));
+        const sent = new Map(req.items.map((i) => [i.id, i.newName]));
         for (const e of roster.rows) {
           const item = now.get(e.item.id);
-          // the plan may have added a number to the name; one that is refused stays as typed, with the reason
-          if (e.on && item) { const typed = e.name; Object.assign(e, planned(item)); if (!item.dst) e.name = typed; }
+          if (!sent.has(e.item.id)) e.at = { on: false, name: '' };
+          else {
+            // The plan may have added a number to the name; one that is refused stays as typed, with the reason. A name
+            // typed since the plan was asked for stays too, and counts as edited.
+            const same = e.name.trim() === sent.get(e.item.id);
+            const name = item && item.dst ? base(item.dst) : same ? e.name : sent.get(e.item.id);
+            if (item) e.item = item;
+            if (same) e.name = name;
+            e.at = { on: true, name };
+          }
           if (e.el) paint(e);
         }
       } else {
         const rows = plan.items.filter((i) => i.id != null).map((i) => ({ ...planned(i), on: i.status !== 'skip', touched: false }));
+        for (const e of rows) e.at = { on: e.on, name: e.name };
         const list = h('ol', { class: 'plan-list is-editable is-intro', 'aria-label': 'Changes' }, rows.slice(0, MAX_ROWS).map(renameRow));
         roster = { rows, top: h('div', { class: 'plan-top' }), list };
         dom.clear(frame.body);
@@ -419,10 +446,15 @@ export function mount(ctx) {
     /** Ask for a new plan with the ticked files and the names as they are now. */
     const replanNames = async () => {
       clearTimeout(dirtyTimer); dirtyTimer = null;
-      if (!roster || !isRename()) return;
+      if (!alive || !roster || !isRename()) return false;
       const items = roster.rows.filter((e) => e.on).map((e) => ({ id: e.item.id, newName: e.name.trim() }));
-      if (!items.length) { plan = { ...plan, items: [], totals: { ...plan.totals, count: 0, bytes: 0, skipped: 0 }, warnings: [] }; render(); return; }
-      await replan({ op: 'rename', items }, 'Updating the preview…');
+      if (!items.length) {
+        asked += 1; busy = false; req = { op: 'rename', items };
+        plan = { ...plan, items: [], totals: { ...plan.totals, count: 0, bytes: 0, skipped: 0 }, warnings: [] };
+        setStatus(''); render();
+        return true;
+      }
+      return replan({ op: 'rename', items }, 'Updating the preview…');
     };
     const dirty = (now) => {
       clearTimeout(dirtyTimer);
@@ -461,13 +493,17 @@ export function mount(ctx) {
 
     const apply = async () => {
       if (!plan || busy) return;
-      if (dirtyTimer) {
-        // a name was edited or a file unticked just before the click: plan that first, and apply it only when it still
-        // does what the button said
-        const n = plan.totals.count;
-        await replanNames();
-        const on = roster ? roster.rows.filter((e) => e.on).length : 0;
-        if (!alive || busy || status.classList.contains('is-error') || !plan.totals.count || plan.totals.count !== n || on !== n) return;
+      if (isRename() && roster && (dirtyTimer || roster.rows.some(edited))) {
+        // a name was edited or a file unticked since the last plan: plan that first, and apply it only when it still
+        // renames the files the button spoke of
+        const files = () => plan.items.filter((i) => i.status !== 'skip').map((i) => i.id).sort((a, b) => a - b).join();
+        const before = files();
+        if (!await replanNames() || !alive) return;            // a failure says why in the sheet
+        if (files() !== before || roster.rows.some(edited)) {
+          setStatus('The preview changed. Check it and press the button again.', 'warn');
+          focusPrimary();
+          return;
+        }
       }
       busy = true;
       roster = null;
