@@ -37,7 +37,9 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
   picture has more pixels than it covers (0.34-0.71 of its own size in tiles, rows and pages) except two fixtures whose
   originals are 64x64 and 320x240 (`sharpGrid`, `sharpList`, `sharpDocuments` in report.json).
 - 51029391386 (dec1e9f, `sets=results`): 34 pictures, clean; crops centred. Its `web` job never got a macOS runner.
-- 51042307361 (5c83919, later main, this package's files unchanged): `web` green, with every spec of this package.
+- 51019961859 (46ec1bd): the last finished `web` job with this package's code. `thumbs`, `main-units`, `review-ui` and
+  `v2-results` pass except two `v2-results` tests with faults of their own (sizes cleared too late; a row measured
+  while it rises), fixed in dec1e9f. The fixed tests have not run in CI yet.
 
 ## Contracts for others
 - Sort menu entries: exported `SORTS` in results.js (`{id, label, words}`); W3-QUERY appends to it.
