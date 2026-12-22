@@ -935,6 +935,538 @@
    "sensitiveDefaults": true
   },
   {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "$RECYCLE.BIN",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "$RECYCLE.BIN",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "$Recycle.Bin/S-1-5/x.pdf",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "$Recycle.Bin/S-1-5/x.pdf",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "System Volume Information",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "System Volume Information",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "AppData/Local/x.json",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "AppData/Local/x.json",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "me/appdata",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "me/appdata",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "appdata",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "appdata",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Photos/Thumbs.db",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Photos/Thumbs.db",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "desktop.ini",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "desktop.ini",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Photos/ehthumbs_vista.db",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Photos/ehthumbs_vista.db",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "NTUSER.DAT",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "NTUSER.DAT",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "ntuser.ini",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "ntuser.ini",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "pagefile.sys",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "pagefile.sys",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "skip",
+   "relPath": "Report.lnk",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "Report.lnk",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Report.lnk",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Report.lnk",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "notes.txt",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "notes.txt",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "a.secret",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "names_only",
+   "relPath": "a.secret",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Photos",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "Photos",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "driver.sys",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": false,
+   "out": "index",
+   "relPath": "driver.sys",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "skip",
+   "relPath": "$WINDOWS.~BT",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": true
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify",
+   "isDir": true,
+   "out": "index",
+   "relPath": "$WINDOWS.~BT",
+   "rootSettings": {
+    "exclude": [],
+    "namesOnly": [
+     "*.secret"
+    ],
+    "windows": false
+   },
+   "sensitiveDefaults": true
+  },
+  {
    "fn": "glob_match",
    "glob": "*.log",
    "out": true,

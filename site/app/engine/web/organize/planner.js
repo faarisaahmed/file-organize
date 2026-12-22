@@ -76,6 +76,7 @@ export function windowsNote(typed) {
   if (signs.length) cant.push(`contain ${list(signs)}`);
   if (signs.length < p.chars.length) cant.push('contain tabs or line breaks');
   if (p.ends) cant.push('start with a space or end with a dot or space');
+  if (p.tilde) cant.push('have a ~ where browsers on Windows hide the file');
   const out = [];
   if (cant.length) out.push(`names can\u2019t ${cant.join(' or ')}`);
   if (p.reserved) out.push(`\u201c${windowsName(typed).replace(/_(?=\.|$)/, '')}\u201d is a name Windows keeps for itself`);
@@ -327,7 +328,7 @@ export async function buildPlan(env, req, extra = {}) {
 
   // display paths and warnings
   const sens = env.sensitive;
-  const settings = root ? rootSettings(root) : { exclude: [], namesOnly: [] };
+  const settings = { ...(root ? rootSettings(root) : { exclude: [], namesOnly: [] }), windows: Boolean(env.windows) };
   for (const o of ops) {
     const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(2).join('/')}` : joinRel(rootName || '', rel));
     o.displaySrc = o.src ? show(o.src) : '(unknown file)';

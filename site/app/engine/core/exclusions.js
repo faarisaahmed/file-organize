@@ -3,7 +3,8 @@
 //
 // classify(relPath, isDir, rootSettings, sensitiveDefaults) -> 'skip' | 'names_only' | 'index'
 //   relPath: NFC, '/'-separated, relative to the root ('' = the root itself).
-//   rootSettings: {exclude: [glob], namesOnly: [glob], atHome?: bool}
+//   rootSettings: {exclude: [glob], namesOnly: [glob], atHome?: bool, windows?: bool}
+//   (`windows`: the engine says that the folder is on a Windows computer; its own files and folders are skipped too)
 // Globs: '*' within one component, '**' across components, '?' one char, matched case-insensitively against the
 // whole relative path; a glob without '/' also matches any single component (and so everything below it).
 // A bundle directory classifies as 'index' (one row); the scanner must not walk into it: isBundle(name) tells it.
@@ -12,6 +13,9 @@ import { casefold, pyStrip } from './identifiers.js';
 const SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', '__pycache__', '.venv', 'venv', '.tox', '.cache',
   'Caches', 'DerivedData', '.Trash', '.Trashes', '.Spotlight-V100', '.fseventsd', '.DocumentRevisions-V100',
   '_Sift Trash'].map(casefold));
+const WIN_SKIP_DIRS = new Set(['$recycle.bin', 'system volume information', 'appdata', '$windows.~bt', '$windows.~ws',
+  '$winreagent', 'msocache', 'found.000']);
+const WIN_SKIP_FILE_GLOBS = ['desktop.ini', 'thumbs.db', 'ehthumbs*.db', 'ntuser.*', 'pagefile.sys', 'swapfile.sys', 'hiberfil.sys', '*.lnk'];
 const BUNDLE_EXTS = new Set(['app', 'photoslibrary', 'musiclibrary', 'tvlibrary', 'imovielibrary', 'fcpbundle',
   'logicx', 'bundle', 'framework', 'xcodeproj', 'xcworkspace']);
 const SKIP_FILE_NAMES = new Set(['.ds_store', 'icon\r']);
@@ -91,7 +95,7 @@ export function classify(relPath, isDir, rootSettings = null, sensitiveDefaults 
   for (let i = 0; i < dirs.length; i++) {
     const comp = dirs[i];
     const cf = casefold(comp);
-    if (SKIP_DIRS.has(cf)) return 'skip';
+    if (SKIP_DIRS.has(cf) || (truthy(rs.windows) && WIN_SKIP_DIRS.has(cf))) return 'skip';
     if (i === 0 && cf === 'library' && truthy(rs.atHome)) return 'skip';
     if (ext(comp) === 'download') return 'skip';
     if (isBundle(comp) && (i < dirs.length - 1 || !isDir)) return 'skip'; // inside a bundle: never walked
@@ -99,6 +103,7 @@ export function classify(relPath, isDir, rootSettings = null, sensitiveDefaults 
   if (!isDir) {
     if (SKIP_FILE_NAMES.has(casefold(name))) return 'skip';
     if (SKIP_FILE_GLOBS.some((g) => fnmatchCi(g, name))) return 'skip';
+    if (truthy(rs.windows) && WIN_SKIP_FILE_GLOBS.some((g) => fnmatchCi(g, name))) return 'skip';
   }
   for (const g of rs.exclude || []) if (globMatch(String(g), p)) return 'skip';
   if (sensitiveDefaults) {
