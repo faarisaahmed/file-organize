@@ -17,6 +17,8 @@
    "label": "Speech (many languages)",
    "purpose": "Turns speech in recordings and videos into searchable text",
    "licence": "MIT",
+   "feature": "speech",
+   "auto": false,
    "bundle": true,
    "host": "huggingface.co",
    "files": [
@@ -25,6 +27,36 @@
      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
      "bytes": 147951465
+    }
+   ]
+  },
+  {
+   "id": "potion-base-8M",
+   "label": "Meaning search",
+   "purpose": "Finds files by what they mean, not only the words they use",
+   "licence": "MIT",
+   "feature": "meaning",
+   "auto": false,
+   "bundle": true,
+   "host": "huggingface.co",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/model.safetensors",
+     "sha256": "f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2",
+     "bytes": 30236760
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/minishlab/potion-base-8M/raw/bf8b056651a2c21b8d2565580b8569da283cab23/vocab.txt",
+     "sha256": "1394523a67ddd404a825428018c0582a6998bcfa044ecbcbf1f4d71adb94c61c",
+     "bytes": 219690
+    },
+    {
+     "name": "config.json",
+     "url": "https://huggingface.co/minishlab/potion-base-8M/raw/bf8b056651a2c21b8d2565580b8569da283cab23/config.json",
+     "sha256": "2a6ac0e9aaa356a68a5688070db78fc3a464fefe85d2f06a1905ce3718687553",
+     "bytes": 202
     }
    ]
   }
