@@ -29,6 +29,10 @@ on:
         type: choice
         options: [macos-15, macos-15-intel]
         default: macos-15
+      web_linux:
+        description: "Also run the UI and engine browser specs on Linux (no fixtures needed; when no macOS runner is free)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -197,6 +201,30 @@ jobs:
           name: folders-shots
           path: test-results/folders-shots
           if-no-files-found: ignore
+          retention-days: 7
+
+  web-linux:
+    # Dispatch only (-f web_linux=true). lifecycle.spec stays out: see the note on Linux at `web`.
+    if: github.event_name == 'workflow_dispatch' && inputs.web_linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/vendor.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/web/ui/ tests/web/p00-smoke.spec.mjs tests/web/engine/engine.spec.mjs tests/web/engine/scan.spec.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-linux-report
+          path: |
+            playwright-report
+            test-results
           retention-days: 7
 
   web-e2e:
