@@ -8,6 +8,7 @@ import { applyCapabilities } from '../../engine/contract.js';
 import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
 import { controller } from './preview/_search.js';
+import { BIN, FILE_MANAGER } from '../words.js';
 
 export const KEYS = [{ combo: 'Shift+F10', scope: 'list', label: 'File menu' }];
 
@@ -77,12 +78,12 @@ export function menuItems(ids, caps = {}, file = null, mac = true) {
     // a browser lets one click open one tab
     many && !native ? null : { act: 'open', ...open, key: many ? '' : mac ? '↩' : 'Enter' },
     many ? null : { act: 'quicklook', label: 'Quick Look', icon: 'eye', key: 'Space' },
-    { act: 'reveal', label: 'Show in Finder', icon: 'reveal', cap: 'revealInFileManager', key: many ? '' : '⌘↩' },
+    { act: 'reveal', label: `Show in ${FILE_MANAGER}`, icon: 'reveal', cap: 'revealInFileManager', key: many ? '' : mac ? '⌘↩' : 'Ctrl+Enter' },
     { sep: true },
     { act: 'tag', label: 'Tag…', icon: 'tag', key: 'T' },
     { act: 'rename', label: 'Rename…', icon: 'sparkle', cap: 'renameFiles', key: 'R' },
     { act: 'move', label: 'Move…', icon: 'folder', cap: 'moveFiles', key: 'M' },
-    { act: 'trash', label: caps.siftTrash && !caps.systemTrash ? 'Move to Sift Trash' : 'Move to Trash', icon: 'trash', cap: 'organize', danger: true, key: mac ? '⌘⌫' : 'Del' },
+    { act: 'trash', label: caps.siftTrash && !caps.systemTrash ? 'Move to Sift Trash' : `Move to ${BIN}`, icon: 'trash', cap: 'organize', danger: true, key: mac ? '⌘⌫' : 'Del' },
     { sep: true },
     // only the Mac has real paths; the browser never learns them
     { act: 'copypath', label: many ? `Copy ${ids.length} paths` : 'Copy path', icon: 'copy', cap: 'revealInFileManager' },

@@ -140,7 +140,7 @@ def _environment(sandboxed: bool) -> str:
     if not sandbox.frozen():
         if sys.prefix != sys.base_prefix:
             env["__PYVENV_LAUNCHER__"] = sys.executable
-        env["PYTHONPATH"] = str(paths.REPO_ROOT / "mac")
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(paths.REPO_ROOT / "mac"), os.environ.get("PYTHONPATH"))))
     tmp = str(paths.tmp_dir())
     env.update(SIFT_READER_TMP=tmp, SIFT_READER="sandbox" if sandboxed else "plain")
     return "".join(f"{k}={v}\0" for k, v in sorted(env.items(), key=lambda kv: kv[0].upper())) + "\0"

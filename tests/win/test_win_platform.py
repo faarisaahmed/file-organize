@@ -6,6 +6,7 @@ import os
 import stat
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -183,3 +184,58 @@ def test_risky_files_are_shown_not_opened(tmp_path):
 def test_volume_info(tmp_path):
     v = native.volume_info(I(tmp_path))
     assert v["uuid"] and v["local"] and not v["removable"] and not v["case_sensitive"]
+
+
+def test_watcher_sees_new_files_folders_and_renames(tmp_path):
+    from sift.pipeline import watch
+    root = wpath.internal(str(tmp_path / "Library"))
+    os.makedirs(tmp_path / "Library" / "docs")
+    seen: set = set()
+    w = watch.DirtyDirWatcher(lambda rid, dirs: seen.update(dirs), quiet_s=0.2, max_wait_s=1.0)
+    w.start()
+    try:
+        assert w.watch(1, root) is True
+        time.sleep(0.5)
+        (tmp_path / "Library" / "docs" / "new.txt").write_text("x")
+        (tmp_path / "Library" / "a" / "b").mkdir(parents=True)
+        os.rename(tmp_path / "Library" / "docs", tmp_path / "Library" / "papers")
+        end = time.monotonic() + 15
+        while time.monotonic() < end and not {"", "docs", "papers"} <= seen:
+            time.sleep(0.1)
+        assert {"", "docs", "papers"} <= seen, seen
+    finally:
+        w.stop()
+
+
+def test_everything_sift_writes_is_for_this_user_only(data_dir):
+    """The data folder's access list is inherited by what is made in it: no entry for other people."""
+    from sift import paths
+    from sift.db import connection
+    connection.open_writer(paths.index_db()).close()
+    from sift.win import acl
+    for p in (paths.data_dir(), paths.index_db(), paths.tmp_dir(), paths.models_dir()):
+        d = acl.describe(str(p))
+        assert ";;;WD)" not in d and ";;;BU)" not in d and ";;;AU)" not in d, (p, d)          # Everyone, Users, Authenticated Users
+
+
+def test_ffmpeg_gets_an_open_file_and_no_network(tmp_path):
+    from sift import ffmpeg
+    f = tmp_path / "in.wav"
+    f.write_bytes(b"RIFF")
+    cmd = ffmpeg.command_preview(["-f", "wav", "pipe:1"], input_path=str(f))
+    assert "-nostdin" in cmd and cmd[cmd.index("-protocol_whitelist") + 1] == "fd"
+    assert cmd[cmd.index("-i") + 1] == "fd:" and str(f) not in " ".join(cmd)
+
+
+def test_folder_that_may_not_be_listed_is_reported(tmp_path):
+    from sift.pipeline import scan
+    (tmp_path / "keep").mkdir()
+    (tmp_path / "keep" / "a.txt").write_text("a")
+    (tmp_path / "locked").mkdir()
+    user = os.environ["USERNAME"]
+    subprocess.run(["icacls", str(tmp_path / "locked"), "/deny", f"{user}:(RD)"], check=True, capture_output=True)
+    try:
+        res = scan.walk(wpath.internal(str(tmp_path)), {"exclude": [], "namesOnly": []}, True)
+    finally:
+        subprocess.run(["icacls", str(tmp_path / "locked"), "/remove:d", user], check=True, capture_output=True)
+    assert "keep/a.txt" in {e.rel for e in res.entries} and "locked" in res.unlisted, res.unlisted

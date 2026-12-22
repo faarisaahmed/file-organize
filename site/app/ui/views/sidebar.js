@@ -13,6 +13,7 @@ import { applyCapabilities } from '../../engine/contract.js';
 import { controller } from './preview/_search.js';
 import { sourcesFromInput } from './welcome.js';
 import { refreshHome } from '../homedata.js';
+import { THIS_COMPUTER } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+Alt+S', scope: 'global', label: 'Show or hide the sidebar' }];
 
@@ -317,7 +318,7 @@ export function mount(ctx) {
     // footer
     const c = caps();
     addBtn.hidden = !(c.nativeFolderDialog || c.directoryPicker || c.fileInput);
-    lockBtn.querySelector('.sb-lock-text').textContent = isMac() ? 'Private · on this Mac' : 'Private · in this browser';
+    lockBtn.querySelector('.sb-lock-text').textContent = isMac() ? `Private · on ${THIS_COMPUTER}` : 'Private · in this browser';
     applyCapabilities(wrap, c);
     scroll.scrollTop = top;
     if (focusUid) {

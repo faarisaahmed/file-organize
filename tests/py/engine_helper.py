@@ -23,6 +23,14 @@ WINDOWS = sys.platform == "win32"
 NEW_GROUP = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
 
 
+def own(p) -> str:
+    """str(p) the way the engine writes it ('/C:/Users/…' on Windows)."""
+    if WINDOWS:
+        from sift.win import wpath
+        return wpath.internal(str(p))
+    return str(p)
+
+
 def ask_to_end(proc: subprocess.Popen, sig: int = 15) -> None:
     """SIGTERM; on Windows, where that is a hard kill, Ctrl+Break (the process must be started with NEW_GROUP)."""
     proc.send_signal(signal.CTRL_BREAK_EVENT if WINDOWS else sig)

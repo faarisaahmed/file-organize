@@ -11,6 +11,7 @@ import { SCOPES } from './preview/_query.js';
 import { place, menu, filetypes, constants, act } from './preview/_common.js';
 import { isMac } from '../keys.js';
 import { waitingOnModel, helperWord } from '../waiting.js';
+import { SAVER, THIS_COMPUTER, TOO_HOT } from '../words.js';
 
 export const KEYS = [
   { combo: 'Mod+K', scope: 'global', label: 'Focus search' },
@@ -55,8 +56,8 @@ const STAGE_ORDER = ['text', 'ocr', 'speech', 'video', 'labels', 'meta', 'hash']
 const LAST_STAGE = 'embed';            // meaning vectors: the browser's last, light stage; everything is read by then
 const HEAVY = new Set(['ocr', 'speech', 'video', 'labels']);
 const PAUSE_REASONS = {
-  user: 'Paused by you', lowpower: 'Paused: Low Power Mode', battery: 'Paused: battery below 20%',
-  thermal: 'Paused: Mac too hot', disk: 'Paused: disk nearly full',
+  user: 'Paused by you', lowpower: `Paused: ${SAVER}`, battery: 'Paused: battery below 20%',
+  thermal: `Paused: ${TOO_HOT}`, disk: 'Paused: disk nearly full',
 };
 
 function left(st) { return st ? (st.queued || 0) + (st.running || 0) : 0; }
@@ -159,7 +160,7 @@ export function mount(ctx) {
   const back = h('button', { type: 'button', class: 'icon-btn tb-back', title: `Back (${mod}[)`, 'aria-label': 'Back', disabled: true }, icon('chevron-left'));
   const fwd = h('button', { type: 'button', class: 'icon-btn tb-forward', title: `Forward (${mod}])`, 'aria-label': 'Forward', disabled: true }, icon('chevron-right'));
   const statusDot = h('span', { class: 'tb-dot', 'aria-hidden': 'true' });
-  const where = kind === 'mac' ? 'on this Mac' : 'in this browser';
+  const where = kind === 'mac' ? `on ${THIS_COMPUTER}` : 'in this browser';
   const statusLock = h('span', { class: 'tb-status-lock', 'aria-hidden': 'true' }, icon('lock'));
   const statusText = h('span', { class: 'tb-status-text' });
   const status = h('button', { type: 'button', class: 'tb-status', id: 'status-pill', 'aria-label': 'Activity' }, statusDot, statusLock, statusText);

@@ -322,6 +322,16 @@ def setpriority(which: int, pid: int, value: int) -> None:
         k32.CloseHandle(h)
 
 
+def getpriority(which: int, pid: int) -> int:
+    h = k32.OpenProcess(0x1000, False, pid)                              # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return {0x4000: 10, 0x40: 19}.get(k32.GetPriorityClass(h), 0)
+    finally:
+        k32.CloseHandle(h)
+
+
 def pathconf(p: Any, name: Any) -> int:
     """Only asked for "is this folder case sensitive" (a per-folder switch on NTFS, normally off)."""
     try:

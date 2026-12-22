@@ -5,6 +5,7 @@
 // ui/views/ may only hold the fixed view list): the mounted ctx, modal sheet and popover frames with focus
 // handling, formatting with fallbacks, error wording and a few DOM helpers. Nothing here touches the DOM at import
 // time (the module is also imported by node --test).
+import { BLOCKED } from '../words.js';
 
 export const KEYS = [];
 
@@ -94,7 +95,7 @@ export function errorText(e) {
     case 'E_FILE_CHANGED': return 'A file changed since the preview, so Sift left it alone.';
     case 'E_PLAN_TOO_BIG': return 'That is more than 5,000 files at once. Select fewer files.';
     case 'E_UNSUPPORTED': return "This isn't available in this version of Sift.";
-    case 'E_TCC_DENIED': return 'macOS blocked access to this folder.';
+    case 'E_TCC_DENIED': return `${BLOCKED} to this folder.`;
     case 'E_PERMISSION': return 'The browser did not allow access to the folder.';
     case 'E_OFFLINE': return 'The drive with these files is not connected.';
     case 'E_NO_SPACE': return 'The disk is full.';

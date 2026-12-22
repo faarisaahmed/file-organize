@@ -167,3 +167,19 @@ def test_nothing_went_online(run):
         assert rows and all(r["allowed"] == 1 and r["purpose"] == "model download" for r in rows), rows
     else:
         assert rows == [], rows
+
+
+def test_only_this_pc_can_reach_the_server_and_no_secret_is_in_the_command_line(run):
+    import subprocess
+    app = run["app"]
+    pid = app.proc.pid
+    out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
+    mine = [line.split() for line in out.splitlines() if line.split()[-1:] == [str(pid)] and "LISTENING" in line]
+    assert [m[1] for m in mine] == [f"127.0.0.1:{app.port}"], out[-3000:]
+    out = subprocess.run(["netstat", "-ano", "-p", "TCPv6"], capture_output=True, text=True).stdout
+    assert not [line for line in out.splitlines() if line.split()[-1:] == [str(pid)]], out[-3000:]
+    line = subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"],
+                          capture_output=True, text=True).stdout
+    assert "sift" in line.lower()
+    for secret in (app.token, app.url.split("?t=", 1)[1], app.cookie.split("=", 1)[1]):
+        assert secret not in line

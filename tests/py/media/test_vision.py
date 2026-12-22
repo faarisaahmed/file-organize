@@ -10,7 +10,7 @@ import pytest
 from sift.errors import SiftError
 
 V = pytest.importorskip("sift.media.vision")
-FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
+FONT = "/System/Library/Fonts/Supplemental/Arial.ttf" if os.path.exists("/System") else "C:/Windows/Fonts/arial.ttf"
 
 
 def _font(size):

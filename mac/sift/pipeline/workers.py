@@ -353,8 +353,8 @@ class LaneWorker:
             self._conn.send(("probe", self.lane, self._tmp()))
             if not self._conn.poll(PROBE_TIMEOUT_S):
                 return None
-            st, val = self._conn.recv()[:2]
-            return val if st == "ok" else None
+            st, val, *more = self._conn.recv()
+            return val if st == "ok" else {"ok": False, "detail": f"{val} {more[0] if more else ''}".strip()}
         except (EOFError, OSError):
             return None
 

@@ -9,6 +9,7 @@ which runs a partial reconcile of exactly those directories. A periodic full rec
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import time
 import unicodedata
@@ -63,7 +64,10 @@ class DirtyDirWatcher:
 
     def _ensure_observer(self) -> None:
         if self._observer is None:
-            from watchdog.observers import Observer  # type: ignore
+            if sys.platform == "win32":
+                from sift.win.watcher import Observer
+            else:
+                from watchdog.observers import Observer  # type: ignore
             self._observer = Observer()
             self._observer.daemon = True
             self._observer.start()

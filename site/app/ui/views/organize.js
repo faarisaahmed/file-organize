@@ -8,6 +8,7 @@
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
 import { controller } from './preview/_search.js';
 import { kindTile } from '../kinds.js';
+import { BIN } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+Z', scope: 'global', label: 'Undo last organize' }];
 
@@ -18,7 +19,7 @@ let lastBatch = null;            // {batchId, op} of the last batch applied in t
 const base = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
 const parent = (p) => { const s = String(p || '').split('/').filter(Boolean); s.pop(); return s.pop() || ''; };
 
-function trashWord(caps) { return caps && caps.siftTrash && !caps.systemTrash ? 'the Sift Trash folder' : 'Trash'; }
+function trashWord(caps) { return caps && caps.siftTrash && !caps.systemTrash ? 'the Sift Trash folder' : BIN; }
 /** The same on a button, where there is less room. */
 const trashShort = (caps) => trashWord(caps).replace(/^the (Sift Trash) folder$/, '$1');
 

@@ -41,6 +41,8 @@ def internal(p: Any) -> str:
     if not is_native(s):
         return s
     s = s.replace("\\", "/")
+    if _DRIVE.match(s):                                    # pathlib's way of writing Sift's form
+        return s
     if s.startswith("//"):
         return ("/UNC/" + s.lstrip("/")).rstrip("/")
     s = "/" + s[0].upper() + s[1:]

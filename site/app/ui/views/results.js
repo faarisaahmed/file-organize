@@ -15,12 +15,13 @@ import { badgeOf, langName, tintOf } from '../kinds.js';
 import { miniMode, miniLines, miniTokens, MINI_CHARS } from '../thumbfit.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds, waitingOnModel } from '../waiting.js';
+import { FILE_MANAGER } from '../words.js';
 
 export const KEYS = [
   { combo: 'ArrowDown', scope: 'list', label: 'Next result' },
   { combo: 'ArrowUp', scope: 'list', label: 'Previous result' },
   { combo: 'Enter', scope: 'list', label: 'Open' },
-  { combo: 'Mod+Enter', scope: 'list', label: 'Reveal in Finder' },
+  { combo: 'Mod+Enter', scope: 'list', label: `Reveal in ${FILE_MANAGER}` },
   { combo: 'S', scope: 'list', label: 'Star' },
   { combo: 'G', scope: 'list', label: 'List / grid' },
 ];
@@ -875,7 +876,7 @@ export function mount(ctx) {
       const ids = selected();
       if (ids[0]) Promise.resolve(engine.reveal(ids[0])).catch((e) => toast(ctx, `Couldn't show it: ${fmt.errorLabel(e.code)}`));
       return true;
-    }, { scope: 'list', label: 'Reveal in Finder', owner: 'P11' }),
+    }, { scope: 'list', label: `Reveal in ${FILE_MANAGER}`, owner: 'P11' }),
     keys.register('S', () => {
       const ids = selected();
       if (!ids.length) return false;

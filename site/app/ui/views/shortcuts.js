@@ -49,7 +49,8 @@ export function tableFor(caps = {}, { mac = true, windows = false } = {}) {
     let keysOf = combos;
     if (what.startsWith('Play') && windows) keysOf = [['K']];                       // Alt Space opens the window menu
     if (what.startsWith('Move to Trash') && !mac) keysOf = [['Del']];
-    return [keysOf, sift ? what.replace('Move to Trash', 'Move to Sift Trash') : what];
+    return [keysOf, sift ? what.replace('Move to Trash', 'Move to Sift Trash')
+      : windows ? what.replace('Trash', 'Recycle Bin').replace('Finder (Mac app)', 'Explorer') : what];
   })]);
 }
 

@@ -14,6 +14,7 @@ import { startDownload as downloadHelpers, cancelModel, stateText } from './help
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, isWebKitBrowser, uid } from './toasts.js';
 import { isWindows } from '../keys.js';
 import { firstRunStages, firstRunCounts, isScanning, queueIdle } from '../homedata.js';
+import { THIS_COMPUTER } from '../words.js';
 
 export const KEYS = [];
 
@@ -25,6 +26,10 @@ const UNATTENDED_MS = 12000;
 // The UI does not know the home folder: standard folders are sent as "~/<name>" and the Mac addRoot expands a
 // leading "~/" to the user's home. A folder that is already a source (picked twice, or a standard folder picked by
 // its full path) comes back as E_CONFLICT {reason:'same_root'}: shown as "already included", never as an error.
+export const WINDOWS_FOLDERS = [
+  { name: 'Desktop', on: true }, { name: 'Documents', on: true }, { name: 'Downloads', on: true },
+  { name: 'Pictures', on: true }, { name: 'Videos', on: true }, { name: 'Music', on: false },
+];
 export const MAC_FOLDERS = [
   { name: 'Desktop', on: true }, { name: 'Documents', on: true }, { name: 'Downloads', on: true },
   { name: 'Pictures', on: true }, { name: 'Movies', on: true }, { name: 'Music', on: false },
@@ -235,7 +240,7 @@ export function failedText(failed) {
 /** What to say after folders were added outside the Welcome sheet (Home, the drop overlay). '' = nothing. */
 export function addedText({ added = [], already = [] }) {
   const denied = added.filter((r) => r && r.state === 'needs_permission').map((r) => r.name);
-  if (denied.length) return `macOS didn't allow ${denied.join(', ')}. Sift will show how to turn it on.`;
+  if (denied.length) return isWindows ? `Windows didn't allow ${denied.join(', ')}.` : `macOS didn't allow ${denied.join(', ')}. Sift will show how to turn it on.`;
   if (added.length) return `Finding files in ${added.length === 1 ? added[0].name : plural(added.length, 'folder')}… Names are searchable in a few seconds.`;
   return already.length ? alreadyText(already) : '';
 }
@@ -514,7 +519,7 @@ export function mount(ctx) {
     };
 
     const macBody = () => {
-      const folders = MAC_FOLDERS.map((f) => ({ ...f }));
+      const folders = (isWindows ? WINDOWS_FOLDERS : MAC_FOLDERS).map((f) => ({ ...f }));
       for (const f of folders) put(folderGrid, tile(f));
       const addBtn = h('button', { type: 'button', class: 'folder-tile folder-add', 'data-cap': 'nativeFolderDialog' }, dom.icon('plus'), h('span', null, 'Add another folder…'));
       addBtn.addEventListener('click', async () => {
@@ -541,7 +546,7 @@ export function mount(ctx) {
         const problems = [];
         for (const item of queue) {
           if (!alive) return;
-          setStatus(['macOS is asking about ', h('strong', null, item.name), '…']);
+          setStatus([isWindows ? 'Adding ' : 'macOS is asking about ', h('strong', null, item.name), '…']);
           try {
             added.push(await engine.addRoot(item.src));
             markAdded(item.name);
@@ -564,7 +569,7 @@ export function mount(ctx) {
         folderGrid,
         h('div', { class: 'drop-zone is-slim', 'aria-hidden': 'true' }, '…or drop folders here'),
         speechRow,
-        h('p', { class: 'welcome-tip' }, 'macOS asks once for each folder. For the Photos app, export originals (File → Export) to a folder in Pictures.'),
+        h('p', { class: 'welcome-tip' }, isWindows ? 'Files that are only online in OneDrive are found by name. Sift never downloads them.' : 'macOS asks once for each folder. For the Photos app, export originals (File → Export) to a folder in Pictures.'),
         status);
       put(frame.foot, dots(1), h('div', { class: 'sheet-actions' }, start));
     };
@@ -639,7 +644,7 @@ export function mount(ctx) {
     const heading = frame.box.querySelector('.sheet-heading');
     heading.insertBefore(h('div', { class: 'welcome-glyphs', 'aria-hidden': 'true' }, GLYPHS.map(([icon, tint], i) =>
       h('span', { class: `wg wg-${i + 1}` }, h('span', { class: 'wg-off' }, dom.icon(icon)), h('span', { class: `wg-on kind-tile k-${tint}` }, dom.icon(icon))))), title);
-    heading.appendChild(h('p', { class: 'welcome-lede' }, isMac ? 'Text in photos, words in recordings, functions in code. Sift reads your files where they are, on this Mac.'
+    heading.appendChild(h('p', { class: 'welcome-lede' }, isMac ? 'Text in photos, words in recordings, functions in code. Sift reads your files where they are, on '.concat(THIS_COMPUTER, '.')
       : 'Text in photos, words in recordings, functions in code. Your files stay on this device; nothing is uploaded.'));
     showStep(1, "Find any file by what's in it", () => { if (isMac) macBody(); else webBody(); });
     return { frame, cleanup: () => { alive = false; stepOff(); offModels(); } };

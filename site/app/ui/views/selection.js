@@ -7,6 +7,7 @@ import { put, bind, popoverFrame, showLayer, placePopover, plural, pushToast, er
 import { applyAndTrack, reportDone } from './organize.js';
 import { tokenize, SCOPE_FIELDS } from './preview/_query.js';
 import { kindTile } from '../kinds.js';
+import { BIN, THE_BIN } from '../words.js';
 
 export const KEYS = [
   { combo: 'T', scope: 'list', label: 'Tag' },
@@ -72,7 +73,7 @@ export function mount(ctx) {
     'aria-label': label, title, onclick,
   }, dom.icon(iconName), h('span', { class: 'selbar-label' }, label));
   const delKey = keys.isMac ? '⌘⌫' : 'Del';
-  const trashTitle = caps().siftTrash && !caps().systemTrash ? 'Move to the Sift Trash folder' : 'Move to Trash';
+  const trashTitle = caps().siftTrash && !caps().systemTrash ? 'Move to the Sift Trash folder' : `Move to ${BIN}`;
   const starBtn = button('star', 'Star', 'star', 'Star (S)', () => toggleStar());
   const bar = h('div', { class: 'selbar', role: 'toolbar', 'aria-label': 'Selected files', hidden: true },
     // the word "files" is read out, not shown
@@ -82,7 +83,7 @@ export function mount(ctx) {
     starBtn,
     button('rename', 'Rename', 'sparkle', 'Rename with readable names (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
     button('move', 'Move', 'folder', 'Move to a folder (M)', () => actions.move(selected()), { cap: 'moveFiles' }),
-    button('trash', 'Trash', 'trash', `${trashTitle} (${delKey})`, (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true }),
+    button('trash', caps().siftTrash && !caps().systemTrash ? 'Trash' : BIN, 'trash', `${trashTitle} (${delKey})`, (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true }),
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
     h('button', { type: 'button', class: 'icon-btn selbar-clear', 'aria-label': 'Clear selection', title: 'Clear selection (Esc)', onclick: () => store.set({ selection: new Set() }) }, dom.icon('x')));
   put(root, bar);
@@ -164,7 +165,7 @@ export function mount(ctx) {
     if (closePop) { const c = closePop; closePop = null; c(); }
     const p = store.get('popover');
     if (!p || !POPOVERS.includes(p.kind)) return;
-    const frame = popoverFrame(ctx, { kind: p.kind, label: { trash: caps().siftTrash && !caps().systemTrash ? 'Move to Sift Trash' : 'Move to Trash', save: 'Save search', rename: 'Rename' }[p.kind], className: `pop-${p.kind}` });
+    const frame = popoverFrame(ctx, { kind: p.kind, label: { trash: caps().siftTrash && !caps().systemTrash ? 'Move to Sift Trash' : `Move to ${BIN}`, save: 'Save search', rename: 'Rename' }[p.kind], className: `pop-${p.kind}` });
     let alive = true;
     const cleanup = { fn: null };
     if (p.kind === 'trash') cleanup.fn = renderTrash(frame, p.args || {}, () => alive);
@@ -178,12 +179,12 @@ export function mount(ctx) {
   function renderTrash(frame, args, isAlive) {
     const list = args.ids || [];
     const c = caps();
-    const where = c.siftTrash && !c.systemTrash ? 'the Sift Trash folder' : 'Trash';
+    const where = c.siftTrash && !c.systemTrash ? 'the Sift Trash folder' : BIN;
     const head = h('h2', { class: 'pop-title' }, `Move ${plural(list.length, 'file')} to ${where}?`);
     const body = h('div', { class: 'pop-content' }, h('p', { class: 'pop-hint' }, 'Checking the files…'));
     const status = h('p', { class: 'pop-status', role: 'status' });
     const cancel = h('button', { type: 'button', class: 'btn', onclick: () => store.set({ popover: null }) }, 'Cancel');
-    const go = h('button', { type: 'button', class: 'btn danger', disabled: true, 'data-autofocus': '' }, c.siftTrash && !c.systemTrash ? 'Move to Sift Trash' : 'Move to Trash');
+    const go = h('button', { type: 'button', class: 'btn danger', disabled: true, 'data-autofocus': '' }, c.siftTrash && !c.systemTrash ? 'Move to Sift Trash' : `Move to ${BIN}`);
     put(frame.body, head, body, status, h('div', { class: 'pop-actions' }, cancel, go));
     let plan = null;
     (async () => {
@@ -193,7 +194,7 @@ export function mount(ctx) {
         const ok = plan.items.filter((i) => i.status !== 'skip');
         const skip = plan.items.filter((i) => i.status === 'skip');
         dom.clear(body);
-        head.textContent = ok.length ? `Move ${plural(ok.length, 'file')} to ${where}?` : `Nothing can be moved to ${c.siftTrash && !c.systemTrash ? 'Sift Trash' : 'the Trash'}`;
+        head.textContent = ok.length ? `Move ${plural(ok.length, 'file')} to ${where}?` : `Nothing can be moved to ${c.siftTrash && !c.systemTrash ? 'Sift Trash' : THE_BIN}`;
         const hits = hitsById();
         const names = h('ul', { class: 'trash-names' }, ok.slice(0, 10).map((i) => h('li', null, kindTile(hits.get(i.id) || null, 16), h('bdi', null, base(i.displaySrc || i.src)))));
         put(body, ok.length ? names : null,
@@ -202,7 +203,7 @@ export function mount(ctx) {
             h('ul', null, skip.slice(0, 10).map((i) => h('li', null, h('bdi', null, base(i.displaySrc || i.src)), h('span', { class: 'muted' }, `: ${i.reason || 'skipped'}`))))) : null,
           (plan.warnings || []).filter((w) => w.code !== 'missing' || !skip.length).map((w) => h('p', { class: 'pop-warning' }, w.message)),
           h('p', { class: 'pop-foot' }, 'You can undo this right after, or later from History.'));
-        go.textContent = `Move ${ok.length.toLocaleString('en-US')} to ${c.siftTrash && !c.systemTrash ? 'Sift Trash' : 'Trash'}`;
+        go.textContent = `Move ${ok.length.toLocaleString('en-US')} to ${c.siftTrash && !c.systemTrash ? 'Sift Trash' : BIN}`;
         go.disabled = !ok.length;
         if (ok.length) go.focus(); else cancel.focus();
         reposition(frame, store.get('popover') && store.get('popover').anchor);

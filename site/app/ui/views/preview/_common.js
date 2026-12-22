@@ -6,6 +6,7 @@ import { h, icon, clear, setMarkedHtml } from '../../dom.js';
 import { cpToUtf16 } from '../../../engine/core/cp.js';
 import { tileFit, imageHasPlainEdges, isPage } from '../../thumbfit.js';
 import { kindTile } from '../../kinds.js';
+import { FILE_MANAGER } from '../../words.js';
 
 /** files.kind → sprite glyph (§3.11: kinds are told apart by icon, not colour). */
 export const KIND_ICON = Object.freeze({
@@ -437,7 +438,7 @@ export async function openFile(ctx, id, file) {
   }
   if (caps.openWithDefaultApp) {
     Promise.resolve().then(() => engine.markOpened(id)).catch(() => {});
-    if (r && r.revealed) { toast(ctx, 'Shown in Finder'); return 'revealed'; }
+    if (r && r.revealed) { toast(ctx, `Shown in ${FILE_MANAGER}`); return 'revealed'; }
     return 'opened';
   }
   if (r && r.downloaded) return 'download';

@@ -25,6 +25,7 @@ RAW_EXTS = frozenset("cr2 cr3 nef arw dng raf orf rw2 pef srw nrw 3fr erf kdc mo
 SCREEN = {"pixels": 2560 * 1600, "long_max": 4096}      # screenshots and scans: small letters on a big picture
 PHOTO = {"pixels": 1600 * 1600, "long_max": 2560}
 FRAME = {"pixels": 1280 * 1280, "long_max": 1920}       # a video frame
+PICTURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF8", b"II*\0", b"MM\0*")      # it is a picture: a damaged one
 TEXT_LABELS = frozenset({
     "document", "printed_page", "screenshot", "receipt", "handwriting", "newspaper", "magazine", "book", "whiteboard",
     "chalkboard", "flipchart", "sticky_note", "diagram", "chart", "map", "calendar", "ticket", "checkbook", "envelope"})
@@ -40,9 +41,8 @@ class VisionError(RuntimeError):
 class Image:
     __slots__ = ("rgb", "width", "height", "props", "frames")
 
-    def __init__(self, rgb: np.ndarray, props: dict, frames: int = 1) -> None:
-        self.rgb, self.props, self.frames = rgb, props, frames
-        self.height, self.width = rgb.shape[:2]
+    def __init__(self, rgb: np.ndarray, frames: int, width: int, height: int, props: dict) -> None:
+        self.rgb, self.frames, self.width, self.height, self.props = rgb, frames, width, height, props
 
     @property
     def camera(self) -> bool:
@@ -95,7 +95,7 @@ def load_image_bytes(data: bytes, max_pixels: Optional[int] = DEFAULT_MAX_PIXELS
     except P.DecompressionBombError:
         raise VisionError("image too large") from None
     except Exception:  # noqa: BLE001
-        raise VisionError("not a readable image") from None
+        raise VisionError("cannot decode image" if data.startswith(PICTURES) else "not a readable image") from None
     with im:
         w, h = im.size
         if w < 3 or h < 3:
@@ -134,7 +134,7 @@ def load_image_bytes(data: bytes, max_pixels: Optional[int] = DEFAULT_MAX_PIXELS
         a = np.asarray(out)
         if min(a.shape[:2]) < 3:
             raise VisionError("image is too small")
-        return Image(a, props, frames)
+        return Image(a, frames, a.shape[1], a.shape[0], props)
 
 
 def load_image(path: str, max_pixels: Optional[int] = DEFAULT_MAX_PIXELS, max_side: Optional[int] = None) -> Image:
@@ -165,17 +165,24 @@ def _resize(img: np.ndarray, w: int, h: int) -> np.ndarray:
     return np.asarray(P.fromarray(img).resize((w, h), P.BILINEAR))
 
 
-def _read(rgb: np.ndarray, size: dict) -> list[dict]:
+def _read(rgb: np.ndarray, size: dict, tiled: bool = False) -> list[dict]:
     m = models.OCR
-    return ppocr.read(rgb, models.run(m, "det.onnx"), models.run(m, "cls.onnx"), models.run(m, "rec.onnx"), _alphabet(), _resize, **size)
+    return ppocr.read(rgb, models.run(m, "det.onnx"), models.run(m, "cls.onnx"), models.run(m, "rec.onnx"), _alphabet(), _resize,
+                      tiled=tiled, **size)
 
 
 def ocr(image: Image, *, languages: Optional[Sequence[str]] = None, correction: "bool | str" = "auto", tiling: str = "auto",
         small_text_boost: bool = True, texty: bool = False) -> dict:
     """`languages`, `correction`, `tiling` and `small_text_boost` belong to Apple's reader; one model reads all Latin scripts here."""
-    lines = _read(image.rgb, PHOTO if image.camera and not texty else SCREEN)
+    size = PHOTO if image.camera and not texty else SCREEN
+    rgb, n = image.rgb, image.width * image.height
+    tiled = size is SCREEN and tiling != "never" and n > 1.25 * SCREEN["pixels"]      # small letters on a very large screenshot or scan
+    if tiled and n > ppocr.TILED_MAX:
+        f = (ppocr.TILED_MAX / n) ** 0.5
+        rgb = _resize(rgb, int(image.width * f), int(image.height * f))
+    lines = _read(rgb, size, tiled)
     return {"text": "\n".join(x["text"] for x in lines), "lines": lines, "width": image.width, "height": image.height,
-            "tiles": 0, "upscaled": False}
+            "tiles": len(ppocr.tiles(rgb.shape[1], rgb.shape[0])) if tiled else 0, "upscaled": False}
 
 
 def ocr_file(path: str, **kw: Any) -> dict:

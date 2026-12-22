@@ -4,6 +4,7 @@
 
 import { hitOf, summarise, splitTags } from './_inspector.js';
 import { thumbBox, act, toast } from './_common.js';
+import { BIN } from '../../words.js';
 
 const MAX_READ = 200;
 const MAX_TAGS = 12;
@@ -39,6 +40,6 @@ export async function renderMulti(ctx, ids, { onTags } = {}) {
     big('tag', 'Tag', 'tag', (b) => act(ctx, 'tag', ids, b)),
     big('rename', 'Rename with readable names', 'sparkle', (b) => act(ctx, 'rename', ids, b), 'renameFiles', caps.renameFiles),
     big('move', 'Move', 'folder', () => act(ctx, 'move', ids), 'moveFiles', caps.moveFiles),
-    big('trash', caps.systemTrash ? 'Move to Trash' : 'Move to Sift Trash', 'trash', (b) => act(ctx, 'trash', ids, b), 'organize', caps.organize)));
+    big('trash', caps.systemTrash ? `Move to ${BIN}` : 'Move to Sift Trash', 'trash', (b) => act(ctx, 'trash', ids, b), 'organize', caps.organize)));
   return el;
 }

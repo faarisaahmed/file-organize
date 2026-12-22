@@ -35,7 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mac"))
 os.environ["TZ"] = "Europe/Lisbon"
-time.tzset()
+getattr(time, "tzset", int)()        # Windows has none: the PC's own time zone must be Lisbon's
 
 from sift.core import (categories, dates, derive, exclusions, filetypes, fuse, fuzzy, identifiers, lang,  # noqa: E402
                        naming, plan, query_parser, rank, search_flow, segments, shared as shared_mod, smarttitle,

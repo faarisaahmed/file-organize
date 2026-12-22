@@ -42,8 +42,9 @@ open(os.path.join(os.environ["SIFT_READER_TMP"], "result.json"), "w").write(json
 
 
 @pytest.fixture
-def app(data_dir):
+def app(data_dir, monkeypatch):
     from sift import paths
+    monkeypatch.setattr(sandbox, "_ready", None)                  # a new data folder: name the container on it
     paths.data_dir()
     if not sandbox.available():
         pytest.fail(f"no sandbox: {sandbox.why}")
@@ -92,7 +93,7 @@ def test_reader_gets_the_file_of_its_job(app, tmp_path):
         info = {"settings": {}, "tmp_dir": str(app.tmp_dir()), "deadline": time.time() + 60, "models": {}}
         r = w.run_stage("sift.stages.text:STAGE", _row(f), None, info, 60)
         assert w.sandboxed is True and r.error is None, r
-        assert "harbour" in (r.doc or {}).get("body", ""), r
+        assert "harbour" in (r.doc or {}).get("content", ""), r
         got = w.call("sift.fsutil:read_head", wpath.internal(str(other)), 64)
         assert got[0] == "err", got
         assert w.call("sift.fsutil:read_head", wpath.internal(str(f)), 64)[0] == "ok"      # still the current job's file

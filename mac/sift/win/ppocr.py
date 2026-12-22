@@ -242,6 +242,34 @@ def join_words(items: list[dict]) -> list[dict]:
     return out
 
 
+TILE, TILE_EDGE, TILED_MAX = 1920, 96, 30_000_000        # px: a tile, its overlap, the largest picture read at full size
+
+
+def tiles(width: int, height: int) -> list[tuple[int, int, int, int]]:
+    """[(x0, y0, x1, y1)] covering the picture, TILE_EDGE px of overlap."""
+    def cuts(n: int) -> list[tuple[int, int]]:
+        k = max(1, math.ceil((n - TILE_EDGE) / (TILE - TILE_EDGE)))
+        size = math.ceil((n + (k - 1) * TILE_EDGE) / k)
+        return [(min(i * (size - TILE_EDGE), n - size), min(i * (size - TILE_EDGE), n - size) + size) for i in range(k)]
+    return [(x0, y0, x1, y1) for y0, y1 in cuts(height) for x0, x1 in cuts(width)]
+
+
+def detect_tiled(img: np.ndarray, det: Callable) -> list[dict]:
+    """detect() at full size: the network sees one tile at a time, the lines are found in the joined map."""
+    H, W = img.shape[:2]
+    whole = np.zeros((H, W), np.float32)
+    for x0, y0, x1, y1 in tiles(W, H):
+        w, h = -(-(x1 - x0) // 32) * 32, -(-(y1 - y0) // 32) * 32
+        part = np.full((h, w, 3), 255, np.uint8)
+        part[:y1 - y0, :x1 - x0] = img[y0:y1, x0:x1]
+        prob = det(det_input(part))[0, 0][:y1 - y0, :x1 - x0]
+        cut = [TILE_EDGE // 4 if edge else 0 for edge in (y0 > 0, y1 < H, x0 > 0, x1 < W)]      # a tile sees its own rim badly
+        ys, xs = slice(cut[0], prob.shape[0] - cut[1]), slice(cut[2], prob.shape[1] - cut[3])
+        at = whole[y0 + cut[0]:y1 - cut[1], x0 + cut[2]:x1 - cut[3]]
+        np.maximum(at, prob[ys, xs], out=at)
+    return boxes_from_prob(whole)
+
+
 def detect(img: np.ndarray, det: Callable, resize: Callable, **size: int) -> list[dict]:
     """Where text is: [{pts, score}] in pixels of `img` (H x W x 3, uint8, RGB)."""
     H, W = img.shape[:2]
@@ -251,11 +279,11 @@ def detect(img: np.ndarray, det: Callable, resize: Callable, **size: int) -> lis
 
 
 def read(img: np.ndarray, det: Callable, cls: Callable, rec: Callable, chars: Sequence[str], resize: Callable,
-         **size: int) -> list[dict]:
+         tiled: bool = False, **size: int) -> list[dict]:
     """[{text, box:[x, y, w, h] 0..1 from the top left, conf 0..1}] in reading order."""
     H, W = img.shape[:2]
     items = []
-    for b in detect(img, det, resize, **size):
+    for b in detect_tiled(img, det) if tiled else detect(img, det, resize, **size):
         f = line_frame(b["pts"])
         items.append({"pts": b["pts"], "frame": f, "crop": crop_line(img, f), "text": "", "score": 0.0})
     for i in range(0, len(items), REC_BATCH):

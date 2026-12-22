@@ -38,7 +38,7 @@ NEEDLE = "zebracorn"
 LOREM = ("Quarterly budget review for the Lighthouse project. The zebracorn milestone slipped by two weeks "
          "because the vendor invoice 4471 was disputed. Action items: renew the insurance policy, "
          "book flights to Lisbon, and email Priya about the kitchen renovation quote. ")
-FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
+FONT = "/System/Library/Fonts/Supplemental/Arial.ttf" if os.path.exists("/System") else "C:/Windows/Fonts/arial.ttf"
 
 
 @dataclass
