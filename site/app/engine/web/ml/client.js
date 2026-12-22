@@ -2,8 +2,9 @@
 // §10.7). Owner: P09; v2: W2-PHOTOS (photo labels and photo search with TinyCLIP).
 //
 //   ocr(image, {lang:'eng'})            tesseract pool in this worker (1 tesseract worker, 2 when >= 8 cores)
-//   photoText(image, {signal})          ppocr worker (PP-OCRv5, the optional "Better text in photos" helper), same result
-//                                       as ocr(); E_UNSUPPORTED unless the model is ready. The image stays the caller's
+//   photoText(image, {signal, onStart}) ppocr worker (PP-OCRv5, the optional "Better text in photos" helper), same result
+//                                       as ocr(); E_UNSUPPORTED unless the model is ready. The image stays the caller's.
+//                                       onStart() is called when the picture gets its turn
 //   labels(image)                       ml worker (TinyCLIP-39M vision tower, int8): {labels, embedding, model};
 //                                       E_UNSUPPORTED unless the model is ready
 //   embedText(texts)                    clip-text worker (TinyCLIP text tower): one unit vector per text
@@ -273,7 +274,7 @@ export function createMlClient(opts = {}) {
   }
 
   function photoText(image, o = {}) {
-    const { signal } = o;
+    const { signal, onStart } = o;
     return new Promise((resolve, reject) => {
       const cancelled = () => new SiftError(ERR.CANCELLED, 'cancelled');
       if (closed || (signal && signal.aborted)) { reject(cancelled()); return; }
@@ -281,6 +282,7 @@ export function createMlClient(opts = {}) {
         drop() { reject(cancelled()); },
         async run() {
           if (signal) signal.removeEventListener('abort', leave);
+          if (onStart) onStart();
           await withAbort(ppocr, signal, async () => {
             await ensureModel(ppocr, PHOTO_MODEL);
             return ppocr.call('read', [image], { signal });       // copied, not transferred: Tesseract may need it too

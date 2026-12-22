@@ -204,6 +204,30 @@ test.describe('ocr stage with the helper', () => {
     expect(calls).toEqual(['ppocr']);
   });
 
+  test('no turn within 40 s: back to the queue; Tesseract only on the last attempt, or when PP-OCR had started', async () => {
+    const { stage } = await mod('engine/web/stages/ocr.js');
+    const real = globalThis.setTimeout;
+    const run = async (starts, lastAttempt) => {
+      const { ctx, calls } = ctxOf({ photoText: (_, { signal, onStart }) => new Promise((_r, reject) => {
+        if (starts) onStart();
+        signal.addEventListener('abort', () => reject(new Error('stopped')));
+      }) });
+      const waits = [];
+      globalThis.setTimeout = (fn, ms, ...a) => { waits.push(ms); return real(fn, ms === 40000 ? 5 : ms, ...a); };
+      try { return [calls, await stage.run(file, { ...ctx, lastAttempt }, null), waits]; } finally { globalThis.setTimeout = real; }
+    };
+    const [calls, r, waits] = await run(false, false);
+    expect(waits).toContain(40000);
+    expect(calls).toEqual(['ppocr']);                                // no poorer text is stored for good
+    expect(r.error).toMatchObject({ code: 'E_TIMEOUT', retry: true });
+    expect(r.doc).toBeUndefined();
+    for (const [starts, last] of [[false, true], [true, false]]) {
+      const [c, t] = await run(starts, last);
+      expect(c).toEqual(['ppocr', 'tesseract']);
+      expect(t).toMatchObject({ doc: { ocr: 'from tesseract' }, producer: 'tesseract.js-7-fast-eng' });
+    }
+  });
+
   test('scanned pages keep Tesseract', async () => {
     const { stage } = await mod('engine/web/stages/ocr.js');
     const { ctx, calls } = ctxOf({ photoText: async () => lines('no') });
@@ -276,13 +300,15 @@ test.describe('MlClient.photoText', () => {
     const a = new AbortController();
     const b = new AbortController();
     const first = ml.photoText(pic, { signal: a.signal });
-    const second = ml.photoText(pic, { signal: b.signal });
-    const third = ml.photoText(pic);
+    const began = [];
+    const second = ml.photoText(pic, { signal: b.signal, onStart: () => began.push('second') });
+    const third = ml.photoText(pic, { onStart: () => began.push('third') });
     await sleep(15);
     b.abort();
     await expect(second).rejects.toMatchObject({ code: 'E_CANCELLED' });
     expect((await first).text).toBe('photo');
     expect((await third).text).toBe('photo');
+    expect(began).toEqual(['third']);                                // the one that gave up never had a turn
     expect(st.spawned).toEqual(['ppocr']);
     const c = new AbortController();
     const fourth = ml.photoText(pic, { signal: c.signal });
@@ -304,7 +330,7 @@ const LINES = ['Guest network at the lake house', 'Password: heron-4821-maple', 
 const CASES = [
   { name: 'upright', size: 34 }, { name: 'rotated 90', size: 34, deg: 90, blind: true }, { name: 'rotated 180', size: 34, deg: 180, blind: true },
   { name: 'rotated 270', size: 34, deg: 270, blind: true }, { name: 'skewed 20', size: 34, deg: 20, blind: true },
-  { name: 'noisy', size: 34, noise: 150 }, { name: 'small UI text', size: 11, w: 900, h: 320, bg: '#1e1e1e', fg: '#c8c8c8' },
+  { name: 'noisy', size: 34, noise: 150, blind: true }, { name: 'small UI text', size: 11, w: 900, h: 320, bg: '#1e1e1e', fg: '#c8c8c8' },
 ];
 
 /** In the page: draw LINES -> window.__drawn {file, width, height, boxes (0..1, the ink of each line)}. */

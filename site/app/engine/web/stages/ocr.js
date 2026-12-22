@@ -1,9 +1,10 @@
 // Browser stage 'ocr': text in images and scanned PDF pages with tesseract.js 7 fast eng (docs/SPEC.md §6.7, §7.1,
 // §7.4). Owner: P09; v2: W3-OCR.
 // While the optional helper ppocr-v5 ("Better text in photos") is installed, images are read by PP-OCR instead
-// (docs/V2-PLAN.md §5.3): rotated, skewed, small and noisy text. When it fails on an image, or gets no turn within
-// PHOTO_TEXT_MS (speech or photo labels hold the one heavy slot), Tesseract reads that image. Scanned pages and video
-// frames always go to Tesseract: as good there, and several times faster.
+// (docs/V2-PLAN.md §5.3): rotated, skewed, small and noisy text. When it fails on an image, Tesseract reads that image.
+// When it gets no turn within PHOTO_TEXT_MS (a long recording holds the one heavy slot), the task goes back to the queue
+// (retry with backoff) instead of ending with the poorer text; only its last attempt takes Tesseract. Scanned pages and
+// video frames always go to Tesseract: as good there, and several times faster.
 // Applies to images with width x height >= limits.ocrMinPixels (unknown size counts as large enough), except SVG and
 // names-only files. Scanned PDF pages are never picked by applies(): the text stage enqueues 'ocr' as an override
 // with tasks.args {pages:[…]} (1-based; at most limits.ocrMaxPagesPerPdf are read), rendered by extract.renderPage.
@@ -38,19 +39,23 @@ export function pageList(pages, nPages) {
   return out.slice(0, cap);
 }
 
-/** PP-OCR's lines for an image, or null: not installed, failed, or no turn in time (then Tesseract reads it). */
+const NO_TURN = Object.freeze({ error: Object.freeze({ code: ERR.TIMEOUT, message: 'photo text waited for another model', retry: true }),
+  producer: PHOTO_PRODUCER });
+
+/** PP-OCR's lines for an image; null: not installed or failed (then Tesseract reads it); NO_TURN: it never started. */
 async function photoText(image, ctx) {
   const { ml, signal } = ctx;
   if (typeof ml.photoText !== 'function' || !ml.isReady(PHOTO_MODEL)) return null;
   const ac = new AbortController();
+  let started = false;
   const stop = () => ac.abort();
   const timer = setTimeout(stop, PHOTO_TEXT_MS);
   signal?.addEventListener('abort', stop, { once: true });
   try {
-    return await ml.photoText(image, { signal: ac.signal });
+    return await ml.photoText(image, { signal: ac.signal, onStart: () => { started = true; } });
   } catch {
     checkAbort(signal);
-    return null;
+    return ac.signal.aborted && !started && !ctx.lastAttempt ? NO_TURN : null;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
@@ -115,6 +120,7 @@ export const stage = {
         if (bmp.width * bmp.height < 64) return { doc: { ocr: '' }, segments: { ocr: [] }, offsets: 'cp', producer: PRODUCER };
         checkAbort(ctx.signal);
         let res = await photoText(bmp, ctx);
+        if (res === NO_TURN) return NO_TURN;
         if (res) producer = PHOTO_PRODUCER;
         else res = await ctx.ml.ocr(bmp, { lang: 'eng', signal: ctx.signal });
         groups.push({ page: null, lines: (res.lines || []).filter((l) => keepLine(l)) });
