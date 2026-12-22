@@ -8,7 +8,7 @@
 import { test, expect } from 'playwright/test';
 import { setup, openHarness, call, callWithFile, ensureModels, wer, SPEECH_TEXT } from './_setup.mjs';
 import { FRAME, SR, createScorer, segmentsOf } from '../../../site/app/engine/web/ml/vad.js';
-import { createSpeechTranscriber, speechRoute, timeSentences } from '../../../site/app/engine/web/ml/moonshine.js';
+import { createSpeechTranscriber, loadMoonshine, speechRoute, timeSentences } from '../../../site/app/engine/web/ml/moonshine.js';
 import { createTranscriber, pickLanguage } from '../../../site/app/engine/web/ml/whisper.js';
 import { Resampler16k } from '../../../site/app/engine/web/ml/audio.js';
 
@@ -121,6 +121,21 @@ test.describe('speech units', () => {
     let n = 0;
     for (let i = 0; i < 44100 * 60; i += 1024) n += rs.push(new Float32Array(Math.min(1024, 44100 * 60 - i))).length;
     expect(Math.abs(n - 16000 * 60)).toBeLessThanOrEqual(2);
+  });
+
+  test('Moonshine hears silence around speech that starts at the first sample (else "blue drawer" becomes "blue Drora")', async () => {
+    let heard = null;
+    const T = {
+      Tensor: class { constructor(type, data, dims) { Object.assign(this, { type, data, dims }); } },
+      AutoModelForSpeechSeq2Seq: { from_pretrained: async () => ({ generate: async (o) => { heard = o; return [[1]]; }, dispose: async () => {} }) },
+      AutoTokenizer: { from_pretrained: async () => ({ batch_decode: () => ['hi'] }) },
+    };
+    const m = await loadMoonshine(T);
+    expect(await m.transcribe(new Float32Array(SR).fill(0.5))).toBe('hi');
+    const { data, dims } = heard.input_values;
+    expect(dims).toEqual([1, 1.4 * SR]);
+    expect([data[0], data[0.2 * SR - 1], data[0.2 * SR], data[1.2 * SR - 1], data[1.2 * SR], data.at(-1)]).toEqual([0, 0, 0.5, 0.5, 0, 0]);
+    expect(heard.max_new_tokens).toBe(12);                             // bounded by the length: it repeats itself otherwise
   });
 
   test('which model runs: Moonshine with its VAD, else whisper-base, else whisper-tiny.en', () => {

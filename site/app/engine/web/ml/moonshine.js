@@ -9,6 +9,7 @@ export const WHISPER_MULTI = 'whisper-base';
 export const WHISPER_LEGACY = 'whisper-tiny.en';
 
 const TOKENS_PER_SEC = 6.5;          // Moonshine repeats itself without a limit; people say fewer tokens than this
+const MARGIN = Math.round(0.2 * SR);   // silence around every segment (loadMoonshine)
 const DETECT_SPEECH_SEC = 6;         // speech listened to before the language is decided ...
 const DETECT_SPAN_SEC = 60;          // ... or this much audio since the first word
 
@@ -210,7 +211,11 @@ export async function loadMoonshine(T, { id = MOONSHINE, device = 'wasm' } = {})
     T.AutoTokenizer.from_pretrained(id),
   ]);
   return {
-    async transcribe(pcm, { stop } = {}) {
+    async transcribe(speech, { stop } = {}) {
+      // Moonshine mishears or drops the first and last word when the audio starts or stops in the middle of speech (a
+      // recording that begins with its first word, a cut after 25 s): "blue drawer" came back as "blue Drora"
+      const pcm = new Float32Array(speech.length + 2 * MARGIN);
+      pcm.set(speech, MARGIN);
       const ids = await model.generate({
         input_values: new T.Tensor('float32', pcm, [1, pcm.length]),
         max_new_tokens: Math.ceil((pcm.length / SR) * TOKENS_PER_SEC) + 2, ...(stop ? { stopping_criteria: stop } : {}),
