@@ -30,20 +30,32 @@
 - **ci.yml**: mac-e2e runs `test_mac_meaning.py` (SIFT_REQUIRE_MODELS=1: a missing model fails, it does not skip) and the window test;
   input `mac_runner` (macos-15, macos-15-intel or macos-26) for unit-py and mac-e2e.
 
+## Third round (review)
+- **No tint in the first pictures**: GitHub's Mac images have "Reduce transparency" on (`com.apple.universalaccess reduceTransparency = 1`),
+  and macOS then draws a plain colour. With the setting off (CI only, on the runner) the sidebar takes the colour of the window behind it.
+- **Desktop colour at the content's top corners**: `apply_vibrancy` made the window non-opaque with a clear background, so the desktop
+  showed bare where the material does not reach. The window now stays opaque with the system window colour; the material needs no hole.
+- **`test_mac_window.py`**: a small library is added first (no Welcome sheet over the window), each view is pictured over an orange and a blue
+  window; the sidebar's pixels must change with it, the content's must not, the content's corners no more than the sidebar's. CI runs it
+  with "Reduce transparency" on (`plain`) and off (`material`, SIFT_WINDOW_MATERIAL=1: a Mac without material fails).
+- **`test_mac_meaning.py`**: the part before the click runs without SIFT_MODELS_CACHE, so the cache can be set.
+- **ci.yml**: mac-e2e runs the real-model Python/JavaScript checks of `test_embed_stage.py` on the files the app has just downloaded
+  (SIFT_KEEP_MODEL, SIFT_TEST_POTION; a missing model fails). New dispatch input `mac_only`: unit-py, mac-e2e and the quick Linux jobs.
+
 ## Requests to other packages
 - W3-SHEETS, optional: move the `html.mac-vibrancy` rules from `VIBRANCY_CSS` (shell/window.py) into shell.css.
 - Owner of contract.js: the comment on EVENTS says the Mac never sends `capabilities`; it does.
 
-## Left
-- Look at the four pictures of artifact `mac-window` once a mac-e2e job has run. `test_mac_window.py` itself has not run anywhere yet.
-
 ## CI
-- Apple silicon runners (macos-15, macos-26) have not taken a job of ours all afternoon, so there is no unit-py or mac-e2e result on one.
-- Run 51138094000 (6e529af, web jobs on Linux): lint, unit-js, build, web (602 passed, 2 flaky, neither ours), web-e2e, network-audit green;
-  cancelled afterwards to free the queue.
-- Run 51142558614 (same code, unit-py and mac-e2e on an Intel Mac): unit-py 1500 passed, 9 failed, all because the Mac is not Apple
-  silicon: test_dist_launcher (6, "Bad CPU type"), test_dist_setup (2, "needs an Apple Silicon Mac"), test_whisper_in_sandbox (the whisper
-  package does not import). web: 607 passed, 1 failed: W3-SPEECH's `speech.spec.mjs:754` (fetches whisper-tiny.en/preprocessor_config.json
-  again; flaky in the run before). mac-e2e: still waiting for a runner.
-- The same on an Apple silicon Mac here: `tests/py` 1505 passed, 8 skipped; `test_mac_meaning.py` 4 passed (SIFT_REQUIRE_MODELS=1);
-  `tests/js` 170 passed.
+- Runs 51173902925 (macos-26) and 51173909598 (macos-15), 96011cd, unit-py and mac-e2e on Apple silicon: lint, unit-js and build green, the
+  Mac jobs were still waiting for a runner when this was written.
+- Run 51170256758 (temporary branch, window test only; macos-15 on Apple silicon and Intel): green with the setting on and off. Change of the
+  sidebar between orange and blue: 25 (light) and 45 (dark) of 255; content and small-window corners: 0.
+- Run 51168878056 (temporary branch, macos-26, setting off): the light sidebar takes the colour (221,215,196 over orange, 196,220,221 over
+  blue) and no desktop shows at the corners. The dark pictures there have a crash dialog of the probe in front.
+- Run 51141804568 (692162d, macos-26, Apple silicon): mac-e2e green: 104 passed, 1 skipped, and the window test. Its pictures showed the two
+  findings of the third round.
+- Run 51134883319 (3dffe6d, macos-15, Apple silicon): unit-py green, 1486 passed, 43 skipped.
+- Run 51148892641 (a29f35d): web jobs green (615 passed, 3 flaky, none ours). unit-py ran on an Intel Mac: 9 failures, all because it is not
+  Apple silicon (launcher, setup, whisper). mac-e2e there ran into the 45 minute limit while installing ffmpeg on the Intel Mac; no test ran.
+- Apple silicon runners are often short: a job may wait long or be dropped by GitHub ("not acquired by Runner"). Dispatch again.
