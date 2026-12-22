@@ -2,6 +2,8 @@
 // §10.7). Owner: P09; v2: W2-PHOTOS (photo labels and photo search with TinyCLIP).
 //
 //   ocr(image, {lang:'eng'})            tesseract pool in this worker (1 tesseract worker, 2 when >= 8 cores)
+//   photoText(image, {signal})          ppocr worker (PP-OCRv5, the optional "Better text in photos" helper), same result
+//                                       as ocr(); E_UNSUPPORTED unless the model is ready. The image stays the caller's
 //   labels(image)                       ml worker (TinyCLIP-39M vision tower, int8): {labels, embedding, model};
 //                                       E_UNSUPPORTED unless the model is ready
 //   embedText(texts)                    clip-text worker (TinyCLIP text tower): one unit vector per text
@@ -31,6 +33,7 @@ import { createRpc } from '../../rpc.js';
 import { createModelStore } from './models.js';
 import { createOcrPool } from './ocr.js';
 import { isWebKit, webkitUnsafe } from './audio.js';
+import { ORT_API_URL, PHOTO_MODEL } from './ppocr.js';
 import { K } from './limits.js';
 import { LABELS_URL } from './paths.js';
 import { CLIP_MODEL, CLIP_TAG, DIM, promptRows, promptText, tableKey, TABLE_PREFIX, validTable } from './clip.js';
@@ -39,6 +42,10 @@ import { idbDelete, idbGet, idbKeys, idbPut } from '../fs.js';
 const SPEECH_MODELS = ['whisper-base', 'whisper-tiny.en'];   // preference order when both are installed
 const TABLE_BATCH = 16;            // prompts per call, so a query can slip in between two batches
 const VIDEO_IDLE_MS = 120000;
+// Photo text is short work in long queues, and changing the heavy model costs a second or two: it keeps the slot for a
+// turn, and through short gaps in its queue, instead of trading places with speech or labels after every picture.
+const PHOTO_TURN_MS = 20000;
+const PHOTO_GAP_MS = 1000;
 
 const extOf = (name) => { const s = String(name || ''); const i = s.lastIndexOf('.'); return i > 0 ? s.slice(i + 1).toLowerCase() : ''; };
 
@@ -115,6 +122,8 @@ export function createMlClient(opts = {}) {
 
   const speech = makeLane('speech', './speech-worker.js', { idle: idleMs, heavy: true });
   const ml = makeLane('ml', './labels-worker.js', { idle: idleMs, heavy: true });
+  const ppocr = makeLane('ppocr', './ppocr-worker.js', { idle: idleMs, heavy: true });
+  const heavyLanes = [speech, ml, ppocr];
   const clipText = makeLane('clip-text', './clip-text-worker.js', { idle: 0 });
   const video = makeLane('video', './video-worker.js', {
     idle: Math.min(idleMs, VIDEO_IDLE_MS),
@@ -127,14 +136,14 @@ export function createMlClient(opts = {}) {
   let heavyPeak = 0;
   const heavyWaiters = [];
   function heavyPeakCheck() {
-    const alive = [speech, ml].filter((l) => l.worker).length;
+    const alive = heavyLanes.filter((l) => l.worker).length;
     heavyPeak = Math.max(heavyPeak, alive);
   }
   async function enterHeavy(lane) {
     while (heavyOwner && heavyOwner !== lane) await new Promise((r) => heavyWaiters.push(r));
     heavyOwner = lane;
     heavyCount++;
-    for (const other of [speech, ml]) if (other !== lane && other.worker && !other.busy) other.kill();
+    for (const other of heavyLanes) if (other !== lane && other.worker && !other.busy) other.kill();
   }
   function exitHeavy() {
     heavyCount--;
@@ -152,6 +161,7 @@ export function createMlClient(opts = {}) {
   store.onRemoved((id) => {
     if (speech.loaded === id) speech.kill();
     if (ml.loaded === id) ml.kill();
+    if (ppocr.loaded === id) ppocr.kill();
     if (id === CLIP_MODEL) {
       clipText.kill();
       tableMemo = null;
@@ -225,11 +235,74 @@ export function createMlClient(opts = {}) {
     } finally { if (signal) signal.removeEventListener('abort', onAbort); }
   }
 
+  // ------------------------------------------------------------------ photo text: one picture at a time, in turns
+  const photoJobs = [];
+  let photoWake = null;              // a picture arrived (or close()) while the lane holds the slot for the next one
+  let photoPumping = false;
+  // the helper must also work offline later: its JS runtime is not among the files the model store fetches
+  listeners.modelReady.add((id) => {
+    if (id === PHOTO_MODEL) Promise.resolve((opts.fetch || globalThis.fetch)(ORT_API_URL, { credentials: 'omit' })).catch(() => {});
+  });
+
+  async function pumpPhotos() {
+    if (photoPumping) return;
+    photoPumping = true;
+    while (photoJobs.length && !closed) {
+      await enterHeavy(ppocr);
+      const until = Date.now() + PHOTO_TURN_MS;
+      while (photoJobs.length && !closed) {
+        await photoJobs.shift().run();
+        if (Date.now() > until && heavyWaiters.length) break;
+        if (!photoJobs.length) {
+          await new Promise((resolve) => { photoWake = resolve; setTimeout(resolve, PHOTO_GAP_MS); });
+          photoWake = null;
+        }
+      }
+      exitHeavy();
+      await new Promise((resolve) => setTimeout(resolve));        // whoever waits for the slot goes first
+    }
+    photoPumping = false;
+  }
+
+  function photoText(image, o = {}) {
+    const { signal } = o;
+    return new Promise((resolve, reject) => {
+      const cancelled = () => new SiftError(ERR.CANCELLED, 'cancelled');
+      if (closed || (signal && signal.aborted)) { reject(cancelled()); return; }
+      const job = {
+        drop() { reject(cancelled()); },
+        async run() {
+          if (signal) signal.removeEventListener('abort', leave);
+          await withAbort(ppocr, signal, async () => {
+            await ensureModel(ppocr, PHOTO_MODEL);
+            return ppocr.call('read', [image], { signal });       // copied, not transferred: Tesseract may need it too
+          }).then(resolve, reject);
+        },
+      };
+      const leave = () => {                                       // gave up while waiting: the running picture goes on
+        const i = photoJobs.indexOf(job);
+        if (i >= 0) photoJobs.splice(i, 1);
+        job.drop();
+      };
+      if (signal) signal.addEventListener('abort', leave, { once: true });
+      photoJobs.push(job);
+      if (photoWake) photoWake();
+      pumpPhotos();
+    });
+  }
+
   return {
     async ocr(image, o = {}) {
       if (o.lang && o.lang !== 'eng') throw new SiftError(ERR.UNSUPPORTED, 'only English OCR is available in the browser');
       if (!image) throw new SiftError(ERR.BAD_REQUEST, 'ocr needs an image');
       return ocrPool.recognize(image, { signal: o.signal });
+    },
+
+    async photoText(image, o = {}) {
+      await store.ready;
+      if (!store.isReady(PHOTO_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo text helper is not installed.', { model: PHOTO_MODEL });
+      if (!image) throw new SiftError(ERR.BAD_REQUEST, 'photoText needs an image');
+      return photoText(image, o);
     },
 
     async labels(image, o = {}) {
@@ -323,6 +396,7 @@ export function createMlClient(opts = {}) {
       return {
         speech: { alive: Boolean(speech.worker), loaded: speech.loaded, spawned: speech.spawned },
         ml: { alive: Boolean(ml.worker), loaded: ml.loaded, spawned: ml.spawned },
+        ppocr: { alive: Boolean(ppocr.worker), loaded: ppocr.loaded, spawned: ppocr.spawned },
         clipText: { alive: Boolean(clipText.worker), loaded: clipText.loaded, spawned: clipText.spawned }, tablesMade,
         video: { alive: Boolean(video.worker), spawned: video.spawned },
         ocr: ocrPool.stats(), heavyPeak,
@@ -330,7 +404,9 @@ export function createMlClient(opts = {}) {
     },
     close() {
       closed = true;
-      for (const l of [speech, ml, clipText, video]) l.kill();
+      for (const l of [...heavyLanes, clipText, video]) l.kill();
+      for (const job of photoJobs.splice(0)) job.drop();
+      if (photoWake) photoWake();
       ocrPool.close();
       store.close();
       for (const r of heavyWaiters.splice(0)) r();
