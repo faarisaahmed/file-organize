@@ -285,8 +285,7 @@ test.describe('node: engine hooks', () => {
     expect(PROVIDERS.map((p) => p.name)).toEqual([...PROVIDER_NAMES]);
     for (const p of PROVIDERS) {
       for (const k of ['init', 'warm', 'candidates', 'onLibrary', 'close']) expect(typeof p[k]).toBe('function');
-      expect(Object.values(p.capabilities).every((v) => v === false)).toBe(true);     // stubs: v1 behaviour
-      expect(p.stub).toBe(true);                                                         // never triggers an auto fetch
+      expect(Object.values(p.capabilities).every((v) => v === false)).toBe(true);     // off until init() has settled them
       expect(await p.candidates('x', {})).toEqual([]);
     }
     expect(workerCaps(PROVIDERS)).toEqual(base);

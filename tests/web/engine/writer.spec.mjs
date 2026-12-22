@@ -316,8 +316,9 @@ test('embeddings: a StageResult writes rows, replaces that file + model only, em
 
 test('embed is re-queued when content, ocr or transcript change (never for private files, never without the stage)', async () => {
   const db = dbs.index;
-  const { stage: stubEmbed } = await mod('engine/web/stages/embed.js');
-  const embed = { ...stubEmbed, stub: false };            // the real stage (W2-MEANING) of the same shape
+  const { stage: realEmbed } = await mod('engine/web/stages/embed.js');
+  const stubEmbed = { ...realEmbed, stub: true, async run() { return { skip: 'not ready' }; } };      // the W1 stub's shape
+  const embed = { ...stubEmbed, stub: false };
   const stages = [fakeStage('meta'), fakeStage('text', { requires: ['meta'] }), fakeStage('ocr', { requires: ['meta'], lane: 'ocr' }), embed];
   const repo = repoWith({ stages });
   const root = addRoot(db);
@@ -325,7 +326,7 @@ test('embed is re-queued when content, ocr or transcript change (never for priva
   repo.enqueue(db, id, { meta: 1 });
   run(db, id, 'meta');
   repo.applyResult(db, id, 'meta', {});
-  // applies() is false: the generic rule never queues embed on its own
+  // applies() is false while the text stage has not finished: the generic rule does not queue embed before it
   expect(task(db, id, 'embed')).toBeFalsy();
   run(db, id, 'text');
   repo.applyResult(db, id, 'text', { doc: { content: 'the rent is due on the first' } });
