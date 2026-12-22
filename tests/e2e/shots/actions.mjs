@@ -19,6 +19,8 @@ export async function run(t) {
     await store({ toasts: [] });
     await t.search(q);
     await page.locator('#results-list [role=option]').first().waitFor({ timeout: 15000 });
+    // Enter closes the suggestions; still open means the page gets no key presses (a browser prompt), so fail here
+    await page.locator('#suggest-list').waitFor({ state: 'hidden', timeout: 5000 });
     await store({ layout, previewId: null, selection: [] });
     await page.mouse.move(5, 5);
     await t.waitThumbs();
@@ -164,6 +166,7 @@ export async function run(t) {
       t.data.longPress = await page.locator('.ctx-menu').count();
       await t.shoot('phone-menu', { themes: ['light'] });
       await store({ popover: null });
+      await results('type:photo');              // files with better names to offer
       await act('rename', await ids(4));
       await sheet.waitFor({ timeout: 15000 });
       await page.waitForTimeout(1200);

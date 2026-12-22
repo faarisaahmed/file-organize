@@ -145,6 +145,45 @@ test('capsule: its popovers open clear of it', async ({ page }) => {
   }
 });
 
+test('capsule: a popover opened while it is still springing in stands clear of it too', async ({ page }) => {
+  await boot(page);
+  await search(page, 'type:photos');
+  await select(page, [1, 2]);
+  // hold the entrance at its first frame, 12 px too low, and open the popover then
+  const held = await page.evaluate(() => {
+    const [a] = document.getElementById('view-selection').getAnimations();
+    if (!a) return false;
+    a.pause(); a.currentTime = 0;
+    document.querySelector('.selbar [data-act="tag"]').click();
+    return true;
+  });
+  expect(held).toBe(true);
+  const pop = page.locator('.popover');
+  await expect(pop).toBeVisible();
+  await page.evaluate(() => { for (const a of document.getElementById('view-selection').getAnimations()) a.finish(); });
+  await expect.poll(async () => { const [b, c] = [await pop.boundingBox(), await capsule(page).boundingBox()]; return Math.round(c.y - (b.y + b.height)); }).toBe(8);
+});
+
+for (const width of [390, 360, 320]) {
+  test(`capsule: every button is inside the pill on a ${width} px phone`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    try {
+      await open(page, srv, { kind: 'web' });
+      await search(page, 'type:photos');
+      await plain(page);
+      await select(page, [2, 19]);
+      await expect(capsule(page)).toContainText('2 files selected');
+      const over = () => page.evaluate(() => {
+        const pill = document.getElementById('view-selection').getBoundingClientRect();
+        const kids = [...document.querySelectorAll('.selbar > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+        return { left: pill.left >= 0, right: pill.right <= innerWidth, first: kids[0].left >= pill.left + 8, last: kids.at(-1).right <= pill.right - 4, buttons: kids.length };
+      });
+      await expect.poll(over).toEqual({ left: true, right: true, first: true, last: true, buttons: 7 });
+    } finally { await context.close(); }
+  });
+}
+
 test('capsule: icons with names below 600 px', async ({ page }) => {
   await boot(page, { kind: 'web' }, { width: 390, height: 844 });
   await search(page, 'type:photos');

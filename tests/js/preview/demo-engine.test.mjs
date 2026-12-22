@@ -306,6 +306,14 @@ test('sorts: newest, largest, name; anything else is refused', async () => {
   assert.equal((await e.setSettings({ 'ui.sort': 'largest' }))['ui.sort'], 'largest');
 });
 
+test('why it matched: the place with all the words comes first', async () => {
+  const e = engine();
+  const [memo] = (await e.search('blue drawer')).hits;
+  const [first, second] = await e.matches(memo.id, 'blue drawer');
+  assert.deepEqual([first.t, second.t], [125, 4.2]);
+  assert.ok(!('_n' in first) && !('_p' in first));
+});
+
 test('the example searches of the empty field all find something', async () => {
   const e = engine();
   assert.deepEqual((await e.engineInfo()).examples, [...DEMO_QUERIES]);

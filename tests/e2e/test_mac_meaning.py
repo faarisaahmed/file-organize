@@ -2,8 +2,10 @@
 
 The real engine runs headless in a temporary data folder and is driven through its HTTP API, like test_mac_e2e.py. The
 meaning helper (potion-base-8M, 30 MB) is installed through the app's own opt-in download, from the pinned URL or from
-SIFT_MODELS_CACHE. Nothing is fetched before the click, and no host outside the pinned rule is ever contacted.
+SIFT_MODELS_CACHE (then the first part, before the click, still runs without it: a cached model is ready at once). Nothing is
+fetched before the click, and no host outside the pinned rule is ever contacted.
 Skipped when the model can't be installed (no network and no cache); with SIFT_REQUIRE_MODELS=1 (CI) that is a failure.
+SIFT_KEEP_MODEL=<folder>: leaves a copy of the installed, verified model there for the next step of the CI job.
 
 Run: .venv/bin/python -m pytest tests/e2e/test_mac_meaning.py -q
 """
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -41,20 +44,28 @@ def run(tmp_path_factory):
     lib.mkdir()
     for name, text in FILES.items():
         (lib / name).write_text(text + "\n", encoding="utf-8")
-    app = MacApp(base / "data", env={"SIFT_MODELS_CACHE": os.environ.get("SIFT_MODELS_CACHE") or None})
+    cache = os.environ.get("SIFT_MODELS_CACHE") or None
+    app = MacApp(base / "data", env={"SIFT_MODELS_CACHE": None})
     try:
         app.add_root(lib)
         app.wait_idle(timeout=120)
-        out = {"app": app, "data": base / "data"}
+        out = {"data": base / "data"}
         out["before"] = {q: [h["name"] for h in app.search(q)["hits"]] for q, _ in PARAPHRASES}
         out["capsBefore"] = app.rpc("engineInfo")["capabilities"]
         out["netBefore"] = journal_net_log(base / "data")
+        if cache:
+            app.stop()
+            app = MacApp(base / "data", env={"SIFT_MODELS_CACHE": cache})
+        out["app"] = app
         for _ in range(3 if REQUIRED else 1):              # a dropped connection is not what this tests
             models = app.download_models([MODEL_ID])
             if next(m for m in models if m["id"] == MODEL_ID)["state"] == "ready":
                 break
         out["model"] = next(m for m in models if m["id"] == MODEL_ID)
         out["status"] = app.wait_idle(timeout=300)
+        keep, installed = os.environ.get("SIFT_KEEP_MODEL"), base / "data" / "models" / MODEL_ID
+        if keep and out["model"]["state"] == "ready" and installed.is_dir():
+            shutil.copytree(installed, keep, dirs_exist_ok=True)
         yield out
     finally:
         app.stop()

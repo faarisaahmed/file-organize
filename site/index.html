@@ -2,91 +2,210 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Landing page (docs/SPEC.md §3.15). Owner: P15. Static HTML + CSS: no JavaScript, never registers the service
-     worker, stores nothing, loads nothing from any other site. Links are relative so the page works at any --base. -->
+<!-- Landing page (docs/SPEC.md §3.15). Owner: W3-SHOWCASE (was P15). Static HTML + CSS: no JavaScript, never registers the
+     service worker, stores nothing, loads nothing from any other site. Links are relative so the page works at any --base.
+     Pictures: site/assets/landing/, made from the CI screenshot set `landing` by docs/screenshots/make_images.py. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Sift finds any file by what's in it: text in photos and videos, words in recordings, code by language. Private: it runs on your own device.">
+<meta name="description" content="Sift finds any file by what's in it: text in photos and videos, words in recordings, code by language, and what you mean. Private: it runs on your own device.">
 <title>Sift - find any file by what's in it</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./landing.css">
 </head>
-<body>
+<body class="landing">
 <header class="top">
-  <a class="brand" href="./"><img src="./favicon.svg" width="24" height="24" alt=""> Sift</a>
-  <a class="quiet" href="https://github.com/faarisaahmed/file-organize" rel="noreferrer">Source on GitHub</a>
+  <a class="brand" href="./"><img src="./favicon.svg" width="28" height="28" alt=""> Sift</a>
+  <nav aria-label="Page">
+    <a class="quiet wide-only" href="#features">Features</a>
+    <a class="quiet wide-only" href="#private">Privacy</a>
+    <a class="quiet wide-only" href="#mac">Mac app</a>
+    <a class="quiet" href="https://github.com/faarisaahmed/file-organize" rel="noreferrer">GitHub</a>
+  </nav>
 </header>
 
 <main>
   <section class="hero">
     <h1>Find any file by what's in it.</h1>
-    <p class="lede">Text in photos and videos, words in recordings, code by language, searched privately on your own device.</p>
+    <p class="lede">The words in a photo, a sentence in a recording, a line on screen in a video. Type what you remember, and Sift finds the file. Everything stays on your own device.</p>
     <p class="cta">
-      <a class="button primary" id="open-web" href="./app/">Open the web app</a>
-      <a class="button" id="try-demo" href="./app/?demo">Try the sample library</a>
-      <a class="button" id="get-mac" href="#mac">Get the Mac app</a>
+      <a class="button" id="open-web" href="./app/">Use it on my folders</a>
+      <a class="button primary" id="try-demo" href="./app/?demo">Try it with sample files</a>
     </p>
-    <p class="note">Nothing is uploaded. No account. No tracking. The sample library uses built-in example files, nothing from your computer.</p>
+    <p class="cta-more"><a id="get-mac" href="#mac">Get the Mac app</a> <span aria-hidden="true">·</span> Free, no account, nothing uploaded</p>
+
+    <div class="typing" role="img" aria-label="Typing wifi password finds IMG_4821.jpg by the text in the photo, blue drawer finds recording.m4a at 2:05, and quota exceeded finds a screen recording at 0:41.">
+      <div class="typing-field" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg><span class="typed"><span class="t t1"><i>w</i><i>i</i><i>f</i><i>i</i><i> </i><i>p</i><i>a</i><i>s</i><i>s</i><i>w</i><i>o</i><i>r</i><i>d</i></span><span class="t t2"><i>b</i><i>l</i><i>u</i><i>e</i><i> </i><i>d</i><i>r</i><i>a</i><i>w</i><i>e</i><i>r</i></span><span class="t t3"><i>q</i><i>u</i><i>o</i><i>t</i><i>a</i><i> </i><i>e</i><i>x</i><i>c</i><i>e</i><i>e</i><i>d</i><i>e</i><i>d</i></span><b class="caret"></b></span></div>
+      <div class="typing-hits" aria-hidden="true">
+        <p class="hit h1"><span class="tile photo"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><circle cx="5.6" cy="6.4" r="1.1"/><path d="M2.4 11.6l3.2-3 2.2 2 2.6-2.8 3.4 3.4"/></svg></span><span><strong>IMG_4821.jpg</strong><small>Text in photo: <mark>WiFi password</mark>: sunflower-2291</small></span></p>
+        <p class="hit h2"><span class="tile audio"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7v2M5 5v6M7.5 3v10M10 5.5v5M12.5 7v2"/></svg></span><span><strong>recording.m4a</strong><small>Said at 2:05: in the <mark>blue drawer</mark></small></span></p>
+        <p class="hit h3"><span class="tile video"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.8" width="8.8" height="8.4" rx="2"/><path d="M10.6 7l3.6-2v6l-3.6-2z"/></svg></span><span><strong>Screen Recording.mov</strong><small>On screen at 0:41: <mark>quota exceeded</mark></small></span></p>
+      </div>
+    </div>
+
+    <figure class="window">
+      <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+      <picture>
+        <source srcset="./assets/landing/hero-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/hero-light.webp" width="2240" height="1400" alt="Sift showing its sample library: a sidebar with file types and tags, results that say why each file matched, and a preview of the photo with the words found in it outlined." fetchpriority="high" decoding="async">
+      </picture>
+    </figure>
   </section>
 
-  <figure class="shot">
-    <img src="./screenshot.png" width="1200" height="707" alt="Sift searching for 'wifi password': the photo IMG_4821.jpg is found because the words appear in the picture, and the matching line is boxed in the preview.">
-    <figcaption>"wifi password" finds IMG_4821.jpg by the words in the picture and boxes the line it read.</figcaption>
-  </figure>
+  <section id="features">
+    <h2>It reads what you forgot to name</h2>
+    <p class="sub">Sift reads your photos, recordings, videos, documents and code once, on your own computer. After that, every word in them is a way to find them.</p>
 
-  <section>
-    <h2>How it finds things</h2>
-    <dl class="examples">
-      <div><dt>Text in photos and screenshots</dt><dd><kbd>wifi password</kbd> <span aria-hidden="true">→</span> IMG_4821.jpg</dd></div>
-      <div><dt>What was said in a recording</dt><dd><kbd>blue drawer</kbd> <span aria-hidden="true">→</span> recording.m4a, at 2:05</dd></div>
-      <div><dt>Code</dt><dd><kbd>invoice parser</kbd> <span aria-hidden="true">→</span> final_v2.py, def parse_invoice</dd></div>
-      <div><dt>On-screen text in videos</dt><dd><kbd>quota exceeded</kbd> <span aria-hidden="true">→</span> Screen Recording.mov, at 0:41</dd></div>
-    </dl>
-    <p class="note">Try these in the <a href="./app/?demo">sample library</a>. Plain words work. So do filters like <kbd>type:photo</kbd>, <kbd>lang:python</kbd>, <kbd>said:</kbd> or <kbd>last week</kbd>. Sift can also tag, rename, move and de-duplicate files, and every change can be undone.</p>
+    <article class="feature" id="photos">
+      <div class="feature-text">
+        <span class="tile photo"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><circle cx="5.6" cy="6.4" r="1.1"/><path d="M2.4 11.6l3.2-3 2.2 2 2.6-2.8 3.4 3.4"/></svg></span>
+        <h3>Text in photos</h3>
+        <p>Screenshots, receipts, signs, whiteboards, scanned letters. Sift reads the words in the picture, finds it by them and outlines the line it read.</p>
+        <p class="query"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg><span>wifi password</span></p>
+      </div>
+      <div class="crop"><picture>
+        <source srcset="./assets/landing/photo-text-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/photo-text-light.webp" width="870" height="940" alt="Sift's preview of IMG_4821.jpg: why it matched, and the photo of a card on a fridge with the line that holds the Wi-Fi password outlined." loading="lazy" decoding="async">
+      </picture></div>
+    </article>
+
+    <article class="feature flip" id="recordings">
+      <div class="feature-text">
+        <span class="tile audio"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7v2M5 5v6M7.5 3v10M10 5.5v5M12.5 7v2"/></svg></span>
+        <h3>Said in recordings</h3>
+        <p>Voice memos, calls and lectures become text with a time on every sentence. This one was said at 2:05.</p>
+        <p class="query"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg><span>blue drawer</span></p>
+      </div>
+      <div class="crop"><picture>
+        <source srcset="./assets/landing/said-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/said-light.webp" width="870" height="940" alt="Sift's preview of recording.m4a: the transcript as a timeline, with the sentence about the blue drawer marked at 2:05." loading="lazy" decoding="async">
+      </picture></div>
+    </article>
+
+    <article class="feature" id="videos">
+      <div class="feature-text">
+        <span class="tile video"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.8" width="8.8" height="8.4" rx="2"/><path d="M10.6 7l3.6-2v6l-3.6-2z"/></svg></span>
+        <h3>On screen in videos</h3>
+        <p>A screen recording shows an error for two seconds. Sift remembers that it was at 0:41, and what was said around it.</p>
+        <p class="query"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg><span>quota exceeded</span></p>
+      </div>
+      <div class="crop"><picture>
+        <source srcset="./assets/landing/on-screen-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/on-screen-light.webp" width="870" height="1240" alt="Sift's preview of a screen recording: the frame at 0:41 with the error storage quota exceeded, and a timeline of what was said and shown." loading="lazy" decoding="async">
+      </picture></div>
+    </article>
+
+    <article class="feature flip" id="code">
+      <div class="feature-text">
+        <span class="tile code"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 4.5L1.8 8l3.4 3.5M10.8 4.5L14.2 8l-3.4 3.5M9.2 3.2L6.8 12.8"/></svg></span>
+        <h3>Code, by language</h3>
+        <p>Sift knows more than 150 programming languages, and finds functions and classes by name. No project setup, just your folders.</p>
+        <p class="query"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg><span>lang:python parse invoice</span></p>
+      </div>
+      <div class="crop"><picture>
+        <source srcset="./assets/landing/code-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/code-light.webp" width="870" height="1120" alt="Sift's preview of final_v2.py: the Python function parse_invoice, with colours for the syntax and the matching line marked." loading="lazy" decoding="async">
+      </picture></div>
+    </article>
+  </section>
+
+  <section class="band" id="names">
+    <div class="band-text">
+      <h2>Never name a file again</h2>
+      <p>Leave it called <code>IMG_4821.jpg</code>. Sift gives every file a readable title from what's inside, so lists make sense without any work.</p>
+      <p>Want the real names fixed too? Review the suggestions, rename them all at once, and undo it if you change your mind.</p>
+      <p class="rename"><span class="old">IMG_4821.jpg</span><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></svg><span class="new">Guest Wi-Fi card on the fridge</span></p>
+    </div>
+    <div class="crop"><picture>
+        <source srcset="./assets/landing/rename-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/rename-light.webp" width="1280" height="903" alt="Sift's rename preview: seven files with unclear names such as IMG_4821.jpg, each with a readable new name that can be edited before anything changes." loading="lazy" decoding="async">
+      </picture></div>
   </section>
 
   <section>
+    <h2>Or just describe it</h2>
+    <p class="sub">Two small models, stored in your browser, find files that never use your words.</p>
+    <div class="pair">
+      <article class="card" id="meaning">
+        <span class="tile doc"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.2l1.3 3.6L12 7.1 8.3 8.4 7 12 5.7 8.4 2 7.1l3.7-1.3zM12.4 10.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg></span>
+        <h3>Search by meaning</h3>
+        <p>"What I pay for power" finds the electricity bill. Built in, nothing to set up.</p>
+        <div class="crop"><picture>
+        <source srcset="./assets/landing/meaning-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/meaning-light.webp" width="870" height="1120" alt="Sift's preview of download.pdf, an electricity bill, found with the reason Similar meaning." loading="lazy" decoding="async">
+      </picture></div>
+      </article>
+      <article class="card" id="photo-search">
+        <span class="tile photo"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/></svg></span>
+        <h3>Photo search</h3>
+        <p>"Puppy by the ocean" finds the picture of the dog on the beach, with no tags and no captions.</p>
+        <div class="crop"><picture>
+        <source srcset="./assets/landing/photo-search-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="./assets/landing/photo-search-light.webp" width="870" height="940" alt="Sift's preview of IMG_5102.HEIC, a dog sitting on a beach, found with the reason Looks like." loading="lazy" decoding="async">
+      </picture></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="private" id="private">
+    <h2>Private by design</h2>
+    <ul class="promises">
+      <li><span class="tile ok"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.8" rx="1.8"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></span><h3>Your files never leave your device</h3><p>The browser app reads the folders you choose and keeps its index in your browser. The Mac app works on your Mac.</p></li>
+      <li><span class="tile ok"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l12 12M4.6 5A6.6 6.6 0 0 0 1.8 6.6M6.9 3.9A8.6 8.6 0 0 1 14.2 6.6M4.4 9.1a5 5 0 0 1 2.4-1.3M11.6 9.1a5 5 0 0 0-1.2-.8M8 12.4h.01"/></svg></span><h3>No other servers</h3><p>No account, no tracking, no ads. An automated test fails every change that contacts anything but this site.</p></li>
+      <li><span class="tile ok"><svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 3L2.4 6l3 3M2.8 6h6.6a3.9 3.9 0 1 1 0 7.8H6"/></svg></span><h3>Nothing changes behind your back</h3><p>Every rename, move or delete is shown first, and can be undone.</p></li>
+    </ul>
+    <p class="center"><a href="./privacy.html">How we check, and how you can</a></p>
+  </section>
+
+  <section id="compare">
     <h2>Browser or Mac?</h2>
-    <div class="table-wrap">
+    <p class="sub">The same app, twice. Start in the browser; take the Mac app for big libraries.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison of the browser app and the Mac app">
     <table>
-      <thead><tr><th scope="col"></th><th scope="col">Browser<br><span>Chrome, Edge</span></th><th scope="col">Browser<br><span>Safari, Firefox</span></th><th scope="col">Mac app</th></tr></thead>
+      <thead><tr><th scope="col"><span class="sr">Feature</span></th><th scope="col">Browser<br><span>Chrome, Edge</span></th><th scope="col">Browser<br><span>Safari, Firefox</span></th><th scope="col">Mac app</th></tr></thead>
       <tbody>
         <tr><th scope="row">Search inside files</th><td>yes</td><td>yes</td><td>yes</td></tr>
-        <tr><th scope="row">Keeps up with folder changes</th><td>while open</td><td>re-add to refresh</td><td>yes</td></tr>
+        <tr><th scope="row">Search by meaning</th><td>yes</td><td>yes</td><td>yes*</td></tr>
+        <tr><th scope="row">Text in photos</th><td>yes, better with a helper*</td><td>yes, better with a helper*</td><td>yes, Apple's text recognition</td></tr>
+        <tr><th scope="row">Photo search</th><td>any description*</td><td>any description*</td><td>1,300 kinds of things</td></tr>
+        <tr><th scope="row">Speech</th><td>English*, other languages*</td><td>English*, other languages*</td><td>many languages*</td></tr>
+        <tr><th scope="row">Text in videos</th><td>up to 20 min, longer on request</td><td>up to 20 min, longer on request</td><td>any length (needs ffmpeg)</td></tr>
+        <tr><th scope="row">Keeps up with folder changes</th><td>while open</td><td>add the folder again</td><td>yes</td></tr>
         <tr><th scope="row">Rename, move, trash</th><td>inside one folder</td><td>no</td><td>yes</td></tr>
-        <tr><th scope="row">Speech</th><td>English*</td><td>English*</td><td>many languages*</td></tr>
-        <tr><th scope="row">Text in videos</th><td>up to 20 min</td><td>up to 20 min</td><td>any length (needs ffmpeg)</td></tr>
-        <tr><th scope="row">Comfortable size</th><td>~25,000 files</td><td>~25,000 files</td><td>200,000+ files</td></tr>
+        <tr><th scope="row">Comfortable size</th><td>~25,000 files</td><td>~25,000 files</td><td>200,000 files</td></tr>
       </tbody>
     </table>
     </div>
-    <p class="note">* a one-time optional download that you start yourself.</p>
-  </section>
-
-  <section class="privacy">
-    <h2>Private by design</h2>
-    <p>Your files never leave your device. The web app reads folders you choose and keeps its index in your browser's own storage; the Mac app runs a small engine on your Mac. Every change to this site is checked by an automated test that fails if the app contacts any other server. <a href="./privacy.html">How we check</a></p>
+    <p class="note">* a one-time download that you switch on yourself. Sizes are on the <a href="./privacy.html#downloads">privacy page</a>.</p>
   </section>
 
   <section id="mac" class="mac">
     <h2>Get the Mac app</h2>
-    <p>You need:</p>
-    <ul class="needs">
-      <li>macOS 13 or newer on an Apple Silicon Mac</li>
-      <li>Python 3.10: the <a href="https://www.python.org/downloads/release/python-31011/" rel="noreferrer">python.org 3.10.11 macOS installer</a>, or <code>brew install python@3.10</code></li>
-      <li class="optional">Optional, for speech and text in videos: ffmpeg, <code>brew install ffmpeg</code> (needs Homebrew)</li>
-    </ul>
-    <p>Paste into Terminal. It downloads Sift into a folder called <code>Sift</code> in your home folder, checks that your Mac has what Sift needs (and says exactly what to install if not), installs its pinned, hash-checked Python packages there, and opens the app. No git is needed.</p>
-<pre><code>mkdir -p ~/Sift &amp;&amp; cd ~/Sift
-curl -fsSL https://github.com/faarisaahmed/file-organize/archive/refs/heads/main.tar.gz | tar xz --strip-components 1
-scripts/setup.sh &amp;&amp; scripts/run.sh</code></pre>
-    <p>Next time, run <code>~/Sift/scripts/run.sh</code>. If your Mac has Apple's Command Line Tools, setup also puts a double-clickable Sift app in <code>~/Applications</code>. A one-line installer comes with the first release.</p>
+    <p class="sub">For macOS 13 or newer on Apple Silicon. Free and open source, installed from the source code with four commands.</p>
     <details>
-      <summary>Uninstall</summary>
+      <summary>Show the steps</summary>
+      <p>You need:</p>
+      <ul class="needs">
+        <li>Python 3.10: the <a href="https://www.python.org/downloads/release/python-31011/" rel="noreferrer">python.org 3.10.11 macOS installer</a>, or <code>brew install python@3.10</code></li>
+        <li class="optional">Optional, for speech and text in videos: ffmpeg, <code>brew install ffmpeg</code> (needs Homebrew)</li>
+      </ul>
+      <p>Paste into Terminal:</p>
+<pre><code>mkdir -p ~/Sift &amp;&amp; cd ~/Sift</code>
+<code>curl -fsSL https://github.com/faarisaahmed/file-organize/archive/refs/heads/main.tar.gz | tar xz --strip-components 1</code>
+<code>scripts/setup.sh</code>
+<code>scripts/run.sh</code></pre>
+      <p>This downloads Sift into a folder called <code>Sift</code> in your home folder (no git needed), checks that your Mac has what it needs and says exactly what to install if not, installs its pinned, hash-checked Python packages there, and opens the app.</p>
+      <p>Next time, run <code>~/Sift/scripts/run.sh</code>. If your Mac has Apple's Command Line Tools, setup also puts a double-clickable Sift app in <code>~/Applications</code>.</p>
+      <h3>Uninstall</h3>
       <p>Run <code>~/Sift/scripts/uninstall.sh</code>, then delete the <code>~/Sift</code> folder. Or delete by hand: <code>~/Sift</code>, <code>~/Applications/Sift.app</code>, <code>~/Library/Application Support/Sift</code>, <code>~/Library/Caches/Sift</code>, <code>~/Library/Logs/Sift</code> and <code>~/Library/WebKit/local.sift.app</code>. (macOS manages its own Quick Look thumbnail cache.)</p>
     </details>
+  </section>
+
+  <section class="last">
+    <h2>See it with sample files first</h2>
+    <p class="cta"><a class="button primary" href="./app/?demo">Open the sample library</a></p>
+    <p class="cta-more">It runs in this browser and uses nothing from your computer.</p>
   </section>
 </main>
 

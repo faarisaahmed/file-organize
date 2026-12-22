@@ -21,7 +21,16 @@ Status: done in both ports. Phrases and titles: 10021ba. Sort by size and name (
   `wifipwd`), numbered (`password1:`, `PIN4821`) and short (`Wifi pass:`, `Card num:`, `Card #:`). `pin`, `iban` stay whole words ("Spinning class",
   "Ibanez"); `pass` alone counts only after a Wi-Fi word, before `:`/`=` or with a code as its line, never as a ticket ("Boarding pass: ..."). A plural on
   its own line covers every line below it, `Password 1` the next one; "the password for the guest wifi is ..." gives only the label too.
-  45 new texts in `SECRET_OCR`/`SECRET_TEXT`; 40,000 random titles agree between the ports. Not covered: "WPA key", and a card number with no label.
+  45 new texts in `SECRET_OCR`/`SECRET_TEXT`; 40,000 random titles agree between the ports.
+- **Titles, review round 3** (`_other_secret` / `otherSecret`, used when no word above gives a value): Wi-Fi keys (`WPA key:`, `WPA2-PSK:`, "Network
+  security key"), security, access, door, gate, alarm and entry codes, passwords in Spanish, German, Dutch, French, Portuguese, Chinese, Japanese
+  and Korean, and card numbers without a label: 13 to 19 digits in the groups or with the length of a card, with the right check digit, not
+  after `+` or a word like order, tracking, ISBN or tel. 40,000 random titles agree. Not covered: an IBAN or a password with no label, a card
+  number that OCR misread (its check digit is wrong then).
+- **Chips that were words** (`_query.js` `absorb()` step 1, granted): `in 2023 ` makes a chip, `report.docx` after it turns it back into text at the
+  place it was typed. Only for the result of exactly this query with a `chips` list; pills picked from a menu and `key:value` stay. While
+  typing with nothing after the pills they stay too, because the parser holds back a month at the end (its year may follow).
+- **Tooltip** (`topbar.js`, granted): `Sift read "big videos" as a filter. Remove it to search for the words.`
 - Vectors: `NATURAL` and `NOT_NATURAL` lists in `tools/gen_vectors.py`. 40,000 random phrases and titles agree between the ports.
 - **Sort**: `largest` (size, then newest id) and `name` (file name, ASCII case ignored) in `core/plan` `ORDERS`; `search_flow` rescores only
   relevance; both search services, the `ui.sort` validators and the UI take the four values of `contract.js` `SORT_VALUES` and refuse
@@ -38,12 +47,16 @@ Status: done in both ports. Phrases and titles: 10021ba. Sort by size and name (
 - Run 51126003505 (ff228e2, the title fix): web (all specs), web-e2e, network-audit, lint, build and unit-js pass on Linux. unit-py and mac-e2e
   still wait for a Mac runner. The same two suites pass on a local Mac at ff228e2: 1536 passed, 8 skipped (`tests/py tests/audit`) and
   100 passed, 1 skipped (`test_mac_e2e.py test_offline.py`).
+- Run 51141804568 (692162d, holds review round 3: c02c1d4 and 4c663db): web (609 passed; the 4 flaky ones are other packages'), web-e2e, network-audit,
+  lint, build, unit-js and, on macos-26, **mac-e2e** pass. All 12 `v2-query` tests and the two new `main-units` cases pass first time.
+  unit-py still waits for a Mac runner. On a local Mac, from a clean export of af27eeb: `tests/py tests/audit` 1540 passed, 1 failed only because the
+  export is no git repository (`test_built_bundle_is_gitignored` passes in the repository); `test_mac_e2e.py test_offline.py` 100 passed, 1 skipped.
 
 ## For others
-- **Titles already stored** in an index keep the old text (a password may be in one) until the file is derived again; nothing forces that
-  after an update. Needs a one-time re-derive in both engines (writer/migration owners).
-- `ui/views/topbar.js`: the tooltip of a natural chip says "Sift read this as a date"; it can now be a type or a size.
-- `_query.js` `absorb()`: a natural chip the engine no longer reports (`in 2023 ` typed, then `report.docx`) stays as a pill although the
-  words are searched as text; it should go back into the text.
+- **Titles already stored**: the TITLES agent does the one-time refresh (`retitle.py`, `retitle.js`). Round 3 of the title rules is in c02c1d4: a
+  release of the refresh made before it needs a higher `TITLE_RULES`; one made after it does not.
+- **Owner of `topbar.js`**: when a chip is made or taken back while the caret is in the middle of the text, `syncInput()` puts the caret at the end
+  (as before this change). At the end of the text, where typing happens, it stays put.
+- **W3-SHOWCASE** (`docs/SPEC.md` line 277): the tooltip text quoted there is the old one.
 - **W3-MAC**: `tests/web/ui/v2-mac-caps.spec.mjs` line 38 waits for `result.query`; the field is `q`, so the three tests that search time out.
 - **W3-SPEECH**: "passport drawer" fails because the speech model writes "Drora" for "drawer" in `New Recording 12.m4a` (DEBUG line of the run).

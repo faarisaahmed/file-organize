@@ -37,6 +37,10 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - 51145951728 (0eb78fa, Linux `web`): 611 passed, 1 failed (`ml/speech` "only whisper-tiny.en", not this package), 4 flaky
   (Chromium signal 11 at start, specs of others). All of this package's specs pass, the new toast and rename ones too.
   lint, build, unit-js, network-audit, web-e2e green.
+- 51148892641 (a29f35d, Linux `web`): 615 passed, 0 failed, 3 flaky (specs of others); lint, build, unit-js, web-e2e,
+  network-audit green.
+  unit-py there: 1500 passed, 9 failed, all from the Intel runner (arm64 launcher, setup check, no whisper), not this package.
+- mac-e2e passed on 692162d (51141804568), which contains this package up to 5afbdb0; not yet on the fixes below.
 
 ## Second review (fixed)
 - The toast counts "left alone" once: the browser's batch leaves out what the plan skipped, the Mac's includes it.
@@ -47,11 +51,14 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - Looked at 23 pictures of run 51113415266 (2518a0b, sets=all), light and dark: capsule, menus, popovers, rename and dedupe
   sheets are as designed. Fixed from them: popovers of the capsule touched it (now 8 px clear), the dedupe preview's button
   was so long that Cancel wrapped onto its own line ("to Sift Trash" now).
-- Its `undo` step really renamed a file: Chrome asked to edit files, nobody answered, and the page took no more input, which
-  also failed most steps of the sets after it (preview, results, search, sheets, shell). The step now applies nothing.
+- Its `undo` step tried a real rename and never finished; most steps of the sets after it (preview, results, search, sheets,
+  shell) failed too. Most likely cause (read from the code, not seen): applyPlan asks Chrome for permission to edit the
+  dropped folder and nobody answers. The step now only simulates the write; a run has yet to show that this cures it.
 
 ## Left
 - Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and
   phone-capsule without the search list over it. `gh workflow run ci.yml --ref main -f sets=actions -f shots_only=true
   -f fixtures_run=<run id with fixtures>`, then `gh run download <run> -n screenshots -D <dir>`.
-- mac-e2e on a commit after d6777dd: queued for Mac runners.
+- They are part of 51148892641 (a29f35d, sets=actions), whose `screenshots` job waits for a Mac runner:
+  `gh run download 51148892641 -n screenshots -D <dir>`, check that report.json has no failed step, and look at them.
+- mac-e2e on a commit with the second-review fixes: in 51148892641 it was cancelled on the slow Intel runner, without a result.

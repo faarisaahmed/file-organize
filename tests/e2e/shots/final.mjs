@@ -21,7 +21,7 @@ const SCENES = [
 ];
 
 const RENAMES = ['photos/IMG_4821.jpg', 'docs/Untitled 3.docx', 'Screenshots/Screenshot 2024-07-09 at 16.42.10.png', 'video/Screen Recording 2024-06-02.mov',
-  'scans/scan0007.pdf', 'audio/New Recording 12.m4a', 'photos/IMG_2205.jpg'];
+  'audio/New Recording 12.m4a', 'photos/IMG_2205.jpg'];
 
 export async function beforeIndex(t) {
   mkdirSync(path.join(t.env.fxDir, 'photos'), { recursive: true });

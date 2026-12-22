@@ -46,6 +46,15 @@
   .selbar-btn { min-width: 40px; height: 40px; }
   .selbar-clear { width: 40px; height: 40px; min-height: 0; }
 }
+/* a phone: no separators and slimmer buttons, so that the x stays inside the pill; on the narrowest ones only the number
+   shows (the word is still read out) */
+@container capsule (max-width: 400px) {
+  .selbar-sep { display: none; }
+  .selbar-btn, .selbar-clear { width: 36px; min-width: 36px; }
+}
+@container capsule (max-width: 344px) {
+  .selbar-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* room at the end of the list, so the last row can always be scrolled above the capsule */
 body.has-capsule .res-scroll { padding-bottom: calc(var(--h-bar) + 2 * var(--s4)); scroll-padding-bottom: calc(var(--h-bar) + 2 * var(--s4)); }
