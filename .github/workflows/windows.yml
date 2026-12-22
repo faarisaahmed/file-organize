@@ -223,7 +223,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          npx playwright test -c tests/windows/playwright.config.mjs $FILES --shard "$SHARD" 2>&1 | grep -v ':INFO:CONSOLE'
+          read -ra files <<< "$FILES"
+          npx playwright test -c tests/windows/playwright.config.mjs "${files[@]}" --shard "$SHARD" 2>&1 | grep -v ':INFO:CONSOLE'
         env:
           FILES: ${{ matrix.files }}
           SHARD: ${{ matrix.shard }}
