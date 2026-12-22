@@ -18,10 +18,21 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
 - `waiting.js`: models by `ModelState.feature` (optional `models` argument), names as fallback, `unavailable:*` ignored.
 - Tests: `tests/web/ui/v2-search.spec.mjs` (pure + browser), `main-flow.spec.mjs` updated; `tests/e2e/shots/search.mjs`.
 
+## CI
+- Run 50988214918 (commit 2a0e060): lint, unit-js, unit-py, build, web-e2e, mac-e2e, network-audit and screenshots green;
+  every test of `v2-search`, `main-flow`, `main-preview` and `sw` passes. The `web` job is still red with 5 failures: `v2-shell`
+  (caused by this package, see Requests), `photos` and three in `v2-preview`. Their owners changed those last four
+  later (1739c4d, 1378885, ff23f9a); no full web run of main with those commits had finished when this was written.
+- Screenshots looked at in light and dark, desktop and phone. Fixed from them: "ha" lost its name matches once it
+  settled, Photos twice in the Type menu, the old mark in the toolbar, filter counts that ignored hits found by meaning.
+- Fixed from the specs: opening Sift wrote a history entry's state; the counts were dropped when "passport type:pdf"
+  turned into a pill.
+
 ## Notes for other packages
 - `ctl.setQuery(q, {savedId})` marks a saved search seen; `ctl.recent()/clearRecent()/removeRecent(q)`.
 - `waitingOnModel(queue, models)`, `hitNeeds(hit, queue, models)`: pass `store.get('models')` where it is at hand.
 
 ## Requests
 - `tests/web/ui/v2-shell.spec.mjs` ("inspector: hidden until a file is focused", W1-SHELL): expects `data-pane=closed`
-  after a search at 1,280 px. The required auto-preview opens the pane there; the expectation has to become `open`.
+  after a search at 1,280 px. The required auto-preview opens the pane there; the expectation has to become `open`
+  (line 247, and the `#view-preview` hidden check on line 248). This keeps the `web` CI job red until it is changed.
