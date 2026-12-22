@@ -104,27 +104,46 @@ export async function run(t) {
     await t.shoot('dedupe-preview', { themes: ['light'] });
     await store({ sheet: null });
   });
-  // a real rename, its toast, and Undo from the toast
+  // Rename, its toast, and Undo from the toast. The plan is the engine's, but nothing is written: applyPlan on this
+  // dropped folder makes Chrome ask to edit files, and with nobody to answer, that prompt blocks the page for every later
+  // step and set. So applying only reports a finished batch.
   await t.step('undo', async () => {
     await results('invoice');
     const [id] = await ids(1);
     const name = await page.evaluate((i) => globalThis.__sift.engine.getFile(i).then((f) => f.name), id);
-    await act('rename', [id]);
-    const input = page.locator('.popover input');
-    await input.waitFor({ timeout: 8000 });
-    await input.fill(`Renamed by the screenshots${name.slice(name.lastIndexOf('.'))}`);
-    await input.press('Enter');
-    const undo = page.locator('.toast .toast-action', { hasText: 'Undo' });
-    await undo.waitFor({ timeout: 15000 });
-    await page.waitForTimeout(400);
-    await store({ selection: await ids(2) });
-    await page.waitForTimeout(400);
-    await t.shoot('toast-undo');
-    await undo.click();
-    await page.locator('.toast .toast-action', { hasText: 'Redo' }).waitFor({ timeout: 15000 });
-    await page.waitForTimeout(400);
-    t.data.undo = { name, after: await page.evaluate((i) => globalThis.__sift.engine.getFile(i).then((f) => f.name), id), sheet: await sheet.count() };
-    await t.shoot('toast-redo', { themes: ['light'] });
+    await page.evaluate(() => {
+      const { engine, store } = globalThis.__sift;
+      let last = null;
+      let n = 0;
+      const plan = engine.planOrganize.bind(engine);
+      const swap = (p) => ({ ...p, op: 'undo', items: p.items.map((i) => ({ ...i, src: i.dst, dst: i.src })) });
+      engine.planOrganize = async (req) => { last = req.op === 'undo' ? swap(last) : await plan(req); return last; };
+      engine.applyPlan = async () => {
+        const batchId = `shots-${++n}`;
+        setTimeout(() => store.set({ batch: { batchId, state: 'done', done: 1, total: 1, failed: 0 } }), 50);
+        return { batchId };
+      };
+    });
+    try {
+      await act('rename', [id]);
+      const input = page.locator('.popover input');
+      await input.waitFor({ timeout: 8000 });
+      await input.fill(`Renamed by the screenshots${name.slice(name.lastIndexOf('.'))}`);
+      await input.press('Enter');
+      const undo = page.locator('.toast .toast-action', { hasText: 'Undo' });
+      await undo.waitFor({ timeout: 15000 });
+      await page.waitForTimeout(400);
+      await store({ selection: await ids(2) });
+      await page.waitForTimeout(400);
+      await t.shoot('toast-undo');
+      await undo.click();
+      await page.locator('.toast .toast-action', { hasText: 'Redo' }).waitFor({ timeout: 15000 });
+      await page.waitForTimeout(400);
+      t.data.undo = { name, sheet: await sheet.count() };
+      await t.shoot('toast-redo', { themes: ['light'] });
+    } finally {
+      await page.evaluate(() => { const { engine } = globalThis.__sift; delete engine.planOrganize; delete engine.applyPlan; });
+    }
   });
   await t.step('phone', async () => {
     const cdp = await t.context.newCDPSession(page);

@@ -34,10 +34,24 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
   v2-shell's menu test passes.
 - Later runs of others that contain this package, Linux: 51126003505 (ff228e2) and 51134883319 (3dffe6d): `web` green;
   the 34 tests of `v2-actions` and `sheets-actions` pass in both. mac-e2e last passed on d6777dd (51113741641).
+- 51145951728 (0eb78fa, Linux `web`): 611 passed, 1 failed (`ml/speech` "only whisper-tiny.en", not this package), 4 flaky
+  (Chromium signal 11 at start, specs of others). All of this package's specs pass, the new toast and rename ones too.
+  lint, build, unit-js, network-audit, web-e2e green.
+
+## Second review (fixed)
+- The toast counts "left alone" once: the browser's batch leaves out what the plan skipped, the Mac's includes it.
+- Rename sheet: what is applied is always what the fields show (typed back after Enter, typed while a plan is on its way);
+  a press after a late edit applies when the same files are renamed, else says "The preview changed…".
+
+## Pictures
+- Looked at 23 pictures of run 51113415266 (2518a0b, sets=all), light and dark: capsule, menus, popovers, rename and dedupe
+  sheets are as designed. Fixed from them: popovers of the capsule touched it (now 8 px clear), the dedupe preview's button
+  was so long that Cancel wrapped onto its own line ("to Sift Trash" now).
+- Its `undo` step really renamed a file: Chrome asked to edit files, nobody answered, and the page took no more input, which
+  also failed most steps of the sets after it (preview, results, search, sheets, shell). The step now applies nothing.
 
 ## Left
-- **Nobody has looked at the pictures yet.** `sets=actions` waited for a Mac runner for about two hours (51113736283,
-  cancelled); 51129398754 (5afbdb0) is still queued. Look at: capsule-3, capsule-grid, capsule-inspector, menu-row,
-  menu-tile, tag-popover, trash-popover, rename-preview, dedupe, toast-undo, phone-capsule, phone-menu (light and dark).
-  Download: `gh run download 51129398754 -n screenshots -D <dir>`; again: `gh workflow run ci.yml --ref main -f sets=actions
-  -f shots_only=true -f fixtures_run=<run id with fixtures>`. `tests/e2e/shots/actions.mjs` itself has not run yet either.
+- Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and
+  phone-capsule without the search list over it. `gh workflow run ci.yml --ref main -f sets=actions -f shots_only=true
+  -f fixtures_run=<run id with fixtures>`, then `gh run download <run> -n screenshots -D <dir>`.
+- mac-e2e on a commit after d6777dd: queued for Mac runners.
