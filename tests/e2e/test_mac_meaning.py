@@ -3,7 +3,7 @@
 The real engine runs headless in a temporary data folder and is driven through its HTTP API, like test_mac_e2e.py. The
 meaning helper (potion-base-8M, 30 MB) is installed through the app's own opt-in download, from the pinned URL or from
 SIFT_MODELS_CACHE. Nothing is fetched before the click, and no host outside the pinned rule is ever contacted.
-Skipped when the model can't be installed (no network and no cache).
+Skipped when the model can't be installed (no network and no cache); with SIFT_REQUIRE_MODELS=1 (CI) that is a failure.
 
 Run: .venv/bin/python -m pytest tests/e2e/test_mac_meaning.py -q
 """
@@ -22,6 +22,7 @@ from e2e_mac_helper import ROOT, MacApp, journal_net_log  # noqa: E402
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="Mac engine")
 
 MODEL_ID = "potion-base-8M"
+REQUIRED = os.environ.get("SIFT_REQUIRE_MODELS") == "1"
 FILES = {
     "scan0031.txt": "Residential tenancy agreement between the landlord and the tenant. The tenant pays the monthly rent for "
                     "the flat on the first of each month and returns the keys at the end of the term.",
@@ -48,7 +49,10 @@ def run(tmp_path_factory):
         out["before"] = {q: [h["name"] for h in app.search(q)["hits"]] for q, _ in PARAPHRASES}
         out["capsBefore"] = app.rpc("engineInfo")["capabilities"]
         out["netBefore"] = journal_net_log(base / "data")
-        models = app.download_models([MODEL_ID])
+        for _ in range(3 if REQUIRED else 1):              # a dropped connection is not what this tests
+            models = app.download_models([MODEL_ID])
+            if next(m for m in models if m["id"] == MODEL_ID)["state"] == "ready":
+                break
         out["model"] = next(m for m in models if m["id"] == MODEL_ID)
         out["status"] = app.wait_idle(timeout=300)
         yield out
@@ -60,6 +64,7 @@ def _ready(run):
     # no network is a reason to skip; a URL that Sift's own host rule refuses is a broken manifest
     assert all(row["allowed"] for row in journal_net_log(run["data"])), journal_net_log(run["data"])
     if run["model"]["state"] != "ready":
+        assert not REQUIRED, f"meaning model not installed: {run['model'].get('error')}"
         pytest.skip(f"meaning model not installed: {run['model'].get('error')}")
 
 

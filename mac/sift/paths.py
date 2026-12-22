@@ -77,7 +77,7 @@ def userdata_dir() -> Path:
 
 
 def thumb_path(file_id: int, variant: str) -> Path:
-    """cache_dir()/thumbs/<id % 256 as 2 hex>/<id>-<variant>.webp (variants: s96 s256 s1024 f<ms> p<n>w<width>)."""
+    """cache_dir()/thumbs/<id % 256 as 2 hex>/<id>-<variant>.webp (variants: s96 s256 s512 s1024 f<ms> p<n>w<width>)."""
     if not _valid_variant(variant):
         raise ValueError(f"bad thumbnail variant {variant!r}")
     d = ensure_private_dir(cache_dir() / "thumbs" / f"{int(file_id) % 256:02x}")
@@ -129,7 +129,7 @@ def remove_thumbs_of(file_ids) -> int:
 
 def _valid_variant(v: str) -> bool:
     import re
-    return bool(re.fullmatch(r"s(96|256|1024)|f\d{1,9}|p\d{1,5}w\d{2,5}", v))
+    return bool(re.fullmatch(r"s(96|256|512|1024)|f\d{1,9}|p\d{1,5}w\d{2,5}", v))
 
 
 def index_db() -> Path:

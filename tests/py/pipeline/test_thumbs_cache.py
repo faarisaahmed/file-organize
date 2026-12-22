@@ -128,12 +128,12 @@ def test_names_only_and_purged_rows_lose_their_renders(pstate, lib):
 
 def test_remove_thumbs_only_touches_that_ids_renders(data_dir):
     keep = [paths.thumb_path(257, "s96"), paths.thumb_path(11, "s96")]           # same shard / same prefix digit
-    drop = [paths.thumb_path(1, v) for v in ("s96", "s256", "p2w800", "f1500")]
+    drop = [paths.thumb_path(1, v) for v in ("s96", "s256", "s512", "p2w800", "f1500")]
     for p in keep + drop:
         p.write_bytes(b"x")
     other = drop[0].parent / "1-notes.txt"                             # not a render name: left alone
     other.write_bytes(b"x")
-    assert paths.remove_thumbs_of([1, 99999]) == 4
+    assert paths.remove_thumbs_of([1, 99999]) == 5
     assert not any(p.exists() for p in drop)
     assert all(p.exists() for p in keep) and other.exists()
     assert paths.remove_thumbs(424242) == 0                            # no shard dir: nothing created

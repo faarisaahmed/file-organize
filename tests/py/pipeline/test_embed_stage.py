@@ -17,6 +17,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -370,6 +371,54 @@ def test_model_removed_and_installed_again(api, ctx):
     api.search.meaning_model(True)
     assert api.search.meaning.flush()
     assert _ids(api, "apartment lease") == [fid]
+
+
+def test_the_model_comes_back_while_an_old_load_still_runs(api, ctx, monkeypatch):
+    """Removed and ready again before the first load ended: that load is for nothing, and the next one follows by itself."""
+    fid = _file(api, "scan 1.txt", "The landlord and the tenant: tenancy of the flat, rent and contract.")
+    _embed_all(api, ctx)
+    meaning = api.search.meaning
+    api.search.meaning_model(False)
+    assert not meaning.flush() and meaning._thread is None
+    started, go, real, loads = threading.Event(), threading.Event(), ST.get_embedder, []
+
+    def slow(folder):
+        loads.append(folder)
+        if len(loads) == 1:
+            started.set()
+            assert go.wait(10)
+        return real(folder)
+
+    monkeypatch.setattr(ST, "get_embedder", slow)
+    api.search.meaning_model(True)
+    assert started.wait(10)
+    api.search.meaning_model(False)
+    api.search.meaning_model(True)
+    assert not meaning._settled.is_set()                          # a search now waits for the new load
+    go.set()
+    assert meaning.flush() and len(loads) == 2
+    assert _ids(api, "apartment lease") == [fid]
+
+
+def test_a_removed_model_is_not_loaded_again_by_an_old_load(api, ctx, monkeypatch):
+    _file(api, "scan 1.txt", "The landlord and the tenant.")
+    _embed_all(api, ctx)
+    meaning = api.search.meaning
+    api.search.meaning_model(False)
+    started, go, real, loads = threading.Event(), threading.Event(), ST.get_embedder, []
+
+    def slow(folder):
+        loads.append(folder)
+        started.set()
+        assert go.wait(10)
+        return real(folder)
+
+    monkeypatch.setattr(ST, "get_embedder", slow)
+    api.search.meaning_model(True)
+    assert started.wait(10)
+    api.search.meaning_model(False)                               # the app quits: the model itself is still there
+    go.set()
+    assert not meaning.flush() and meaning._thread is None and meaning.matrix is None and len(loads) == 1
 
 
 def test_a_broken_table_never_breaks_a_search(api, ctx, tmp_path):

@@ -10,7 +10,9 @@
 #   web            Playwright specs (tests/web) against the real site in Chromium (macos-15)
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
-#   mac-e2e        tests/e2e/test_mac_e2e.py + test_offline.py on macos-15 (real headless Mac engine)
+#   mac-e2e        tests/e2e/test_mac_e2e.py + test_mac_meaning.py (installs the pinned meaning model through the app's own
+#                  download) + test_offline.py on macos-15 (real headless Mac engine), then test_mac_window.py (the real
+#                  window, light and dark; uploads its screenshots as `mac-window`)
 #   screenshots    workflow_dispatch only: the tests/e2e/screenshots.mjs runner (docs/V2-PLAN.md §10) with the `sets`
 #                  input (default `all` = every non-legacy tests/e2e/shots/<set>.mjs; `legacy` = the v1 audit sets) in
 #                  Google Chrome on macOS over the fixtures, real BrowserEngine and self-hosted models; uploads the PNGs
@@ -27,6 +29,8 @@
 #              gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>
 #              (when no Mac is free: web, web-e2e and network-audit then need none. The id is a run that made the same
 #              fixtures, at most 3 days old. Not a full replacement for a Mac run: unit-py and mac-e2e still need one.)
+#              gh workflow run ci.yml --ref main -f shots_only=false -f mac_runner=macos-26 (unit-py and mac-e2e on another
+#              Apple silicon image when no macos-15 runner is free; the pinned packages have no Intel build)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -65,6 +69,11 @@ on:
         description: "Machine for the fixtures and the browser specs (another one when no Apple silicon runner is free)"
         type: choice
         options: [macos-15, macos-15-intel, ubuntu-24.04]
+        default: macos-15
+      mac_runner:
+        description: "Machine for unit-py and mac-e2e (Apple silicon only)"
+        type: choice
+        options: [macos-15, macos-26]
         default: macos-15
       fixtures_run:
         description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
@@ -113,7 +122,7 @@ jobs:
 
   unit-py:
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -435,7 +444,7 @@ jobs:
 
   mac-e2e:
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -455,7 +464,21 @@ jobs:
       - name: Fixtures
         run: .venv/bin/python tools/make_fixtures.py
       - name: Mac end-to-end and offline test
-        run: .venv/bin/python -m pytest tests/e2e/test_mac_e2e.py tests/e2e/test_offline.py -q -p no:cacheprovider
+        env:
+          SIFT_REQUIRE_MODELS: "1"
+        run: .venv/bin/python -m pytest tests/e2e/test_mac_e2e.py tests/e2e/test_mac_meaning.py tests/e2e/test_offline.py -q -p no:cacheprovider
+      - name: The real window (vibrancy, smallest size)
+        if: ${{ !cancelled() }}
+        env:
+          SIFT_WINDOW_TEST: "1"
+        run: .venv/bin/python -m pytest tests/e2e/test_mac_window.py -q -p no:cacheprovider
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-window
+          path: test-results/mac-window
+          if-no-files-found: ignore
+          retention-days: 7
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -34,7 +34,7 @@ def test_parse_variant():
             render.parse_variant(bad)
 
 
-@pytest.mark.parametrize("variant,side", [("s96", 96), ("s256", 256), ("s1024", 1024)])
+@pytest.mark.parametrize("variant,side", [("s96", 96), ("s256", 256), ("s512", 512), ("s1024", 1024)])
 def test_image_sizes(corpus, variant, side):
     root, _ = corpus
     im = _img(_render(root / "photo.png", variant))
