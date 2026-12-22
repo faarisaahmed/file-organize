@@ -151,7 +151,7 @@ def test_set_settings_validation(pstate, lib):
             roots.set_settings(r["id"], bad)
         assert ei.value.code == "E_BAD_REQUEST"
     out = roots.set_settings(r["id"], {"exclude": ["a", "a", " b "]})
-    assert out["settings"] == {"exclude": ["a", "b"], "namesOnly": [], "include": [], "respectGitignore": True}
+    assert out["settings"] == {"exclude": ["a", " b "], "namesOnly": [], "include": [], "respectGitignore": True}
 
 
 def test_list_folders(pstate, lib):

@@ -56,6 +56,9 @@ browser engine (CODEFOLDERS-WEB.md).
   under the root too; nothing outside the root is opened for that. A new branch there shows after the next full pass.
 - Taking back an `include` deletes the settings row `scan.sniffed.<rootId>`: the next full pass looks at the indexed text of
   code files (no file is read), and generated ones lose it. The same check runs once for a folder indexed before this change.
+- Only kept files the index does not have (by path or inode) count for the large-folder question, so old rows the rules drop
+  now do not hide it (as in the browser, which counts by path only). Globs are stored untrimmed, for folder names that start
+  or end with a space.
 - A file kept private for its content stays so when only its modification time changes (same size and quick hash).
 - Organize asks the root's filter (`skips_path`): a file moved into a git-ignored or build folder counts as leaving the index,
   with the usual warning, and its tags and stars are kept in `import.pending` at once.

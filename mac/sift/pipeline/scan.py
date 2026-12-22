@@ -232,6 +232,12 @@ class RootIgnores(ignore.IgnoreTree):
         return o if r is None or rank(o["kind"]) < rank(r["kind"]) else r
 
 
+def _core_globs(globs: object) -> list[str]:
+    """The core strips white space, then slashes, off both ends of a glob: slashes around it keep the spaces of a folder
+    name that starts or ends with one (' lead/*.txt'). Not for `include`: the core strips those twice."""
+    return [f"/{g}/" for g in globs or []]            # type: ignore[attr-defined]
+
+
 class RootFilter(exclusions.ScanFilter):
     """ScanFilter plus what only the engines need (browser twin: engine/web/scan.js RootFilter):
     - `exclude` globs that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
@@ -245,14 +251,15 @@ class RootFilter(exclusions.ScanFilter):
         self.whole: set[str] = set()
         rest = []
         for raw in (root_settings or {}).get("exclude") or []:
-            g = nfc(str(raw)).strip().strip("/")
+            g = nfc(str(raw)).strip("/")
             whole = g.endswith("/**")
             p = g[:-3] if whole else g
             if not p or "*" in p or "?" in p or not (whole or "/" in p):
                 rest.append(raw)
             else:
                 (self.whole if whole else self.at).add(p.casefold())
-        super().__init__({**(root_settings or {}), "exclude": rest}, sensitive_defaults,
+        super().__init__({**(root_settings or {}), "exclude": _core_globs(rest),
+                          "namesOnly": _core_globs((root_settings or {}).get("namesOnly"))}, sensitive_defaults,
                          root_name=os.path.basename(root_path))
         self.ignores: RootIgnores = RootIgnores(repo_above(root_path), root_path, self.respect)
         self.off = {nfc(str(p)).strip("/") for p in (root_settings or {}).get("gitignoreOff") or []} if self.respect \

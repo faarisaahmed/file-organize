@@ -834,3 +834,53 @@ def test_moving_a_file_into_an_ignored_folder_is_known_beforehand(pstate, lib):
     assert ok("web/src/new.js") and ok("House/build/new.txt")
     assert not ok("web/data/new.csv") and not ok("web/dist/new.js") and not ok("web/new.log")
     assert is_indexed_dest(str(lib / "web/data/new.csv"), rows, True) is not None       # what the names alone say
+
+
+def test_old_rows_the_rules_drop_do_not_hide_the_question(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 20)
+    write(lib / "app" / "package.json", "{}")
+    for i in range(60):
+        write(lib / "app" / "stuff" / f"b{i}.js", "x")
+    _, roots = make_pipeline(pstate, {})
+    r = roots.add({"source": "path", "path": str(lib)})
+    roots.set_settings(r["id"], {"acceptLarge": True})
+    roots.run_pending()
+    assert len(rels(pstate)) == 61
+    roots.set_settings(r["id"], {"acceptLarge": False})             # as an index from before the question
+    roots.run_pending()
+    assert not roots.preview(r["id"])["needsConfirm"]               # it has them all
+    os.rename(lib / "app" / "stuff", lib / "app" / "src")           # moved: not new either, the rows follow
+    ids = {x["id"] for x in q(pstate, "SELECT id FROM files")}
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert not roots.preview(r["id"])["needsConfirm"] and ids == {x["id"] for x in q(pstate, "SELECT id FROM files")}
+    os.rename(lib / "app" / "src", lib / "app" / "dist")            # 60 old rows go, 21 new files come
+    for i in range(21):
+        write(lib / "app" / "code" / f"s{i}.ts", "x")
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert roots.preview(r["id"])["needsConfirm"] and roots.preview(r["id"])["files"] == 22
+    roots.rescan(r["id"], accept_large=True)
+    roots.run_pending()
+    assert len(rels(pstate)) == 22
+
+
+def test_globs_keep_the_spaces_of_folder_names(pstate, lib):
+    for rel in (" lead/a.txt", " lead/b.md", "lead/a.txt", "lead/b.md", "x/y /c.txt", "x/y/c.txt", "end /d.txt", "end/d.txt"):
+        write(lib / rel, "x")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    every = rels(pstate)
+
+    def without(globs):
+        roots.set_settings(r["id"], {"exclude": globs})
+        roots.run_pending()
+        return every - rels(pstate)
+    assert without([skips.exclude_glob(d) for d in (" lead", "x/y ", "end ")]) == {
+        " lead/a.txt", " lead/b.md", "x/y /c.txt", "end /d.txt"}
+    assert without([" lead/*.txt", "end "]) == {" lead/a.txt", "end /d.txt"}
+    assert without(["lead/**", "x/y", "end"]) == {"lead/a.txt", "lead/b.md", "x/y/c.txt", "end/d.txt"}
+    roots.set_settings(r["id"], {"exclude": [], "namesOnly": [" lead/**"]})
+    roots.run_pending()
+    assert {x["rel_path"] for x in q(pstate, "SELECT rel_path FROM files WHERE sensitivity = 1")} == {
+        " lead/a.txt", " lead/b.md"}

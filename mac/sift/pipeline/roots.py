@@ -219,9 +219,13 @@ class RootsService:
         counts = self._report(rid)[1]
         large = False
         if not _accepted_large(row) and tally.files > confirm_files():
-            known = self._read(lambda c: c.execute("SELECT count(*) AS n FROM files WHERE root_id = ? AND status IN "
-                                                   "('ok', 'offline')", (rid,)).fetchone()["n"])
-            large = tally.files > min(int(known), self._base.get(rid, int(known))) + confirm_files()
+            # files the index does not have count (by path, or moved: by inode); its rows the rules skip now do not make
+            # room for others. What came in pieces since the last finished pass is new too
+            rows = self._read(lambda c: c.execute("SELECT rel_path, inode FROM files WHERE root_id = ? AND status IN "
+                                                  "('ok', 'offline')", (rid,)).fetchall())
+            paths, inodes = {r["rel_path"] for r in rows}, {r["inode"] for r in rows} - {None}
+            new = sum(1 for e in wr.entries if e.rel not in paths and e.inode not in inodes)
+            large = new + max(0, len(rows) - self._base.get(rid, len(rows))) > confirm_files()
         self._store_report(rid, skips.make_report(tally, counts["n"], self.clock(), large), None)
         self._rules[rid] = wr.rules
         self._tallies[rid] = tally
@@ -415,7 +419,7 @@ class RootsService:
             merged["gitignoreOff"] += [f"{pre}/{p}" for p in old["gitignoreOff"]] if old["respectGitignore"] else [pre]
             for key in GLOB_KEYS:
                 for g in old[key]:
-                    g = g.strip().strip("/")
+                    g = g.strip("/")
                     merged[key].append(f"{pre}/{g}" if "/" in g else f"{pre}/**/{g}")
 
         def ins(c: Any) -> int:
@@ -586,7 +590,7 @@ class RootsService:
             if not isinstance(v, list) or len(v) > (MAX_EXCLUDES if key == "exclude" else MAX_GLOBS) or not all(
                     isinstance(g, str) and 0 < len(g.strip()) <= MAX_GLOB_LEN and "\x00" not in g for g in v):
                 raise SiftError(E_BAD_REQUEST, f"{key} must be a list of glob patterns")
-            cur[key] = list(dict.fromkeys(_nfc(g.strip()) for g in v))
+            cur[key] = list(dict.fromkeys(_nfc(g) for g in v))   # not trimmed: a folder name may end with a space
         rid = int(row["id"])
         doc = _dump_settings(cur, s.get("acceptLarge", _accepted_large(row)))
 
