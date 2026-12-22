@@ -1,4 +1,4 @@
-# Sift v1: definitive specification
+# Sift: definitive specification (v1 with the v2 amendments)
 
 Status: **approved for implementation** (revision 2, after the contracts / feasibility / product review).
 Date: 2026-12-19. This file is the single source of truth.
@@ -11,6 +11,10 @@ Inputs: three design proposals (UX, engine, trust) and twelve feasibility spikes
 code worth lifting are copied into `docs/spikes/<spike>/` (the scratch directory they came from is
 temporary). Every technology choice below cites the spike that measured it. CPU-time figures are used where
 wall time was distorted by machine load during the spikes.
+
+**v2 (2026-12-22).** The paragraphs that start with "**v2**" in a quoted block at the top of a section amend it: where they
+and the v1 text below them disagree, the v2 paragraph wins. They come from [V2-PLAN.md](V2-PLAN.md), which keeps the reasons,
+the pixel values and the work packages of the second version.
 
 Conventions: MUST / SHOULD / MAY as in RFC 2119. Paths are relative to the repo root. "Mac" means the
 full desktop version (Python engine), "browser" means the GitHub Pages version (Web Workers + WASM).
@@ -86,6 +90,12 @@ identical totals and top 10 between sqlite-wasm and native).
 
 ### 1.3 Non-goals for v1
 
+> **v2.** Now in: search by meaning (both versions), photo search by description and photo labels in the browser, better text in
+> photos in the browser (PP-OCRv5, opt-in), better English speech in the browser, natural phrases, sort by size and name, a
+> sidebar. Still out, planned for v2.1: WebGPU, near-duplicate photos and documents, multilingual meaning search, photo search by
+> description on the Mac (it keeps Apple Vision's labels), index backup, cleanup rules, moves between folders in the browser.
+> Everything else in this list stays out.
+
 - Search by meaning (both versions; v1.1; the `embeddings` table is kept so v1.1 needs no migration); free-text
   CLIP image search ("dog on a beach"); WebGPU paths; PP-OCR "better text reading" in the browser (v1.1).
 - Moving files between volumes (Mac) or between roots (browser); transcoding media for playback; using Sift in
@@ -120,6 +130,11 @@ identical totals and top 10 between sqlite-wasm and native).
 ---
 
 ## 2. Decisions
+
+> **v2** amends three decisions. **1:** there is a sidebar (§3.1); every item in it still only runs a query, so the one mental
+> model stays. **2** stands: tags are the user's collections; the sidebar's "Collections" are Starred and the automatic
+> categories. **9:** semantic search is in (§8.7). New: **no new RPC methods**; v2 travels through existing methods, new optional
+> fields, settings keys and capability flags, so the Mac's HttpEngine and the browser stay compatible by construction.
 
 Each line: the choice, the alternative rejected, and why.
 
@@ -211,6 +226,16 @@ The UI never checks the user agent; it reads `engine.capabilities` (§6.5; `crea
 
 ### 3.1 Information architecture
 
+> **v2.** Left to right: a translucent **sidebar** (232 px: Home, Recents; Library with counts per type and the code languages;
+> Collections; Tags; Saved searches with a count and "N new"; "+ Add folder" and the privacy line), then the content: a 52 px
+> **toolbar** (back, forward, the search field in the middle, status, settings, ⋯), a 44 px **filter bar** (filters left; count,
+> sort and list/grid right) and the results or Home. The **inspector** (preview pane) shows only while a file is focused and the
+> window is at least 1,000 px wide. The selection bar became a floating **capsule**, for two or more files. Under 1,000 px the
+> sidebar is a drawer and the preview a slide-over; phones get the layout below 760 px. ⌘⌥S (Ctrl+Alt+S) toggles the sidebar
+> (`ui.sidebar`). The minimum Mac window stays 760 × 480; the Mac window has real vibrancy behind the sidebar on macOS 13+.
+> The back stack also drives the browser's Back and Forward (`history.pushState` with the **unchanged** URL): queries still never
+> reach the address bar. The sample library (`?demo`) shows a chip "Sample library · Use my own files" in the toolbar.
+
 ```
 Window (min 760×480)
 ├── Top bar: [◆ Sift] [search field: pills + input ................ ⌘K] [status pill + lock] [⚙]
@@ -231,6 +256,14 @@ pushes the current query onto the back stack, clears `q` and shows Home.
 Under 1,000 px window width the preview becomes a slide-over from the right (→/Enter opens, ←/Esc closes).
 
 ### 3.2 The search field and pills
+
+> **v2.** Placeholder: up to three searches that find something in the user's own files (`home.examples`) in turn, else "Search
+> inside your files"; the sample library uses `info.examples`. **Suggestion palette** (`views/suggest.js`): under the field, on
+> ⌘K, on typing and on ↓: filters read from the typed text, five name or title matches, recent (`search.recent`) and saved
+> searches, and actions (only actions after ">"). ↓↑ move, Enter applies, Esc closes it before it clears the text. **Typing
+> state:** the no-results screen appears only once the search has settled (600 ms or Enter); before that "Keep typing to search
+> inside files". **Auto-preview:** in a window of at least 1,000 px the top hit of a settled search is previewed (`previewId`,
+> not a selection). **Natural phrases** (§8.1) cover types, sizes and languages too, not only dates.
 
 - A flex container holding **pills** followed by a plain `<input>` (not contenteditable).
 - Source of truth: the query string `q`. The UI keeps `pills: Chip[]` and `text: string`;
@@ -263,6 +296,10 @@ Under 1,000 px window width the preview becomes a slide-over from the right (→
 
 ### 3.3 Suggestion chip row
 
+> **v2.** Replaced by the **filter bar**: Type, Date, Folder, Tag, Starred and ⋯ (Size, Language, Found in). Each opens a short
+> menu with counts from `facets(q)` (on Home from `home()`), shows its active value, and writes a pill: pills stay the only filter
+> state. A filter that cannot narrow anything is not shown.
+
 At most 6 chips, then "More filters…". Built **only** from `facets(q)` (§8.8), in this order:
 1. kinds present (if more than one), count desc: "Photos 34";
 2. one date bucket that splits results usefully: Today / This week / This month / This year / Older;
@@ -279,6 +316,11 @@ What was said · Code: rewrites every free-text word `w` / phrase `"a b"` in `te
 Each control only writes query syntax; there is no other filter state.
 
 ### 3.4 Home (empty query)
+
+> **v2.** Top to bottom: the **first-run card** (live progress; "All set" and the examples when the queue is idle, until five
+> searches have been made or it is dismissed); **story shelves** of picture cards: Recently added (`home.added`), Names Sift
+> fixed, Screenshots with text, Things you said; one row of types; saved searches as cards with a count and "N new"; tags; tidy
+> up ("12 files have unclear names", "Name them for me", duplicates); folders. Empty shelves are hidden and the order is fixed.
 
 ```
 Try searching                                                   [×]  (first 7 days; examples from YOUR files)
@@ -303,6 +345,12 @@ organize preview filled from `suggestNames`. "Try searching" items run their `qu
 shelves are hidden. Data comes from `home()` (§6.2).
 
 ### 3.5 Results
+
+> **v2.** Rows are 64 px with a 44 px thumbnail; smart titles have no quotes, the real file name moves to line 2, and code reasons
+> show the source line with its number. **Every** hit has a reason. New reasons: `meaning` ("Similar meaning") and `looks` ("Looks
+> like"). Tiles are fluid from 176 px and 4:3; code and text show their first lines. Sort: Relevance, Newest, Largest first, Name
+> (`SORT_VALUES`). When no file has all the words, `tier:'closest'` lists files with some of them under "No file has all these
+> words. Closest matches:", with a "Remove" chip for each word that is in no file (`result.missing`).
 
 ```
 12 files        ☆ Save search    Relevance | Newest    ▤ ▦        "3 new matches ↑" (pill, when present)
@@ -366,6 +414,12 @@ to top) applies the new result. Changed rows already shown update in place.
 
 ### 3.6 Preview pane
 
+> **v2.** Order: title and Open, star, ⋯; **why it matched**; media; the kind's own part; facts; tags; all text. Sound has a player
+> with a tick at every match; recordings and videos share a **timeline** of what was said and shown. **Quick Look**
+> (`views/quicklook.js`): Space opens the file large, arrows move through the results; on the Mac Space keeps the native one. With
+> two or more files selected the pane sums them up. A file that has no playable address (the sample library) shows its frame and
+> timeline, and nothing about playing.
+
 Skeleton (all kinds):
 ```
 Title (smart title or filename)                                        [☆]
@@ -412,6 +466,10 @@ files → "Drop the folder again to play or open the original." (thumbnail and t
 
 ### 3.7 Selection, tagging and organize UI
 
+> **v2.** One selected file raises no bar; the capsule (Tag, Star, Rename, Move, Trash, ×) appears for two or more. A **file menu**
+> opens on right-click, long press, Shift+F10 and the Menu key on rows, tiles, Home cards and in the inspector. A toast's **Undo**
+> applies directly (`undoBatch`); ⌘Z and History keep the preview sheet. Renames are edited in place in the preview list.
+
 - Click selects; ⌘-click toggles; Shift-click range; ⌘A selects all loaded rows.
 - Selection bar: `N selected · Tag · Star · Rename… · Move… · Trash · Reveal · ×`; buttons whose capability
   is false are hidden (Safari/Firefox: Tag and Star only).
@@ -443,6 +501,12 @@ files → "Drop the folder again to play or open the original." (thumbnail and t
   `recoverBatch(batchId, 'undo'|'finish'|'leave')`; undo and finish open the returned plan in the preview.
 
 ### 3.8 Sheets
+
+> **v2.** Welcome has three steps: choose a folder (or look around with the sample files), choose what Sift should understand
+> (speech, photos: switches with sizes, on by default unless the browser asks to save data; the Mac has one switch for its
+> bundle), and what Sift is doing now. Settings has the sections Sources, Search, Tags, Helpers, Reading,
+> Privacy, History and About. Helpers has one card per feature; the meaning table is listed as built in. A helper this engine does not
+> offer is never shown or waited for, and a button never offers 0 bytes.
 
 **Welcome (first run, Mac)**:
 ```
@@ -571,6 +635,10 @@ closing it stops work) · "1 drive not connected" · "Up to date · 12 unread". 
 
 ### 3.10 Keyboard
 
+> **v2.** ⌘K focuses the search field and opens the palette; "/" focuses it. ⌘⌥S (Ctrl+Alt+S) shows or hides the sidebar. Space is
+> Quick Look on both versions. Shift+F10 and the Menu key open the file menu. Esc closes, in this order: menu or popover, palette,
+> Quick Look, sheet, preview (narrow window or Home), selection.
+
 Same keys in both; outside macOS the browser uses Ctrl for ⌘. Single-letter keys work only when focus is in
 the results list or preview, never while typing. `?` shows the table.
 
@@ -600,6 +668,11 @@ in the same scope, so a double registration fails the wave-0/1 smoke test.
 | K or ⌥Space / J / L | media: play-pause / −5 s / +5 s | P11 `views/preview.js` |
 
 ### 3.11 Visual language (design tokens)
+
+> **v2.** `ui/tokens.css` is the reference (final values in V2-PLAN.md §3.2): system fonts only, one blue accent, layered shadows,
+> translucent materials with solid fallbacks, light and dark. Icons are one 16 px stroke set (`ui/icons.svg`). Each kind has an
+> icon **and** a tint (`ui/kinds.js`), so a kind is never told by colour alone. Motion uses `transform` and `opacity` only, and
+> stops under `prefers-reduced-motion`.
 
 `site/app/ui/tokens.css` defines exactly these custom properties; components use only tokens.
 
@@ -639,6 +712,10 @@ in the same scope, so a double registration fails the wave-0/1 smoke test.
 
 ### 3.12 Accessibility and safe rendering
 
+> **v2.** All text is at least 4.5:1. The palette is a `listbox` popup of the `combobox` input; the sidebar is a `nav` with
+> `aria-current`; Quick Look and the slide-over are dialogs that hold and give back the focus. Every icon button has a name and a
+> tooltip. Targets are at least 28 px, 40 px on touch screens.
+
 - Results: ARIA `listbox` with `aria-activedescendant`; rows are `option`s with an accessible name =
   line 1 + reason label. Result count and "N new matches" announced in one polite live region.
 - Every glyph has a text alternative; focus rings always visible (2 px `--accent`, offset 2 px); all actions
@@ -652,6 +729,9 @@ in the same scope, so a double registration fails the wave-0/1 smoke test.
 - SVG files are never inlined; previews use `<img>` of a `blob:`/same-origin URL with `type image/svg+xml`.
 
 ### 3.13 Capability flags in the UI
+
+> **v2.** Two more flags: `semanticSearch` (the meaning switch in Settings; "Similar meaning") and `imageSearch` ("Looks like";
+> browser only in v2). `quickLook` decides between the native and the built-in viewer.
 
 Every control that depends on a capability carries `data-cap="<flag>"`; `applyCapabilities(root, caps)` (in
 `engine/contract.js`) sets `hidden` on elements whose flag is false. Mapping:
@@ -675,6 +755,10 @@ Every control that depends on a capability carries `data-cap="<flag>"`; `applyCa
 | `pdfPageRender` / `frameExtraction` | page images / moment strip fall back to text-only |
 
 ### 3.14 UI modules and state
+
+> **v2.** New views: `sidebar`, `suggest`, `quicklook`, `dropzone`, `contextmenu`, each with its CSS file in `ui/css/`. New modules:
+> `ui/homedata.js` (the one place that loads `home()`), `ui/kinds.js`. New store keys: `sidebar`, `palette`, `quicklook`,
+> `firstRun`; `popover.kind` adds `context` and `filterbar`.
 
 - `ui/app.js` (P00): boot → `detectEngine()` → `createEngine()` → `applyCapabilities` → `status()` and
   `getSettings()` into the store → subscribe to every `EVENTS` type (table below) → mount views from a
@@ -735,44 +819,18 @@ URL map (`https://faarisaahmed.github.io/file-organize/`):
 | `/file-organize/install.sh` | Mac installer (text), templated by CI with the release tag and the release tarball's SHA-256 |
 | `/file-organize/404.html` | links to landing and app |
 
-Landing layout:
-```
-Sift                                                                     Source on GitHub
-Find any file by what's in it.
-Text in photos and videos, words in recordings, code by language — searched privately on your own device.
-[ Open Sift in your browser ]      [ Get the Mac app ]
-Nothing is uploaded. No account. No tracking.
-[ screenshot.png ≈ 120 KB: "wifi password" → IMG_4821.jpg with the boxed OCR line ]
-How it finds things
-  Text in photos & screenshots    "wifi password"   → IMG_4821.jpg
-  What was said                   "passport march"  → recording.m4a, at 2:05
-  Code                            "invoice parser"  → final_v2.py, def parse_invoice
-  On-screen text in videos        "quota exceeded"  → Screen Recording.mov, at 0:41
-Browser or Mac?
-                       Browser (Chrome/Edge)   Browser (Safari/Firefox)   Mac app
-  Search inside files        ✓                        ✓                    ✓
-  Watches folders            while open               –                    ✓
-  Rename / move / trash      in one folder            –                    ✓
-  Speech                     English*                 English*             many languages*
-  Text in videos             up to 20 min auto        up to 20 min auto    any length (needs ffmpeg)
-  Comfortable size           ~25k files               ~25k files           200k+ files
-  * one-time optional download
-Private by design: your files never leave your device; every release is checked by an automated test
-that fails if the app contacts any other server.  [How we check →] (privacy.html)
-Get the Mac app (#mac)
-  You need:
-   ✓ macOS 13 or newer on an Apple Silicon Mac
-   ✓ Python 3.10 — the python.org 3.10.11 macOS installer, or `brew install python@3.10`
-   ○ Optional, for speech and text in videos: ffmpeg — `brew install ffmpeg` (needs Homebrew)
-  Paste into Terminal:
-     curl -fsSL https://faarisaahmed.github.io/file-organize/install.sh | bash
-  Prefer to read it first? [View install.sh] · It installs into ~/Library/Application Support/Sift/app
-  and ~/Applications/Sift.app. No developer tools are needed.
-  Uninstall: run ~/Library/Application\ Support/Sift/app/scripts/uninstall.sh, or delete
-  ~/Applications/Sift.app, ~/Library/Application Support/Sift, ~/Library/Caches/Sift, ~/Library/Logs/Sift and
-  ~/Library/WebKit/local.sift.app. (macOS's own Quick Look thumbnail cache is managed by macOS.)
-Licences · Source
-```
+Landing layout (v2; `site/index.html`, `landing.css`, no script, CSP `default-src 'none'; style-src 'self'; img-src 'self'`):
+1. **Hero:** "Find any file by what's in it.", one sentence, "Try it with sample files" (`#try-demo`, `./app/?demo`), "Use it on
+   my folders" (`#open-web`, `./app/`), a text link "Get the Mac app" (`#get-mac`); a search field that types three searches with
+   CSS alone (still under reduced motion); a 2x picture of the sample library in a Mac window drawn with CSS.
+2. **Features**, each with a tight 2x crop of the inspector: text in photos, said in recordings (2:05), on screen in videos
+   (0:41), code by language; "Never name a file again"; search by meaning; photo search.
+3. **Private by design:** three promises and a link to `privacy.html`. 4. **Browser or Mac?** table. 5. **Get the Mac app**
+   (`#mac`): the steps in a closed `<details>`, one command per box, long ones wrap.
+Pictures are WebP in `site/assets/landing/`, a light and a dark one each (`<picture>`), hero at most 350 KB, crops at most 80 KB.
+They come from the CI screenshot set `landing` through `docs/screenshots/make_images.py` (§14.7).
+`tests/audit/landing.test.mjs` holds all of this.
+
 `privacy.html` additionally states the shared-origin caveat of §10.9 in plain words.
 
 Browser first run: `app/index.html` loads `app.js` (frame-buster first, §10.1) → `boot.js` registers `sw.js`,
@@ -819,7 +877,7 @@ Ownership rules:
 │   ├── spikes/<key>/                        —     read-only reference copies of the spike code (§4.2)
 │   └── release-checklist.md                 P15
 ├── site/                                    ← GitHub Pages publishes the BUILD of this directory (dist/, §13.6)
-│   ├── index.html  landing.css  privacy.html  404.html  favicon.svg  screenshot.png   P15
+│   ├── index.html  landing.css  privacy.html  404.html  favicon.svg  assets/landing/   P15
 │   ├── install.sh.tmpl                      P14   CI substitutes @TAG@ and @SHA256@ (release tarball) → dist/install.sh
 │   └── app/                                 ← the Mac app serves exactly this directory at "/"
 │       ├── index.html                       P00   meta CSP, <link>s for every ui/css/*.css, <script type=module src=app.js>
@@ -1432,6 +1490,14 @@ without `save` and downloads the returned document as a blob.
 ---
 ## 6. Contracts
 
+> **v2.** `Home` adds `kinds`, `langs`, `added`, and `saved[].count` / `newCount` (files first seen after
+> `settings['saved.seenAt'][id]`, else after the search was saved). `SearchResult.tier` adds `'closest'`; `missing: string[]` is
+> always present. `ReasonKind` adds `'meaning'` (`col`, `charStart` = the chunk) and `'looks'` (`col:'image'`). `sort` is one of
+> `SORT_VALUES`. `QueueStatus.coverage` adds `embed`; `blockedByReason` may hold `unavailable:<stage>`. `ModelState` adds
+> `feature`, `auto`, `role` (`primary` offered, `optional` never on by default, `legacy` listed only while installed).
+> Thumbnail sizes are 96, 256, 512, 1024 (`THUMB_SIZES`; the nearest size at or above the asked one). An engine over sample files
+> says `info.demo: true` and may give `info.examples`.
+
 ### 6.1 Shared data shapes
 
 Written as JSDoc typedefs in `site/app/engine/contract.js` (P00). Python returns the **same JSON** (camelCase
@@ -1705,6 +1771,9 @@ was queued) fails the task with `E_IO` and `details.reason: 'model_missing'`, wh
 
 ### 6.5 Capabilities
 
+> **v2.** `CAPABILITY_FLAGS` ends with `semanticSearch`, `imageSearch`, in this order in both engines. Browser: both, from its
+> providers. Mac: `semanticSearch` once the meaning model is there; `imageSearch` is false.
+
 `contract.js` exports `CAPABILITY_FLAGS` (this list, in this order), `NO_CAPABILITIES` (all false) and
 `applyCapabilities(root, caps)`. A flag is true when the feature exists on this engine and platform, even if it
 still needs a model download (model state is separate).
@@ -1833,6 +1902,11 @@ packages call them only through this dict):
 | `userdata` | P05 | `export() -> dict`, `import_(doc) -> dict`, `snapshot()` (writes the journal `userdata` row and the daily file), `retry_pending()` (called by P02 after each scan), `add_pending(entries, origin) -> int` (parks entries in `import.pending`, origin `'import'|'organize'`, §5.6), `schedule()` (debounced snapshot 5 s after the last change), `flush()` (runs a scheduled snapshot now; at quit), `restore_if_needed()` (§5.4: re-imports the journal `userdata` row after an index rebuild; called from `sift.search.register` at startup) |
 
 ### 6.7 Plug-in interfaces (stages and extractors)
+
+> **v2.** `StageResult.embeddings?: {col, charStart, charEnd, model, vec}[]` (`vec` = float16 little-endian, length 1); the writer
+> replaces the rows of that file and model. A browser stage may declare `models: [{id, role}]`; a stage whose primary model is not
+> in the catalogue counts as `unavailable:<stage>`. Search **providers** (`engine/web/providers/`: `semantic`, `visual`) give
+> `candidates(q, …)` for submitted searches only; one that fails or is late adds nothing.
 
 **Stages (Mac)**: `mac/sift/stages/base.py` (P00):
 ```python
@@ -2098,6 +2172,10 @@ them for `marks` and segments. Vectors include astral characters (emoji, CJK ext
 
 #### 6.10.2 Settings keys (`DEFAULTS`; same keys both engines; unknown keys rejected)
 
+> **v2.** New keys: `search.recent` (at most 20, `[]`), `search.rememberRecent` (true), `search.meaning` (true), `saved.seenAt`
+> (`{}`), `ui.sidebar` (`auto`, `shown`, `hidden`), `ui.sidebarCollapsed` (`[]`). `ui.sort` takes the four `SORT_VALUES`.
+> `search.recent` and `saved.seenAt` are never exported.
+
 | Key | Default | Engines |
 |---|---|---|
 | `ui.sort` | `"relevance"` | both |
@@ -2193,6 +2271,11 @@ sport→sports, baby→family, wedding→wedding, birthday→birthday. Labels mi
 simply never produced by that engine.
 
 #### 6.10.5 `models-mac.json` (→P04) and `models-web.json` (→P09)
+
+> **v2.** Model fields: `feature`, `auto` (fetched after the first folder is added), `role`, `licenceFile`, `upstream`. A file may
+> have `derive` (built by `tools/derive_model.py` from a pinned source: int8 table, graph split, metadata) with its own pinned size
+> and SHA-256; `serve: false` marks a file that is only a source. Every model on the site has a licence that allows redistribution,
+> kept in `LICENSES/models/` and in the generated `LICENSES/THIRD_PARTY.md`.
 
 Schema: `{"schema":1, "models":[{id, label, purpose, licence, bundle, files:[{name, url, sha256, bytes}], host}]}`.
 Every URL pins a commit/revision; downloads verify size and SHA-256 and are discarded on mismatch.
@@ -2291,6 +2374,11 @@ All with fixed `now = 1797700000.0` (2026-12-19 18:26:40 UTC), `TZ=Europe/Lisbon
 ## 7. Indexing pipeline
 
 ### 7.1 Stages
+
+> **v2.** New stage **`embed`** (after `text`, and again when the text, the text in pictures or the transcript changes): splits the
+> text into chunks (`core/embed`), writes 256-number vectors to `embeddings`. In the browser `labels` runs TinyCLIP (labels and
+> an image vector), `ocr` uses PP-OCRv5 for photos while it is installed (scanned pages and video frames stay with Tesseract), and
+> `speech` uses Silero VAD and Moonshine, or whisper-base for other languages. Private files get no vectors.
 
 | Stage | Applies to | Lane | Mac implementation (owner) | Browser implementation (owner) | Output |
 |---|---|---|---|---|---|
@@ -2501,6 +2589,10 @@ its content changes (§6.7). Activity shows "Kept private: 3 files" (`is:private
 
 ### 8.1 Grammar
 
+> **v2.** Plain words can be filters: dates ("from march", "last summer", "3 weeks ago", "older than 6 months"), types ("pdfs",
+> "screenshots", "python files") and sizes ("big videos": the largest quarter of that kind). Each becomes one chip whose `raw` is
+> the whole phrase; the same phrase in quotes is plain text. `tests/vectors/query.json` lists what is read and what is not.
+
 Everything is optional; nothing ever raises. Implemented by `core/query_parser.py` (source of truth). The spike
 parser (`docs/spikes/search/query_parser.py`, 43 tests) is extended by P00 with the deltas listed after the table.
 
@@ -2560,6 +2652,11 @@ Deltas from the spike parser (P00 implements, vectors capture):
     `transcript` ← said/transcript/spoken/heard; `symbols` ← symbol/sym/def), `scope` is that group, else null.
 
 ### 8.2 Execution (`core/search_flow.run_search`, shared by both engines; SQL from `core/plan`)
+
+> **v2.** `run_search(…, extra)` takes candidate lists from meaning and photo search, drops those the filters refuse, and joins them
+> with the word matches by reciprocal rank fusion (`core/fuse`, k = 60; only for sort by relevance). A file found both ways keeps
+> its word reason. **No result:** first each word is corrected against the vocabulary; else files with any of the words
+> (`tier:'closest'`, at most 50), and `missing` names the words that are in no file. Prefix matches have a reason too.
 
 Let `M = cq.match`, `W = cq.where`, `P = cq.params`. `db.check()` is called before every statement after the
 first (§8.9).
@@ -2655,10 +2752,19 @@ Ties broken by `best_date DESC`, then `id DESC`. The vectors fix the exact float
 
 ### 8.7 Semantic search
 
-Not in v1 (decision 9). The search spike's measurements (potion-base-8M, 1,886 chunks/cpu-s) and the reserved
-`embeddings` table are the starting point for v1.1.
+**v2, both engines.** Model: potion-base-8M (MIT), a static table of 256 numbers per word piece; `core/embed` (tokenizer, int8
+table, chunker) is one algorithm in two ports with vectors (`tests/vectors/embed.json`). A submitted search is embedded and
+compared with every chunk held in memory (browser: its own worker; Mac: numpy); matches above `semantic.minCos` go to `extra`
+(§8.2). Never while typing; `search.meaning` turns it off. In the browser the 8 MB table is **built in**: fetched from Sift's own
+site after the first folder is added. On the Mac it is part of the bundle the user agrees to (30 MB from Hugging Face).
+
+**Photo search, browser.** TinyCLIP-ViT-39M (MIT): one vector per picture at indexing; the search text goes through the text half
+of the model. Hits say "Looks like". Needs the Photo search helper (88 MB). The Mac finds photos by Apple Vision's labels.
 
 ### 8.8 Facets and Home
+
+> **v2.** `run_home` also gives `kinds` (order of the groups, empty ones left out), `langs` (top 12), `added` (12 files first seen
+> most recently) and the counts of the first 12 saved searches.
 
 `run_facets(q)` runs the compiled query's id set (capped: if `total > rankCap`, only `kinds` is computed) and
 groups: `kinds` by group (label from filetypes groups, raw `type:<group>`), `dates` by `dates.bucket` (raw
@@ -2893,6 +2999,10 @@ The SW adds the same policy plus `frame-ancestors 'none'` as a real header on do
 
 ### 10.2 Worker topology
 
+> **v2.** The size of the reading and Tesseract pools follows the cores and the memory; thumbnails and page pictures for the screen
+> have their own render worker; large files are hashed in a worker. One heavy model works at a time (speech, photos or PP-OCR);
+> the small ones for search may stay loaded. Heavy work waits 2 s after each keystroke in the search field.
+
 ```
 page (UI + WebEngine + host.js)
  └── leader worker (leader.js, module, blob-bootstrapped)   — runs only in the tab holding the Web Lock
@@ -2974,6 +3084,18 @@ There is no BroadcastChannel forwarding and no follower mode (decision 24).
   network audit also runs once with the SW bypassed (§12.1).
 
 ### 10.7 Models in the browser
+
+> **v2.** One exception to "only on explicit click": `potion-base-8M` (`auto`, 8 MB) is fetched from this site after the first folder
+> is added. The rest is downloaded when the user switches it on:
+>
+> | Model | For | Licence | Size | Offered |
+> |---|---|---|---|---|
+> | potion-base-8M | meaning search | MIT | 7.9 MB | built in |
+> | tinyclip-39m | photo search and labels | MIT | 88.4 MB | Welcome switch |
+> | moonshine-base + silero-vad | English speech | MIT | 89.2 MB | Welcome switch |
+> | whisper-base | speech in other languages | MIT | 97.8 MB | Settings, Helpers |
+> | ppocr-v5 | better text in photos | Apache-2.0 | 13.3 MB | Settings, Helpers |
+> | whisper-tiny.en | the v1 speech model | MIT | 43.5 MB | only listed while installed |
 
 - Download only on explicit click: `downloadModels(ids)` → leader → P09 fetcher: for each file, `fetch(url,
   {headers: {'X-Sift-Model-Download':'1'}})` from `./models/<id>/<name>`, stream-hash SHA-256, compare, `cache.put`
@@ -3102,6 +3224,9 @@ counting all but one per group.
 - Browser files > 256 MB get no content hash and are never offered for dedupe.
 
 ### 11.5 Smart titles and rename suggestions
+
+> **v2.** A title never holds a secret: a line with a password, PIN, card number, IBAN or the like gives only its label ("Wi-Fi
+> password card"). Photo titles have the day, suggested file names also the time.
 
 - `is_junk(name)`: stem matches (case-insensitive) `^(IMG|DSC|DSCN|DSCF|PXL|MVIMG|VID|MOV|GOPR|DJI|P\d{3,})[_-]?\d{3,}`,
   `^(Screen ?Shot|Screenshot|Screen Recording) \d{4}-\d{2}-\d{2}`, `^Screenshot_\d{8}[-_]\d{6}`,
@@ -3580,6 +3705,12 @@ suggestions, activity, each Settings section, organize preview, trash popover + 
 reconnect banner, needs-attention banner, second-tab screen, snapshot mode, storage chip menu.
 Output `test-results/screenshots/<state>-<theme>.png` (CI artifact). P15 uses `results-wifi-light.png` (cropped
 to ≈120 KB) as `site/screenshot.png`.
+
+**v2.** The runner takes **sets** (`tests/e2e/shots/<set>.mjs`; `--sets`), in the `screenshots` job of a manual run:
+`gh workflow run ci.yml --ref main -f sets=landing,final -f shots_only=true`. `landing` pictures the sample library at 2x for the
+landing page, and the page itself; `final` (strict: a console error, a foreign request, a failed scene or a file of 400 KB or more
+fails it) is the README's set, from the real browser engine over the generated fixtures. `docs/screenshots/make_images.py` turns
+both into WebP. The v1 sets are kept as `legacy-*`. `site/screenshot.png` is gone.
 
 ### 14.8 Performance (slow)
 
