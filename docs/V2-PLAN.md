@@ -978,6 +978,8 @@ for the build, review and continue rounds alike:
 | W3-QUERY | core `search_flow` (both ports) | ordering in `_execute`: a sort other than `relevance` is not rescored |
 | W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
 | W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
+| W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
+| W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
 
 - **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
   `git log -- site/app/engine/web/ml/client.js` shows W3-OCR's commit and `git status` shows the file clean. If W3-OCR's build
