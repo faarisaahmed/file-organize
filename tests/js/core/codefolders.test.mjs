@@ -117,10 +117,36 @@ test('ScanFilter: incremental re-lists and gitignore off', () => {
   const f = new exclusions.ScanFilter({}, true, { rootName: 'WS' });
   assert.deepEqual(f.missingAncestors('a/b'), ['', 'a', 'a/b']);
   f.enter('', ['a/']);
-  f.enter('a', ['package.json', '.gitignore', '.git/', 'dist/'], { '.gitignore': '*.log\n' });
+  f.enter('a', ['package.json', '.gitignore', '.git/', 'dist/'], { '.gitignore': '*.log\ndist/\n' });
   assert.deepEqual(f.missingAncestors('a/b'), ['a/b']);
   assert.deepEqual(f.classify('a/dist/sub/x.js', false), ['skip', 'build-ambiguous']);
   assert.deepEqual(f.classify('a/src/deep/y.log', false), ['skip', 'gitignore']);
   const g = new exclusions.ScanFilter({ respectGitignore: false });
   assert.deepEqual(g.wanted('', ['.gitignore', '.siftignore', '.git/']), ['.siftignore', '.git/HEAD']);
+});
+
+test('ScanFilter: folders skipped by a marker are remembered; entering again replaces the old rules', () => {
+  const f = new exclusions.ScanFilter({});
+  f.enter('', ['py311/', '.git/', '.gitignore'], { '.gitignore': '*.log\n' });
+  assert.deepEqual(f.enter('py311', ['pyvenv.cfg', 'lib/']), { skip: 'venv', project: null });
+  assert.deepEqual(f.classify('py311', true), ['skip', 'venv']);
+  assert.deepEqual(f.classify('py311/lib/python3.11/site.py', false), ['skip', 'venv']);
+  assert.deepEqual(f.missingAncestors('py311/lib'), []);
+  assert.deepEqual(f.enter('py311/lib', ['site.py']), { skip: 'venv', project: null });
+  assert.deepEqual(f.enter('py311', ['notes.txt']), { skip: null, project: null });
+  assert.deepEqual(f.classify('py311/notes.txt', false), ['index', null]);
+  f.enter('w', ['lib/', 'package.json']);
+  f.enter('w/lib', ['x.py']);
+  f.enter('w', ['lib/', 'pyvenv.cfg', 'package.json']);
+  assert.deepEqual(f.classify('w/lib/x.py', false), ['skip', 'venv']);
+  assert.deepEqual(f.projects().map((p) => p.root), ['']);
+  assert.equal(f.classify('a.log', false)[0], 'skip');
+  f.enter('', ['.git/']);
+  assert.deepEqual(f.classify('a.log', false), ['index', null]);
+});
+
+test('isIncluded names the path itself', () => {
+  const inc = { include: ['proj/gen/api.js', 'proj/data', '*.min.js'] };
+  assert.ok(exclusions.isIncluded('proj/gen/api.js', inc) && exclusions.isIncluded('x/a.min.js', inc));
+  assert.ok(!exclusions.isIncluded('proj/data/x.js', inc) && !exclusions.isIncluded('a.js', { include: ['*'] }));
 });

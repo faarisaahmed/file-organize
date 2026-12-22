@@ -1519,8 +1519,8 @@
    "fn": "classify_why",
    "isDir": false,
    "out": [
-    "index",
-    null
+    "names_only",
+    "lockfile"
    ],
    "relPath": "a/package-lock.json",
    "rootSettings": {
@@ -1691,6 +1691,299 @@
    "sensitiveDefaults": true
   },
   {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/data/node_modules/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/data"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "venv"
+   ],
+   "relPath": "proj/data/.venv/x.py",
+   "rootSettings": {
+    "include": [
+     "proj"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "cache"
+   ],
+   "relPath": "proj/data/a.pyc",
+   "rootSettings": {
+    "include": [
+     "proj/data"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/a/node_modules/b/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/node_modules"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/a/node_modules/b/x.js",
+   "rootSettings": {
+    "include": [
+     "node_modules"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/node_modules/a"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/**"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/*"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "node_modules/x.js",
+   "rootSettings": {
+    "include": [
+     "*",
+     "**"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/node_modules/**"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "/proj/NODE_MODULES/"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "proj/node_modules/a/x.js",
+   "rootSettings": {
+    "include": [
+     "proj/node_*"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/package-lock.json",
+   "rootSettings": {
+    "include": [
+     "a/package-lock.json"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/x.min.js",
+   "rootSettings": {
+    "include": [
+     "*.min.js"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "names_only",
+    "minified"
+   ],
+   "relPath": "a/x.min.js",
+   "rootSettings": {
+    "include": [
+     "a/*"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/b.pyc",
+   "rootSettings": {
+    "include": [
+     "*.pyc"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "skip",
+    "deps"
+   ],
+   "relPath": "a/vendor/bundle/x.rb",
+   "rootSettings": {
+    "include": [
+     "a/vendor"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/vendor/bundle/x.rb",
+   "rootSettings": {
+    "include": [
+     "a/vendor/bundle"
+    ]
+   },
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/array-min.js",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
+   "fn": "classify_why",
+   "isDir": false,
+   "out": [
+    "index",
+    null
+   ],
+   "relPath": "a/manifest.toml",
+   "rootSettings": {},
+   "sensitiveDefaults": true
+  },
+  {
    "fn": "generated_name",
    "name": "yarn.lock",
    "out": "lockfile"
@@ -1738,7 +2031,7 @@
   {
    "fn": "generated_name",
    "name": "Manifest.toml",
-   "out": "lockfile"
+   "out": null
   },
   {
    "fn": "generated_name",
@@ -1779,7 +2072,7 @@
    "fn": "sniff_generated",
    "head": "# Generated by Django 4.2 on 2024-01-01\n",
    "name": "a.py",
-   "out": "generated"
+   "out": null
   },
   {
    "fn": "sniff_generated",
@@ -1833,7 +2126,7 @@
    "fn": "sniff_generated",
    "head": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
    "name": "a.json",
-   "out": "longline"
+   "out": null
   },
   {
    "fn": "sniff_generated",
@@ -1845,19 +2138,19 @@
    "fn": "sniff_generated",
    "head": "// autogenerated\n",
    "name": "a.c",
-   "out": "generated"
+   "out": null
   },
   {
    "fn": "sniff_generated",
    "head": "// auto-generated file\n",
    "name": "a.c",
-   "out": "generated"
+   "out": null
   },
   {
    "fn": "sniff_generated",
    "head": "// Do Not Edit\n",
    "name": "a.c",
-   "out": "generated"
+   "out": null
   },
   {
    "fn": "sniff_generated",
@@ -1881,7 +2174,7 @@
    "fn": "sniff_generated",
    "head": "# DO NOT EDIT\n",
    "name": "Makefile",
-   "out": "generated"
+   "out": null
   },
   {
    "fn": "sniff_generated",
@@ -1893,6 +2186,246 @@
    "fn": "sniff_generated",
    "head": "// ÉDIT: do not editer\n",
    "name": "a.c",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "\"\"\"Thumbnails generated by ffmpeg are cached here.\"\"\"\n",
+   "name": "thumbs.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/**\n * Thumbnails generated by ffmpeg are cached here.\n * Do not edit the cache.\n */\n",
+   "name": "thumbs.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# The config file is auto-generated on first run\n",
+   "name": "setup.sh",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Please do not modify this without asking Sam\n",
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "\"\"\"\nDjango settings.\n\nGenerated by 'django-admin startproject' using Django 4.2.\n\"\"\"\n",
+   "name": "settings.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/*\n * This file was generated by the Gradle 'init' task.\n */\n",
+   "name": "build.gradle",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/*\n * This file was generated by the Gradle 'init' task.\n */\n",
+   "name": "App.kt",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Skip files marked @generated or DO NOT EDIT.\nexport const RX = /@generated/;\n",
+   "name": "skip.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# Generated code lives in gen/.\n# Do not edit it.\nimport gen\n",
+   "name": "skip.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# Generated files are written to out/. Do not edit.\n",
+   "name": "gen.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// Package gen writes files that start with \"Code generated by gen. DO NOT EDIT.\"\npackage gen\n",
+   "name": "gen.go",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "HEADER = '// Code generated by gen. DO NOT EDIT.'\n",
+   "name": "tmpl.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "DO_NOT_EDIT = 1  # do not edit\n",
+   "name": "a.py",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# do not edit\n# generated by the build\n",
+   "name": "a.py",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// This file is @generated by cargo-x.\n",
+   "name": "a.rs",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "﻿# -*- coding: utf-8 -*-\r\n# Generated by the protocol buffer compiler.  DO NOT EDIT!\r\n",
+   "name": "a.py",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/* @generated SignedSource<<abc>> */\n",
+   "name": "a.js",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/** @generated */\n",
+   "name": "a.js",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// @generated files go here\n",
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/* This file is automatically generated. Do not edit this file directly, run make css. */\n",
+   "name": "a.css",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "-- Auto-generated by packer.nvim; do not modify by hand\n",
+   "name": "a.lua",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "<?php\n\n# WARNING: THIS FILE IS AUTOGENERATED\n# DO NOT EDIT\n",
+   "name": "a.php",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "# GENERATED FILE — DO NOT EDIT\n",
+   "name": "a.rb",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/***** Automatically generated file, do not change by hand *****/\n",
+   "name": "a.h",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// swiftlint:disable all\n// Generated using SwiftGen — https://example.invalid\n",
+   "name": "a.swift",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// <auto-generated/>\n",
+   "name": "a.cs",
+   "out": "generated"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "// <auto-generated> headers are detected here\n",
+   "name": "a.cs",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "//                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @generated\n",
+   "name": "a.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "{\"cells\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+   "name": "plot.ipynb",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,",
+   "name": "t.csv",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "<p>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "p.html",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "<svg xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "i.svg",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "d.xml",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "d.sql",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "d.yaml",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "name": "noext",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "export const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nconst logo = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';\n",
+   "name": "icon.js",
+   "out": null
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "/*!\n * lib v1\n * (c) someone\n */\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n//# sourceMappingURL=vendor.js.map\n",
+   "name": "vendor.js",
+   "out": "longline"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\n",
+   "name": "chunks.js",
+   "out": "longline"
+  },
+  {
+   "fn": "sniff_generated",
+   "head": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nvar a;\nvar b;\nvar c;\n",
+   "name": "chunks.js",
    "out": null
   },
   {
@@ -1939,6 +2472,8 @@
      "Personal/Writing": null,
      "Personal/Writing/out": null,
      "acme-web": null,
+     "acme-web/build": null,
+     "acme-web/coverage": null,
      "acme-web/public": null,
      "acme-web/src": null,
      "acme-web/src/build": null,
@@ -2007,8 +2542,8 @@
      },
      {
       "project": "acme-web",
-      "reason": "build-ambiguous",
-      "verdict": "skip"
+      "reason": null,
+      "verdict": "index"
      },
      {
       "line": 2,
@@ -2020,8 +2555,8 @@
      },
      {
       "project": "ml",
-      "reason": null,
-      "verdict": "index"
+      "reason": "venv",
+      "verdict": "skip"
      },
      {
       "project": "acme-web",
@@ -2302,7 +2837,7 @@
     "queries": [
      [
       "skip",
-      "gitignore"
+      "build-ambiguous"
      ],
      [
       "skip",
@@ -2415,12 +2950,20 @@
       "build"
      ],
      "acme-web/build/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/build/main.js": [
+      "index",
+      null
      ],
      "acme-web/coverage/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/coverage/lcov.info": [
+      "index",
+      null
      ],
      "acme-web/dist/": [
       "skip",
@@ -4187,6 +4730,8 @@
      "Personal/Writing": null,
      "Personal/Writing/out": null,
      "acme-web": null,
+     "acme-web/build": null,
+     "acme-web/coverage": null,
      "acme-web/dist": null,
      "acme-web/public": null,
      "acme-web/src": null,
@@ -4586,12 +5131,20 @@
       "build"
      ],
      "acme-web/build/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/build/main.js": [
+      "index",
+      null
      ],
      "acme-web/coverage/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/coverage/lcov.info": [
+      "index",
+      null
      ],
      "acme-web/dist/": [
       "index",
@@ -5285,6 +5838,8 @@
      "Personal/Writing": null,
      "Personal/Writing/out": null,
      "acme-web": null,
+     "acme-web/build": null,
+     "acme-web/coverage": null,
      "acme-web/public": null,
      "acme-web/src": null,
      "acme-web/src/build": null,
@@ -5688,12 +6243,20 @@
       "build"
      ],
      "acme-web/build/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/build/main.js": [
+      "index",
+      null
      ],
      "acme-web/coverage/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "acme-web/coverage/lcov.info": [
+      "index",
+      null
      ],
      "acme-web/dist/": [
       "skip",
@@ -6338,6 +6901,8 @@
    "out": {
     "entered": {
      "": null,
+     "build": null,
+     "dist": null,
      "lib": null,
      "src": null
     },
@@ -6374,12 +6939,20 @@
       "gitignore"
      ],
      "build/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "build/z.js": [
+      "index",
+      null
      ],
      "dist/": [
-      "skip",
-      "build-ambiguous"
+      "index",
+      null
+     ],
+     "dist/y.js": [
+      "index",
+      null
      ],
      "lib/": [
       "index",
@@ -7016,6 +7589,3475 @@
     ".siftignore": "big-assets/\n*.psd\n",
     "packages/core/.gitignore": "fixtures/*.bin\n!fixtures/golden.bin\n/local-only/\n!debug.log\n",
     "src/.gitignore": "*.snap\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "proj/data/table.txt",
+     false
+    ],
+    [
+     "proj/data",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "review",
+   "out": {
+    "entered": {
+     "": null,
+     "Course": null,
+     "Course/build": null,
+     "Course/dist": null,
+     "GitThesis": null,
+     "GitThesis/build": null,
+     "Thesis": null,
+     "Thesis/build": null,
+     "Thesis/coverage": null,
+     "Thesis/obj": null,
+     "goapp": null,
+     "goapp/bin": null,
+     "norules": null,
+     "proj": null,
+     "proj/src": null,
+     "py311": "venv",
+     "rust": null,
+     "rust/src": null,
+     "tracked": null,
+     "tracked/build": null,
+     "tracked/coverage": null,
+     "tracked/dist": null,
+     "tracked/pkg": null,
+     "tracked/pkg/a": null,
+     "tracked/pkg/a/build": null
+    },
+    "explain": [
+     {
+      "line": 1,
+      "pattern": "/data/",
+      "project": "proj",
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
+     },
+     {
+      "line": 1,
+      "pattern": "/data/",
+      "project": "proj",
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
+     },
+     {
+      "project": null,
+      "reason": "venv",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "make",
+      "kinds": [
+       "make",
+       "git"
+      ],
+      "markers": [
+       "Makefile",
+       ".git/"
+      ],
+      "name": "GitThesis",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "GitThesis"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "goapp",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "goapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "norules",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "norules"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "proj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "proj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rust",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rust"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "a",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "tracked",
+      "repo": false,
+      "root": "tracked/pkg/a"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ]
+    ],
+    "verdicts": {
+     "Course/": [
+      "index",
+      null
+     ],
+     "Course/build/": [
+      "index",
+      null
+     ],
+     "Course/build/notes.md": [
+      "index",
+      null
+     ],
+     "Course/dist/": [
+      "index",
+      null
+     ],
+     "Course/dist/handout.pdf": [
+      "index",
+      null
+     ],
+     "Course/requirements.txt": [
+      "index",
+      null
+     ],
+     "GitThesis/": [
+      "index",
+      null
+     ],
+     "GitThesis/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "GitThesis/Makefile": [
+      "index",
+      null
+     ],
+     "GitThesis/build/": [
+      "index",
+      null
+     ],
+     "GitThesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/": [
+      "index",
+      null
+     ],
+     "Thesis/Makefile": [
+      "index",
+      null
+     ],
+     "Thesis/build/": [
+      "index",
+      null
+     ],
+     "Thesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/map.png": [
+      "index",
+      null
+     ],
+     "Thesis/obj/": [
+      "index",
+      null
+     ],
+     "Thesis/obj/model.obj": [
+      "index",
+      null
+     ],
+     "Thesis/thesis.tex": [
+      "index",
+      null
+     ],
+     "goapp/": [
+      "index",
+      null
+     ],
+     "goapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "goapp/.gitignore": [
+      "index",
+      null
+     ],
+     "goapp/bin/": [
+      "index",
+      null
+     ],
+     "goapp/bin/setup.sh": [
+      "index",
+      null
+     ],
+     "goapp/go.mod": [
+      "index",
+      null
+     ],
+     "goapp/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/": [
+      "index",
+      null
+     ],
+     "norules/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "norules/.gitignore": [
+      "index",
+      null
+     ],
+     "norules/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/package.json": [
+      "index",
+      null
+     ],
+     "proj/": [
+      "index",
+      null
+     ],
+     "proj/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "proj/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "proj/package.json": [
+      "index",
+      null
+     ],
+     "proj/src/": [
+      "index",
+      null
+     ],
+     "proj/src/a.ts": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "rust/": [
+      "index",
+      null
+     ],
+     "rust/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rust/.gitignore": [
+      "index",
+      null
+     ],
+     "rust/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rust/src/": [
+      "index",
+      null
+     ],
+     "rust/src/main.rs": [
+      "index",
+      null
+     ],
+     "rust/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/build/": [
+      "index",
+      null
+     ],
+     "tracked/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "tracked/coverage/": [
+      "index",
+      null
+     ],
+     "tracked/coverage/lcov.info": [
+      "index",
+      null
+     ],
+     "tracked/dist/": [
+      "index",
+      null
+     ],
+     "tracked/dist/index.js": [
+      "index",
+      null
+     ],
+     "tracked/package.json": [
+      "index",
+      null
+     ],
+     "tracked/pkg/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/x.js": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "proj/package.json",
+    "proj/.git/HEAD",
+    "proj/.gitignore",
+    "proj/src/a.ts",
+    "proj/data/table.txt",
+    "proj/data/raw.log",
+    "proj/data/node_modules/x/index.js",
+    "proj/data/env/pyvenv.cfg",
+    "proj/data/env/lib/site.py",
+    "proj/data/.venv/lib/x.py",
+    "proj/data/package-lock.json",
+    "proj/data/api.pb.go",
+    "proj/data/__pycache__/x.pyc",
+    "proj/data/sub/package.json",
+    "proj/data/sub/dist/x.js",
+    "proj/data/sub/.gitignore",
+    "proj/data/sub/secret.cfg",
+    "proj/data/sub/README.md",
+    "py311/pyvenv.cfg",
+    "py311/lib/python3.11/site.py",
+    "py311/lib/python3.11/deep/x.py",
+    "rust/Cargo.toml",
+    "rust/.git/HEAD",
+    "rust/.gitignore",
+    "rust/target/x.txt",
+    "rust/target/y.rs",
+    "rust/src/main.rs",
+    "tracked/package.json",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/build/webpack.config.js",
+    "tracked/dist/index.js",
+    "tracked/coverage/lcov.info",
+    "tracked/pkg/a/package.json",
+    "tracked/pkg/a/build/x.js",
+    "norules/package.json",
+    "norules/.git/HEAD",
+    "norules/.gitignore",
+    "norules/build/x.js",
+    "goapp/go.mod",
+    "goapp/.git/HEAD",
+    "goapp/.gitignore",
+    "goapp/vendor/x/y.go",
+    "goapp/bin/setup.sh",
+    "Thesis/Makefile",
+    "Thesis/thesis.tex",
+    "Thesis/build/thesis.pdf",
+    "Thesis/obj/model.obj",
+    "Thesis/coverage/map.png",
+    "Course/requirements.txt",
+    "Course/build/notes.md",
+    "Course/dist/handout.pdf",
+    "GitThesis/.git/HEAD",
+    "GitThesis/Makefile",
+    "GitThesis/build/thesis.pdf"
+   ],
+   "queries": [
+    [
+     "py311",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ],
+    [
+     "py311/lib/python3.11/site.py",
+     false
+    ],
+    [
+     "rust/target",
+     true
+    ],
+    [
+     "rust/target/x.txt",
+     false
+    ],
+    [
+     "rust/target/y.rs",
+     false
+    ],
+    [
+     "proj/data/raw.log",
+     false
+    ],
+    [
+     "proj/data/node_modules/x/index.js",
+     false
+    ],
+    [
+     "proj/data/env/lib/site.py",
+     false
+    ],
+    [
+     "proj/data/sub/dist/x.js",
+     false
+    ],
+    [
+     "proj/data/sub/secret.cfg",
+     false
+    ],
+    [
+     "proj/data/table.txt",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {},
+   "texts": {
+    "goapp/.gitignore": "*.test\n",
+    "norules/.gitignore": "# nothing yet\n\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.gitignore": "/data/\n*.log\n",
+    "proj/data/sub/.gitignore": "secret.cfg\n",
+    "rust/.gitignore": "!*.txt\n",
+    "tracked/.gitignore": "node_modules/\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "proj/data/table.txt",
+     false
+    ],
+    [
+     "proj/data",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "review, include data",
+   "out": {
+    "entered": {
+     "": null,
+     "Course": null,
+     "Course/build": null,
+     "Course/dist": null,
+     "GitThesis": null,
+     "GitThesis/build": null,
+     "Thesis": null,
+     "Thesis/build": null,
+     "Thesis/coverage": null,
+     "Thesis/obj": null,
+     "goapp": null,
+     "goapp/bin": null,
+     "norules": null,
+     "proj": null,
+     "proj/data": null,
+     "proj/data/env": "venv",
+     "proj/data/sub": null,
+     "proj/data/sub/dist": null,
+     "proj/src": null,
+     "py311": "venv",
+     "rust": null,
+     "rust/src": null,
+     "tracked": null,
+     "tracked/build": null,
+     "tracked/coverage": null,
+     "tracked/dist": null,
+     "tracked/pkg": null,
+     "tracked/pkg/a": null,
+     "tracked/pkg/a/build": null
+    },
+    "explain": [
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": null,
+      "reason": "venv",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "make",
+      "kinds": [
+       "make",
+       "git"
+      ],
+      "markers": [
+       "Makefile",
+       ".git/"
+      ],
+      "name": "GitThesis",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "GitThesis"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "goapp",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "goapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "norules",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "norules"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "proj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "proj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "sub",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "proj",
+      "repo": false,
+      "root": "proj/data/sub"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rust",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rust"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "a",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "tracked",
+      "repo": false,
+      "root": "tracked/pkg/a"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "deps"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "index",
+      null
+     ]
+    ],
+    "verdicts": {
+     "Course/": [
+      "index",
+      null
+     ],
+     "Course/build/": [
+      "index",
+      null
+     ],
+     "Course/build/notes.md": [
+      "index",
+      null
+     ],
+     "Course/dist/": [
+      "index",
+      null
+     ],
+     "Course/dist/handout.pdf": [
+      "index",
+      null
+     ],
+     "Course/requirements.txt": [
+      "index",
+      null
+     ],
+     "GitThesis/": [
+      "index",
+      null
+     ],
+     "GitThesis/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "GitThesis/Makefile": [
+      "index",
+      null
+     ],
+     "GitThesis/build/": [
+      "index",
+      null
+     ],
+     "GitThesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/": [
+      "index",
+      null
+     ],
+     "Thesis/Makefile": [
+      "index",
+      null
+     ],
+     "Thesis/build/": [
+      "index",
+      null
+     ],
+     "Thesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/map.png": [
+      "index",
+      null
+     ],
+     "Thesis/obj/": [
+      "index",
+      null
+     ],
+     "Thesis/obj/model.obj": [
+      "index",
+      null
+     ],
+     "Thesis/thesis.tex": [
+      "index",
+      null
+     ],
+     "goapp/": [
+      "index",
+      null
+     ],
+     "goapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "goapp/.gitignore": [
+      "index",
+      null
+     ],
+     "goapp/bin/": [
+      "index",
+      null
+     ],
+     "goapp/bin/setup.sh": [
+      "index",
+      null
+     ],
+     "goapp/go.mod": [
+      "index",
+      null
+     ],
+     "goapp/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/": [
+      "index",
+      null
+     ],
+     "norules/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "norules/.gitignore": [
+      "index",
+      null
+     ],
+     "norules/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/package.json": [
+      "index",
+      null
+     ],
+     "proj/": [
+      "index",
+      null
+     ],
+     "proj/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "proj/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/": [
+      "index",
+      null
+     ],
+     "proj/data/.venv/": [
+      "skip",
+      "venv"
+     ],
+     "proj/data/__pycache__/": [
+      "skip",
+      "cache"
+     ],
+     "proj/data/api.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "proj/data/env/": [
+      "index",
+      null
+     ],
+     "proj/data/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "proj/data/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "proj/data/raw.log": [
+      "index",
+      null
+     ],
+     "proj/data/sub/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/sub/README.md": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/x.js": [
+      "index",
+      null
+     ],
+     "proj/data/sub/package.json": [
+      "index",
+      null
+     ],
+     "proj/data/sub/secret.cfg": [
+      "skip",
+      "gitignore"
+     ],
+     "proj/data/table.txt": [
+      "index",
+      null
+     ],
+     "proj/package.json": [
+      "index",
+      null
+     ],
+     "proj/src/": [
+      "index",
+      null
+     ],
+     "proj/src/a.ts": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "rust/": [
+      "index",
+      null
+     ],
+     "rust/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rust/.gitignore": [
+      "index",
+      null
+     ],
+     "rust/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rust/src/": [
+      "index",
+      null
+     ],
+     "rust/src/main.rs": [
+      "index",
+      null
+     ],
+     "rust/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/build/": [
+      "index",
+      null
+     ],
+     "tracked/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "tracked/coverage/": [
+      "index",
+      null
+     ],
+     "tracked/coverage/lcov.info": [
+      "index",
+      null
+     ],
+     "tracked/dist/": [
+      "index",
+      null
+     ],
+     "tracked/dist/index.js": [
+      "index",
+      null
+     ],
+     "tracked/package.json": [
+      "index",
+      null
+     ],
+     "tracked/pkg/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/x.js": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "proj/package.json",
+    "proj/.git/HEAD",
+    "proj/.gitignore",
+    "proj/src/a.ts",
+    "proj/data/table.txt",
+    "proj/data/raw.log",
+    "proj/data/node_modules/x/index.js",
+    "proj/data/env/pyvenv.cfg",
+    "proj/data/env/lib/site.py",
+    "proj/data/.venv/lib/x.py",
+    "proj/data/package-lock.json",
+    "proj/data/api.pb.go",
+    "proj/data/__pycache__/x.pyc",
+    "proj/data/sub/package.json",
+    "proj/data/sub/dist/x.js",
+    "proj/data/sub/.gitignore",
+    "proj/data/sub/secret.cfg",
+    "proj/data/sub/README.md",
+    "py311/pyvenv.cfg",
+    "py311/lib/python3.11/site.py",
+    "py311/lib/python3.11/deep/x.py",
+    "rust/Cargo.toml",
+    "rust/.git/HEAD",
+    "rust/.gitignore",
+    "rust/target/x.txt",
+    "rust/target/y.rs",
+    "rust/src/main.rs",
+    "tracked/package.json",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/build/webpack.config.js",
+    "tracked/dist/index.js",
+    "tracked/coverage/lcov.info",
+    "tracked/pkg/a/package.json",
+    "tracked/pkg/a/build/x.js",
+    "norules/package.json",
+    "norules/.git/HEAD",
+    "norules/.gitignore",
+    "norules/build/x.js",
+    "goapp/go.mod",
+    "goapp/.git/HEAD",
+    "goapp/.gitignore",
+    "goapp/vendor/x/y.go",
+    "goapp/bin/setup.sh",
+    "Thesis/Makefile",
+    "Thesis/thesis.tex",
+    "Thesis/build/thesis.pdf",
+    "Thesis/obj/model.obj",
+    "Thesis/coverage/map.png",
+    "Course/requirements.txt",
+    "Course/build/notes.md",
+    "Course/dist/handout.pdf",
+    "GitThesis/.git/HEAD",
+    "GitThesis/Makefile",
+    "GitThesis/build/thesis.pdf"
+   ],
+   "queries": [
+    [
+     "py311",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ],
+    [
+     "py311/lib/python3.11/site.py",
+     false
+    ],
+    [
+     "rust/target",
+     true
+    ],
+    [
+     "rust/target/x.txt",
+     false
+    ],
+    [
+     "rust/target/y.rs",
+     false
+    ],
+    [
+     "proj/data/raw.log",
+     false
+    ],
+    [
+     "proj/data/node_modules/x/index.js",
+     false
+    ],
+    [
+     "proj/data/env/lib/site.py",
+     false
+    ],
+    [
+     "proj/data/sub/dist/x.js",
+     false
+    ],
+    [
+     "proj/data/sub/secret.cfg",
+     false
+    ],
+    [
+     "proj/data/table.txt",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {
+    "include": [
+     "proj/data"
+    ]
+   },
+   "texts": {
+    "goapp/.gitignore": "*.test\n",
+    "norules/.gitignore": "# nothing yet\n\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.gitignore": "/data/\n*.log\n",
+    "proj/data/sub/.gitignore": "secret.cfg\n",
+    "rust/.gitignore": "!*.txt\n",
+    "tracked/.gitignore": "node_modules/\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "proj/data/table.txt",
+     false
+    ],
+    [
+     "proj/data",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "review, include data/**",
+   "out": {
+    "entered": {
+     "": null,
+     "Course": null,
+     "Course/build": null,
+     "Course/dist": null,
+     "GitThesis": null,
+     "GitThesis/build": null,
+     "Thesis": null,
+     "Thesis/build": null,
+     "Thesis/coverage": null,
+     "Thesis/obj": null,
+     "goapp": null,
+     "goapp/bin": null,
+     "norules": null,
+     "proj": null,
+     "proj/data": null,
+     "proj/data/env": "venv",
+     "proj/data/sub": null,
+     "proj/data/sub/dist": null,
+     "proj/src": null,
+     "py311": "venv",
+     "rust": null,
+     "rust/src": null,
+     "tracked": null,
+     "tracked/build": null,
+     "tracked/coverage": null,
+     "tracked/dist": null,
+     "tracked/pkg": null,
+     "tracked/pkg/a": null,
+     "tracked/pkg/a/build": null
+    },
+    "explain": [
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": null,
+      "reason": "venv",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "make",
+      "kinds": [
+       "make",
+       "git"
+      ],
+      "markers": [
+       "Makefile",
+       ".git/"
+      ],
+      "name": "GitThesis",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "GitThesis"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "goapp",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "goapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "norules",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "norules"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "proj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "proj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "sub",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "proj",
+      "repo": false,
+      "root": "proj/data/sub"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rust",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rust"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "a",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "tracked",
+      "repo": false,
+      "root": "tracked/pkg/a"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "deps"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "index",
+      null
+     ]
+    ],
+    "verdicts": {
+     "Course/": [
+      "index",
+      null
+     ],
+     "Course/build/": [
+      "index",
+      null
+     ],
+     "Course/build/notes.md": [
+      "index",
+      null
+     ],
+     "Course/dist/": [
+      "index",
+      null
+     ],
+     "Course/dist/handout.pdf": [
+      "index",
+      null
+     ],
+     "Course/requirements.txt": [
+      "index",
+      null
+     ],
+     "GitThesis/": [
+      "index",
+      null
+     ],
+     "GitThesis/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "GitThesis/Makefile": [
+      "index",
+      null
+     ],
+     "GitThesis/build/": [
+      "index",
+      null
+     ],
+     "GitThesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/": [
+      "index",
+      null
+     ],
+     "Thesis/Makefile": [
+      "index",
+      null
+     ],
+     "Thesis/build/": [
+      "index",
+      null
+     ],
+     "Thesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/map.png": [
+      "index",
+      null
+     ],
+     "Thesis/obj/": [
+      "index",
+      null
+     ],
+     "Thesis/obj/model.obj": [
+      "index",
+      null
+     ],
+     "Thesis/thesis.tex": [
+      "index",
+      null
+     ],
+     "goapp/": [
+      "index",
+      null
+     ],
+     "goapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "goapp/.gitignore": [
+      "index",
+      null
+     ],
+     "goapp/bin/": [
+      "index",
+      null
+     ],
+     "goapp/bin/setup.sh": [
+      "index",
+      null
+     ],
+     "goapp/go.mod": [
+      "index",
+      null
+     ],
+     "goapp/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/": [
+      "index",
+      null
+     ],
+     "norules/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "norules/.gitignore": [
+      "index",
+      null
+     ],
+     "norules/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/package.json": [
+      "index",
+      null
+     ],
+     "proj/": [
+      "index",
+      null
+     ],
+     "proj/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "proj/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/": [
+      "index",
+      null
+     ],
+     "proj/data/.venv/": [
+      "skip",
+      "venv"
+     ],
+     "proj/data/__pycache__/": [
+      "skip",
+      "cache"
+     ],
+     "proj/data/api.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "proj/data/env/": [
+      "index",
+      null
+     ],
+     "proj/data/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "proj/data/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "proj/data/raw.log": [
+      "index",
+      null
+     ],
+     "proj/data/sub/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/sub/README.md": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/x.js": [
+      "index",
+      null
+     ],
+     "proj/data/sub/package.json": [
+      "index",
+      null
+     ],
+     "proj/data/sub/secret.cfg": [
+      "skip",
+      "gitignore"
+     ],
+     "proj/data/table.txt": [
+      "index",
+      null
+     ],
+     "proj/package.json": [
+      "index",
+      null
+     ],
+     "proj/src/": [
+      "index",
+      null
+     ],
+     "proj/src/a.ts": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "rust/": [
+      "index",
+      null
+     ],
+     "rust/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rust/.gitignore": [
+      "index",
+      null
+     ],
+     "rust/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rust/src/": [
+      "index",
+      null
+     ],
+     "rust/src/main.rs": [
+      "index",
+      null
+     ],
+     "rust/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/build/": [
+      "index",
+      null
+     ],
+     "tracked/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "tracked/coverage/": [
+      "index",
+      null
+     ],
+     "tracked/coverage/lcov.info": [
+      "index",
+      null
+     ],
+     "tracked/dist/": [
+      "index",
+      null
+     ],
+     "tracked/dist/index.js": [
+      "index",
+      null
+     ],
+     "tracked/package.json": [
+      "index",
+      null
+     ],
+     "tracked/pkg/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/x.js": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "proj/package.json",
+    "proj/.git/HEAD",
+    "proj/.gitignore",
+    "proj/src/a.ts",
+    "proj/data/table.txt",
+    "proj/data/raw.log",
+    "proj/data/node_modules/x/index.js",
+    "proj/data/env/pyvenv.cfg",
+    "proj/data/env/lib/site.py",
+    "proj/data/.venv/lib/x.py",
+    "proj/data/package-lock.json",
+    "proj/data/api.pb.go",
+    "proj/data/__pycache__/x.pyc",
+    "proj/data/sub/package.json",
+    "proj/data/sub/dist/x.js",
+    "proj/data/sub/.gitignore",
+    "proj/data/sub/secret.cfg",
+    "proj/data/sub/README.md",
+    "py311/pyvenv.cfg",
+    "py311/lib/python3.11/site.py",
+    "py311/lib/python3.11/deep/x.py",
+    "rust/Cargo.toml",
+    "rust/.git/HEAD",
+    "rust/.gitignore",
+    "rust/target/x.txt",
+    "rust/target/y.rs",
+    "rust/src/main.rs",
+    "tracked/package.json",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/build/webpack.config.js",
+    "tracked/dist/index.js",
+    "tracked/coverage/lcov.info",
+    "tracked/pkg/a/package.json",
+    "tracked/pkg/a/build/x.js",
+    "norules/package.json",
+    "norules/.git/HEAD",
+    "norules/.gitignore",
+    "norules/build/x.js",
+    "goapp/go.mod",
+    "goapp/.git/HEAD",
+    "goapp/.gitignore",
+    "goapp/vendor/x/y.go",
+    "goapp/bin/setup.sh",
+    "Thesis/Makefile",
+    "Thesis/thesis.tex",
+    "Thesis/build/thesis.pdf",
+    "Thesis/obj/model.obj",
+    "Thesis/coverage/map.png",
+    "Course/requirements.txt",
+    "Course/build/notes.md",
+    "Course/dist/handout.pdf",
+    "GitThesis/.git/HEAD",
+    "GitThesis/Makefile",
+    "GitThesis/build/thesis.pdf"
+   ],
+   "queries": [
+    [
+     "py311",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ],
+    [
+     "py311/lib/python3.11/site.py",
+     false
+    ],
+    [
+     "rust/target",
+     true
+    ],
+    [
+     "rust/target/x.txt",
+     false
+    ],
+    [
+     "rust/target/y.rs",
+     false
+    ],
+    [
+     "proj/data/raw.log",
+     false
+    ],
+    [
+     "proj/data/node_modules/x/index.js",
+     false
+    ],
+    [
+     "proj/data/env/lib/site.py",
+     false
+    ],
+    [
+     "proj/data/sub/dist/x.js",
+     false
+    ],
+    [
+     "proj/data/sub/secret.cfg",
+     false
+    ],
+    [
+     "proj/data/table.txt",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {
+    "include": [
+     "proj/data/**"
+    ]
+   },
+   "texts": {
+    "goapp/.gitignore": "*.test\n",
+    "norules/.gitignore": "# nothing yet\n\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.gitignore": "/data/\n*.log\n",
+    "proj/data/sub/.gitignore": "secret.cfg\n",
+    "rust/.gitignore": "!*.txt\n",
+    "tracked/.gitignore": "node_modules/\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "proj/data/table.txt",
+     false
+    ],
+    [
+     "proj/data",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "review, include by name",
+   "out": {
+    "entered": {
+     "": null,
+     "Course": null,
+     "Course/build": null,
+     "Course/dist": null,
+     "GitThesis": null,
+     "GitThesis/build": null,
+     "Thesis": null,
+     "Thesis/build": null,
+     "Thesis/coverage": null,
+     "Thesis/obj": null,
+     "goapp": null,
+     "goapp/bin": null,
+     "norules": null,
+     "proj": null,
+     "proj/src": null,
+     "py311": "venv",
+     "rust": null,
+     "rust/src": null,
+     "rust/target": null,
+     "tracked": null,
+     "tracked/build": null,
+     "tracked/coverage": null,
+     "tracked/dist": null,
+     "tracked/pkg": null,
+     "tracked/pkg/a": null,
+     "tracked/pkg/a/build": null
+    },
+    "explain": [
+     {
+      "line": 1,
+      "pattern": "/data/",
+      "project": "proj",
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
+     },
+     {
+      "line": 1,
+      "pattern": "/data/",
+      "project": "proj",
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
+     },
+     {
+      "project": null,
+      "reason": "venv",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "make",
+      "kinds": [
+       "make",
+       "git"
+      ],
+      "markers": [
+       "Makefile",
+       ".git/"
+      ],
+      "name": "GitThesis",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "GitThesis"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "goapp",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "goapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "norules",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "norules"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "proj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "proj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rust",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rust"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "a",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "tracked",
+      "repo": false,
+      "root": "tracked/pkg/a"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ]
+    ],
+    "verdicts": {
+     "Course/": [
+      "index",
+      null
+     ],
+     "Course/build/": [
+      "index",
+      null
+     ],
+     "Course/build/notes.md": [
+      "index",
+      null
+     ],
+     "Course/dist/": [
+      "index",
+      null
+     ],
+     "Course/dist/handout.pdf": [
+      "index",
+      null
+     ],
+     "Course/requirements.txt": [
+      "index",
+      null
+     ],
+     "GitThesis/": [
+      "index",
+      null
+     ],
+     "GitThesis/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "GitThesis/Makefile": [
+      "index",
+      null
+     ],
+     "GitThesis/build/": [
+      "index",
+      null
+     ],
+     "GitThesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/": [
+      "index",
+      null
+     ],
+     "Thesis/Makefile": [
+      "index",
+      null
+     ],
+     "Thesis/build/": [
+      "index",
+      null
+     ],
+     "Thesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/map.png": [
+      "index",
+      null
+     ],
+     "Thesis/obj/": [
+      "index",
+      null
+     ],
+     "Thesis/obj/model.obj": [
+      "index",
+      null
+     ],
+     "Thesis/thesis.tex": [
+      "index",
+      null
+     ],
+     "goapp/": [
+      "index",
+      null
+     ],
+     "goapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "goapp/.gitignore": [
+      "index",
+      null
+     ],
+     "goapp/bin/": [
+      "index",
+      null
+     ],
+     "goapp/bin/setup.sh": [
+      "index",
+      null
+     ],
+     "goapp/go.mod": [
+      "index",
+      null
+     ],
+     "goapp/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/": [
+      "index",
+      null
+     ],
+     "norules/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "norules/.gitignore": [
+      "index",
+      null
+     ],
+     "norules/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/package.json": [
+      "index",
+      null
+     ],
+     "proj/": [
+      "index",
+      null
+     ],
+     "proj/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "proj/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "proj/package.json": [
+      "index",
+      null
+     ],
+     "proj/src/": [
+      "index",
+      null
+     ],
+     "proj/src/a.ts": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "rust/": [
+      "index",
+      null
+     ],
+     "rust/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rust/.gitignore": [
+      "index",
+      null
+     ],
+     "rust/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rust/src/": [
+      "index",
+      null
+     ],
+     "rust/src/main.rs": [
+      "index",
+      null
+     ],
+     "rust/target/": [
+      "index",
+      null
+     ],
+     "rust/target/x.txt": [
+      "index",
+      null
+     ],
+     "rust/target/y.rs": [
+      "index",
+      null
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/build/": [
+      "index",
+      null
+     ],
+     "tracked/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "tracked/coverage/": [
+      "index",
+      null
+     ],
+     "tracked/coverage/lcov.info": [
+      "index",
+      null
+     ],
+     "tracked/dist/": [
+      "index",
+      null
+     ],
+     "tracked/dist/index.js": [
+      "index",
+      null
+     ],
+     "tracked/package.json": [
+      "index",
+      null
+     ],
+     "tracked/pkg/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/x.js": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "proj/package.json",
+    "proj/.git/HEAD",
+    "proj/.gitignore",
+    "proj/src/a.ts",
+    "proj/data/table.txt",
+    "proj/data/raw.log",
+    "proj/data/node_modules/x/index.js",
+    "proj/data/env/pyvenv.cfg",
+    "proj/data/env/lib/site.py",
+    "proj/data/.venv/lib/x.py",
+    "proj/data/package-lock.json",
+    "proj/data/api.pb.go",
+    "proj/data/__pycache__/x.pyc",
+    "proj/data/sub/package.json",
+    "proj/data/sub/dist/x.js",
+    "proj/data/sub/.gitignore",
+    "proj/data/sub/secret.cfg",
+    "proj/data/sub/README.md",
+    "py311/pyvenv.cfg",
+    "py311/lib/python3.11/site.py",
+    "py311/lib/python3.11/deep/x.py",
+    "rust/Cargo.toml",
+    "rust/.git/HEAD",
+    "rust/.gitignore",
+    "rust/target/x.txt",
+    "rust/target/y.rs",
+    "rust/src/main.rs",
+    "tracked/package.json",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/build/webpack.config.js",
+    "tracked/dist/index.js",
+    "tracked/coverage/lcov.info",
+    "tracked/pkg/a/package.json",
+    "tracked/pkg/a/build/x.js",
+    "norules/package.json",
+    "norules/.git/HEAD",
+    "norules/.gitignore",
+    "norules/build/x.js",
+    "goapp/go.mod",
+    "goapp/.git/HEAD",
+    "goapp/.gitignore",
+    "goapp/vendor/x/y.go",
+    "goapp/bin/setup.sh",
+    "Thesis/Makefile",
+    "Thesis/thesis.tex",
+    "Thesis/build/thesis.pdf",
+    "Thesis/obj/model.obj",
+    "Thesis/coverage/map.png",
+    "Course/requirements.txt",
+    "Course/build/notes.md",
+    "Course/dist/handout.pdf",
+    "GitThesis/.git/HEAD",
+    "GitThesis/Makefile",
+    "GitThesis/build/thesis.pdf"
+   ],
+   "queries": [
+    [
+     "py311",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ],
+    [
+     "py311/lib/python3.11/site.py",
+     false
+    ],
+    [
+     "rust/target",
+     true
+    ],
+    [
+     "rust/target/x.txt",
+     false
+    ],
+    [
+     "rust/target/y.rs",
+     false
+    ],
+    [
+     "proj/data/raw.log",
+     false
+    ],
+    [
+     "proj/data/node_modules/x/index.js",
+     false
+    ],
+    [
+     "proj/data/env/lib/site.py",
+     false
+    ],
+    [
+     "proj/data/sub/dist/x.js",
+     false
+    ],
+    [
+     "proj/data/sub/secret.cfg",
+     false
+    ],
+    [
+     "proj/data/table.txt",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {
+    "include": [
+     "env",
+     "target",
+     "node_modules"
+    ]
+   },
+   "texts": {
+    "goapp/.gitignore": "*.test\n",
+    "norules/.gitignore": "# nothing yet\n\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.gitignore": "/data/\n*.log\n",
+    "proj/data/sub/.gitignore": "secret.cfg\n",
+    "rust/.gitignore": "!*.txt\n",
+    "tracked/.gitignore": "node_modules/\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "proj/data/table.txt",
+     false
+    ],
+    [
+     "proj/data",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "review, include *",
+   "out": {
+    "entered": {
+     "": null,
+     "Course": null,
+     "Course/build": null,
+     "Course/dist": null,
+     "GitThesis": null,
+     "GitThesis/build": null,
+     "Thesis": null,
+     "Thesis/build": null,
+     "Thesis/coverage": null,
+     "Thesis/obj": null,
+     "goapp": null,
+     "goapp/bin": null,
+     "norules": null,
+     "proj": null,
+     "proj/data": null,
+     "proj/data/env": "venv",
+     "proj/data/sub": null,
+     "proj/data/sub/dist": null,
+     "proj/src": null,
+     "py311": "venv",
+     "rust": null,
+     "rust/src": null,
+     "tracked": null,
+     "tracked/build": null,
+     "tracked/coverage": null,
+     "tracked/dist": null,
+     "tracked/pkg": null,
+     "tracked/pkg/a": null,
+     "tracked/pkg/a/build": null
+    },
+    "explain": [
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": "proj",
+      "reason": null,
+      "verdict": "index"
+     },
+     {
+      "project": null,
+      "reason": "venv",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "make",
+      "kinds": [
+       "make",
+       "git"
+      ],
+      "markers": [
+       "Makefile",
+       ".git/"
+      ],
+      "name": "GitThesis",
+      "outputs": [],
+      "parent": null,
+      "repo": true,
+      "root": "GitThesis"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "go",
+      "kinds": [
+       "go",
+       "git"
+      ],
+      "markers": [
+       "go.mod",
+       ".git/"
+      ],
+      "name": "goapp",
+      "outputs": [
+       "bin",
+       "vendor",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "goapp"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "norules",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "norules"
+     },
+     {
+      "branch": "main",
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "proj",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "proj"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "sub",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "proj",
+      "repo": false,
+      "root": "proj/data/sub"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "rust",
+      "kinds": [
+       "rust",
+       "git"
+      ],
+      "markers": [
+       "Cargo.toml",
+       ".git/"
+      ],
+      "name": "rust",
+      "outputs": [
+       "target",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "rust"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "tracked",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "tracked"
+     },
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node"
+      ],
+      "markers": [
+       "package.json"
+      ],
+      "name": "a",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": "tracked",
+      "repo": false,
+      "root": "tracked/pkg/a"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "deps"
+     ],
+     [
+      "skip",
+      "venv"
+     ],
+     [
+      "index",
+      null
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "index",
+      null
+     ]
+    ],
+    "verdicts": {
+     "Course/": [
+      "index",
+      null
+     ],
+     "Course/build/": [
+      "index",
+      null
+     ],
+     "Course/build/notes.md": [
+      "index",
+      null
+     ],
+     "Course/dist/": [
+      "index",
+      null
+     ],
+     "Course/dist/handout.pdf": [
+      "index",
+      null
+     ],
+     "Course/requirements.txt": [
+      "index",
+      null
+     ],
+     "GitThesis/": [
+      "index",
+      null
+     ],
+     "GitThesis/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "GitThesis/Makefile": [
+      "index",
+      null
+     ],
+     "GitThesis/build/": [
+      "index",
+      null
+     ],
+     "GitThesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/": [
+      "index",
+      null
+     ],
+     "Thesis/Makefile": [
+      "index",
+      null
+     ],
+     "Thesis/build/": [
+      "index",
+      null
+     ],
+     "Thesis/build/thesis.pdf": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/": [
+      "index",
+      null
+     ],
+     "Thesis/coverage/map.png": [
+      "index",
+      null
+     ],
+     "Thesis/obj/": [
+      "index",
+      null
+     ],
+     "Thesis/obj/model.obj": [
+      "index",
+      null
+     ],
+     "Thesis/thesis.tex": [
+      "index",
+      null
+     ],
+     "goapp/": [
+      "index",
+      null
+     ],
+     "goapp/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "goapp/.gitignore": [
+      "index",
+      null
+     ],
+     "goapp/bin/": [
+      "index",
+      null
+     ],
+     "goapp/bin/setup.sh": [
+      "index",
+      null
+     ],
+     "goapp/go.mod": [
+      "index",
+      null
+     ],
+     "goapp/vendor/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/": [
+      "index",
+      null
+     ],
+     "norules/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "norules/.gitignore": [
+      "index",
+      null
+     ],
+     "norules/build/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "norules/package.json": [
+      "index",
+      null
+     ],
+     "proj/": [
+      "index",
+      null
+     ],
+     "proj/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "proj/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/": [
+      "index",
+      null
+     ],
+     "proj/data/.venv/": [
+      "skip",
+      "venv"
+     ],
+     "proj/data/__pycache__/": [
+      "skip",
+      "cache"
+     ],
+     "proj/data/api.pb.go": [
+      "names_only",
+      "generated"
+     ],
+     "proj/data/env/": [
+      "index",
+      null
+     ],
+     "proj/data/node_modules/": [
+      "skip",
+      "deps"
+     ],
+     "proj/data/package-lock.json": [
+      "names_only",
+      "lockfile"
+     ],
+     "proj/data/raw.log": [
+      "index",
+      null
+     ],
+     "proj/data/sub/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/.gitignore": [
+      "index",
+      null
+     ],
+     "proj/data/sub/README.md": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/": [
+      "index",
+      null
+     ],
+     "proj/data/sub/dist/x.js": [
+      "index",
+      null
+     ],
+     "proj/data/sub/package.json": [
+      "index",
+      null
+     ],
+     "proj/data/sub/secret.cfg": [
+      "skip",
+      "gitignore"
+     ],
+     "proj/data/table.txt": [
+      "index",
+      null
+     ],
+     "proj/package.json": [
+      "index",
+      null
+     ],
+     "proj/src/": [
+      "index",
+      null
+     ],
+     "proj/src/a.ts": [
+      "index",
+      null
+     ],
+     "py311/": [
+      "index",
+      null
+     ],
+     "rust/": [
+      "index",
+      null
+     ],
+     "rust/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "rust/.gitignore": [
+      "index",
+      null
+     ],
+     "rust/Cargo.toml": [
+      "index",
+      null
+     ],
+     "rust/src/": [
+      "index",
+      null
+     ],
+     "rust/src/main.rs": [
+      "index",
+      null
+     ],
+     "rust/target/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "tracked/": [
+      "index",
+      null
+     ],
+     "tracked/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "tracked/.gitignore": [
+      "index",
+      null
+     ],
+     "tracked/build/": [
+      "index",
+      null
+     ],
+     "tracked/build/webpack.config.js": [
+      "index",
+      null
+     ],
+     "tracked/coverage/": [
+      "index",
+      null
+     ],
+     "tracked/coverage/lcov.info": [
+      "index",
+      null
+     ],
+     "tracked/dist/": [
+      "index",
+      null
+     ],
+     "tracked/dist/index.js": [
+      "index",
+      null
+     ],
+     "tracked/package.json": [
+      "index",
+      null
+     ],
+     "tracked/pkg/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/build/x.js": [
+      "index",
+      null
+     ],
+     "tracked/pkg/a/package.json": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "proj/package.json",
+    "proj/.git/HEAD",
+    "proj/.gitignore",
+    "proj/src/a.ts",
+    "proj/data/table.txt",
+    "proj/data/raw.log",
+    "proj/data/node_modules/x/index.js",
+    "proj/data/env/pyvenv.cfg",
+    "proj/data/env/lib/site.py",
+    "proj/data/.venv/lib/x.py",
+    "proj/data/package-lock.json",
+    "proj/data/api.pb.go",
+    "proj/data/__pycache__/x.pyc",
+    "proj/data/sub/package.json",
+    "proj/data/sub/dist/x.js",
+    "proj/data/sub/.gitignore",
+    "proj/data/sub/secret.cfg",
+    "proj/data/sub/README.md",
+    "py311/pyvenv.cfg",
+    "py311/lib/python3.11/site.py",
+    "py311/lib/python3.11/deep/x.py",
+    "rust/Cargo.toml",
+    "rust/.git/HEAD",
+    "rust/.gitignore",
+    "rust/target/x.txt",
+    "rust/target/y.rs",
+    "rust/src/main.rs",
+    "tracked/package.json",
+    "tracked/.git/HEAD",
+    "tracked/.gitignore",
+    "tracked/build/webpack.config.js",
+    "tracked/dist/index.js",
+    "tracked/coverage/lcov.info",
+    "tracked/pkg/a/package.json",
+    "tracked/pkg/a/build/x.js",
+    "norules/package.json",
+    "norules/.git/HEAD",
+    "norules/.gitignore",
+    "norules/build/x.js",
+    "goapp/go.mod",
+    "goapp/.git/HEAD",
+    "goapp/.gitignore",
+    "goapp/vendor/x/y.go",
+    "goapp/bin/setup.sh",
+    "Thesis/Makefile",
+    "Thesis/thesis.tex",
+    "Thesis/build/thesis.pdf",
+    "Thesis/obj/model.obj",
+    "Thesis/coverage/map.png",
+    "Course/requirements.txt",
+    "Course/build/notes.md",
+    "Course/dist/handout.pdf",
+    "GitThesis/.git/HEAD",
+    "GitThesis/Makefile",
+    "GitThesis/build/thesis.pdf"
+   ],
+   "queries": [
+    [
+     "py311",
+     true
+    ],
+    [
+     "py311/lib",
+     true
+    ],
+    [
+     "py311/lib/python3.11/site.py",
+     false
+    ],
+    [
+     "rust/target",
+     true
+    ],
+    [
+     "rust/target/x.txt",
+     false
+    ],
+    [
+     "rust/target/y.rs",
+     false
+    ],
+    [
+     "proj/data/raw.log",
+     false
+    ],
+    [
+     "proj/data/node_modules/x/index.js",
+     false
+    ],
+    [
+     "proj/data/env/lib/site.py",
+     false
+    ],
+    [
+     "proj/data/sub/dist/x.js",
+     false
+    ],
+    [
+     "proj/data/sub/secret.cfg",
+     false
+    ],
+    [
+     "proj/data/table.txt",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {
+    "include": [
+     "proj/*"
+    ]
+   },
+   "texts": {
+    "goapp/.gitignore": "*.test\n",
+    "norules/.gitignore": "# nothing yet\n\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.gitignore": "/data/\n*.log\n",
+    "proj/data/sub/.gitignore": "secret.cfg\n",
+    "rust/.gitignore": "!*.txt\n",
+    "tracked/.gitignore": "node_modules/\n"
    }
   }
  ],

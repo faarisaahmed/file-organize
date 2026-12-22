@@ -323,21 +323,7 @@
     "Makefile",
     "main.c"
    ],
-   "out": {
-    "kind": "make",
-    "kinds": [
-     "make"
-    ],
-    "markers": [
-     "Makefile"
-    ],
-    "outputs": [
-     "build",
-     "obj",
-     "coverage"
-    ],
-    "repo": false
-   }
+   "out": null
   },
   {
    "fn": "detect",
@@ -367,21 +353,7 @@
     "requirements.txt",
     "train.py"
    ],
-   "out": {
-    "kind": "python",
-    "kinds": [
-     "python"
-    ],
-    "markers": [
-     "requirements.txt"
-    ],
-    "outputs": [
-     "build",
-     "dist",
-     "coverage"
-    ],
-    "repo": false
-   }
+   "out": null
   },
   {
    "fn": "detect",
@@ -451,19 +423,7 @@
     "outputs.tf",
     "variables.tf"
    ],
-   "out": {
-    "kind": "terraform",
-    "kinds": [
-     "terraform"
-    ],
-    "markers": [
-     "main.tf"
-    ],
-    "outputs": [
-     "coverage"
-    ],
-    "repo": false
-   }
+   "out": null
   },
   {
    "fn": "detect",
@@ -471,19 +431,7 @@
     "variables.tf",
     "outputs.tf"
    ],
-   "out": {
-    "kind": "terraform",
-    "kinds": [
-     "terraform"
-    ],
-    "markers": [
-     "outputs.tf"
-    ],
-    "outputs": [
-     "coverage"
-    ],
-    "repo": false
-   }
+   "out": null
   },
   {
    "fn": "detect",
@@ -744,6 +692,167 @@
      "coverage"
     ],
     "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Makefile",
+    "thesis.tex",
+    "build/"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Makefile",
+    ".git/",
+    "main.c"
+   ],
+   "out": {
+    "kind": "make",
+    "kinds": [
+     "make",
+     "git"
+    ],
+    "markers": [
+     "Makefile",
+     ".git/"
+    ],
+    "outputs": [],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "requirements.txt",
+    "Makefile",
+    "main.tf"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    ".git/",
+    "requirements.txt",
+    "train.py"
+   ],
+   "out": {
+    "kind": "python",
+    "kinds": [
+     "python",
+     "git"
+    ],
+    "markers": [
+     "requirements.txt",
+     ".git/"
+    ],
+    "outputs": [],
+    "repo": true
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "environment.yml",
+    "data.csv"
+   ],
+   "out": null
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "Makefile",
+    "CMakeLists.txt"
+   ],
+   "out": {
+    "kind": "cmake",
+    "kinds": [
+     "cmake",
+     "make"
+    ],
+    "markers": [
+     "CMakeLists.txt",
+     "Makefile"
+    ],
+    "outputs": [
+     "build",
+     "out",
+     "obj",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "GNUmakefile",
+    "configure.ac"
+   ],
+   "out": {
+    "kind": "make",
+    "kinds": [
+     "make"
+    ],
+    "markers": [
+     "configure.ac",
+     "GNUmakefile"
+    ],
+    "outputs": [
+     "build",
+     "obj",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "package.json",
+    "main.tf"
+   ],
+   "out": {
+    "kind": "node",
+    "kinds": [
+     "node",
+     "terraform"
+    ],
+    "markers": [
+     "package.json",
+     "main.tf"
+    ],
+    "outputs": [
+     "build",
+     "dist",
+     "out",
+     "coverage"
+    ],
+    "repo": false
+   }
+  },
+  {
+   "fn": "detect",
+   "names": [
+    "makefile",
+    ".git"
+   ],
+   "out": {
+    "kind": "make",
+    "kinds": [
+     "make",
+     "git"
+    ],
+    "markers": [
+     "makefile",
+     ".git"
+    ],
+    "outputs": [],
+    "repo": true
    }
   },
   {

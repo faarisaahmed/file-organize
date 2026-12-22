@@ -17,13 +17,16 @@ export const MARKERS = [
   ['package.yaml', 'haskell'], ['build.zig', 'zig'], ['elm.json', 'elm'], ['composer.json', 'php'],
   ['Gemfile', 'ruby'], ['*.gemspec', 'ruby'], ['package.json', 'node'], ['deno.json', 'deno'],
   ['deno.jsonc', 'deno'], ['bower.json', 'node'], ['pyproject.toml', 'python'], ['setup.py', 'python'],
-  ['setup.cfg', 'python'], ['Pipfile', 'python'], ['requirements.txt', 'python'], ['environment.yml', 'python'],
-  ['CMakeLists.txt', 'cmake'], ['meson.build', 'meson'], ['Makefile', 'make'], ['GNUmakefile', 'make'],
-  ['makefile', 'make'], ['configure.ac', 'make'], ['Project.toml', 'julia'], ['DESCRIPTION+NAMESPACE', 'r'],
-  ['*.Rproj', 'r'], ['main.tf', 'terraform'], ['*.tf', 'terraform'], ['hugo.toml', 'hugo'], ['hugo.yaml', 'hugo'],
+  ['setup.cfg', 'python'], ['Pipfile', 'python'],
+  ['CMakeLists.txt', 'cmake'], ['meson.build', 'meson'], ['configure.ac', 'make'], ['Project.toml', 'julia'], ['DESCRIPTION+NAMESPACE', 'r'],
+  ['*.Rproj', 'r'], ['hugo.toml', 'hugo'], ['hugo.yaml', 'hugo'],
   ['WORKSPACE', 'bazel'], ['MODULE.bazel', 'bazel'], ['flake.nix', 'nix'], ['.classpath+.project', 'eclipse'],
+  ['requirements.txt', 'python'], ['environment.yml', 'python'], ['Makefile', 'make'], ['GNUmakefile', 'make'],
+  ['main.tf', 'terraform'], ['*.tf', 'terraform'],
   ['.git/', 'git'], ['.git', 'git'],
 ];
+/** Alone they make no project (they also sit in personal folders); beside '.git' they own no outputs. */
+export const WEAK_MARKERS = new Set(['requirements.txt', 'environment.yml', 'Makefile', 'GNUmakefile', 'main.tf', '*.tf']);
 
 export const OUTPUTS = {
   '*': ['coverage'],
@@ -45,7 +48,8 @@ export const KIND_LABELS = {
   julia: 'Julia', r: 'R', terraform: 'Terraform', hugo: 'Hugo', bazel: 'Bazel', nix: 'Nix',
   eclipse: 'Eclipse', git: 'Git',
 };
-export const AMBIGUOUS = new Set(Object.values(OUTPUTS).flat().map(casefold));
+/** Output names also used for hand-written, committed folders: kept when the repo's .gitignore does not ignore them. */
+export const TRUST_GIT = new Set(['build', 'dist', 'out', 'bin', 'obj', 'coverage', 'public', 'resources']);
 
 const rxCache = new Map();
 function has(marker, files, dirs) {
@@ -79,16 +83,18 @@ export function detect(names) {
   }
   const kinds = [];
   const markers = [];
+  let strong = false; // a marker that is neither weak nor '.git'
   for (const [marker, kind] of MARKERS) {
     const hits = marker.split('+').map((m) => has(m, files, dirs));
     if (hits.every(Boolean)) {
+      strong = strong || (kind !== 'git' && !WEAK_MARKERS.has(marker));
       if (!kinds.includes(kind)) kinds.push(kind);
       for (const h of hits) if (!markers.includes(h)) markers.push(h);
     }
   }
-  if (!kinds.length) return null;
+  if (!strong && !kinds.includes('git')) return null;
   const outs = [];
-  for (const k of kinds.concat(kinds.some((x) => x !== 'git') ? ['*'] : [])) {
+  for (const k of strong ? kinds.concat('*') : []) {
     for (const o of OUTPUTS[k] || []) if (!outs.includes(o)) outs.push(o);
   }
   return { kind: kinds[0], kinds, markers, outputs: outs, repo: files.has('.git') || dirs.has('.git') };

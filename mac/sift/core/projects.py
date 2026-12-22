@@ -7,6 +7,9 @@ detect(names) looks at ONE folder listing: `names` are the folder's children, di
   {"kind": primary kind, "kinds": [every kind found], "markers": [the children that matched], "outputs": [folder
    names that are build output / dependency stores when they are DIRECT children of this folder], "repo": bool}
 A folder whose only marker is '.git' is a project of kind 'git' with no outputs (dotfiles repos keep bin/).
+Weak markers (Makefile, requirements.txt, environment.yml, *.tf) also sit in personal folders (a thesis with a LaTeX
+Makefile), so alone they make no project; next to '.git' they name the kind but own no outputs; next to a real marker
+they count fully.
 """
 from __future__ import annotations
 
@@ -15,7 +18,7 @@ from typing import Iterable, Optional
 
 # (marker, kind): a plain name matches a FILE child, 'name/' a DIRECTORY child, '*' = any characters; names are
 # compared case-insensitively;
-# '+' joins markers that must all be present. Order = priority of the primary kind.
+# '+' joins markers that must all be present. Order = priority of the primary kind (weak ones last, before git).
 MARKERS: tuple[tuple[str, str], ...] = (
     ("Assets/+ProjectSettings/", "unity"), ("*.uproject", "unreal"), ("project.godot", "godot"),
     ("Cargo.toml", "rust"), ("go.mod", "go"), ("pom.xml", "maven"),
@@ -28,17 +31,19 @@ MARKERS: tuple[tuple[str, str], ...] = (
     ("package.yaml", "haskell"), ("build.zig", "zig"), ("elm.json", "elm"), ("composer.json", "php"),
     ("Gemfile", "ruby"), ("*.gemspec", "ruby"), ("package.json", "node"), ("deno.json", "deno"),
     ("deno.jsonc", "deno"), ("bower.json", "node"), ("pyproject.toml", "python"), ("setup.py", "python"),
-    ("setup.cfg", "python"), ("Pipfile", "python"), ("requirements.txt", "python"), ("environment.yml", "python"),
-    ("CMakeLists.txt", "cmake"), ("meson.build", "meson"), ("Makefile", "make"), ("GNUmakefile", "make"),
-    ("makefile", "make"), ("configure.ac", "make"), ("Project.toml", "julia"), ("DESCRIPTION+NAMESPACE", "r"),
-    ("*.Rproj", "r"), ("main.tf", "terraform"), ("*.tf", "terraform"), ("hugo.toml", "hugo"), ("hugo.yaml", "hugo"),
+    ("setup.cfg", "python"), ("Pipfile", "python"),
+    ("CMakeLists.txt", "cmake"), ("meson.build", "meson"), ("configure.ac", "make"), ("Project.toml", "julia"), ("DESCRIPTION+NAMESPACE", "r"),
+    ("*.Rproj", "r"), ("hugo.toml", "hugo"), ("hugo.yaml", "hugo"),
     ("WORKSPACE", "bazel"), ("MODULE.bazel", "bazel"), ("flake.nix", "nix"), (".classpath+.project", "eclipse"),
+    ("requirements.txt", "python"), ("environment.yml", "python"), ("Makefile", "make"), ("GNUmakefile", "make"),
+    ("main.tf", "terraform"), ("*.tf", "terraform"),
     (".git/", "git"), (".git", "git"),
 )
+WEAK_MARKERS = frozenset(("requirements.txt", "environment.yml", "Makefile", "GNUmakefile", "main.tf", "*.tf"))
 
 # Folder names (compared case-insensitively) that are generated output or dependency stores when they are DIRECT
 # children of a project root of that kind; '*' = every kind except 'git'. Unique names (node_modules, .next,
-# target-like caches with a dot ...) are in exclusions.ALWAYS_SKIP instead and need no project.
+# target-like caches with a dot ...) are in exclusions.SOFT_DIRS instead and need no project.
 OUTPUTS: dict[str, tuple[str, ...]] = {
     "*": ("coverage",),
     "unity": ("Library", "Temp", "Logs", "obj", "Build", "Builds", "UserSettings", "MemoryCaptures"),
@@ -59,7 +64,9 @@ KIND_LABELS = {
     "julia": "Julia", "r": "R", "terraform": "Terraform", "hugo": "Hugo", "bazel": "Bazel", "nix": "Nix",
     "eclipse": "Eclipse", "git": "Git",
 }
-AMBIGUOUS = frozenset(n.casefold() for v in OUTPUTS.values() for n in v)
+# Output names that people also use for hand-written, committed folders (build scripts, a published dist/): when the
+# repo has a .gitignore that does not ignore them, git's word is taken and they are kept (exclusions.ScanFilter).
+TRUST_GIT = frozenset(("build", "dist", "out", "bin", "obj", "coverage", "public", "resources"))
 
 
 def _has(marker: str, files: dict, dirs: dict) -> Optional[str]:
@@ -85,18 +92,20 @@ def detect(names: Iterable[str]) -> Optional[dict]:
             files.setdefault(n.casefold(), n)
     kinds: list[str] = []
     markers: list[str] = []
+    strong = False                                  # a marker that is neither weak nor '.git'
     for marker, kind in MARKERS:
         hits = [_has(m, files, dirs) for m in marker.split("+")]
         if all(hits):
+            strong = strong or (kind != "git" and marker not in WEAK_MARKERS)
             if kind not in kinds:
                 kinds.append(kind)
             for h in hits:
                 if h not in markers:
                     markers.append(h)
-    if not kinds:
+    if not strong and "git" not in kinds:
         return None
     outs: list[str] = []
-    for k in kinds + (["*"] if any(k != "git" for k in kinds) else []):
+    for k in kinds + ["*"] if strong else []:
         for o in OUTPUTS.get(k, ()):
             if o not in outs:
                 outs.append(o)

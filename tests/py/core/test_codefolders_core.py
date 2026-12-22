@@ -138,7 +138,7 @@ def test_scan_filter_incremental_and_explain():
     assert f.wanted("a", ["package.json", ".gitignore", ".git/", "x/"]) == [".gitignore", ".git/HEAD", ".git/config",
                                                                             ".git/info/exclude"]
     f.enter("a", ["package.json", ".gitignore", ".git/", "dist/", "src/"],
-            {".gitignore": "*.log\n", ".git/HEAD": "ref: refs/heads/main\n"})
+            {".gitignore": "*.log\ndist/\n", ".git/HEAD": "ref: refs/heads/main\n"})
     assert f.classify("a/dist", True) == ("skip", "build-ambiguous")
     assert f.classify("a/x.log", False) == ("skip", "gitignore")
     ex = f.explain("a/x.log", False)
@@ -157,6 +157,84 @@ def test_scan_filter_incremental_and_explain():
     g.enter("", [".gitignore", ".siftignore", ".git/", "x.log", "y.psd"], {".gitignore": "*.log\n", ".siftignore": "*.psd\n"})
     assert g.classify("x.log", False) == ("index", None)
     assert g.classify("y.psd", False) == ("skip", "siftignore")
+
+
+def test_marker_skipped_folders_are_remembered():
+    f = exclusions.ScanFilter({})
+    f.enter("", ["py311/", "a.txt"])
+    f.enter("py311", ["pyvenv.cfg", "lib/"])
+    assert f.classify("py311", True) == ("skip", "venv")
+    assert f.classify("py311/lib/python3.11/site.py", False) == ("skip", "venv")
+    assert f.missing_ancestors("py311/lib/python3.11") == []            # a watcher never lists it again
+    assert f.enter("py311/lib", ["site.py"]) == {"skip": "venv", "project": None}   # nor by entering blindly
+    assert f.classify("py311/lib/site.py", False) == ("skip", "venv")
+    assert f.missing_ancestors("node_modules/x") == [] and f.missing_ancestors("b/c") == ["b", "b/c"]
+    # the environment was deleted and the folder is an ordinary one now
+    assert f.enter("py311", ["notes.txt"]) == {"skip": None, "project": None}
+    assert f.classify("py311/notes.txt", False) == ("index", None)
+    # and the other way round: a folder walked before becomes an environment
+    f.enter("w", ["lib/", "package.json"])
+    f.enter("w/lib", ["x.py"])
+    assert f.classify("w/lib/x.py", False) == ("index", None) and [p["root"] for p in f.projects()] == ["w"]
+    f.enter("w", ["lib/", "pyvenv.cfg", "package.json"])
+    assert f.classify("w/lib/x.py", False) == ("skip", "venv") and f.projects() == []
+
+
+def test_entering_again_replaces_the_old_rules():
+    f = exclusions.ScanFilter({})
+    f.enter("", [".git/", ".gitignore", "package.json", "logs/"], {".gitignore": "*.log\nlogs/\n"})
+    assert f.classify("a.log", False)[0] == "skip" and f.classify("logs/x.txt", False)[0] == "skip"
+    f.enter("", [".git/", "logs/"])
+    assert f.classify("a.log", False) == ("index", None) and f.classify("logs/x.txt", False) == ("index", None)
+    assert f.projects()[0]["kind"] == "git"
+
+
+def test_single_paths_agree_with_the_walk():
+    """Whatever the walk decides, classify() of the same path alone says the same, also below skipped folders."""
+    import gen_vectors_codefolders as g
+    for e in load("exclusions.json"):
+        if e["fn"] != "scan":
+            continue
+        tree, texts = g.listing(e["paths"]), e.get("texts") or {}
+        f = exclusions.ScanFilter(e["settings"], e.get("sensitive", True), root_name=e.get("rootName", ""),
+                                  root_in_repo=e.get("rootInRepo", False))
+        for d in sorted(tree, key=lambda x: (x.count("/") if x else -1, x)):
+            for a in f.missing_ancestors(d):            # what the watcher does for one folder
+                names = tree[a]
+                files = {w: texts[(a + "/" if a else "") + w] for w in f.wanted(a, names)
+                         if (a + "/" if a else "") + w in texts}
+                f.enter(a, names, files)
+        out = e["out"]
+        closed = {d for d, why in out["entered"].items() if why} | \
+                 {p[:-1] for p, v in out["verdicts"].items() if p.endswith("/") and v[0] == "skip"}
+        for p in e["paths"]:
+            q = p.rstrip("/")
+            parts = q.split("/")
+            above = [a for a in ("/".join(parts[:k]) for k in range(1, len(parts))) if a in closed]
+            got = f.classify(q, p.endswith("/"))
+            if above:
+                assert got[0] == "skip", (e["name"], p, got)
+            elif q not in closed and p in out["verdicts"]:
+                assert list(got) == out["verdicts"][p], (e["name"], p)
+
+
+def test_is_included_names_the_path_itself():
+    inc = {"include": ["proj/gen/api.js", "proj/data", "*.min.js"]}
+    assert exclusions.is_included("proj/gen/api.js", inc) and exclusions.is_included("x/a.min.js", inc)
+    assert not exclusions.is_included("proj/data/x.js", inc) and not exclusions.is_included("a.js", {"include": ["*"]})
+
+
+def test_sift_itself_is_not_generated():
+    """Hand-written code is never flagged: this repository's own sources are the sample."""
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "mac", "tools", "tests", "site/app/engine",
+                             "site/app/ui"], capture_output=True, check=False).stdout.decode().split("\0")
+    flagged = []
+    for rel in listed:
+        p = ROOT / rel
+        if rel and "/lib/" not in rel and "fixtures" not in rel and p.is_file():
+            if exclusions.sniff_generated(p.name, p.read_bytes()[:65536].decode("utf-8", "replace")):
+                flagged.append(rel)
+    assert flagged == []
 
 
 def test_sniff_generated_reads_only_the_start():

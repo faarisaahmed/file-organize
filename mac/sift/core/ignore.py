@@ -287,6 +287,25 @@ class IgnoreTree:
         self.repos[d.strip("/")] = bool(ignore_case)
         self._reset()
 
+    def forget(self, d: str) -> None:
+        """Drop what was added for the folder d (before it is listed again)."""
+        d = d.strip("/")
+        self.files.pop(d, None)
+        self.repos.pop(d, None)
+        self._reset()
+
+    def has_gitignore(self, d: str) -> bool:
+        """True when a .gitignore with at least one rule covers the children of d (up to its repo root)."""
+        chain = self._chain(d.strip("/"))
+        if not (self.root_in_repo or any(r for _, _, r in chain)):
+            return False
+        for _d, fs, is_repo in chain:
+            if fs and "gitignore" in fs and fs["gitignore"].rules:
+                return True
+            if is_repo:
+                return False
+        return False
+
     def _repo_ignore_case(self, d: str) -> bool:
         for a in _ancestors(d):
             if a in self.repos:
@@ -312,9 +331,9 @@ class IgnoreTree:
             self._chains[d] = c
         return c
 
-    def check(self, rel: str, is_dir: bool) -> Optional[dict]:
+    def check(self, rel: str, is_dir: bool, under: Optional[str] = None) -> Optional[dict]:
         """The deciding rule for `rel` itself (ancestors not considered) -> None or
-        {"ignored": bool, "kind", "source", "line", "pattern"}."""
+        {"ignored": bool, "kind", "source", "line", "pattern"}. `under`: only ignore files in that folder or below."""
         rel = rel.strip("/")
         if not rel:
             return None
@@ -325,7 +344,7 @@ class IgnoreTree:
         found: dict[str, tuple] = {}
         saw_git = False
         for _d, fs, is_repo in chain:
-            if fs:
+            if fs and (under is None or _d == under or _d.startswith(under + "/")):
                 for kind, f in fs.items():
                     if kind in found or (kind in GIT_KINDS and (not any_git or saw_git)):
                         continue

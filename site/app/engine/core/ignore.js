@@ -252,6 +252,25 @@ export class IgnoreTree {
     this.reset();
   }
 
+  /** Drop what was added for the folder (before it is listed again). */
+  forget(dir) {
+    const d = strip(dir);
+    this.files.delete(d);
+    this.repos.delete(d);
+    this.reset();
+  }
+
+  /** True when a .gitignore with at least one rule covers the folder's children (up to its repo root). */
+  hasGitignore(dir) {
+    const chain = this.chain(strip(dir));
+    if (!(this.rootInRepo || chain.some((x) => x[2]))) return false;
+    for (const [, fs, isRepo] of chain) {
+      if (fs && fs.has('gitignore') && fs.get('gitignore').rules.length) return true;
+      if (isRepo) return false;
+    }
+    return false;
+  }
+
   chain(d) {
     let c = this.chains.get(d);
     if (!c) {
@@ -262,8 +281,9 @@ export class IgnoreTree {
     return c;
   }
 
-  /** The deciding rule for `rel` itself -> null or {ignored, kind, source, line, pattern}. */
-  check(relPath, isDir) {
+  /** The deciding rule for `rel` itself -> null or {ignored, kind, source, line, pattern}. `under`: only ignore files
+   * in that folder or below. */
+  check(relPath, isDir, under = null) {
     const rel = strip(relPath);
     if (!rel) return null;
     const chain = this.chain(parentOf(rel));
@@ -271,8 +291,8 @@ export class IgnoreTree {
     const anyGit = this.rootInRepo || chain.some((x) => x[2]);
     const found = new Map();
     let sawGit = false;
-    for (const [, fs, isRepo] of chain) {
-      if (fs) {
+    for (const [d, fs, isRepo] of chain) {
+      if (fs && (under === null || d === under || d.startsWith(`${under}/`))) {
         for (const [kind, f] of fs) {
           if (found.has(kind) || (GIT_KINDS.has(kind) && (!anyGit || sawGit))) continue;
           const r = f.match(rel, isDir);
