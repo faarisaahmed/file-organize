@@ -161,6 +161,7 @@ export function mount(ctx) {
       const rules = h('details', { class: 'root-rules', 'data-focus-key': `rules-${r.id}` }, h('summary', null, dom.icon('chevron-right', { class: 'disc' }), 'Skip folders and private files'),
         globList(r, 'exclude', 'Skip these folders', 'Sift does not look inside them at all.', 'e.g. Archive/old or *.iso'),
         globList(r, 'namesOnly', 'Names only', 'Sift finds these by name but never reads inside them.', 'e.g. Clients/** or *.kdbx'),
+        globList(r, 'include', 'Always include', 'Found even if .gitignore lists it or it looks like build output. A name alone means every folder of that name; /name only the one at the top.', 'e.g. /data or web/dist'),
         toggle(h, { id: `root-git-${r.id}`, label: 'Leave out what .gitignore lists', hint: 'In code projects: files the project itself does not keep.',
           checked: (r.settings || {}).respectGitignore !== false, onchange: async (on) => { try { await engine.setRootSettings(r.id, { respectGitignore: on }); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }));
       const skipped = skipText(r.skipped);
