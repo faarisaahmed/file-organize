@@ -12,6 +12,7 @@
 import { applyCapabilities } from '../../engine/contract.js';
 import { startDownload as downloadHelpers, cancelModel, stateText } from './helpers.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, isWebKitBrowser, uid } from './toasts.js';
+import { isWindows } from '../keys.js';
 import { firstRunStages, firstRunCounts, isScanning, queueIdle } from '../homedata.js';
 
 export const KEYS = [];
@@ -62,10 +63,14 @@ export function isFolderBlocked(e) {
   return reason === 'refused' || reason === 'blocked';
 }
 
+/** Said before the picker opens on Windows (what the browsers refuse there: tests/windows/facts.spec.mjs). */
+export const WINDOWS_TIP = 'Browsers don\u2019t open all of Documents, Desktop or Downloads: pick a folder inside them. In OneDrive, files that are only online are downloaded when Sift reads them.';
+
 /** §3.9 text, naming the refused folder when the engine knows it. */
-export function blockedText(e) {
+export function blockedText(e, windows = isWindows) {
   const name = e && e.details && (e.details.name || e.details.folder);
   const what = name ? `your whole ${name} folder` : 'that folder';
+  if (windows) return `Browsers don't let websites open ${what} on Windows. Pick a folder inside it. Pictures, Music, Videos and OneDrive open as they are.`;
   return `Chrome doesn't let websites open ${what}. Pick a folder inside it, or use the Mac app for whole-Mac search.`;
 }
 
@@ -624,9 +629,10 @@ export function mount(ctx) {
         demo ? null : h('p', { class: 'welcome-sample' }, 'Not ready? ', h('a', { class: 'link', href: './?demo' }, 'Look around with sample files', dom.icon('arrow-right'))),
         snapshot ? h('p', { class: 'welcome-note' }, "This browser can read a copy of a folder, but can't watch it or change it. Drop the folder again any time to pick up new files. Chrome and Edge can do both.") : null,
         snapshot && isWebKitBrowser() ? h('p', { class: 'welcome-note is-warn' }, "Safari deletes a website's data after 7 days without a visit. Export your tags (Settings → Privacy) to keep them.") : null,
+        isWindows && caps.directoryPicker ? h('p', { class: 'welcome-note' }, WINDOWS_TIP) : null,
         speechRow,
         status);
-      put(frame.foot, restore, restoreInput, dots(1), h('a', { href: '../#mac', class: 'welcome-quiet' }, 'Or get the Mac app →'));
+      put(frame.foot, restore, restoreInput, dots(1), isWindows ? h('span') : h('a', { href: '../#mac', class: 'welcome-quiet' }, 'Or get the Mac app →'));
     };
 
     // ------------------------------------------------------------ open on step 1

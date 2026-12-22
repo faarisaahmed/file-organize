@@ -42,6 +42,17 @@ export const TABLE = [
   ]],
 ];
 
+/** The table for this computer and engine: rows it cannot do are left out, "Trash" is the one files go to. */
+export function tableFor(caps = {}, { mac = true, windows = false } = {}) {
+  const sift = caps.siftTrash && !caps.systemTrash;
+  return TABLE.map(([title, rows]) => [title, rows.filter(([, what]) => !what.startsWith('Show in Finder') || caps.revealInFileManager).map(([combos, what]) => {
+    let keysOf = combos;
+    if (what.startsWith('Play') && windows) keysOf = [['K']];                       // Alt Space opens the window menu
+    if (what.startsWith('Move to Trash') && !mac) keysOf = [['Del']];
+    return [keysOf, sift ? what.replace('Move to Trash', 'Move to Sift Trash') : what];
+  })]);
+}
+
 export const TIPS = [
   ['"wifi password"', 'exact words, in this order'],
   ['invoice -draft', 'leave out files that contain a word'],
@@ -73,7 +84,8 @@ export function mount(ctx) {
   const off = bindSheet(ctx, 'shortcuts', root, () => {
     const frame = kitSheet(ctx, { name: 'shortcuts', title: 'Keyboard shortcuts', size: 'lg', className: 'shortcuts-sheet' });
     const cols = h('div', { class: 'shortcut-cols' });
-    for (const [title, rows] of TABLE) {
+    const caps = (store.get('info') || {}).capabilities || (ctx.engine && ctx.engine.capabilities) || {};
+    for (const [title, rows] of tableFor(caps, { mac: keys.isMac, windows: keys.isWindows })) {
       put(cols, h('section', { class: 'shortcut-group' }, h('h2', { class: 'section-title' }, title),
         h('dl', { class: 'shortcut-list' }, rows.flatMap(([combos, what]) => [
           h('dt', null, combos.map((c, i) => [i ? h('span', { class: 'or' }, ' or ') : null, kbd(c)])),

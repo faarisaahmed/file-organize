@@ -5,7 +5,8 @@ classify(rel_path, is_dir, root_settings, sensitive_defaults) -> 'skip' | 'names
 classify_why(...) -> (verdict, reason): the same verdict with the reason (REASONS) or None for 'index'.
   rel_path: NFC, '/'-separated, relative to the root ('' = the root itself).
   root_settings: {"exclude": [glob], "namesOnly": [glob], "include": [glob]?, "respectGitignore": bool?,
-                  "atHome": bool?}
+                  "atHome": bool?, "windows": bool?}
+  (`windows`: the engine says that the folder is on a Windows computer; its own files and folders are skipped too)
   An `include` glob lifts the soft rule that skipped the very path it names (a dependency store, virtualenv, cache,
   build output, git-ignored folder, or a lockfile/minified/generated file name) and, below that folder, the ignore
   rules written above it. Everything else is still judged below it: including a git-ignored 'proj/data' does not bring
@@ -35,6 +36,10 @@ SKIP_DIRS = frozenset(x.casefold() for x in (
     ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", ".tox", ".cache", "Caches",
     "DerivedData", ".Trash", ".Trashes", ".Spotlight-V100", ".fseventsd", ".DocumentRevisions-V100",
     "_Sift Trash"))
+WIN_SKIP_DIRS = frozenset(("$recycle.bin", "system volume information", "appdata", "$windows.~bt", "$windows.~ws",
+                           "$winreagent", "msocache", "found.000"))
+WIN_SKIP_FILE_GLOBS = ("desktop.ini", "thumbs.db", "ehthumbs*.db", "ntuser.*", "pagefile.sys", "swapfile.sys",
+                       "hiberfil.sys", "*.lnk")
 BUNDLE_EXTS = frozenset(("app", "photoslibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle",
                          "logicx", "bundle", "framework", "xcodeproj", "xcworkspace"))
 SKIP_FILE_NAMES = frozenset((".ds_store", "icon\r"))
@@ -376,6 +381,8 @@ def _why(p: str, is_dir: bool, rs: dict, sd: bool, start: int = 0, ctx=None) -> 
         r = _HARD.get(cf)
         if r:
             return ("skip", r)
+        if rs.get("windows") and cf in WIN_SKIP_DIRS:
+            return ("skip", "system")
         if i == 0 and cf == "library" and rs.get("atHome"):
             return ("skip", "system")
         if _ext(comp) == "download":
@@ -385,6 +392,8 @@ def _why(p: str, is_dir: bool, rs: dict, sd: bool, start: int = 0, ctx=None) -> 
     if not is_dir:
         cf = name.casefold()
         if cf in SKIP_FILE_NAMES or _any_glob(SKIP_FILE_GLOBS, name):
+            return ("skip", "junk")
+        if rs.get("windows") and _any_glob(WIN_SKIP_FILE_GLOBS, name):
             return ("skip", "junk")
         if _HARD.get(cf) == "vcs":
             return ("skip", "vcs")              # a '.git' FILE (worktree / submodule link)

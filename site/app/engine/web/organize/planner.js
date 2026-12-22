@@ -60,8 +60,8 @@ export function makeTitle(op, n, undoTitle = null) {
   const files = `${n.toLocaleString('en-US')} file${n === 1 ? '' : 's'}`;
   if (op === 'rename') return `Rename ${files}`;
   if (op === 'move') return `Move ${files}`;
-  if (op === 'trash') return `Move ${files} to Trash`;
-  if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Trash`;
+  if (op === 'trash') return `Move ${files} to Sift Trash`;
+  if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Sift Trash`;
   if (op === 'undo') return `Undo \u201c${undoTitle || 'the last change'}\u201d`;
   return `${op[0].toUpperCase()}${op.slice(1)} ${files}`;
 }
@@ -76,6 +76,7 @@ export function windowsNote(typed) {
   if (signs.length) cant.push(`contain ${list(signs)}`);
   if (signs.length < p.chars.length) cant.push('contain tabs or line breaks');
   if (p.ends) cant.push('start with a space or end with a dot or space');
+  if (p.tilde) cant.push('have a ~ where browsers on Windows hide the file');
   const out = [];
   if (cant.length) out.push(`names can\u2019t ${cant.join(' or ')}`);
   if (p.reserved) out.push(`\u201c${windowsName(typed).replace(/_(?=\.|$)/, '')}\u201d is a name Windows keeps for itself`);
@@ -324,7 +325,7 @@ export async function buildPlan(env, req, extra = {}) {
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
     await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { measure: false }) } : null);
-    await markOutside(handle, ops, new RootFilter(rootSettings(root), env.sensitive, { rootName }));
+    await markOutside(handle, ops, new RootFilter({ ...rootSettings(root), windows: Boolean(env.windows) }, env.sensitive, { rootName }));
   }
 
   // display paths and warnings

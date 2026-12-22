@@ -1,0 +1,42 @@
+/* High contrast (Windows "Contrast themes", forced-colors). Owner: WINDOWS.
+   The browser replaces every colour by the person's own and drops all shadows, so what Sift says with a shadow or a tint
+   has to be said again with a line or a system colour: the focus ring, the edges of cards and layers, what is selected or
+   switched on, how far a bar has come. System colour keywords only; nothing here applies without the setting. */
+@media (forced-colors: active) {
+  :focus-visible, .field:focus, input:focus { outline: 2px solid Highlight !important; outline-offset: 1px; }
+  .sheet-body:focus-visible { outline: none !important; }
+
+  /* edges */
+  :is(.card, .btn, .chip, .seg, .badge, .kbd, .field, .pill, .qpill, .banner, .toast, .tb-field, .drop-zone, .selbar, .check, .welcome-note):not(:focus-visible) {
+    outline: 1px solid ButtonBorder; outline-offset: -1px;
+  }
+  :is(.sheet, .popover, .menu, .ctx-menu, .ql, .sg-panel):not(:focus-visible) { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .btn.danger { outline-width: 2px; }
+  :is(.btn, .chip, .check, input.switch):disabled { color: GrayText; outline-color: GrayText; opacity: 1; }
+
+  /* selected, current, on */
+  :is(.hit-row.selected, .sg-row.active, .tag-opt.is-active, .qpill.selected, .chip.on, .menu-item:focus, .btn.primary:not(:disabled),
+    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .badge.accent, .sb-row[aria-current="page"], .folder-btn[aria-selected="true"],
+    .settings-tab[aria-selected="true"], .seg > :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on)) {
+    forced-color-adjust: none; background: Highlight; color: HighlightText;
+  }
+  :is(.hit-row.selected, .sg-row.active, .tag-opt.is-active, .qpill.selected, .chip.on, .menu-item:focus, .btn.primary:not(:disabled),
+    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .sb-row[aria-current="page"], .folder-btn[aria-selected="true"],
+    .settings-tab[aria-selected="true"], .seg > :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on))
+    :is(*, *::before):not(mark):not(img) { color: HighlightText; }
+  :is(.tile.selected .tile-media, .tile[data-context] .tile-media, .hit-row[data-context], .hcard[data-context] .hc-media) { outline: 3px solid Highlight; }
+
+  input.switch, .switch {
+    forced-color-adjust: none; background-color: Canvas; outline: 1px solid CanvasText; outline-offset: 0;
+    background-image: radial-gradient(circle at 9px 50%, CanvasText 6px, transparent 6.5px);
+  }
+  input.switch:checked, .switch:checked { background-color: Highlight; background-image: radial-gradient(circle at 9px 50%, HighlightText 6px, transparent 6.5px); }
+  input.check:checked, .check.on, .check[aria-checked="true"], input.check:indeterminate { forced-color-adjust: none; background-color: Highlight; }
+
+  /* bars and dots */
+  :is(.progress, .bar) { outline: 1px solid CanvasText; }
+  :is(.progress > .progress-bar, .progress > span, .bar-fill, .tb-progress-fill, .pv-prog, .tb-dot, .welcome-dots > .on, .hit-row.selected::before) {
+    forced-color-adjust: none; background: Highlight;
+  }
+  mark { forced-color-adjust: none; background: Mark; color: MarkText; }
+}

@@ -15,6 +15,7 @@ import { tokenize, quoteValue, applyScope, plainWords, isShortText, dropWords, n
 import { titleOf, highlightTerms, act, filetypes } from './preview/_common.js';
 import { iconOf, tintOf, langName } from '../kinds.js';
 import { isMac } from '../keys.js';
+import * as install from '../install.js';
 
 export const KEYS = [];
 
@@ -143,7 +144,7 @@ export function filterSuggestions(text, data = {}) {
 }
 
 /** Commands of the palette, in order. `cap` = the capability an action needs (hidden without it). */
-export function actionList(caps = {}, { recent = 0 } = {}) {
+export function actionList(caps = {}, { recent = 0, installable = false } = {}) {
   const mod = isMac ? '⌘' : 'Ctrl+';
   const alt = isMac ? '⌥' : 'Alt+';
   return [
@@ -155,6 +156,7 @@ export function actionList(caps = {}, { recent = 0 } = {}) {
     { id: 'settings', label: 'Settings', icon: 'gear', key: `${mod},`, words: 'preferences options privacy' },
     { id: 'shortcuts', label: 'Shortcuts', icon: 'info', key: '?', words: 'keyboard keys help tips' },
     { id: 'sidebar', label: 'Toggle sidebar', icon: 'sidebar', key: isMac ? `${alt}${mod}S` : `${mod}${alt}S`, words: 'hide show' },
+    ...(installable ? [{ id: 'install', label: 'Install Sift as an app', icon: 'download', words: 'window desktop start menu', quiet: true }] : []),
     ...(recent ? [{ id: 'clear-recent', label: 'Clear recent searches', icon: 'x', words: 'history forget remove', quiet: true }] : []),
   ].filter((a) => !a.cap || caps[a.cap]);
 }
@@ -314,6 +316,7 @@ export function mount(ctx) {
     settings: () => act(ctx, 'openSheet', 'settings'),
     shortcuts: () => act(ctx, 'openSheet', 'shortcuts'),
     sidebar: () => { const b = document.getElementById('sidebar-toggle'); if (b) b.click(); },
+    install: () => { install.install(); },
     'clear-recent': () => ctl.clearRecent(),
   };
   const actionItems = (listed) => listed.map((a) => ({ key: `a:${a.id}`, label: a.label, icon: a.icon, hint: a.key, cap: a.cap, run: RUN[a.id] }));
@@ -327,7 +330,7 @@ export function mount(ctx) {
     dom.clear(list);
     items = [];
     active = -1;
-    const all = actionList(caps(), { recent: ctl.recent().length });
+    const all = actionList(caps(), { recent: ctl.recent().length, installable: install.available() });
     if (command) group('Actions', actionItems(matchActions(all, text)));
     else {
       const words = Boolean(normQuery(text));

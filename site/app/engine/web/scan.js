@@ -6,7 +6,7 @@
 //   feedFolders(root, filter, d) lets a filter judge paths in one folder without a walk (organize: destinations)
 //   ScanTally                    what was kept and skipped, by folder, reason and project -> SkipSummary / ScanPreview
 //   SkipCounter                  counts the files inside the skipped folders later, in slices, when the UI asks
-import { HARD_REASONS, ScanFilter, classify, isBundle } from '../core/exclusions.js';
+import { HARD_REASONS, ScanFilter, classify, globMatch, isBundle } from '../core/exclusions.js';
 import { casefold } from '../core/identifiers.js';
 import { languageMix } from '../core/projects.js';
 import { childHandle } from './names.js';
@@ -61,11 +61,16 @@ export async function readable(h) {
  * trimmed by the settings page. */
 const coreGlobs = (list) => (Array.isArray(list) ? list : []).map((g) => `/${g}/`);
 
+/** Does a names-only pattern mean every file of a folder ('*'; x + '/**' + '/*' once a larger folder took it in)? */
+const allFiles = (g) => /(^|\/)\*+$/.test(String(g));
+
 /** ScanFilter plus:
  *  - `exclude` patterns that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
  *    unticking a thousand folders costs nothing per file, and 'docs/**' skips the folder docs itself unopened;
  *  - `gitignoreOff` (internal): folders that were roots with "Respect .gitignore" off before this root absorbed them. In
- *    them only .siftignore files hide anything; the rest of the root keeps its own setting. */
+ *    them only .siftignore files hide anything; the rest of the root keeps its own setting;
+ *  - `noReads` (option): no ignore file is read in a folder whose files are all names-only. On Windows that is how a folder
+ *    of online storage starts, and reading a file that is only online downloads it. */
 export class RootFilter extends ScanFilter {
   constructor(settings = null, sensitive = true, opts = {}) {
     const at = new Set();
@@ -81,7 +86,17 @@ export class RootFilter extends ScanFilter {
     super({ ...(settings || {}), exclude: coreGlobs(rest), namesOnly: coreGlobs(settings && settings.namesOnly) }, sensitive, opts);
     this.at = at;
     this.whole = whole;
+    this.noReads = Boolean(opts.noReads);
+    this.namesAllGlobs = ((settings && settings.namesOnly) || []).filter(allFiles);
     this.off = new Set(this.respect ? ((settings && settings.gitignoreOff) || []).map(nfc) : []);
+  }
+
+  /** The user (or the start setting of online storage) made every file beside this one names-only. */
+  namesAll(rel) { return this.namesAllGlobs.some((g) => globMatch(g, rel)); }
+
+  wanted(relDir, names) {
+    if (this.noReads && this.namesAllGlobs.length && this.namesAll(`${relDir ? `${relDir}/` : ''}.gitignore`)) return [];
+    return super.wanted(relDir, names);
   }
 
   obeys(p, kind) {
@@ -268,6 +283,53 @@ export class ScanTally {
   }
 }
 
+// ------------------------------------------------------------------ links (Windows)
+const LOOP_CHECKS = 4;
+
+/** What a folder lists, to compare it with another: the names now, size and date of a few files when the names agree. */
+function lookOf(kids) {
+  const some = kids.filter((k) => !k.dir).sort((a, b) => byText(a.name, b.name)).slice(0, 3);
+  let dates = null;
+  return { names: new Set(kids.map((k) => (k.dir ? `${k.name}/` : k.name))),
+    dates: () => (dates ||= Promise.all(some.map((k) => k.h.getFile().then((f) => `${f.size}|${f.lastModified}`, () => ''))).then((x) => x.join('/'))) };
+}
+async function sameLook(a, b) {
+  if (a.names.size !== b.names.size) return false;
+  for (const n of a.names) if (!b.names.has(n)) return false;
+  return (await a.dates()) === (await b.dates());
+}
+
+/**
+ * Windows: is this folder a link (junction) back to a folder above it? The browser follows links and does not tell, so a
+ * folder linked to its own parent goes on for as long as a path may be, and its files would be found again each time.
+ * It is a link when it lists the same as an ancestor and so does every further step along the same way down: a real copy
+ * of a folder inside itself ends after one or two.
+ * @param {{h:FileSystemDirectoryHandle, name:string, look:object, up:object|null}} node up: the folder above, the same shape
+ */
+async function linksUp(node) {
+  if (!node.look.names.size) return false;
+  const way = [node.name];
+  for (let a = node.up; a; way.unshift(a.name), a = a.up) {
+    if (!(await sameLook(a.look, node.look))) continue;
+    let at = node.h;
+    let n = 0;
+    for (let same = true; same && n < LOOP_CHECKS; n += same ? 1 : 0) {
+      for (const part of way) {
+        const next = await childHandle(at, part, 'directory').catch(() => null);
+        if (next) { at = next; continue; }
+        // listed but not to be opened: the path got too long for Windows, which only a loop does this regularly
+        const kids = await listHandle(at).catch(() => null);
+        if (kids === null || kids.some((k) => k.dir && k.name === part)) return true;
+        same = false;
+        break;
+      }
+      if (same) { const kids = await listHandle(at).catch(() => null); same = !kids || await sameLook(lookOf(kids), a.look); }
+    }
+    if (n === LOOP_CHECKS) return true;
+  }
+  return false;
+}
+
 // ------------------------------------------------------------------ the walk
 /** getFile() for the kept files, a few at a time, so no more than STAT_BACKLOG handles are ever held. */
 class StatPool {
@@ -306,7 +368,8 @@ function breather() {
 
 /**
  * @typedef {{filter?:ScanFilter, settings?:object, sensitive?:boolean, rootName?:string, maxFiles:number,
- *   confirmOver?:number, known?:Set<string>, langOf?:Function, onProgress?:(found:number, tally:ScanTally)=>void, signal?:AbortSignal}} WalkOptions
+ *   followsLinks?:boolean, confirmOver?:number, known?:Set<string>, langOf?:Function, onProgress?:(found:number, tally:ScanTally)=>void, signal?:AbortSignal}} WalkOptions
+ *  followsLinks: the browser follows links (Windows): one that leads back to a folder above it is left out (`links`).
  *  maxFiles: the walk stops at one file more (truncated). confirmOver: with more files than this that are not in `known`
  *  (the paths the index has: rows the walk does not meet again never count) nothing is collected any more, but the walk goes on counting to the end: {confirm: true, files: []}, tally.files = all of them.
  */
@@ -316,6 +379,7 @@ async function walkTree(src, o) {
   const confirmOver = Number(o.confirmOver ?? Infinity);
   let files = [];
   const failedDirs = [];
+  const links = [];
   const breathe = breather();
   let fresh = 0;                                         // kept files the index does not have
   let confirm = false;
@@ -349,6 +413,10 @@ async function walkTree(src, o) {
     }
     if (!kids || stop()) return;
     const { rel } = node;
+    if (o.followsLinks && src.links) {
+      node.look = lookOf(kids);
+      if (await linksUp(node)) { links.push(rel); return; }
+    }
     const skip = await enterFolder(filter, rel, kids, (p) => src.read(node, kids, p));
     if (skip) { tally.skipDir(rel, skip, src.count(node)); return; }
     const prefix = rel ? `${rel}/` : '';
@@ -363,7 +431,7 @@ async function walkTree(src, o) {
         if (k.dir) tally.skipDir(r, reason, src.count({ rel: r }));
         else tally.skipFile(rel, reason);
       } else if (!k.dir) add(rel, project, k.name, r, sensOf(verdict, reason), k, false);
-      else if (!isBundle(k.name)) stack.push(src.child(k, r));
+      else if (!isBundle(k.name)) stack.push(src.child(k, r, node));
       else if (src.bundles) add(rel, project, k.name, r, sensOf(verdict, reason), k, true);
     }
     const room = src.room();
@@ -385,7 +453,7 @@ async function walkTree(src, o) {
   });
   if (fatal) { src.dropStats(); throw fatal; }
   await src.done();
-  return { files: files.filter((f) => !f.error), failedDirs, truncated: truncated && !confirm, confirm,
+  return { files: files.filter((f) => !f.error), failedDirs, links, truncated: truncated && !confirm, confirm,
     unreadable: files.filter((f) => f.error).map((f) => f.rel), total: tally.files, tally, filter };
 }
 
@@ -443,18 +511,19 @@ export async function feedFolders(root, filter, relDir) {
 }
 
 /**
- * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle?}], failedDirs:[rel], truncated, confirm,
+ * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle?}], failedDirs:[rel], links:[rel], truncated, confirm,
  * unreadable:[rel], total, tally, filter}. Throws when the root itself cannot be listed.
  * @param {FileSystemDirectoryHandle} root @param {WalkOptions} o
  */
 export async function walkHandle(root, o) {
   const pool = new StatPool();
   return walkTree({
-    root: { rel: '', h: root },
+    root: { rel: '', h: root, name: '', up: null },
     bundles: true,
+    links: true,
     list: (node, stop) => listHandle(node.h, stop),
     read: (node, kids, path) => readRules(kids, path),
-    child: (k, rel) => ({ rel, h: k.h }),
+    child: (k, rel, up) => ({ rel, h: k.h, ...(o.followsLinks ? { name: k.name, up } : {}) }),
     count: () => null,
     stat: (rec, k) => pool.push(rec, k.h),
     room: () => pool.room(),
@@ -527,9 +596,10 @@ export async function walkFiles(files, paths, o) {
 const COUNT_ORDER = ['deps', 'build-ambiguous', 'gitignore', 'venv', 'build', 'ignorefile', 'siftignore', 'git-exclude', 'excluded', 'cache', 'vcs', 'system'];
 
 export class SkipCounter {
-  /** @param {FileSystemDirectoryHandle} root @param {ScanTally} tally */
-  constructor(root, tally) {
+  /** @param {FileSystemDirectoryHandle} root @param {ScanTally} tally @param {{followsLinks?:boolean}} [o] as in WalkOptions */
+  constructor(root, tally, { followsLinks = false } = {}) {
     this.root = root;
+    this.followsLinks = followsLinks;
     this.tally = tally;
     const rank = (r) => { const i = COUNT_ORDER.indexOf(r); return i < 0 ? COUNT_ORDER.length : i; };
     this.jobs = [...tally.folders].filter(([, f]) => f.files === null && !NEVER_COUNTED.has(f.reason)).sort((a, b) => rank(b[1].reason) - rank(a[1].reason)).map(([rel]) => rel);
@@ -569,10 +639,16 @@ export class SkipCounter {
     return !this.lost;
   }
 
-  async list({ job, h }) {
+  async list({ job, h, name = '', up = null }) {
     try {
       if (!h) { h = this.root; for (const p of job.rel.split('/')) h = await childHandle(h, p, 'directory'); }
-      for await (const [, kid] of h.entries()) {
+      if (this.followsLinks) {                           // (the packages of a workspace link to each other)
+        const kids = await listHandle(h);
+        const node = { h, name, look: lookOf(kids), up };
+        if (!(await linksUp(node))) {
+          for (const k of kids) if (k.dir) { job.open++; this.stack.push({ job, h: k.h, name: k.name, up: node }); } else job.n++;
+        }
+      } else for await (const [, kid] of h.entries()) {
         if (kid.kind === 'directory') { job.open++; this.stack.push({ job, h: kid }); } else job.n++;
       }
     } catch (e) {

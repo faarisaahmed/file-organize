@@ -15,6 +15,7 @@
 //   pickBackupFile() -> FileSystemFileHandle|null
 import { ERR, SiftError } from '../contract.js';
 import { withTransfer } from '../rpc.js';
+import { isWindows } from './platform.js';
 
 const AUDIO_RATE = 16000;
 
@@ -119,7 +120,7 @@ export async function pickFolders({ doc = globalThis.document } = {}) {
     } catch (e) {
       if (e && e.name === 'AbortError') return [];
       if (e && (e.name === 'SecurityError' || e.name === 'NotAllowedError')) {
-        throw new SiftError(ERR.PERMISSION, "The browser won't share that folder. Pick a folder inside it, or use the Mac app.", { reason: 'refused' });
+        throw new SiftError(ERR.PERMISSION, `The browser won't share that folder. Pick a folder inside it${isWindows() ? '' : ', or use the Mac app'}.`, { reason: 'refused' });
       }
       throw new SiftError(ERR.INTERNAL, String((e && e.message) || e));
     }

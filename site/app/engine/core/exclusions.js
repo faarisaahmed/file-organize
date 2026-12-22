@@ -5,7 +5,9 @@
 // classifyWhy(...) -> [verdict, reason]; ScanFilter: the folder-listing-aware rules (ignore files, virtualenv
 // markers, project build folders); the Python module describes them.
 //   relPath: NFC, '/'-separated, relative to the root ('' = the root itself).
-//   rootSettings: {exclude: [glob], namesOnly: [glob], include?: [glob], respectGitignore?: bool, atHome?: bool}
+//   rootSettings: {exclude: [glob], namesOnly: [glob], include?: [glob], respectGitignore?: bool, atHome?: bool,
+//     windows?: bool}
+//   (`windows`: the engine says that the folder is on a Windows computer; its own files and folders are skipped too)
 // Globs: '*' within one component, '**' across components, '?' one char, matched case-insensitively against the
 // whole relative path; a glob without '/' also matches any single component (and so everything below it).
 // A bundle directory classifies as 'index' (one row); the scanner must not walk into it: isBundle(name) tells it.
@@ -16,6 +18,9 @@ import * as projects from './projects.js';
 const LEGACY_SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', '__pycache__', '.venv', 'venv', '.tox', '.cache',
   'Caches', 'DerivedData', '.Trash', '.Trashes', '.Spotlight-V100', '.fseventsd', '.DocumentRevisions-V100',
   '_Sift Trash'].map(casefold));
+const WIN_SKIP_DIRS = new Set(['$recycle.bin', 'system volume information', 'appdata', '$windows.~bt', '$windows.~ws',
+  '$winreagent', 'msocache', 'found.000']);
+const WIN_SKIP_FILE_GLOBS = ['desktop.ini', 'thumbs.db', 'ehthumbs*.db', 'ntuser.*', 'pagefile.sys', 'swapfile.sys', 'hiberfil.sys', '*.lnk'];
 const BUNDLE_EXTS = new Set(['app', 'photoslibrary', 'musiclibrary', 'tvlibrary', 'imovielibrary', 'fcpbundle',
   'logicx', 'bundle', 'framework', 'xcodeproj', 'xcworkspace']);
 const SKIP_FILE_NAMES = new Set(['.ds_store', 'icon\r']);
@@ -352,6 +357,7 @@ function why(p, isDir, rs, sd, start = 0, ctx = null) {
     const cf = casefold(comp);
     const r = HARD.get(cf);
     if (r) return ['skip', r];
+    if (truthy(rs.windows) && WIN_SKIP_DIRS.has(cf)) return ['skip', 'system'];
     if (i === 0 && cf === 'library' && truthy(rs.atHome)) return ['skip', 'system'];
     if (ext(comp) === 'download') return ['skip', 'system'];
     if (isBundle(comp) && (i < dirs.length - 1 || !isDir)) return ['skip', 'bundle-inner']; // inside a bundle
@@ -359,6 +365,7 @@ function why(p, isDir, rs, sd, start = 0, ctx = null) {
   if (!isDir) {
     const cf = casefold(name);
     if (SKIP_FILE_NAMES.has(cf) || anyGlob(SKIP_FILE_GLOBS, name)) return ['skip', 'junk'];
+    if (truthy(rs.windows) && anyGlob(WIN_SKIP_FILE_GLOBS, name)) return ['skip', 'junk'];
     if (HARD.get(cf) === 'vcs') return ['skip', 'vcs']; // a '.git' FILE (worktree / submodule link)
   }
   for (const g of rs.exclude || []) if (globMatch(String(g), p)) return ['skip', 'excluded'];

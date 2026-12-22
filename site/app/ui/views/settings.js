@@ -10,7 +10,9 @@ import { controller } from './preview/_search.js';
 import { refreshHome } from '../homedata.js';
 import { rootStateText } from './activity.js';
 import { previewUndo } from './organize.js';
-import { sourcesFromInput } from './welcome.js';
+import { sourcesFromInput, WINDOWS_TIP } from './welcome.js';
+import { isWindows } from '../keys.js';
+import * as install from '../install.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
@@ -149,7 +151,8 @@ export function mount(ctx) {
       return [
         group(null, h('p', { class: 'section-lede' }, 'The folders Sift searches. Removing a folder only removes it from Sift’s index; your files are never touched.'),
           roots.length ? list : emptyState('folder', 'No folders yet', 'Add one to start searching.'), h('div', { class: 'row-actions' }, addBtn, dirInput),
-          snap ? h('p', { class: 'muted' }, 'Live folders and file changes need Chrome, Edge or the Mac app.') : null),
+          snap ? h('p', { class: 'muted' }, isWindows ? 'Live folders and file changes need Chrome or Edge.' : 'Live folders and file changes need Chrome, Edge or the Mac app.')
+            : isWindows && caps.directoryPicker ? h('p', { class: 'muted' }, WINDOWS_TIP, ' Names only (in a folder’s options) keeps Sift from reading them.') : null),
       ];
     };
 
@@ -387,7 +390,7 @@ export function mount(ctx) {
           checked: s['reading.pauseOnBattery'], onchange: (on) => setSetting({ 'reading.pauseOnBattery': on }),
         }))));
       } else {
-        out.push(group('Text in photos', h('p', { class: 'section-lede' }, 'In the browser, Sift reads text in English only. The Mac app reads 14 languages.')));
+        out.push(group('Text in photos', h('p', { class: 'section-lede' }, `In the browser, Sift reads text in English only.${isWindows ? '' : ' The Mac app reads 14 languages.'}`)));
       }
       out.push(group('Videos', card(toggle(h, {
         id: 'set-videotext', label: 'Read on-screen text in videos automatically',
@@ -436,7 +439,7 @@ export function mount(ctx) {
         out.push(group('Browser storage',
           chip ? h('p', { class: 'storage-line' }, h('span', { class: ['state-chip', `is-${chip[1]}`] }, chip[0]), ' ', chip[2]) : null,
           usage,
-          h('p', { class: 'muted' }, 'This site’s address is shared with other projects by the same author. If you don’t trust those pages, use the Mac app or a Sift build on its own address. ', h('a', { class: 'link', href: '../privacy.html' }, 'How Sift protects your data'))));
+          h('p', { class: 'muted' }, `This site’s address is shared with other projects by the same author. If you don’t trust those pages, use ${isWindows ? '' : 'the Mac app or '}a Sift build on its own address. `, h('a', { class: 'link', href: '../privacy.html' }, 'How Sift protects your data'))));
       }
       const exportBtn = h('button', { type: 'button', class: 'btn', onclick: () => doExport() }, 'Export tags & saved searches');
       const importInput = h('input', { type: 'file', class: 'p12-offscreen', accept: '.json,application/json', tabindex: '-1', 'aria-hidden': 'true' });
@@ -452,7 +455,7 @@ export function mount(ctx) {
       const importBtn = h('button', { type: 'button', class: 'btn', onclick: () => importInput.click() }, 'Import…');
       const wipeBtn = h('button', { type: 'button', class: 'btn danger-ghost', onclick: () => doWipe() }, 'Delete all Sift data…');
       out.push(group('Your tags and saved searches',
-        h('p', { class: 'section-lede' }, isMac ? 'Sift also keeps a daily copy of your tags in its data folder.' : 'Export them to keep them safe, or to move them to the Mac app.'),
+        h('p', { class: 'section-lede' }, isMac ? 'Sift also keeps a daily copy of your tags in its data folder.' : isWindows ? 'Export them to keep them safe, or to move them to another browser.' : 'Export them to keep them safe, or to move them to the Mac app.'),
         h('div', { class: 'auto-backup card cont set-card', 'data-cap': 'autoBackupFile' }, toggle(h, {
           id: 'set-autobackup', label: 'Keep a backup of my tags in a file…', hint: 'Sift rewrites a file you choose a minute after your tags change.',
           checked: s['backup.autoExport'], onchange: (on, ev) => {
@@ -568,6 +571,18 @@ export function mount(ctx) {
     };
 
     // ----------------------------------------------------------- About
+    /** "Install app": only while the browser offers it, or a word that Sift runs as an app already. */
+    const fillInstall = (slot) => {
+      const paint = () => {
+        dom.clear(slot);
+        if (install.installed()) { put(slot, group('Installed app', h('p', { class: 'section-lede' }, `Sift runs in its own window. Remove it like any other app${isWindows ? ' in Windows Settings' : ''}; your files stay where they are.`))); return; }
+        if (!install.available()) return;
+        put(slot, group('Install app', h('p', { class: 'section-lede' }, `Gives Sift its own window${isWindows ? ' and a place in the Start menu' : ''}. It is the same app, with the same folders and tags.`),
+          h('div', { class: 'row-actions' }, h('button', { type: 'button', class: 'btn', 'data-act': 'install', onclick: () => install.install() }, 'Install Sift'))));
+      };
+      paint();
+      cleanups.push(install.onChange(paint));
+    };
     const renderAbout = () => {
       const info = engine.info || {};
       const out = [group(null, h('div', { class: 'about-hero' }, h('img', { class: 'about-mark app-mark cont', src: MARK_URL, alt: '', width: '64', height: '64', draggable: 'false' }),
@@ -577,7 +592,9 @@ export function mount(ctx) {
         out.push(group('Updates', h('p', { class: 'section-lede' }, 'Sift never updates itself. To update, run the install command again in Terminal:'),
           h('div', { class: 'cmd-box' }, h('code', null, INSTALL_CMD), copy)));
       } else {
-        out.push(group('The Mac app', h('p', { class: 'section-lede' }, 'For whole-Mac search, live folders, 14 OCR languages and 200k+ files. ', h('a', { class: 'link', href: '../#mac' }, 'Get the Mac app →'))));
+        out.push(h('div', { class: 'install-slot' }));
+        fillInstall(out[out.length - 1]);
+        if (!isWindows) out.push(group('The Mac app', h('p', { class: 'section-lede' }, 'For whole-Mac search, live folders, 14 OCR languages and 200k+ files. ', h('a', { class: 'link', href: '../#mac' }, 'Get the Mac app →'))));
       }
       out.push(group('Licences', h('p', { class: 'section-lede' }, 'Sift is open source under the MIT licence. It is built on:'),
         h('ul', { class: 'licence-list card cont set-card' }, THIRD_PARTY.map(([n, l]) => h('li', null, h('span', null, n), h('span', { class: 'muted' }, l)))),

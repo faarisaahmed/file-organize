@@ -23,6 +23,7 @@ import { baseName, relFolder } from './writer.js';
 import { childHandle } from './names.js';
 import { organizePending } from './organize/executor.js';
 import { RootFilter, SkipCounter, feedFolders, readable, relPathOf, walkFiles, walkHandle } from './scan.js';
+import { isWindows, isCloudFolderName, WIN_MAX_PATH } from './platform.js';
 
 export { relPathOf, walkFiles, walkHandle };
 
@@ -184,6 +185,7 @@ export function createFs(o) {
   // hold back the rows after them; it starts over when it reaches the end or the set of live roots changes
   const qh = { cursor: 0, rootsKey: null };
 
+  const windows = o.windows ?? isWindows();
   const sensitiveDefaults = () => o.settings()['privacy.sensitiveDefaults'] !== false;
 
   function storedSettings(row) {
@@ -204,11 +206,23 @@ export function createFs(o) {
   }
   const settingsDoc = (s, off, accept) => JSON.stringify({ ...s, ...(off.length && s.respectGitignore ? { gitignoreOff: off } : {}), ...(accept ? { acceptLarge: true } : {}) });
 
-  const filterOf = (row) => new RootFilter({ ...rootSettings(row), gitignoreOff: ignoreOff(row) }, sensitiveDefaults(), { rootName: row.name });
+  const filterOf = (row) => new RootFilter({ ...rootSettings(row), gitignoreOff: ignoreOff(row), ...(windows ? { windows: true } : {}) }, sensitiveDefaults(), { rootName: row.name, noReads: windows });
 
   /** The user agreed to index this folder however large it is. */
   const acceptedLarge = (row) => storedSettings(row).acceptLarge === true;
   const isLargePending = (id) => (attention.get(id) || {}).reason === 'large_folder';
+
+  /** A folder of online storage (OneDrive, Dropbox ...) starts with names only: reading a file that is only online would
+   *  download it, and the browser cannot tell which ones are. The banner offers to read them all the same. */
+  const startSettings = (name) => (windows && isCloudFolderName(name) ? JSON.stringify({ exclude: [], namesOnly: ['*'] }) : null);
+  const cloudId = (rootId) => `cloud_folder:${rootId}`;
+  function cloudNotice(rootId, name) {
+    if (!o.notice) return;
+    o.notice({ id: cloudId(rootId), level: 'warn', code: 'cloud_folder', data: { rootId },
+      message: `Sift finds the files in ${name} by name only. To search inside them it has to read them, and Windows then downloads the ones that are only online.`,
+      actions: [{ label: 'Read them too', method: 'setRootSettings', args: [rootId, { namesOnly: [] }] }] });
+  }
+  const readsAll = (s) => !s.namesOnly.includes('*');
 
   function toRoot(row) {
     return { id: row.id, kind: row.kind, name: row.name, path: null, state: row.state, fileCount: row.file_count,
@@ -344,10 +358,16 @@ export function createFs(o) {
       if (!h || h.kind !== 'directory') throw new SiftError(ERR.BAD_REQUEST, 'not a folder handle');
       const absorb = await checkOverlap(h);
       const name = uniqueName(h.name);
-      const id = await writer.submit((d) => d.run("INSERT INTO roots(kind, path, name, state, added_at) VALUES ('handle', NULL, ?, 'scanning', ?)", [name, t]).lastId, { urgent: true });
+      const start = startSettings(h.name);
+      const id = await writer.submit((d) => {
+        const rid = d.run("INSERT INTO roots(kind, path, name, state, added_at) VALUES ('handle', NULL, ?, 'scanning', ?)", [name, t]).lastId;
+        if (start) d.run('UPDATE roots SET settings = ? WHERE id = ?', [start, rid]);
+        return rid;
+      }, { urgent: true });
       await idb.put('handles', id, h);
       handles.set(id, h);
       if (absorb.length) await absorbRoots(id, name, absorb);
+      if (start) cloudNotice(id, name);
       await firstRootSideEffects();
       watch(id, h);
       rootsChanged();
@@ -381,7 +401,7 @@ export function createFs(o) {
 
   /** What an absorbed folder was told goes on for that folder only ("index it however large" does not). */
   async function carrySettings(newId, absorb) {
-    const out = { exclude: [], namesOnly: [], include: [], respectGitignore: true };
+    const out = { ...rootSettings(rootRow(newId)) };   // (names only, for a folder of online storage)
     const off = [];
     for (const { rootId, prefix } of absorb) {
       const row = rootRow(rootId);
@@ -417,6 +437,7 @@ export function createFs(o) {
       await writer.submit((d) => { d.run('DELETE FROM roots WHERE id = ?', [rootId]); persistAttention(d); persistScans(d); }, { urgent: true });
       handles.delete(rootId);
       unwatch(rootId);
+      if (o.clearNotice) o.clearNotice(cloudId(rootId));
       try { await idb.delete('handles', rootId); } catch { /* gone */ }
     }
   }
@@ -507,6 +528,7 @@ export function createFs(o) {
       persistAttention(d);
       for (const f of again) repo.enqueue(d, f.id, { text: Number(K.priorities.metaText) }, null, { reset: true });
     }, { urgent: true });
+    if (readsAll(next) && o.clearNotice) o.clearNotice(cloudId(row.id));
     rootsChanged();
     scheduleScan(row.id, {});              // re-evaluates exclusions
     return toRoot(rootRow(row.id));
@@ -578,7 +600,7 @@ export function createFs(o) {
     // only files the index does not have count for the large-folder question (contract.js Root.attention)
     const accepted = acceptedLarge(row);
     const known = accepted ? null : new Set(db.all("SELECT rel_path FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]).map((r) => r.rel_path));
-    const walkOpts = { filter: filterOf(row), langOf,
+    const walkOpts = { filter: filterOf(row), langOf, followsLinks: windows,
       maxFiles: Math.max(0, maxFiles - others), confirmOver: accepted ? Infinity : confirmFiles, known,
       onProgress: (n, tally) => { scanning.set(row.id, { found: n, tally }); progress(); } };
     const started = Date.now();
@@ -619,12 +641,13 @@ export function createFs(o) {
       await reconcile(row, res, opts || {});
       if (res.truncated) {
         o.notice && o.notice({ id: 'too_many_files', level: 'warn', code: 'too_many_files',
-          message: `Sift stopped at ${maxFiles.toLocaleString('en-US')} files. Pick a smaller folder or use the Mac app.`, data: { rootId: row.id, maxFiles } });
+          message: `Sift stopped at ${maxFiles.toLocaleString('en-US')} files. Pick a smaller folder${windows ? '' : ' or use the Mac app'}.`, data: { rootId: row.id, maxFiles } });
       }
+      if (windows && row.kind === 'handle') foldersNotice(row, res.failedDirs);
       const total = others + res.files.length;
       if (total >= warnFiles && !res.truncated) {
         o.notice && o.notice({ id: 'large_folder', level: 'info', code: 'large_folder',
-          message: `${total.toLocaleString('en-US')} files: this may get slow in a browser. The Mac app handles 200k+.`, data: { files: total } });
+          message: `${total.toLocaleString('en-US')} files: this may get slow in a browser.${windows ? '' : ' The Mac app handles 200k+.'}`, data: { files: total } });
       }
     } finally {
       scanning.delete(row.id);
@@ -639,7 +662,7 @@ export function createFs(o) {
     if (prev && prev.tally) res.tally.adoptCounts(prev.tally);
     const h = row.kind === 'handle' ? handles.get(row.id) : null;
     scans.set(row.id, { settled: Boolean(prev && prev.settled), scannedAt: now(), endedAt: Date.now(), tookMs, tally: res.tally, filter: res.filter,
-      counter: h ? new SkipCounter(h, res.tally) : null, counting: null, summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
+      counter: h ? new SkipCounter(h, res.tally, { followsLinks: windows }) : null, counting: null, summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
   }
 
   /** Count files in skipped folders for `ms`; s.stuck: what is left cannot be counted now. */
@@ -662,9 +685,9 @@ export function createFs(o) {
     s.stuck = !(await readable(h));
     if (s.stuck) return;
     let res;
-    try { res = await walkHandle(h, { filter: filterOf(row), langOf, maxFiles: Infinity, confirmOver: 0 }); } catch { s.stuck = true; return; }
+    try { res = await walkHandle(h, { filter: filterOf(row), langOf, followsLinks: windows, maxFiles: Infinity, confirmOver: 0 }); } catch { s.stuck = true; return; }
     if (closed || scans.get(row.id) !== s) return;           // a scan came first
-    Object.assign(s, { tally: res.tally, filter: res.filter, counter: new SkipCounter(h, res.tally),
+    Object.assign(s, { tally: res.tally, filter: res.filter, counter: new SkipCounter(h, res.tally, { followsLinks: windows }),
       summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
   }
 
@@ -700,6 +723,17 @@ export function createFs(o) {
       ...(s ? s.preview : {}) };
   }
 
+  /** Windows: folders the browser could not open are said, not left out in silence (too deep, or protected). */
+  function foldersNotice(row, failed) {
+    const id = `folders_unread:${row.id}`;
+    if (!failed.length) { if (o.clearNotice) o.clearNotice(id); return; }
+    if (!o.notice) return;
+    const first = failed[0].split('/').slice(-1)[0];
+    const n = failed.length;
+    o.notice({ id, level: 'warn', code: 'folders_unread', data: { rootId: row.id, folders: failed.slice(0, 20) },
+      message: `Sift could not open ${n === 1 ? `the folder \u201c${first}\u201d` : `${n.toLocaleString('en-US')} folders`} in ${row.name}. Windows protects some folders, and a browser cannot use a path of more than ${WIN_MAX_PATH} characters. A folder that is too deep can be added on its own.` });
+  }
+
   let progressTimer = null;
   function progress() {
     if (progressTimer) return;
@@ -723,7 +757,7 @@ export function createFs(o) {
     const reread = new Set();                // rows whose content changed (not only the time): their text is read again
     // rows now excluded by the (possibly edited) rules and ignore files are deleted, not "vanished". The walk's filter
     // is exact only where it listed the folders; elsewhere (a removed folder) just the rules that need no listing count
-    const filter = res.filter || new RootFilter(rootSettings(row), sensitiveDefaults());
+    const filter = res.filter || filterOf(row);
     const found = new Set(res.files.map((f) => f.rel));
     const okCount = known.filter((k) => k.status === 'ok').length;
     const share = Number(K.missing.massShare);
@@ -751,7 +785,7 @@ export function createFs(o) {
     let added = [];
     for (const f of diff.added) {
       const cands = goneBySize.get(f.size);
-      if (cands && cands.length && !f.bundle) {
+      if (cands && cands.length && !f.bundle && !(windows && filter.namesAll(f.rel))) {
         let qh = null;
         try { qh = await quickHash(f.file || (await fileForRel(row, f.rel))); } catch { qh = null; }
         f.quick_hash = qh;
@@ -836,7 +870,7 @@ export function createFs(o) {
         d.run('DELETE FROM segments WHERE file_id = ?', [k.id]);
         d.run('DELETE FROM tasks WHERE file_id = ?', [k.id]);
         repo.setFlags(d, k.id);
-      } else repo.enqueue(d, k.id, { meta: prio }, null, { reset: true });
+      } else { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
       changedIds.push(k.id);
     });
     // 6. reappeared rows

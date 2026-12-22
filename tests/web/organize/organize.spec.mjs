@@ -181,14 +181,14 @@ test('trash keeps the row (status trashed) with tags; undo restores it in place;
   const org = W.organizer();
   const id = W.ids('docs/report.pdf');
   const { batchId, plan } = await planApply(org, { op: 'trash', ids: [id] });
-  expect(plan.title).toBe('Move 1 file to Trash');
+  expect(plan.title).toBe('Move 1 file to Sift Trash');
   expect(plan.items[0]).toMatchObject({ kind: 'trash', dst: null, displayDst: null });
   expect(W.fs.read(`Docs/_Sift Trash/${batchId}/docs/report.pdf`)).toBe('pdf!');
   expect(W.row(id)).toMatchObject({ status: 'trashed', rel_path: `_Sift Trash/${batchId}/docs/report.pdf`, favorite: 1 });
   expect(W.tagsOf(id)).toEqual(['taxes']);
   // undo -> restore (index row back to ok with its tags)
   const undo = await org.plan({ op: 'undo', batchId });
-  expect(undo.title).toBe('Undo \u201cMove 1 file to Trash\u201d');
+  expect(undo.title).toBe('Undo \u201cMove 1 file to Sift Trash\u201d');
   expect(undo.items[0]).toMatchObject({ kind: 'restore', id, src: `_Sift Trash/${batchId}/docs/report.pdf`, dst: 'docs/report.pdf', displaySrc: 'Sift Trash/docs/report.pdf', status: 'ok' });
   const u = await org.apply(undo.planId, undo.planHash);
   await u._done;
@@ -247,7 +247,7 @@ test('dedupe: strategies, keepId, tag/star union onto the kept file, re-hash bef
   expect(kept(await plan({ op: 'dedupe', strategy: 'notDownloads' }))).toEqual(['Downloads/a.pdf', 'docs/a.pdf', 'y/2.txt']);
   const keepId = W.ids('docs/a.pdf');
   const p = await plan({ op: 'dedupe', keepId });
-  expect(p.title).toBe('Move 2 duplicates to Trash');
+  expect(p.title).toBe('Move 2 duplicates to Sift Trash');
   expect(p.items.map((i) => [i.src, i.note])).toEqual([
     ['old/a copy.pdf', 'tag work moves to the kept file'], ['Downloads/a.pdf', 'tag home moves to the kept file']]);
   // the old copy's bytes change behind Sift's back (same size and mtime): the re-hash catches it
