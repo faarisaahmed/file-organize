@@ -34,30 +34,29 @@ Pictures: public-domain photos, 12 receipts, 10 forms, 14 screenshots, 200 capti
   white is labelled `spreadsheet` 0.45 (MobileCLIP said `barcode`; the spec no longer asks for it); a photo of white paper with
   print is labelled `screenshot` (core/categories already ignores that for camera photos).
 
+## After the review
+- `core/search_flow` (both ports, vectors): the closest tier goes by the telling words only. Plain function words
+  (`CLOSEST_SKIP`: "a", "on", "with"...) neither bring in files nor count as missing, unless nothing else is typed. There a
+  photo that also looks like the query shows 'Looks like' when its word match is only in its text; a match in its name,
+  title, tags or labels stays the reason.
+- First photo search of a session: a provider may say `cold()` (its model still has to load); `search.js` then waits up to
+  `search.providerColdMs` (5 s) once. A provider that is late even then falls back to 600 ms.
+- `core/smarttitle` (both ports, vectors): an OCR line names a picture only when it reads like words (`readable`), tuned on
+  what tesseract reads in the fixture photos. Existing libraries keep a stored title until the file is read again.
+- Real-model exclusivity: `web-e2e.mjs` indexes the fixtures with whisper-tiny.en and TinyCLIP installed and asserts, through
+  the test-only leader method `_mlDebug`, that both workers ran and `heavyPeak` is 1. Its label checks target tinyclip-39m.
+- MobileCLIP is gone from the demo engine, SPEC and the ml specs.
+
 ## Requests
-- W1-CORE (`search_flow`, both ports + vectors): **"dog on a beach" finds the right photo first, but shows "Text in photo", not
-  "Looks like"**. No file has every word, so the closest tier matches the words one by one; "a" and "on" hit stray text that
-  OCR read from the photo, and `applyExtraReasons` keeps the word reason for a file that is in both lists. Wanted: in the closest
-  tier a file that is also in a meaning/looks list takes that list's reason, or stop words do not count there. The same
-  words add unrelated files (14 close matches). `photos.spec.mjs` LOOKS then gets `['looks']` for those queries.
-- Smart titles: stray OCR text of photos becomes a title and a rename suggestion ("np cg y | , 4"); it needs a quality floor.
 - W2-SPEED (`ci.yml`): the web job could restore the `sift-models` cache like the build job; the specs then skip a fetch of
   about 120 MB and the derive step.
 - W3-MAC (`writer.js`, `schema.sql`, `repo.py`): the label source is still stored as `mobileclip`; it means "a CLIP model".
-  `stages/labels.js` LABEL_SOURCE is the only place that writes it.
-- W3-SHOWCASE: `demo-engine.js`, SPEC §7.1/§10.2/§16 still name MobileCLIP; `web-e2e.mjs` has checks for `mobileclip-s0` that
-  no longer run (tinyclip-39m now installs through the Welcome switch there).
-- `tests/web/ml/models.spec.mjs` 'bundle' test (skipped in CI, no whisper there) expects only whisper-tiny.en to be served.
+  `stages/labels.js` LABEL_SOURCE is the only place that writes it. The UI specs' fake engine (`tests/web/lib.mjs`, `ui/*`)
+  also still offers a model called mobileclip-s0; it is only a made-up catalogue entry.
 
 ## CI
-- Run 50982927837 (4bc7474): web-e2e, mac-e2e, unit-py, unit-js, build, network-audit, screenshots (`sets=photos`, looked at) green.
-- Run 50991283773 (1739c4d): labels.spec and photos.spec pass on the first try. The web job is still red for two UI specs that are not
-  part of this work: v2-preview.spec:266 (Quick Look) and v2-shell.spec:353 (inspector pane).
-- The run of 36f1bd3 had web-e2e red because of this work (IMG_5520.heic labelled `screenshot`); fixed in 34518f6.
-
-## Open
-- "Looks like" as the reason for queries with "a"/"on" (see the W1-CORE request); the specs check only the place there.
-- After a restart the first photo search can come back without photos (about 0.7 s, twice in the CI log) while the text tower loads
-  and the provider's deadline passes; repeating the search finds them.
-- Files changed outside the brief, because they named MobileCLIP: `ml/catalog.js` (comment), `tests/web/ml/{units.test,_setup}.mjs`,
-  `tests/web/e2e/setup.mjs`, `LICENSES/models/mobileclip-s0.txt` (deleted).
+- Run 51019124559 (996e04e, everything): labels.spec and photos.spec pass; web-e2e logs `heavyPeak 1` with both workers spawned in all
+  three modes; unit-py, unit-js, build, mac-e2e, network-audit, lint and screenshots green. The first search after a restart takes
+  869 ms and finds the photo. "dog on a beach": 3 close matches (14 before), the photo first with "Looks like: dog", titled
+  "dog". The web job was red for two specs of other packages, both changed since (v2-results:175, v2-search:654).
+- Run 51030446693 (fb3987e, everything, with the highlight fix) was started to confirm the web job on current main.
