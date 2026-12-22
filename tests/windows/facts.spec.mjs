@@ -51,6 +51,40 @@ test('names with a tilde, and paths past the Windows limit', async () => {
   } finally { await env.close(); }
 });
 
+test('move(): the modified date and the mark of the web, by extension', async () => {
+  const dir = path.join(tmp, 'Dates');
+  fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
+  const when = new Date(Date.UTC(2024, 2, 3, 10));
+  const CASES = { 'same.txt': 'same2.txt', 'other.txt': '.other.sift-1.tmp', 'bare': 'bare2', 'upper.TXT': 'upper2.txt', 'dot.txt': '.dot.sift-1.tmp.txt', 'sheet.pdf': 'sheet2.pdf', 'run.ps1': 'run2.ps1', 'a.tar.gz': 'b.tar.gz' };
+  for (const n of Object.keys(CASES)) { fs.writeFileSync(path.join(dir, n), 'x'); fs.utimesSync(path.join(dir, n), when, when); fs.writeFileSync(path.join(dir, `far ${n}`), 'x'); fs.utimesSync(path.join(dir, `far ${n}`), when, when); }
+  const env = await plainPage(path.join(tmp, 'p6'));                   // only its page address is used
+  const browser = await chromium.launch({ args: ['--enable-experimental-web-platform-features'] });
+  try {
+    const page = await browser.newPage();
+    await page.goto(env.url);
+    expect(await dropFolder(page, dir)).toBe(true);
+    const out = await page.evaluate(async (cases) => {
+      const d = window.__dropped;
+      if ((await d.requestPermission({ mode: 'readwrite' })) !== 'granted') return 'no permission';
+      const sub = await d.getDirectoryHandle('sub');
+      const r = {};
+      for (const [a, b] of Object.entries(cases)) {
+        try { await (await d.getFileHandle(a)).move(b); r[a] = 'ok'; } catch (e) { r[a] = `${e.name}: ${e.message}`; }
+        try { await (await d.getFileHandle(`far ${a}`)).move(sub, b); r[`far ${a}`] = 'ok'; } catch (e) { r[`far ${a}`] = `${e.name}: ${e.message}`; }
+      }
+      return r;
+    }, CASES);
+    const look = (f) => {
+      if (!fs.existsSync(f)) return 'missing';
+      let mark = 'no mark';
+      try { mark = fs.readFileSync(`${f}:Zone.Identifier`, 'utf8').replace(/\r?\n/g, ' '); } catch { /* none */ }
+      return `${fs.statSync(f).mtimeMs === when.getTime() ? 'date kept' : 'DATE CHANGED'}, ${mark}`;
+    };
+    const seen = Object.fromEntries(Object.entries(CASES).flatMap(([a, b]) => [[`${a} -> ${b}`, look(path.join(dir, b))], [`${a} -> sub/${b}`, look(path.join(dir, 'sub', b))]]));
+    console.log(`FACT dates (${FULL}): ${JSON.stringify({ out, seen }, null, 1)}`);
+  } finally { await browser.close(); await env.close(); }
+});
+
 test('which folders the browser hands out', async () => {
   const home = os.homedir();
   const docs = path.join(home, 'Documents', 'Sift facts');
