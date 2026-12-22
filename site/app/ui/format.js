@@ -1,4 +1,4 @@
-// Formatting helpers (docs/SPEC.md §3.14, docs/V2-PLAN.md §7.8). Owner: P11; v2 additions W1-SHELL.
+// Formatting helpers (docs/SPEC.md §3.14, docs/V2-PLAN.md §7.8). Owner: W2-RESULTS (was P11).
 // Pure functions: no DOM, no globals except the clock default, so they run in Node, workers and the page.
 // Exact exports of §3.14: bytes, duration, relDate, eta, count, reasonLabel, errorLabel. Extra exports below them
 // (plural, pendingLine, folderLabel) are shared by the P11 views. v2: stageLabel, the 'meaning' and 'looks' reason

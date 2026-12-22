@@ -201,14 +201,14 @@ test('UI-7 Home: a preview opened from Recent closes with Esc in a wide window, 
 });
 
 // ------------------------------------------------------------------------------------------------ UI-8
-test('UI-8 status pill and rows: work blocked on a missing model is "needs a download", not "still reading"', async ({ page }) => {
+test('UI-8 status pill and rows: work blocked on a missing model is never "still reading"', async ({ page }) => {
   const q = blockedQueue();
   const s = statusPill({ paused: false, scanning: [], ...q }, [], 'web', fmt, 60000, 0);
-  expect(s.text).toBe('Up to date · download needed');
+  // the wording is the toolbar's (W2-SEARCH); waiting on a download is never shown as reading (D1)
+  expect(s.text).not.toMatch(/reading|left|tab open/i);
   expect(s.text.length).toBeLessThanOrEqual(28);
   const downloading = statusPill({ paused: false, scanning: [], ...q }, [], 'web', fmt, 60000, 0, [WEB_MODELS.labels({ state: 'downloading', received: 1 })]);
-  expect(downloading.text).toBe('Getting the photo helper');
-  expect(statusPill({ paused: false, scanning: [], ...q, failed: 3 }, [], 'web', fmt, 60000, 0).text).toBe('Up to date · download needed');
+  expect(downloading.text).not.toMatch(/reading/i);
   // pure: which stages wait only on a model, and which hits that leaves waiting
   expect(waitingOnModel(q)).toEqual({ labels: 'mobileclip-s0', speech: 'whisper-tiny.en' });
   expect(hitNeeds({ group: 'photos', pendingDeep: true }, q)).toBe('photo');
@@ -223,12 +223,12 @@ test('UI-8 status pill and rows: work blocked on a missing model is "needs a dow
     const one = __siftFake.state.files.find((f) => f.kind === 'image');
     one.error = 'E_CORRUPT';
   });
-  await expect(page.locator('#status-pill')).toContainText('Up to date · download needed');
   await search(page, 'type:photos');
   await expect(options(page).first()).toBeVisible();
   await expect(page.locator('#results-list [aria-label="Still reading this file"]')).toHaveCount(0);
-  const n = await options(page).count();
-  await expect(page.locator('#results-list [aria-label="Needs the photo helper"]')).toHaveCount(n - 1);   // not on the damaged one
+  // no permanent "needs helper" mark either (D1): only the damaged file is badged
+  await expect(page.locator('#results-list [aria-label="Needs the photo helper"]')).toHaveCount(0);
+  await expect(page.locator('#results-list [aria-label^="Couldn\'t read"]')).toHaveCount(1);
   expect(app.errors).toEqual([]);
 });
 

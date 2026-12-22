@@ -1,8 +1,8 @@
-// Kind tiles and badges (docs/V2-PLAN.md §3.5.2). Owner: W1-SHELL (W2-RESULTS may extend).
+// Kind tiles and badges (docs/V2-PLAN.md §3.5.2). Owner: W2-RESULTS (was W1-SHELL).
 // A kind tile stands in for a file when there is nothing to render: tinted square, kind glyph, and for code the
 // language abbreviation (PY, TS, C++ …) instead of a glyph; documents keep the page glyph and add an extension badge.
 // Colour is never the only signal: the glyph or text always differs. Pure helpers (tintOf, iconOf, badgeOf,
-// langAbbr) run in Node; kindTile needs a document.
+// langAbbr, langName) run in Node; kindTile needs a document.
 import { h, icon } from './dom.js';
 
 /** Tint name (CSS class k-<tint>, token --k-<tint>) per file kind (filetypes.json kinds). */
@@ -35,6 +35,21 @@ export const LANG_ABBR = Object.freeze({
   toml: 'TML', xml: 'XML', markdown: 'MD', makefile: 'MK', dockerfile: 'DKR', groovy: 'GVY', 'f#': 'F#',
   fsharp: 'F#', ocaml: 'ML', nim: 'NIM', crystal: 'CR', assembly: 'ASM', 'vim-script': 'VIM', 'emacs-lisp': 'EL',
 });
+/** Language id → display name where capitalising the id is not enough (names as in shared/languages.json). */
+export const LANG_NAMES = Object.freeze({
+  typescript: 'TypeScript', tsx: 'TSX', javascript: 'JavaScript', cpp: 'C++', csharp: 'C#', php: 'PHP', sql: 'SQL',
+  plsql: 'PLSQL', tsql: 'TSQL', plpgsql: 'PLpgSQL', 'objective-c': 'Objective-C', matlab: 'MATLAB', powershell: 'PowerShell',
+  css: 'CSS', scss: 'SCSS', json: 'JSON', yaml: 'YAML', toml: 'TOML', xml: 'XML', html: 'HTML', fsharp: 'F#',
+  ocaml: 'OCaml', 'vim-script': 'Vim script', graphql: 'GraphQL', hcl: 'HCL', tex: 'TeX', csv: 'CSV', cmake: 'CMake', ini: 'INI',
+});
+
+/** Display name of a language id ('python' → 'Python', 'cpp' → 'C++'), '' when there is none. */
+export function langName(lang) {
+  const id = String(lang || '').trim().toLowerCase();
+  if (!id) return '';
+  return LANG_NAMES[id] || id.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+
 /** Extension → language badge, for code files whose language is unknown. */
 const EXT_LANG = Object.freeze({
   py: 'PY', pyw: 'PY', go: 'GO', kt: 'KT', kts: 'KT', rs: 'RS', ts: 'TS', tsx: 'TS', mts: 'TS', cts: 'TS',

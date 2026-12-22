@@ -1,7 +1,7 @@
 // site/app/ui/kinds.js (docs/V2-PLAN.md §3.5.2): kind tints, language and extension badges, kind tiles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tintOf, iconOf, badgeOf, langAbbr, sizeClass, kindTile, TINTS, LANG_ABBR } from '../../../site/app/ui/kinds.js';
+import { tintOf, iconOf, badgeOf, langAbbr, langName, sizeClass, kindTile, TINTS, LANG_ABBR, LANG_NAMES } from '../../../site/app/ui/kinds.js';
 import { ICON_NAMES } from '../../../site/app/ui/dom.js';
 
 test('tintOf: every kind maps to one of the ten tints (§3.5.2 table)', () => {
@@ -123,4 +123,14 @@ test('kindTile: tinted tile with the glyph, the language text for code, an exten
   } finally {
     globalThis.document = saved;
   }
+});
+
+test('langName: display names match languages.json; unknown ids are capitalised', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { languages } = JSON.parse(await readFile(new URL('../../../site/app/shared/languages.json', import.meta.url), 'utf8'));
+  const byId = new Map(Object.entries(languages).map(([name, l]) => [l.id, name]));
+  for (const [id, name] of Object.entries(LANG_NAMES)) assert.equal(name, byId.get(id), id);
+  for (const id of ['python', 'go', 'kotlin', 'rust', 'swift', 'ruby', 'shell', 'java', 'c', 'r', 'cpp', 'csharp', 'markdown', 'emacs-lisp']) assert.equal(langName(id), byId.get(id), id);
+  assert.equal(langName(''), '');
+  assert.equal(langName(null), '');
 });
