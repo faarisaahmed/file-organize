@@ -199,7 +199,13 @@ jobs:
       - name: Unpack fixtures (tar keeps the fixed file dates and the symlink fixtures)
         run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
       - name: Playwright (tests/web)
-        run: npx playwright test tests/web
+        # pw:browser logs why a browser process ended (exit code, signal, FATAL line); the pages' own console lines and
+        # DevTools chatter are left out
+        env:
+          DEBUG: pw:browser
+        run: |
+          set -o pipefail
+          npx playwright test tests/web 2>&1 | grep -v ':INFO:CONSOLE:'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
