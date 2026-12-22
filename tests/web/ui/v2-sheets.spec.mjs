@@ -312,6 +312,19 @@ test('Settings › Helpers: a card per feature, built-in meaning, one Download f
 const openActivity = (page) => page.evaluate(() => __sift.store.set({ sheet: 'activity', sheetArgs: {} }));
 const row = (page, key) => page.locator(`.activity-sheet [data-row="${key}"]`);
 
+test('Settings › Privacy: one total in the browser, the parts say they are included', async ({ page }) => {
+  await open(page, srv, { kind: 'web' });
+  await page.evaluate(() => {
+    const e = __sift.engine;
+    const report = e.privacyReport.bind(e);
+    e.privacyReport = async () => ({ ...(await report()), locations: [
+      { label: 'Index (this browser, OPFS /sift)', path: 'OPFS /sift/pool', bytes: 25e6 }, { label: 'App files', path: 'Cache Storage sift-*', bytes: 0 }] });
+    __sift.store.set({ storage: { usage: 6e6, quota: 11e9, persisted: false }, sheet: 'settings', sheetArgs: { section: 'privacy' } });
+  });
+  await expect(panel(page).locator('.loc-row')).toHaveText([/^Index\s*OPFS \/sift\/pool\s*25 MB$/, /Included above$/]);
+  await expect(panel(page).locator('.storage-usage')).toHaveText('Using 25 MB of 11 GB.');
+});
+
 test('Activity: a bar per moving stage, understanding meaning, and nothing about models Sift does not have', async ({ page }) => {
   const app = await boot(page, { models: ALL(), queue: queue({
     ocr: lane({ done: 30, queued: 9, running: 1 }), embed: lane({ done: 5, queued: 20 }), labels: lane({ blocked: 12 }),

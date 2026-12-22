@@ -394,12 +394,18 @@ export function mount(ctx) {
       const s = settings();
       const locs = h('ul', { class: 'loc-list card cont set-card' }, h('li', { class: 'muted' }, 'Measuring…'));
       const tech = h('div', { class: 'tech-body' }, h('p', { class: 'muted' }, 'Loading…'));
+      const st = store.get('storage');
+      const usage = !isMac && st && st.quota ? h('p', { class: 'muted storage-usage' }) : null;
+      const usageText = (bytes) => { if (usage) usage.textContent = `Using ${F.bytes(bytes || 0)} of ${F.bytes(st.quota)}.`; };
+      usageText(st && st.usage);
       (async () => {
         try {
           const rep = await engine.privacyReport();
           if (!alive) return;
           dom.clear(locs);
-          for (const l of locationRows(rep.locations, isMac)) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
+          const rows = locationRows(rep.locations, isMac);
+          if (rows.some((l) => l.bytes == null)) usageText(rows[0].bytes);     // one total on the panel, the newest
+          for (const l of rows) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
           renderTech(tech, rep);
         } catch (e) { if (alive && !quiet(e)) { dom.clear(locs); put(locs, h('li', { class: 'is-error' }, errorText(e))); } }
       })();
@@ -417,12 +423,11 @@ export function mount(ctx) {
       }))));
       out.push(group('Where Sift keeps its data', locs));
       if (!isMac) {
-        const st = store.get('storage');
         const chip = !st ? null : st.persisted ? ['Saved', 'ok', 'The browser keeps Sift’s data until you delete it.']
           : st.quota ? ['May be cleared by the browser', 'warn', 'Your tags would be lost if the browser clears its storage. Export them now.'] : ['Not saved', 'warn', 'This window forgets everything when it closes.'];
         out.push(group('Browser storage',
           chip ? h('p', { class: 'storage-line' }, h('span', { class: ['state-chip', `is-${chip[1]}`] }, chip[0]), ' ', chip[2]) : null,
-          st && st.quota ? h('p', { class: 'muted' }, `Using ${F.bytes(st.usage || 0)} of ${F.bytes(st.quota)}.`) : null,
+          usage,
           h('p', { class: 'muted' }, 'This site’s address is shared with other projects by the same author. If you don’t trust those pages, use the Mac app or a Sift build on its own address. ', h('a', { class: 'link', href: '../privacy.html' }, 'How Sift protects your data'))));
       }
       const exportBtn = h('button', { type: 'button', class: 'btn', onclick: () => doExport() }, 'Export tags & saved searches');

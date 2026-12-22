@@ -101,9 +101,9 @@ details[open] > summary > .disc { transform: rotate(90deg); }
 .hero-icon .icon { width: 20px; height: 20px; }
 .hero-title { font-size: var(--fs-headline); font-weight: var(--fw-semibold); }
 .hero-text { margin-top: 2px; color: var(--text-2); }
-.loc-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 1.6fr) auto; align-items: baseline; gap: var(--s3); padding: 10px 0; }
+.loc-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 1.4fr) 100px; align-items: baseline; gap: var(--s3); padding: 10px 0; }
 .loc-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: var(--fs-meta); }
-.loc-size { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.loc-size { text-align: right; color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
 .storage-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .tech-body { display: grid; gap: var(--s3); padding-top: var(--s2); }
 .kv { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; font-size: var(--fs-meta); }
