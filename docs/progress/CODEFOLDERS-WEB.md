@@ -81,10 +81,8 @@ large-folder question after 0.9 s, all 81,006 skipped files counted in 5.2 s, 7,
 ## Tests
 
 `tests/web/engine/scan.spec.mjs` (node, no browser) and `scan-real.spec.mjs` (Chromium in CI; `SIFT_SCAN_SCALE` sets the
-size). CI run 50985394425 (contains this package and the Mac one): web, web-e2e, mac-e2e, unit-js, lint, build and
-network-audit passed; its unit-py job was cancelled before it started. Three specs passed only on their second try (scheduler
-claims, service-worker install, organize-opfs); the last two failed with "browser has been closed", as others did in the run
-before this package.
+size). CI run 51000372758 (this package after its review fixes, and the Mac one): every job passed; web: 344 passed, 1 only on
+its second try.
 
 ## Not done
 
