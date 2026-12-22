@@ -295,7 +295,7 @@ class Executor:
         """The row of a renamed / moved / restored file follows it. Idempotent (recovery calls it again)."""
         if file_id is None:
             return
-        dest = is_indexed_dest(result, self.roots, self.sensitive)
+        dest = is_indexed_dest(result, self.roots, self.sensitive, self.env.scan_skips)
 
         def job(conn: sqlite3.Connection) -> str:
             row = conn.execute("SELECT id, path, status FROM files WHERE id = ?", (file_id,)).fetchone()

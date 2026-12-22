@@ -7,7 +7,7 @@ Folders the user added, their state, scans and live watching:
 - one scan thread runs reconcile passes from a de-duplicating job queue: full passes (add, launch, every
   `mac.reconcileEveryMin`, rescan, settings change) and partial ones (FSEvents dirty directories);
 - partial passes and the watcher share the ScanFilter of the last full walk (`_rules`); when an ignore file or a
-  project marker changed, a partial pass queues a full one;
+  project marker changed, or a project came or went, a partial pass queues a full one;
 - every full walk leaves a report of what it skipped and why (pipeline/skips.py: `skip_summary`, `preview`);
 - a folder with more than `confirm_files()` new files after the skips waits in `needs_attention` (reason
   'large_folder', no new file indexed, the rows it had are kept up to date) until `acceptLarge` (setRootSettings or
@@ -32,7 +32,7 @@ from sift.db import repo
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, SiftError
 from sift.pipeline import apply as A
 from sift.pipeline import identity, scan, skips
-from sift.pipeline.reconcile import ASK_FULL, ReconcileEnv, Stats, reconcile_root
+from sift.pipeline.reconcile import ASK_FULL, ReconcileEnv, Stats, reconcile_root, under
 
 _LOG = log.get("pipeline.roots")
 OFFLINE_POLL_S = 60.0
@@ -240,19 +240,56 @@ class RootsService:
         have = int(row["file_count"] or 0)
         return ASK_FULL if have + n > min(have, self._base.get(rid, have)) + confirm_files() else None
 
-    def _branches(self, rid: int, dirs: set[str]) -> None:
-        """A partial pass listed a repository again: its branch may be another one now (.git/HEAD)."""
+    def _projects_moved(self, rid: int, path: str, dirs: set[str]) -> bool:
+        """After a partial pass: did a project come or go (a clone, a deleted repository)? Only a full pass can count and
+        list those. A repository that was listed again may just have another branch now (.git/HEAD): that is noted here."""
         tally, rules = self._tallies.get(rid), self._rules.get(rid)
-        if tally is None or rules is None or not any(p["root"] in dirs for p in tally.projects):
-            return
+        if tally is None or rules is None:
+            return False
         with rules.lock:
             now = {p["root"]: p["branch"] or p["detached"] or None for p in rules.filter.projects()}
-        if all(now.get(p["root"], p["branch"]) == p["branch"] for p in tally.projects):
+        if set(now) != {p["root"] for p in tally.projects} or any(
+                p["root"] and under(p["root"], dirs) and not os.path.isdir(os.path.join(path, p["root"]))
+                for p in tally.projects):
+            return True
+        if any(now[p["root"]] != p["branch"] for p in tally.projects):
+            tally.projects = [{**p, "branch": now[p["root"]]} for p in tally.projects]
+            rep = self._report(rid)[0]
+            if rep is not None:
+                self._store_report(rid, {**rep, "summary": {**rep["summary"], "projects": tally.projects}}, None)
+        return False
+
+    def _held_rules_changed(self, row: dict, dirs: set[str]) -> bool:
+        """Nothing of a folder that waits for the user's OK is indexed, but a new .gitignore or .siftignore in it may have
+        made it small: list the changed folders again, only to see whether their rules are others now."""
+        rules = self._rules.get(int(row["id"]))
+        if rules is None:
+            return False
+        return scan.walk(row["path"], rules.settings, rules.sensitive, only_dirs=dirs, stop=self._stop,
+                         rules=rules).rules_changed
+
+    def _drop_generated(self, rid: int) -> None:
+        """Generated files that have their text but should not: indexed by a version that did not know them, or named by an
+        `include` that was taken back (set_settings asks for it). Once per folder, after a full pass; the text in the index
+        is looked at, no file is read."""
+        key = skips.sniffed_key(rid)
+        if "text" not in self.scheduler.env.stages or self._read(lambda c: repo.get_setting(c, key)):
             return
-        tally.projects = [{**p, "branch": now.get(p["root"], p["branch"])} for p in tally.projects]
-        rep, counts = self._report(rid)
-        if rep is not None:
-            self._store_report(rid, {**rep, "summary": {**rep["summary"], "projects": tally.projects}}, None)
+        settings = _settings_of(self._row(rid))
+        after, more = 0, True
+        while more:
+            if self._stop.is_set():
+                return
+            ids, after = self._read(lambda c, a=after: A.generated_with_text(c, rid, settings, a))
+            if ids:
+                self._write(lambda c, ids=ids: A.reread_text(c, ids, self.scheduler.env))
+            more = after > 0
+
+        def done(c: Any) -> None:
+            r = c.execute("SELECT settings FROM roots WHERE id = ?", (rid,)).fetchone()
+            if r is not None and _settings_of(dict(r)) == settings:         # else: changed meanwhile, look again
+                repo.set_setting(c, key, True)
+        self._write(done)
 
     def _can_count(self, row: dict) -> bool:
         """Can the files in skipped folders be counted now, or as soon as the queued pass has walked the root?"""
@@ -552,7 +589,12 @@ class RootsService:
             cur[key] = list(dict.fromkeys(_nfc(g.strip()) for g in v))
         rid = int(row["id"])
         doc = _dump_settings(cur, s.get("acceptLarge", _accepted_large(row)))
-        self._write(lambda c: c.execute("UPDATE roots SET settings = ? WHERE id = ?", (doc, rid)), urgent=True)
+
+        def job(c: Any) -> None:
+            c.execute("UPDATE roots SET settings = ? WHERE id = ?", (doc, rid))
+            if before - set(cur["include"]):         # the next full pass drops the text of generated files it named
+                c.execute("DELETE FROM settings WHERE key = ?", (skips.sniffed_key(rid),))
+        self._write(job, urgent=True)
         if set(cur["include"]) - before:
             self._write(lambda c: A.reread_included(c, rid, cur, self.scheduler.env))
         self._queue(_Job(rid, True))
@@ -632,7 +674,10 @@ class RootsService:
             return None
         before = row["state"]
         if not job.full and self._held(row) and not row["file_count"]:
-            return None                              # nothing of it is indexed before the user agrees
+            # nothing of it is indexed before the user agrees
+            if self._held_rules_changed(row, job.dirs):
+                self._queue(_Job(rid, True))
+            return None
         self._running = rid
         if job.full:
             self._scanning[rid] = 0
@@ -680,10 +725,8 @@ class RootsService:
             self._attention.pop(rid, None)           # only a full pass settles a mass-missing decision
             self._base[rid] = self._row_count(rid)
         if not job.full and not stats.stopped:
-            if stats.rules_changed or stats.needs_full:
+            if stats.rules_changed or stats.needs_full or self._projects_moved(rid, row["path"], job.dirs):
                 self._queue(_Job(rid, True))         # .gitignore, package.json ... changed: judge every folder again
-            else:
-                self._branches(rid, job.dirs)
         lib_changed = stats.changed + stats.moved + stats.back + stats.private + stats.touched
         self.scheduler.notifier.library(added=stats.added, changed=lib_changed, removed=stats.missing + stats.removed,
                                         ids=stats.ids)
@@ -703,7 +746,12 @@ class RootsService:
     def _after_scan(self, rid: int, row: dict, stats: Stats, before: str) -> None:
         if stats.state == "offline" and before != "offline":
             self._write(lambda c: repo.add_activity(c, "root_offline", None, {"rootId": rid}))
-        elif stats.state == "ok" and (stats.added or stats.missing or stats.changed):
+        elif stats.state == "ok" and not stats.stopped:
+            try:
+                self._drop_generated(rid)
+            except Exception as e:  # noqa: BLE001 - removed meanwhile, or the next full pass does it
+                _LOG.warning("looking for generated text failed: %s", log.exc_summary(e))
+        if stats.state == "ok" and (stats.added or stats.missing or stats.changed):
             self._write(lambda c: repo.add_activity(c, "scan_done", None, {
                 "rootId": rid, "added": stats.added, "changed": stats.changed, "missing": stats.missing}))
         if stats.state == "ok" or (stats.attention or {}).get("reason") == "large_folder":

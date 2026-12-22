@@ -45,7 +45,20 @@ browser engine (CODEFOLDERS-WEB.md).
 - `topSkipped` keeps up to 50 of its 100 rows for `build-ambiguous` folders, however small: a committed `vendor/` or `target/`
   is what the rules can get wrong.
 - Partial passes (FSEvents) reuse the filter of the last full walk. When an ignore file, folder marker or project marker of a
-  known folder changed, they queue a full pass.
+  known folder changed, or a project came or went (a clone, a deleted repository), they queue a full pass.
+- While a folder waits for the answer to the large-folder question and nothing of it is indexed, events only look for changed
+  rules: a new `.gitignore` or `.siftignore` queues a full pass, which may find that the question is not needed any more.
+- A root that lies inside a repository (`repo/packages`) obeys the `.gitignore`, `.ignore`, `.siftignore` and `.git/info/exclude`
+  files above it, up to the repository, as if the whole repository had been added (`scan.py` `RootIgnores`; `source` reads
+  `../.gitignore`). They do not count when the repository ignores the added folder itself or all that is in it: it was added on
+  purpose. Changes to them are seen by the next full pass. The browser cannot read above the folder it was given.
+- A worktree or submodule (`.git` is a file) has its branch, `core.ignorecase` and exclude file read when its git folder is
+  under the root too; nothing outside the root is opened for that. A new branch there shows after the next full pass.
+- Taking back an `include` deletes the settings row `scan.sniffed.<rootId>`: the next full pass looks at the indexed text of
+  code files (no file is read), and generated ones lose it. The same check runs once for a folder indexed before this change.
+- A file kept private for its content stays so when only its modification time changes (same size and quick hash).
+- Organize asks the root's filter (`skips_path`): a file moved into a git-ignored or build folder counts as leaving the index,
+  with the usual warning, and its tags and stars are kept in `import.pending` at once.
 - An `exclude` of the form `name/**` is not listed at all.
 - Rows an ignore file or rule now covers are deleted; their tags and stars go to `import.pending`.
 - `files.sensitivity` is 2 (not 1) for lockfiles, minified and generated names: names-only in every way, but not in
@@ -53,10 +66,7 @@ browser engine (CODEFOLDERS-WEB.md).
 
 ## Not done
 
-- Organize (`organize/planner.py`) judges a destination with the stateless rules only: a file moved into a git-ignored folder
-  keeps its row until the next pass.
-- Files indexed before this change keep their text when they are generated, until they change (a `stageVersions.text` bump
-  would re-read everything).
+- Git's global excludes file (`core.excludesFile`, `~/.config/git/ignore`) is not read.
 - An `include` of a top-level folder cannot be anchored (core rule), as in the browser.
 - UI: `views/banners.js` has no text for `large_folder` yet (see CODEFOLDERS-WEB.md).
 

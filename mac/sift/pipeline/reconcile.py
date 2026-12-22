@@ -219,7 +219,7 @@ def _displaced(known: dict[str, Known], entries: Iterable[Entry]) -> dict[str, K
     return {rel: k for rel, (k, _dest) in cand.items()}
 
 
-def _under(rel_dir: str, dirs: set[str]) -> bool:
+def under(rel_dir: str, dirs: set[str]) -> bool:
     """True if rel_dir or one of its ancestors is in dirs."""
     if not dirs:
         return False
@@ -358,9 +358,11 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         same = k.size == e.size and abs(k.mtime - e.mtime) < 1e-6 and (k.inode is None or k.inode == e.inode)
         if not e.names_only and k.sensitivity and e.kind == "file":
             # a path rule no longer matches -> index it. A file made private by its own content (§7.7) stays
-            # names-only while that content is unchanged; once it changes it is read again (once) to re-check.
-            if not k.content_private or not same:
-                ops.append(("unprivate", k.id, e))
+            # names-only while that content is unchanged (a new time alone is no change); once it changes it is read
+            # again (once) to re-check.
+            qh = _qh(rpath, e) if k.content_private and not same else None
+            if not k.content_private or not (same or (k.size == e.size and qh is not None and qh == k.quick_hash)):
+                ops.append(("unprivate", k.id, e, qh))
                 continue
         was_dataless = k.error == E_DATALESS
         if same and not (was_dataless and not e.dataless):
@@ -386,9 +388,9 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         if wr.rules.classify(rel, is_dir)[0] == "skip":
             excluded.append(k.id)
             continue
-        if _under(k.folder_rel, wr.unlisted):
+        if under(k.folder_rel, wr.unlisted):
             continue
-        if rel_dirs is not None and not (k.folder_rel in wr.listed or _under(k.folder_rel, wr.gone)):
+        if rel_dirs is not None and not (k.folder_rel in wr.listed or under(k.folder_rel, wr.gone)):
             continue
         vanished[rel] = k
 
@@ -608,7 +610,7 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         stats.touched += 1
     elif kind == "unprivate":
         c.execute("UPDATE files SET sensitivity = 0 WHERE id = ?", (fid,))
-        _upd_stat(c, fid, e)
+        _upd_stat(c, fid, e, {"quick_hash": op[3]})
         A.content_changed(c, fid, aenv)
         stats.changed += 1
     stats.note(fid)
@@ -616,11 +618,13 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
 
 def fill_quick_hashes(env: ReconcileEnv, root_id: int, root_path: str, limit: int = QUICK_HASH_PASS_MAX) -> int:
     """quick_hash for rows of this root that have none (read off the writer, written in chunks; guarded by
-    size + mtime so a file that changed meanwhile is left for the next pass)."""
+    size + mtime so a file that changed meanwhile is left for the next pass). Names-only files are never read, except
+    one that was read already and kept private for its content: the hash tells a new time from new content."""
     rows = env.read(lambda c: [dict(r) for r in c.execute(
         "SELECT id, rel_path, name, size, mtime FROM files WHERE root_id = ? AND quick_hash IS NULL AND "
-        "sensitivity = 0 AND status = 'ok' AND coalesce(error, '') <> ? ORDER BY id LIMIT ?",
-        (root_id, E_DATALESS, limit))])
+        "(sensitivity = 0 OR (sensitivity = 1 AND EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = files.id AND "
+        "t.state = 2 AND t.error = ?))) AND status = 'ok' AND coalesce(error, '') <> ? ORDER BY id LIMIT ?",
+        (root_id, A.PRIVATE_BY_CONTENT, E_DATALESS, limit))])
     done = 0
     batch: list[tuple] = []
     for r in rows:

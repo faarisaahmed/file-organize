@@ -260,7 +260,12 @@ def save(conn: Any, root_id: int, report: Optional[dict], counts: Optional[dict]
 
 
 def forget(conn: Any, root_id: int) -> None:
-    conn.execute("DELETE FROM settings WHERE key IN (?, ?)", _keys(root_id))
+    conn.execute("DELETE FROM settings WHERE key IN (?, ?, ?)", (*_keys(root_id), sniffed_key(root_id)))
+
+
+def sniffed_key(root_id: int) -> str:
+    """Set once the text indexed before generated files were names-only has been looked at."""
+    return f"scan.sniffed.{int(root_id)}"
 
 
 class SkipCounter:

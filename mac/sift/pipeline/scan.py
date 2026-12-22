@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 from sift import fsutil
-from sift.core import exclusions
+from sift.core import exclusions, ignore
 from sift.pipeline.identity import nfc
 
 
@@ -105,14 +105,14 @@ def _real_parents(root_path: str, rel_dir: str) -> bool:
 RULE_FILE_MAX = 1024 * 1024      # longer ignore files are not read (a real one is a few KB)
 
 
-def in_repo(root_path: str) -> bool:
-    """True when the root folder lies inside a git repository (its .gitignore files count then)."""
+def repo_above(root_path: str) -> Optional[str]:
+    """The git repository the root folder lies in, below its top (the .gitignore files of both count then), or None."""
     d = os.path.dirname(root_path.rstrip("/"))
     while d and d != "/":
         if os.path.lexists(os.path.join(d, ".git")):
-            return True
+            return d
         d = os.path.dirname(d)
-    return False
+    return None
 
 
 def _read_rule_file(path: str) -> Optional[str]:
@@ -132,6 +132,22 @@ def _read_rule_file(path: str) -> Optional[str]:
         return None
     finally:
         os.close(fd)
+
+
+def _git_link(root_path: str, d: str) -> Optional[dict]:
+    """d/.git is a file (a worktree or a submodule): where its HEAD, config and exclude file are, as {'.git/HEAD': path
+    ...}. None when that is outside the added folder: nothing outside it is opened for a branch name."""
+    def inside(base: str, rel: str) -> Optional[str]:
+        p = nfc(os.path.realpath(os.path.join(base, rel.strip())))
+        return p if p.startswith(root_path.rstrip("/") + "/") else None
+    text = _read_rule_file(f"{d}/.git") or ""
+    git = inside(d, text[7:]) if text.startswith("gitdir:") else None
+    if git is None or _read_rule_file(f"{git}/HEAD") is None:
+        return None
+    shared = _read_rule_file(f"{git}/commondir")            # a worktree shares these with its main repository
+    common = inside(git, shared) if shared is not None else git
+    return {".git/HEAD": f"{git}/HEAD", **({p: f"{common}/{p[5:]}" for p in (".git/config", ".git/info/exclude")}
+                                           if common else {})}
 
 
 def _list_dir(d: str) -> tuple[list[tuple], bool]:
@@ -156,14 +172,75 @@ def _parent(rel: str) -> str:
     return rel.rsplit("/", 1)[0] if "/" in rel else ""
 
 
+class RootIgnores(ignore.IgnoreTree):
+    """The ignore files under the root, plus those of the repository the root lies in (only the Mac can read them): as if
+    the whole repository had been added. `outer` = their tree, whose root is the repository; `at` = this root in it."""
+
+    def __init__(self, repo: Optional[str], root_path: str, respect: bool) -> None:
+        super().__init__(root_in_repo=repo is not None and respect)
+        self.outer: Optional[ignore.IgnoreTree] = None
+        self.at = ""
+        self.fold = False
+        if repo is None:
+            return
+        self.at = nfc(os.path.relpath(root_path, repo))
+        out = ignore.IgnoreTree()
+        if respect:
+            self.fold = ignore.git_ignore_case(_read_rule_file(f"{repo}/.git/config"))
+            out.mark_repo("", self.fold)
+        dirs = [""] + ignore._ancestors(_parent(self.at))[-2::-1]           # the repository first, then down to the root
+        for i, d in enumerate(dirs):
+            up = "../" * (len(dirs) - i)
+            for f in (*ignore.IGNORE_FILES, ".git/info/exclude"):
+                if (respect or f == ".siftignore") and (not d or f != ".git/info/exclude"):
+                    text = _read_rule_file(f"{_abs(repo, d)}/{f}")
+                    if text is not None:
+                        out.add(d, ignore.KIND_OF_FILE[f], text, up + f)
+        if not out.files:
+            return
+        # a folder the repository ignores, itself ('data/') or all that is in it ('data/*'), was added on purpose
+        own = out.ignored(self.at, True)
+        if own is None:
+            own = out.ignored(f"{self.at}/\u00b7", False)
+        if own is None or not own["ignored"]:
+            self.outer = out
+
+    def _nested(self, d: str) -> bool:
+        """d is in a repository of its own below the root: the outer one's .gitignore ends there."""
+        return any(is_repo for _, _, is_repo in self._chain(d))
+
+    def _repo_ignore_case(self, d: str) -> bool:
+        return super()._repo_ignore_case(d) if self._nested(d) else self.fold
+
+    def has_gitignore(self, d: str, under: Optional[str] = None) -> bool:
+        if super().has_gitignore(d, under):
+            return True
+        d = d.strip("/")
+        return self.outer is not None and under is None and not self._nested(d) and \
+            self.outer.has_gitignore(_join(self.at, d) if d else self.at)
+
+    def check(self, rel: str, is_dir: bool, under: Optional[str] = None) -> Optional[dict]:
+        r = super().check(rel, is_dir, under)
+        rel = rel.strip("/")
+        if self.outer is None or under is not None or not rel:
+            return r
+        o = self.outer.check(f"{self.at}/{rel}", is_dir)
+        if o is None or (o["kind"] in ignore.GIT_KINDS and self._nested(_parent(rel))):
+            return r
+        # the stronger kind of file decides; of the same kind the deeper one, which is the one below the root
+        rank = ignore.PRIORITY.index
+        return o if r is None or rank(o["kind"]) < rank(r["kind"]) else r
+
+
 class RootFilter(exclusions.ScanFilter):
     """ScanFilter plus what only the engines need (browser twin: engine/web/scan.js RootFilter):
     - `exclude` globs that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
       unticking thousands of folders costs nothing per file, and 'docs/**' skips the folder docs itself unlisted;
     - `gitignoreOff` (Mac, internal): folders that were roots with "Respect .gitignore" off before this root absorbed
-      them. In them only .siftignore files count; the rest of the root keeps its own setting."""
+      them. In them only .siftignore files count; the rest of the root keeps its own setting;
+    - RootIgnores: a root inside a repository obeys the ignore files above it too."""
 
-    def __init__(self, root_settings: Optional[dict], sensitive_defaults: bool, **kw: object) -> None:
+    def __init__(self, root_settings: Optional[dict], sensitive_defaults: bool, root_path: str) -> None:
         self.at: set[str] = set()
         self.whole: set[str] = set()
         rest = []
@@ -175,7 +252,9 @@ class RootFilter(exclusions.ScanFilter):
                 rest.append(raw)
             else:
                 (self.whole if whole else self.at).add(p.casefold())
-        super().__init__({**(root_settings or {}), "exclude": rest}, sensitive_defaults, **kw)   # type: ignore[arg-type]
+        super().__init__({**(root_settings or {}), "exclude": rest}, sensitive_defaults,
+                         root_name=os.path.basename(root_path))
+        self.ignores: RootIgnores = RootIgnores(repo_above(root_path), root_path, self.respect)
         self.off = {nfc(str(p)).strip("/") for p in (root_settings or {}).get("gitignoreOff") or []} if self.respect \
             else set()
 
@@ -205,6 +284,11 @@ class RootFilter(exclusions.ScanFilter):
 
     def _rule(self, p: str, is_dir: bool) -> Optional[dict]:
         ig = super()._rule(p, is_dir)
+        if ig is None and not self.ignores.files and self.ignores.outer is not None:
+            # no ignore file below the root: super() did not look at those above it (an include lifts them)
+            ig = self.ignores.check(p, is_dir)
+            if ig is not None and ig["ignored"] and self._included_above(p) is not None:
+                return None
         if ig is not None and ig["kind"] != "siftignore":
             off = self._off_at(p)
             if off is not None:
@@ -224,8 +308,7 @@ class RootRules:
         self.settings = dict(root_settings or {})
         self.sensitive = bool(sensitive_defaults)
         self.lock = threading.RLock()
-        self.filter = RootFilter(self.settings, self.sensitive, root_name=os.path.basename(root_path),
-                                 root_in_repo=in_repo(root_path))
+        self.filter = RootFilter(self.settings, self.sensitive, root_path)
         self.seen: dict[str, Optional[tuple]] = {}      # listed folder -> what it says about the folders below it
 
     def fits(self, root_settings: Optional[dict], sensitive_defaults: bool) -> bool:
@@ -233,11 +316,13 @@ class RootRules:
 
     def enter(self, rel: str, items: list[tuple]) -> tuple[Optional[str], bool]:
         """Feed one listed folder. -> (why it is skipped or None, its rules differ from the last time)."""
-        names = [n + "/" if k == "dir" else n for _, n, k in items]
         d = _abs(self.root, rel)
+        link = _git_link(self.root, d) if any(n == ".git" and k == "file" for _, n, k in items) else None
+        # a worktree or submodule whose git folder is under the root too is read like any repository
+        names = [n + "/" if k == "dir" or (link and n == ".git") else n for _, n, k in items]
         texts = {}
         for p in self.filter.wanted(rel, names):
-            t = _read_rule_file(f"{d}/{p}")
+            t = _read_rule_file(link.get(p, f"{d}/{p}") if link else f"{d}/{p}")
             if t is not None:
                 texts[p] = t
         r = self.filter.enter(rel, names, texts)

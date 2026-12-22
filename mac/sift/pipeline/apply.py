@@ -229,6 +229,31 @@ def reread_included(conn, root_id: int, root_settings: dict, env: Env) -> int:
     return len(ids)
 
 
+def generated_with_text(conn, root_id: int, root_settings: dict, after: int = 0, limit: int = 2000) -> tuple[list, int]:
+    """The other way round: files that have their text although they are generated (the stored text says so) and no
+    `include` glob names them. Looks at `limit` files with an id above `after` -> (ids, last id looked at, 0 = that was
+    all). Read only: a big folder takes a while."""
+    rows = conn.execute(
+        "SELECT f.id, f.rel_path, f.name, t.state, substr(d.content, 1, 65536) AS head FROM files f "
+        "JOIN tasks t ON t.file_id = f.id AND t.stage = 'text' JOIN doc_text d ON d.file_id = f.id "
+        "WHERE f.root_id = ? AND f.id > ? AND f.sensitivity = 0 AND f.status = 'ok' AND f.kind IN ('code', 'text', "
+        "'data') AND t.state IN (1, 2) ORDER BY f.id LIMIT ?", (root_id, after, limit))
+    ids, n, last = [], 0, 0
+    for r in rows:
+        n, last = n + 1, int(r["id"])
+        # a running text task may have been started with the old settings: its result must not count
+        if (r["state"] == RUNNING or exclusions.sniff_generated(r["name"], r["head"])) and \
+                not exclusions.is_included(r["rel_path"], root_settings):
+            ids.append(last)
+    return ids, last if n == limit else 0
+
+
+def reread_text(conn, ids: Iterable[int], env: Env) -> None:
+    for fid in ids:
+        if conn.execute("SELECT 1 FROM files WHERE id = ? AND sensitivity = 0", (fid,)).fetchone() is not None:
+            enqueue(conn, fid, {"text": env.stages["text"].priority}, env, reset=True)
+
+
 def _has_private_key(doc: Optional[dict]) -> bool:
     return bool(doc) and any(isinstance(v, str) and _PRIVATE_KEY.search(v) for v in doc.values())
 

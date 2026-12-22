@@ -18,7 +18,8 @@ Semantics are git's (gitignore(5) + wildmatch), combined the way ripgrep combine
   - A path inside an ignored folder is ignored (a '!' line cannot re-include it): `ignored()` checks the
     ancestors; a top-down walk that prunes ignored folders gets the same answer from `check()` alone.
   - Matching is case-sensitive unless the repository says core.ignorecase = true (macOS and Windows git do).
-Ignore files above the scanned root and git's global excludesFile are not read (the browser cannot see them).
+Ignore files above the scanned root and git's global excludesFile are not read (the browser cannot see them); the Mac
+engine adds those above a root that lies inside a repository (pipeline/scan.py RootIgnores).
 """
 from __future__ import annotations
 
