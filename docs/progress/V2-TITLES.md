@@ -42,3 +42,7 @@ index on disk: 159 s in the background, longest batch 58 ms, an urgent write wai
 ## CI
 - Run 51141804568 (692162d, holds af18b41, Linux): lint, build, unit-js, web (with `retitle-leader.spec`), web-e2e and network-audit pass. unit-py and
   mac-e2e were still waiting for a Mac runner; `test_retitle.py` and its neighbours pass on a Mac here.
+
+## Update (main session)
+- The open item about titles stored inside a file (`embedded_title` in `doc_title`) is fixed in 6c6dbdd, with six vectors in `derive.json`. `TITLE_RULES`
+  stays 2: no release carries it yet. Raise it for any later change to the title rules.

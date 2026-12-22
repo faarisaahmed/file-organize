@@ -1010,6 +1010,8 @@ for the build, review and continue rounds alike:
   `key:value` are never turned into text. Add the key-by-key case to `v2-query.spec.mjs`.
 - W3-QUERY, titles: also cover 'WPA key: ...', 'Security code 991', 'Contraseña: ...' and a card number without a label (13 to 19 digits that pass the
   Luhn check), both ports, with vectors. Phone numbers, order numbers and ISBNs must not be caught.
+- Stored titles: done (af18b41, 6c6dbdd; docs/progress/V2-TITLES.md). This closes the 'titles already stored' gap in W3-QUERY's reviews. Whoever changes
+  the title rules after a release raises `TITLE_RULES` in both `retitle` files.
 - W3-OCR, reading photos again (approved 2026-12-22). When `ppocr-v5` becomes ready, finished `ocr` tasks of IMAGES whose producer is Tesseract are
   queued again at `polish` priority, each at most once per install; the mark survives a reload. Photos Tesseract read only because
   the heavy slot was taken go again when it is free. Each rule needs a spec:
