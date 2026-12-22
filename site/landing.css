@@ -203,6 +203,7 @@ footer a:hover { color: var(--text); }
   table { min-width: 36rem; }
 }
 @media (max-width: 480px) {
+  .hero .cta { flex-wrap: wrap-reverse; }   /* the primary button on top */
   .button { flex: 1 1 100%; }
   .window { border-radius: 9px; }
   .window-bar { padding: 7px 9px; gap: 6px; }

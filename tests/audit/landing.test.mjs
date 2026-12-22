@@ -24,6 +24,8 @@ test('landing: the actions and the sections of §3.15 (v2)', () => {
   assert.match(h, /<a class="button primary" id="try-demo" href="\.\/app\/\?demo">Try it with sample files<\/a>/);
   assert.match(h, /<a class="button" id="open-web" href="\.\/app\/">Use it on my folders<\/a>/);
   assert.match(h, /<a id="get-mac" href="#mac">Get the Mac app<\/a>/);
+  // the primary button is on the right, as in Mac dialogs; network-audit.mjs reads the three links in this order
+  assert.deepEqual([...h.matchAll(/id="(open-web|try-demo|get-mac)"/g)].map((m) => m[1]), ['open-web', 'try-demo', 'get-mac']);
   assert.match(h, /<section id="mac"/);
   assert.match(h, /href="\.\/privacy\.html"/);
   for (const s of ["Find any file by what's in it.", 'Text in photos', 'Said in recordings', 'On screen in videos', 'Code, by language', 'Never name a file again',
