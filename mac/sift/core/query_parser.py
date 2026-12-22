@@ -476,6 +476,8 @@ def _make_filter_unsafe(key: str, value: str, ctx: _Ctx, raw: str, span: tuple[i
 
     if key == "in":
         p = rawv.rstrip("/")
+        if re.match(r"[A-Za-z]:(?:[\\/]|$)", p):       # a Windows path; the index has it as /C:/Users/…
+            p = "/" + p[0].upper() + p[1:].replace("\\", "/").rstrip("/")
         if p.startswith("~"):
             if ctx.home is None:
                 ctx.warnings.append(f"'~' paths are not available here: '{rawv}'")
@@ -486,7 +488,7 @@ def _make_filter_unsafe(key: str, value: str, ctx: _Ctx, raw: str, span: tuple[i
                 p = "/"
             else:
                 return None
-        label = "In " + (rawv.rstrip("/").rsplit("/", 1)[-1] or rawv)
+        label = "In " + (rawv.rstrip("\\/").replace("\\", "/").rsplit("/", 1)[-1] or rawv)
         if p.startswith("/"):
             if p == "/":
                 return Filter("in", "f.folder LIKE ? ESCAPE '\\'", ["/%"], _chip("in", rawv, label, raw, span))

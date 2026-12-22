@@ -17,6 +17,7 @@ import errno
 import hashlib
 import os
 import stat
+import sys
 import threading
 import unicodedata
 from typing import Callable, Iterable, Optional
@@ -57,6 +58,9 @@ def _lib() -> ctypes.CDLL:
 def rename_excl(src: str, dst: str) -> None:
     """Atomically rename `src` to `dst`; raises FileExistsError if `dst` exists (never overwrites), other
     OSErrors as returned by the kernel (EXDEV across volumes, ENOTSUP where the volume lacks RENAME_EXCL)."""
+    if sys.platform == "win32":
+        from sift.win import recycle
+        return recycle.rename(src, dst)
     rc = _lib().renamex_np(os.fsencode(src), os.fsencode(dst), RENAME_EXCL)
     if rc != 0:
         e = ctypes.get_errno()
@@ -240,6 +244,8 @@ def list_keys(folder: str, keyf: Callable[[str], str]) -> set:
 def supports_rename_excl(path: str) -> Optional[bool]:
     """Risk R3: does the volume support renamex_np(RENAME_EXCL)? Read-only probe through getattrlist
     (VOL_CAP_INT_RENAME_EXCL). None when the capability can't be read (then the executor relies on the error)."""
+    if sys.platform == "win32":
+        return True                                  # MoveFileEx never replaces unless it is asked to
     class _AttrList(ctypes.Structure):
         _fields_ = [("bitmapcount", ctypes.c_ushort), ("reserved", ctypes.c_uint16),
                     ("commonattr", ctypes.c_uint32), ("volattr", ctypes.c_uint32), ("dirattr", ctypes.c_uint32),

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
 APP_NAME = "Sift"
@@ -23,19 +24,27 @@ def _override() -> Path | None:
     return Path(v) if v else None
 
 
+def _default(kind: str) -> Path:
+    """The standard place of 'data', 'cache' or 'logs'."""
+    if sys.platform == "win32":
+        from sift.win import places
+        return places.folder(kind)
+    return Path.home() / "Library" / {"data": "Application Support", "cache": "Caches", "logs": "Logs"}[kind] / APP_NAME
+
+
 def data_dir() -> Path:
     o = _override()
-    return ensure_private_dir(o if o else Path.home() / "Library" / "Application Support" / APP_NAME)
+    return ensure_private_dir(o if o else _default("data"))
 
 
 def cache_dir() -> Path:
     o = _override()
-    return ensure_private_dir(o / "cache" if o else Path.home() / "Library" / "Caches" / APP_NAME)
+    return ensure_private_dir(o / "cache" if o else _default("cache"))
 
 
 def log_dir() -> Path:
     o = _override()
-    return ensure_private_dir(o / "logs" if o else Path.home() / "Library" / "Logs" / APP_NAME)
+    return ensure_private_dir(o / "logs" if o else _default("logs"))
 
 
 _backup_excluded: set[str] = set()
@@ -102,7 +111,7 @@ def remove_thumbs_of(file_ids) -> int:
     if not shards:
         return 0
     o = _override()
-    thumbs = (o / "cache" if o else Path.home() / "Library" / "Caches" / APP_NAME) / "thumbs"
+    thumbs = (o / "cache" if o else _default("cache")) / "thumbs"
     n = 0
     for shard, ids in shards.items():
         base = thumbs / f"{shard:02x}"
@@ -160,6 +169,11 @@ def ensure_private_dir(p: Path | str) -> Path:
     """mkdir -p with 0700, repairing the mode of an existing directory."""
     p = Path(p)
     p.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":                      # permissions there are access lists, inherited by everything below
+        if p == (_override() or _default("data")):
+            from sift.win import acl
+            acl.private(str(p))
+        return p
     if stat.S_IMODE(p.stat().st_mode) != 0o700:
         os.chmod(p, 0o700)
     return p
@@ -174,13 +188,15 @@ def ensure_private_file(p: Path | str) -> Path:
         os.close(fd)
     except FileExistsError:
         pass
-    if stat.S_IMODE(p.stat().st_mode) != 0o600:
+    if sys.platform != "win32" and stat.S_IMODE(p.stat().st_mode) != 0o600:
         os.chmod(p, 0o600)
     return p
 
 
 def exclude_from_backup(p: Path | str) -> None:
     """Set the Time Machine exclusion xattr (§5.5). Best effort; never raises."""
+    if sys.platform == "win32":                      # %LOCALAPPDATA% is not part of File History or OneDrive
+        return
     try:
         import plistlib
         val = plistlib.dumps("com.apple.backupd", fmt=plistlib.FMT_BINARY)

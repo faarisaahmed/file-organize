@@ -28,6 +28,11 @@ def dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
     return {d[0]: row[i] for i, d in enumerate(cursor.description)}
 
 
+def _uri_path(path: Path | str) -> str:
+    p = Path(path).as_posix()
+    return "/" + p if p[1:2] == ":" else p              # Windows: file:/C:/Users/…
+
+
 def apply_pragmas(conn: sqlite3.Connection, profile: str) -> None:
     for p in PROFILES[profile]:
         conn.execute("PRAGMA " + p)
@@ -63,7 +68,7 @@ def open_writer(path: Path | str) -> sqlite3.Connection:
 
 
 def open_reader(path: Path | str) -> sqlite3.Connection:
-    conn = _connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True)
+    conn = _connect(f"file:{_uri_path(path)}?mode=ro", uri=True)
     apply_pragmas(conn, "reader")
     return conn
 

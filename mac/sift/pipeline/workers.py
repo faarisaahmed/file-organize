@@ -22,6 +22,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -176,6 +177,9 @@ def _probe_render(tmp: str) -> None:
 
 LANE_PROBES: dict[str, Callable[[str], None]] = {"io": _probe_io, "vision": _probe_vision, "speech": _probe_speech,
                                                  "video": _probe_video, "render": _probe_render}
+if sys.platform == "win32":                     # Windows has other tools (docs/WINDOWS-APP.md)
+    from sift.win import probes as _win_probes
+    LANE_PROBES = _win_probes.lane_probes(LANE_PROBES)
 
 
 def _probe(lane: str, tmp: str) -> dict:
@@ -318,6 +322,11 @@ class LaneWorker:
         return os.path.join(root, f"probe-{self.lane}-{uuid.uuid4().hex[:8]}")
 
     def _spawn(self, sandboxed: bool) -> None:
+        if sys.platform == "win32":             # an AppContainer instead of sandbox-exec
+            from sift.win import launcher
+            self._proc, self._conn = launcher.start(self.lane, self.nice, sandboxed)
+            self.sandboxed, self.tasks = sandboxed, 0
+            return
         ctx = mp.get_context("spawn")
         parent, child = ctx.Pipe()
         with _SPAWN_LOCK:

@@ -1,6 +1,7 @@
 """Capability flags of the Mac engine (docs/SPEC.md §6.5). Same keys/order as CAPABILITY_FLAGS in contract.js."""
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 CAPABILITY_FLAGS = (
@@ -47,6 +48,9 @@ def compute(state: Any = None) -> dict[str, bool]:
     from sift import ffmpeg
     has_ff = ffmpeg.find() is not None
     caps = dict(MAC_STATIC)
+    if sys.platform == "win32":
+        from sift.win import capabilities as win
+        caps.update(win.STATIC)
     caps["videoText"] = has_ff
     caps["transcribeAudio"] = has_ff
     caps["frameExtraction"] = has_ff

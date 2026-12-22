@@ -1,0 +1,99 @@
+"""The reader process (started by launcher.py): the shared worker loop with the files the main process handed over.
+
+    python -m sift.win.child <pipe handle> <lane> <nice>        (installed: Sift.exe --sift-reader …)
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import sys
+from ctypes import wintypes as W
+from pathlib import Path
+from typing import Any, Optional
+
+from sift.win import wos, wpath
+
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+k32.GetCurrentProcess.restype = W.HANDLE
+k32.DuplicateHandle.argtypes = [W.HANDLE, W.HANDLE, W.HANDLE, ctypes.POINTER(W.HANDLE), W.DWORD, W.BOOL, W.DWORD]
+k32.SetFilePointerEx.argtypes = [W.HANDLE, ctypes.c_int64, ctypes.c_void_p, W.DWORD]
+k32.CloseHandle.argtypes = [W.HANDLE]
+
+
+class Broker:
+    """The files of the current job, by path (sift.win.wos asks here first)."""
+
+    def __init__(self) -> None:
+        self._files: dict[str, dict] = {}
+        self._turn = 0
+
+    def take(self, files: list[dict]) -> None:
+        old, self._files = self._files, {f["path"]: f for f in files}
+        for f in old.values():
+            for h in f["handles"]:
+                k32.CloseHandle(h)
+
+    def _get(self, p: Any) -> Optional[dict]:
+        if not self._files:
+            return None
+        return self._files.get(wpath.internal(os.fspath(p)))
+
+    def lstat(self, p: Any) -> Optional[wos.Stat]:
+        f = self._get(p)
+        return wos.Stat.unpack(f["stat"]) if f else None
+
+    def open(self, p: Any) -> Optional[int]:
+        import msvcrt
+        f = self._get(p)
+        if f is None or not f["handles"]:
+            return None
+        self._turn += 1
+        h = W.HANDLE()
+        me = k32.GetCurrentProcess()
+        if not k32.DuplicateHandle(me, f["handles"][self._turn % len(f["handles"])], me, ctypes.byref(h), 0, False, 2):
+            raise ctypes.WinError(ctypes.get_last_error())
+        k32.SetFilePointerEx(h, 0, None, 0)
+        return msvcrt.open_osfhandle(h.value, os.O_RDONLY | os.O_BINARY | os.O_NOINHERIT)
+
+    def listdir(self, p: Any) -> Optional[list]:
+        folder = wpath.internal(os.fspath(p))
+        names = [wpath.basename(x) for x in self._files if wpath.dirname(x) == folder]
+        return names or None
+
+
+class _Conn:
+    def __init__(self, conn: Any, broker: Broker) -> None:
+        self._c, self._b = conn, broker
+        self.send, self.close = conn.send, conn.close
+
+    def _drain(self) -> Any:
+        msg = self._c.recv()
+        while isinstance(msg, tuple) and msg and msg[0] == "files":
+            self._b.take(msg[1])
+            msg = self._c.recv()
+        return msg
+
+    def recv(self) -> Any:
+        return self._drain()
+
+    def poll(self, timeout: float = 0.0) -> bool:
+        return self._c.poll(timeout)
+
+
+def main(argv: list[str]) -> int:
+    from multiprocessing.connection import PipeConnection           # type: ignore[attr-defined]
+    from sift import paths
+    handle, lane, nice = int(argv[0]), argv[1], int(argv[2])
+    tmp = Path(os.environ["TEMP"])
+    paths.tmp_dir = lambda: tmp                                     # the one folder a sandboxed reader may write
+    broker = Broker()
+    if os.environ.get("SIFT_READER") == "sandbox":
+        paths.ensure_private_dir = lambda p: Path(p)                # type: ignore[assignment]
+        wos.broker = broker
+    from sift.pipeline import workers
+    workers._child_main(_Conn(PipeConnection(handle), broker), lane, nice)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

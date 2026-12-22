@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -89,6 +90,9 @@ def _free_bytes(path: str) -> Optional[int]:
 def read_power(data_path: str, *, pmset: Callable[[], str] = _run_pmset,
                process_info: Callable[[], tuple[bool, int]] = _process_info,
                free_bytes: Callable[[str], Optional[int]] = _free_bytes) -> PowerFacts:
+    if sys.platform == "win32" and pmset is _run_pmset:
+        from sift.win import power as win_power
+        return PowerFacts(free_bytes=free_bytes(data_path), **win_power.facts())
     on_batt, pct, dis = parse_pmset(pmset())
     low, thermal = process_info()
     return PowerFacts(on_battery=on_batt, percent=pct, discharging=dis, low_power=low, thermal=thermal,

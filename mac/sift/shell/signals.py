@@ -21,3 +21,5 @@ def install(on_quit: Callable[[], None], cocoa: bool = False) -> None:
             pass
     signal.signal(signal.SIGTERM, handler)
     signal.signal(signal.SIGINT, handler)
+    if hasattr(signal, "SIGBREAK"):                  # Windows: Ctrl+Break, and what test runners can send
+        signal.signal(signal.SIGBREAK, handler)

@@ -437,6 +437,9 @@ function makeFilterUnsafe(key, value, ctx, raw, span, tagValues) {
 
   if (key === 'in') {
     let p = pyRStrip(rawv, '/');
+    if (/^[A-Za-z]:(?:[\\/]|$)/.test(p)) {        // a Windows path; the index has it as /C:/Users/…
+      p = `/${p[0].toUpperCase()}${pyRStrip(p.slice(1).replaceAll('\\', '/'), '/')}`;
+    }
     if (p.startsWith('~')) {
       if (ctx.home === null || ctx.home === undefined) {
         ctx.warnings.push(`'~' paths are not available here: '${rawv}'`);
@@ -448,7 +451,7 @@ function makeFilterUnsafe(key, value, ctx, raw, span, tagValues) {
       if (rawv.startsWith('/')) p = '/';
       else return null;
     }
-    const tail = pyRStrip(rawv, '/');
+    const tail = pyRStrip(rawv, '\\/').replaceAll('\\', '/');
     const label = 'In ' + (tail.slice(tail.lastIndexOf('/') + 1) || rawv);
     if (p.startsWith('/')) {
       if (p === '/') return new Filter('in', "f.folder LIKE ? ESCAPE '\\'", ['/%'], chip('in', rawv, label, raw, span));

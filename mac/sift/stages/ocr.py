@@ -14,12 +14,13 @@ Priority: 2 for screenshots (cats bit 1), PNGs and PDF pages; 4 for camera photo
 """
 from __future__ import annotations
 
+import sys
 from typing import Any, Optional
 
 from sift.media import stagekit as K
 from sift.stages.base import FileRow, Stage, StageResult
 
-PRODUCER = "apple-vision-ocr"
+PRODUCER = "apple-vision-ocr" if sys.platform != "win32" else "ppocr-v5"
 RENDER_DPI_MAX = 300
 RENDER_LONG_SIDE = 2200
 

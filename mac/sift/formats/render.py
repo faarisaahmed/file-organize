@@ -26,6 +26,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import sys
 import tempfile
 import threading
 import warnings
@@ -335,6 +336,10 @@ def svg_thumb(path: str, max_side: int, limit: int = 16 << 20) -> Optional[bytes
 def ql_thumb(path: str, max_side: int, timeout: float = QL_TIMEOUT) -> Optional[bytes]:
     """Quick Look thumbnail through QLThumbnailGenerator (PyObjC), real content only (no generic icons).
     Lifted from docs/spikes/formats/sift_thumbs_ql.py; PNG bytes in memory instead of a temp file."""
+    if sys.platform == "win32":
+        from sift.win import preview
+        png = preview.picture(path, max_side)
+        return _encode_bytes(png, max_side) if png else None
     try:
         import Quartz
         from Foundation import NSURL, NSMutableData

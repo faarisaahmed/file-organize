@@ -58,6 +58,12 @@ PY_ALLOW: dict[str, dict] = {
     "mac/sift/settings.py": {"functions": None, "why": "atomic write of Sift's settings.json"},
     "mac/sift/app.py": {"functions": {"_move_aside"}, "why": "moves a corrupt index.sqlite (+wal/shm) aside in Sift's data dir"},
     "mac/sift/ffmpeg.py": {"functions": None, "why": "removes its own stderr temp file in Sift's tmp dir"},
+    "mac/sift/win/wos.py": {"functions": None, "why": "Windows: the `os` handed to the modules above and to the organize code; it only "
+                                                      "forwards their calls"},
+    "mac/sift/win/recycle.py": {"functions": {"rename"}, "why": "Windows: organize/fsops.rename_excl; removes the Recycle Bin's own note of "
+                                                                "a file that was brought back"},
+    "mac/sift/win/launcher.py": {"functions": {"_keep_render"}, "why": "a finished preview moves from Sift's temp folder to its cache"},
+    "mac/sift/win/textutil.py": {"functions": {"_tar_exe"}, "why": "removes its own log in Sift's temp folder"},
     "mac/sift/shell/single_instance.py": {"functions": None, "why": "Sift's single-instance socket file"},
 }
 JS_ALLOW: dict[str, dict] = {

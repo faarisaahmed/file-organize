@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +40,7 @@ def empty_queue_status() -> dict:
 def engine_info(ctx: Any) -> dict:
     state = ctx.state
     caps = getattr(state, "caps", None) or capabilities.compute(state)
-    return {"engine": "mac", "version": __version__, "commit": _commit(), "capabilities": caps,
+    return {"engine": "mac", "platform": "windows" if sys.platform == "win32" else "mac", "version": __version__, "commit": _commit(), "capabilities": caps,
             "limits": {"maxFiles": None, "rankCap": int(constants.get("search.rankCap", 20000))}}
 
 
