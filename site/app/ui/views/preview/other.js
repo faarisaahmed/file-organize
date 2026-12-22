@@ -1,4 +1,4 @@
-// Preview: other / unreadable files (docs/SPEC.md §3.6, §3.9 "Couldn't read"). Owner: P11.
+// Preview: other / unreadable files (docs/SPEC.md §3.6, §3.9 "Couldn't read"). Owner: W2-PREVIEW.
 // Large kind icon + "Sift can find this by name, folder, date and tags. It couldn't read inside: <reason>."
 
 /** Why Sift has no text for this file, in plain words. */
@@ -14,7 +14,7 @@ export async function render(api) {
   const { h, file, fmt } = api;
   const reason = unreadableReason(file, fmt);
   const el = h('div', { class: 'pv-kind-other' },
-    h('div', { class: 'pv-bigicon' }, api.kindIcon(file.kind)),
+    h('div', { class: 'pv-bigtile' }, api.kindTile ? api.kindTile(file, 72) : api.kindIcon(file.kind)),
     h('p', { class: 'pv-other-text' }, 'Sift can find this by name, folder, date and tags. It couldn\'t read inside: ', h('em', null, reason), '.'));
   return { el };
 }

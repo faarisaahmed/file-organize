@@ -1,1 +1,68 @@
-/* View 'quicklook' styles: Quick Look full-size preview on Space (docs/V2-PLAN.md §3.5.9). Owner: W2-PREVIEW (file created empty by W1-SHELL). Tokens and the component kit only. */
+/* View 'quicklook': the full-size preview on Space (docs/V2-PLAN.md §3.5.9). Owner: W2-PREVIEW. Tokens and the
+   component kit only. The stage reuses the kind modules' `.pv-*` styles (preview.css); the overrides below let the
+   media take all of it. The panel's size comes from the media (views/quicklook.js, element.style). */
+.ql {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--scrim);
+  background: color-mix(in srgb, var(--scrim), rgba(0,0,0,.5) 55%);
+  animation: ql-fade var(--dur-2) var(--ease-out);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ql { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+}
+.ql.closing { opacity: 0; pointer-events: none; transition: opacity 140ms var(--ease-out); }
+.ql.closing .ql-panel { transform: scale(.97); transition: transform 140ms var(--ease-out); }
+@keyframes ql-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.ql-panel {
+  display: grid; grid-template-rows: 44px minmax(0, auto); max-width: 92vw; max-height: 88vh; border-radius: var(--r-xl); overflow: hidden;
+  background: var(--bg-pane); color: var(--text); box-shadow: var(--shadow-3); outline: none; visibility: hidden; will-change: transform;
+}
+.ql-panel.ready { visibility: visible; }
+.ql-bar { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2) 0 var(--s4); border-bottom: .5px solid var(--line); background: var(--material-solid); min-width: 0; }
+.ql-tile { display: inline-grid; flex: none; }
+.ql-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-small); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ql-nav { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.ql-nav[hidden] { display: none; }
+.ql-nav .icon-btn:disabled { opacity: .35; cursor: default; }
+.ql-count { min-width: 56px; text-align: center; font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ql-stage { position: relative; min-width: 0; min-height: 0; overflow: auto; display: grid; width: min(420px, 92vw); height: 240px; overscroll-behavior: contain; }
+.ql-stage > * { min-width: 0; min-height: 0; }
+.ql-loading { width: 100%; height: 100%; background: transparent; }
+.ql-msg { margin: auto; padding: var(--s6); color: var(--text-2); font-size: var(--fs-small); }
+
+/* pictures, pages, films: all of the stage */
+.ql-panel:is([data-kind="image"], [data-kind="pdf"], [data-kind="video"]) .ql-stage { overflow: hidden; background: var(--bg-sunk); }
+.ql-stage :is(.pv-kind-image, .pv-kind-pdf, .pv-kind-video, .pv-media) { width: 100%; height: 100%; min-height: 0; }
+.ql-panel[data-kind="audio"] .ql-stage :is(.pv-kind-audio, .pv-media) { height: auto; }
+.ql-stage .pv-imgwrap { max-height: 100%; }
+.ql-stage :is(.pv-img, .pv-page, .pv-still, .pv-player) { max-width: 100%; max-height: 100%; border-radius: 0; box-shadow: none; }
+.ql-stage .pv-video .pv-player { width: 100%; height: 100%; max-height: 100%; object-fit: contain; border-radius: 0; }
+.ql-stage .pv-pgnav { bottom: var(--s4); }
+.ql-stage .pv-video.cant { padding: var(--s4); align-content: center; }
+.ql-stage .pv-media.no-image { min-height: 240px; }
+
+/* text, code, tables, lists: a reading panel */
+.ql-panel.reading .ql-stage { width: min(860px, 92vw); height: auto; max-height: calc(88vh - 44px); padding: var(--s5) var(--s6); }
+.ql-panel.reading[data-kind="code"] .ql-stage { width: min(1040px, 92vw); padding: 0; }
+.ql-stage :is(.pv-read-text, .pv-code, .pv-tablewrap, .pv-members, .pv-sheetrows) { max-height: none; }
+.ql-stage .pv-read { justify-self: center; }
+.ql-stage .pv-read-text { font-size: var(--fs-headline); }
+.ql-stage .pv-cover { max-height: 56vh; }
+.ql-panel[data-kind="code"] .pv-codewell { border-radius: 0; }
+.ql-panel[data-kind="code"] .pv-codehead { position: sticky; top: 0; z-index: 1; background: var(--bg-sunk); }
+.ql-panel[data-kind="code"] .pv-codewell { overflow: visible; }
+.ql-panel[data-kind="code"] .pv-code { overflow: visible; }
+.ql-panel[data-kind="code"] .pv-symbols { padding: 0 var(--s4) var(--s3); }
+.ql-panel[data-kind="audio"] .ql-stage { width: min(680px, 92vw); height: auto; max-height: calc(88vh - 44px); padding: var(--s5) var(--s6); }
+.ql-stage .pv-timeline { max-height: none; }
+
+@media (max-width: 640px) {
+  .ql-count { min-width: 0; }
+  .ql-panel.reading .ql-stage, .ql-panel[data-kind="audio"] .ql-stage { padding: var(--s4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ql { animation: none; }
+  .ql.closing, .ql.closing .ql-panel { transition: none; transform: none; }
+}
+@media (pointer: coarse) { .ql-panel { grid-template-rows: 48px minmax(0, auto); } }

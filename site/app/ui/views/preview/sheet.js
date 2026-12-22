@@ -1,4 +1,4 @@
-// Preview: spreadsheets (docs/SPEC.md §3.6). Owner: P11.
+// Preview: spreadsheets (docs/SPEC.md §3.6). Owner: W2-PREVIEW.
 // Sheet names + matched rows as "Sheet1 · row text…" lines; clicking a row expands it with its neighbours.
 // The extracted text is one line per row with tab-separated cells; a line without tabs that is followed by tabbed
 // rows is read as a sheet name (SPEC-GAP: the extractors' sheet delimiter is not pinned; see docs/progress/P11.md).
@@ -39,7 +39,7 @@ export async function render(api) {
     el.appendChild(h('p', { class: 'muted' }, 'No cells were found in this spreadsheet.'));
     return { el };
   }
-  el.appendChild(h('div', { class: 'pv-sheets' }, sheets.map((s) => h('span', { class: 'chip static' }, s.name, h('span', { class: 'chip-count' }, fmt.count(s.rows.length))))));
+  el.appendChild(h('div', { class: 'pv-sheets' }, sheets.map((s) => h('span', { class: 'pv-sheet' }, s.name, h('span', { class: 'pv-count' }, fmt.count(s.rows.length))))));
   const matched = [];
   for (const s of sheets) for (const r of s.rows) if (hitRow(r)) matched.push({ s, r });
   const table = (rows) => h('table', { class: 'pv-table' }, h('tbody', null, rows.map((r) =>
@@ -51,8 +51,8 @@ export async function render(api) {
       const rel = marks.filter(([a, b]) => b > r.start && a < r.end).map(([a, b]) => [Math.max(a, r.start) - r.start, Math.min(b, r.end) - r.start]);
       const txt = h('span', { class: 'pv-rowtext' });
       txt.appendChild(dom.markedNodes(r.cells.join('\t'), rel));
-      const btn = h('button', { type: 'button', class: 'pv-sheetrow', role: 'listitem', 'aria-expanded': 'false', 'data-start': String(r.start) },
-        h('span', { class: 'pv-sheetname' }, s.name), h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), txt);
+      const btn = h('button', { type: 'button', class: 'pv-sheetrow', 'aria-expanded': 'false', 'data-start': String(r.start) },
+        h('span', { class: 'pv-sheetname' }, s.name), txt);
       const more = h('div', { class: 'pv-rowmore', hidden: true });
       btn.addEventListener('click', () => {
         const open = btn.getAttribute('aria-expanded') !== 'true';
@@ -64,12 +64,12 @@ export async function render(api) {
         more.hidden = !open;
       });
       rowEls.push(btn);
-      list.append(btn, more);
+      list.append(h('div', { role: 'listitem' }, btn, more));
     }
-    el.append(h('div', { class: 'pv-subhead' }, `Matching rows (${fmt.count(matched.length)})`), list);
+    el.append(h('h3', { class: 'pv-h pv-subhead' }, 'Matching rows', h('span', { class: 'pv-count' }, fmt.count(matched.length))), list);
   }
   const first = sheets[0];
-  el.append(h('div', { class: 'pv-subhead' }, `${first.name} · first rows`), h('div', { class: 'pv-tablewrap pv-scrollbox' }, table(first.rows.slice(0, 30))));
+  el.append(h('h3', { class: 'pv-h pv-subhead' }, `First rows of ${first.name}`), h('div', { class: 'pv-tablewrap pv-scrollbox' }, table(first.rows.slice(0, 30))));
   let cur = -1;
   return {
     el,

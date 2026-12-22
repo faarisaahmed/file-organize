@@ -1,11 +1,11 @@
-// Preview: code (docs/SPEC.md §3.6). Owner: P11.
-// highlight.js view (committed lib/hljs, same origin) with line numbers, a language badge and a collapsible symbol
-// outline (file.symbols). Matches from getText marks are <mark>ed; jumping scrolls to reason.line and flashes it.
+// Preview: code (docs/SPEC.md §3.6, docs/V2-PLAN.md §3.5.8). Owner: W2-PREVIEW.
+// highlight.js view (committed lib/hljs, same origin; colours are the --syn-* tokens, preview.css) in a sunk well: a
+// header with the language, the line count and Copy, line numbers, and a collapsible symbol outline (file.symbols). Matches from getText marks are <mark>ed; jumping scrolls to reason.line and flashes it.
 // hljs output is never inserted as HTML: it is parsed in an inert document and rebuilt from text nodes plus
 // <span class="hljs-…"> elements we create ourselves (§3.12: nothing but setMarkedHtml uses innerHTML).
 
 import { effectiveMarks, stepper, reveal } from './doc.js';
-import { cpToUtf16 } from './_common.js';
+import { cpToUtf16, copyText, toast } from './_common.js';
 import { cpLength } from '../../../engine/core/cp.js';
 
 const MAX_HIGHLIGHT = 300000;          // characters; larger files are shown plain
@@ -109,11 +109,11 @@ export async function render(api) {
       if (tokens.map((x) => x.text).join('') !== text) tokens = [{ text, cls: '' }];      // never show altered text
     }
   }
-  ensureTheme();
   const eff = effectiveMarks(slice.marks || []);
   const marksU = eff.map(([a, b]) => [cpToUtf16(text, a), cpToUtf16(text, b)]);
   const lines = toLines(tokens, marksU).slice(0, MAX_LINES);
-  const code = h('div', { class: 'pv-code hljs pv-scrollbox', tabindex: '0', role: 'region', 'aria-label': `Code${info ? ', ' + info.name : ''}` });
+  if (lines.length > 1 && text.endsWith('\n') && !lines[lines.length - 1].length) lines.pop();      // no empty last line
+  const code = h('div', { class: 'pv-code pv-scrollbox', tabindex: '0', role: 'region', 'aria-label': `Code${info ? ', ' + info.name : ''}` });
   const lineEls = [];
   const markEls = new Array(eff.length);
   lines.forEach((pieces, i) => {
@@ -135,35 +135,42 @@ export async function render(api) {
   const marks = markEls.filter(Boolean);
   const st = stepper(marks, eff.filter((_, i) => markEls[i]).map((r) => r[0]));
 
-  function flashLine(n) {
+  /** quiet: scroll only the code, never the pane (when the preview opens, "Why it matched" stays in view). */
+  function flashLine(n, quiet) {
     const row = lineEls[Math.max(0, Math.min(lineEls.length - 1, (n | 0) - 1))];
     if (!row) return false;
     row.classList.remove('flash');
     void row.offsetWidth;
     row.classList.add('flash');
-    reveal(row);
+    reveal(row, { quiet });
     return true;
   }
 
-  const head = h('div', { class: 'pv-codehead' }, icon('code'), badge,
-    h('span', { class: 'muted' }, `${fmt.count(lines.length)} ${lines.length === 1 ? 'line' : 'lines'}`));
-  const parts = [head];
+  const copy = h('button', { type: 'button', class: 'icon-btn sm pv-copy', 'aria-label': 'Copy the code', title: 'Copy' }, icon('copy'));
+  copy.addEventListener('click', async () => {
+    if (!await copyText(text)) return;
+    copy.replaceChildren(icon('check'));
+    toast(api.ctx, slice.truncated ? 'The part shown is copied' : 'Code copied');
+    setTimeout(() => copy.replaceChildren(icon('copy')), 1500);
+  });
+  const head = h('div', { class: 'pv-codehead' }, badge, h('span', { class: 'pv-linecount' }, fmt.plural(lines.length, 'line')), copy);
+  const parts = [h('div', { class: 'pv-codewell' }, head, code)];
+  if (slice.truncated) parts.push(h('p', { class: 'muted pv-trunc' }, `Showing the first ${fmt.count(cpLength(text))} characters of ${fmt.count(slice.total)}.`));
   const syms = file.symbols || [];
   if (syms.length) {
     const list = h('ul', { class: 'pv-symlist' }, syms.slice(0, 300).map((s) =>
-      h('li', null, h('button', { type: 'button', class: 'link pv-sym', 'data-line': String(s.line), onclick: () => flashLine(s.line) },
-        h('span', { class: 'pv-symname' }, s.name), h('span', { class: 'muted' }, ` line ${s.line}`)))));
-    parts.push(h('details', { class: 'pv-symbols', open: syms.length <= 12 }, h('summary', null, `Outline (${fmt.count(syms.length)})`), list));
+      h('li', null, h('button', { type: 'button', class: 'pv-sym', 'data-line': String(s.line), onclick: () => flashLine(s.line) },
+        h('span', { class: 'pv-symname' }, s.name), h('span', { class: 'pv-symline' }, String(s.line))))));
+    parts.push(h('details', { class: 'pv-symbols' }, h('summary', null, icon('chevron-right'), `Outline`, h('span', { class: 'pv-count' }, fmt.count(syms.length))), list));
   }
-  if (slice.truncated) parts.push(h('p', { class: 'muted' }, `Showing the first ${fmt.count(cpLength(text))} characters of ${fmt.count(slice.total)}.`));
-  parts.push(code);
   const el = h('div', { class: 'pv-kind-code' }, parts);
   const reasonLine = file.reason && file.reason.line;
   requestAnimationFrame(() => {
+    if (api.dead()) return;
     const m0 = (api.matches || []).find((m) => m.line != null);
-    if (m0) flashLine(m0.line);
-    else if (reasonLine) flashLine(reasonLine);
-    else if (marks.length) st.first();
+    if (m0) flashLine(m0.line, true);
+    else if (reasonLine) flashLine(reasonLine, true);
+    else if (marks.length) st.first({ quiet: true });
   });
   return {
     el,
@@ -174,20 +181,7 @@ export async function render(api) {
       return false;
     },
     flashLine,
+    /** Source line n (1-based) for the "Why it matched" list; '' past the end. */
+    lineText: (n) => (lines[n - 1] ? lines[n - 1].map((p) => p.text).join('') : ''),
   };
-}
-
-let themed = false;
-/** highlight.js themes (committed, same origin): github for light, github-dark for dark. */
-function ensureTheme() {
-  if (themed) return;
-  themed = true;
-  for (const [file, media] of [['github.min.css', '(prefers-color-scheme: light)'], ['github-dark.min.css', '(prefers-color-scheme: dark)']]) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = libUrl(`styles/${file}`);
-    link.media = media;
-    link.dataset.owner = 'P11';
-    document.head.appendChild(link);
-  }
 }

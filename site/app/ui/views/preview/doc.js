@@ -1,5 +1,5 @@
-// Preview: documents, text, ebooks, email (docs/SPEC.md §3.6). Owner: P11.
-// Reading view (max 70ch) from getText(id, {col, q}): RAW text + code-point marks, built with text nodes and <mark>
+// Preview: documents, text, ebooks, email (docs/SPEC.md §3.6, docs/V2-PLAN.md §3.5.8). Owner: W2-PREVIEW.
+// Reading view (14/1.6, max 70ch; presentations and ebooks show their cover above it) from getText(id, {col, q}): RAW text + code-point marks, built with text nodes and <mark>
 // elements only (ui/dom.js markedNodes, never innerHTML). Scrolled to the first mark; [ / ] step through marks.
 
 import { cpLength } from '../../../engine/core/cp.js';
@@ -18,35 +18,40 @@ export function effectiveMarks(marks) {
   return out;
 }
 
-/** Centre `el` inside its .pv-scrollbox (if any), then bring it into the pane's view without jumping. */
-export function reveal(el, reduce) {
+const reduced = () => Boolean(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/**
+ * Centre `el` inside its .pv-scrollbox (if any), then bring it into the pane's view without jumping. quiet: only the
+ * scroll box moves (used when a preview opens, so the header and "Why it matched" stay where they are).
+ */
+export function reveal(el, { quiet = false } = {}) {
   if (!el || !el.isConnected) return;
-  const box = el.closest('.pv-scrollbox');
-  if (box && box.scrollHeight > box.clientHeight) {
+  let box = el.closest('.pv-scrollbox');
+  while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement && box.parentElement.closest('.pv-scrollbox');
+  if (box) {
     const r = el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
     box.scrollTop += (r.top - b.top) - (b.height / 2 - r.height / 2);
   }
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  if (!quiet && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 }
 
 /** Steps through a list of elements (marks, rows): current one gets class 'current' and is scrolled into view. */
 export function stepper(els, starts) {
   let i = -1;
-  const reduce = globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function show(j) {
+  function show(j, opts) {
     if (!els.length) return false;
     if (els[i]) els[i].classList.remove('current');
     i = (j + els.length) % els.length;
     const el = els[i];
     el.classList.add('current');
-    reveal(el, reduce);
+    reveal(el, opts);
     return true;
   }
   return {
     get index() { return i; },
     get size() { return els.length; },
-    first() { return show(0); },
+    first(opts) { return show(0, opts); },
     step(dir) { if (!els.length) return false; return show(i < 0 ? (dir > 0 ? 0 : els.length - 1) : i + dir); },
     /** Show the first element whose start ≥ charStart (code points). */
     jumpTo(charStart) {
@@ -92,15 +97,28 @@ export async function readingView(api, col, opts = {}) {
     el,
     empty: false,
     marks: marks.length,
-    first: () => st.first(),
+    first: (o) => st.first(o),
     step: (dir) => st.step(dir),
     jump: (m) => (m && (m.col === col || (col === 'content' && (m.col === 'symbols'))) ? st.jumpTo(m.charStart ?? 0) : false),
   };
 }
 
+/** Kinds whose first page or cover says more than their first line. */
+const COVER_KINDS = new Set(['presentation', 'ebook']);
+
 export async function render(api) {
-  const col = pickCol(api.file);
+  const { h, engine, file } = api;
+  const col = pickCol(file);
   const view = await readingView(api, col);
-  if (!view.empty) requestAnimationFrame(() => { if (view.marks) view.first(); });
-  return view;
+  if (api.dead()) return view;
+  if (!view.empty) requestAnimationFrame(() => { if (view.marks && !api.dead()) view.first({ quiet: true }); });
+  if (!COVER_KINDS.has(file.kind) || !file.hasThumb) return view;
+  let url = null;
+  try { url = await engine.thumbnailUrl(file.id, { size: 1024 }); } catch { url = null; }
+  if (!url) return view;
+  const cover = h('img', { class: 'pv-cover', alt: '', draggable: 'false' });
+  cover.addEventListener('error', () => cover.remove());
+  cover.src = api.track(url);
+  if (api.quickLook && !api.large) { cover.classList.add('zoomable'); cover.addEventListener('click', () => api.quickLook()); }
+  return { ...view, el: h('div', { class: 'pv-kind-doc' }, h('div', { class: 'pv-media pv-coverwrap' }, cover), view.el) };
 }
