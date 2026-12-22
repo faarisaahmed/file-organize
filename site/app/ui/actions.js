@@ -5,7 +5,7 @@
 // only decides what to open and computes plans.
 import { getCtx, whenCtx, pushToast, errorText, quiet } from './views/toasts.js';
 
-const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers'];
+const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers', 'folders'];
 const TOAST_MS = 10000;          // constants.json ui.toastMs
 
 async function ctxOrWait() { return getCtx() || whenCtx(); }

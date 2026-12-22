@@ -449,7 +449,11 @@ export class FakeEngine {
   async setRootSettings(rootId, s = {}) {
     await this._enter('setRootSettings', [rootId, s]);
     const r = this._root(rootId);
-    r.settings = { exclude: s.exclude || r.settings.exclude, namesOnly: s.namesOnly || r.settings.namesOnly };
+    // acceptLarge / a new respectGitignore answer the folder's open question (contract.js Root.attention)
+    const why = r.attention && r.attention.reason;
+    if ((s.acceptLarge && why === 'large_folder') || (s.respectGitignore === false && why === 'many_ignored')) Object.assign(r, { state: 'ok', attention: null });
+    const { acceptLarge, ...rules } = s;
+    r.settings = { ...r.settings, ...rules };
     this.emit('roots', clone(this.state.roots));
     return clone(r);
   }

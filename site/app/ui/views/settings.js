@@ -1,6 +1,7 @@
 // View 'settings' (docs/SPEC.md §3.8 Settings — exactly six sections, §3.13, §5.5, §5.6, §10.8, §10.9). Owner: P12.
 // Sources · Helpers · Reading · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
+import { questionOf, skipText } from './folders.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus } from './toasts.js';
 import { renderModelList, onStarting } from './helpers.js';
 import { rootStateText } from './activity.js';
@@ -128,7 +129,9 @@ export function mount(ctx) {
       if (r.volumeName && r.removable) facts.push(r.volumeName);
       const actions = h('div', { class: 'root-actions' });
       if (r.state === 'needs_permission') put(actions, h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await engine.reconnectRoot(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, isMac ? 'Open Privacy Settings' : 'Reconnect'));
-      if (r.state === 'needs_attention') put(actions, h('button', { type: 'button', class: 'btn', onclick: async () => { try { await engine.rescan(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, 'Check again'));
+      const review = (cls) => h('button', { type: 'button', class: cls, 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'folders', sheetArgs: { rootId: r.id, back: { sheet: 'settings', args: { section: 'sources' } } } }) }, 'Review');
+      if (questionOf(r)) put(actions, review('btn primary'));
+      else if (r.state === 'needs_attention') put(actions, h('button', { type: 'button', class: 'btn', onclick: async () => { try { await engine.rescan(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, 'Check again'));
       put(actions, h('button', { type: 'button', class: 'btn ghost', onclick: async () => {
         const yes = await confirmDialog({ title: `Remove ${r.name} from Sift?`, body: [`Sift forgets the ${plural(r.fileCount || 0, 'file')} it found there: their text, tags and stars. The files themselves stay exactly where they are.`], confirmLabel: 'Remove from Sift' });
         if (!yes) return;
@@ -136,12 +139,17 @@ export function mount(ctx) {
       } }, 'Remove'));
       const rules = h('details', { class: 'root-rules', 'data-focus-key': `rules-${r.id}` }, h('summary', null, 'Skip folders and private files'),
         globList(r, 'exclude', 'Skip these folders', 'Sift does not look inside them at all.', 'e.g. Archive/old or *.iso'),
-        globList(r, 'namesOnly', 'Names only', 'Sift finds these by name but never reads inside them.', 'e.g. Clients/** or *.kdbx'));
+        globList(r, 'namesOnly', 'Names only', 'Sift finds these by name but never reads inside them.', 'e.g. Clients/** or *.kdbx'),
+        globList(r, 'include', 'Always include', 'Found even if .gitignore lists it or it looks like build output. A name alone means every folder of that name; /name only the one at the top.', 'e.g. /data or web/dist'),
+        toggle(h, { id: `root-git-${r.id}`, label: 'Leave out what .gitignore lists', hint: 'In code projects: files the project itself does not keep.',
+          checked: (r.settings || {}).respectGitignore !== false, onchange: async (on) => { try { await engine.setRootSettings(r.id, { respectGitignore: on }); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }));
+      const skipped = skipText(r.skipped);
       return h('li', { class: ['root-card', `is-${r.state}`], 'data-root': String(r.id) },
         h('div', { class: 'root-head' }, h('span', { class: 'root-icon', 'aria-hidden': 'true' }, dom.icon('folder')),
           h('div', { class: 'root-main' }, h('p', { class: 'root-name' }, h('bdi', null, r.name), h('span', { class: ['state-chip', `is-${r.state}`, r.kind === 'snapshot' && 'is-snapshot'] }, st)),
             h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, r.path) : null, r.path ? ' · ' : null, facts.join(' · '))),
           actions),
+        skipped ? h('p', { class: 'root-skips' }, h('span', null, skipped), questionOf(r) ? null : review('link-btn')) : null,
         rules);
     };
 

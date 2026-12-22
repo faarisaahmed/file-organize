@@ -2,6 +2,7 @@
 // sources. Opened by the status pill (actions.openSheet('activity')). Owner: P12.
 import { withStarting, startDownload, onStarting, progressOf } from './helpers.js';
 import { blockedModelId } from '../waiting.js';
+import { questionStateText, questionOf, skipText } from './folders.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
 
 export const KEYS = [];
@@ -52,7 +53,7 @@ function total(l) { return l ? (l.done || 0) + (l.queued || 0) + (l.running || 0
 export function rootStateText(r, caps) {
   if (r.state === 'scanning') return 'Finding files…';
   if (r.state === 'needs_permission') return caps.nativeFolderDialog ? 'macOS blocked access' : 'Needs permission';
-  if (r.state === 'needs_attention') return 'Needs your attention';
+  if (r.state === 'needs_attention') return questionStateText(r) || 'Needs your attention';
   if (r.state === 'offline') return 'Not connected';
   if (r.kind === 'snapshot') {
     const t = r.snapshotAt ? new Date(r.snapshotAt * 1000) : null;
@@ -153,8 +154,10 @@ export function mount(ctx) {
       const scanning = (q.scanning || []).filter(Boolean);
       const found = scanning.reduce((s, x) => s + (x.found || 0), 0);
       const files = (q.coverage && q.coverage.files) || 0;
+      const left = scanning.reduce((s, x) => { for (const k of Object.keys(s)) s[k] += (x.skipped && x.skipped[k]) || 0; return s; }, { files: 0, folders: 0, uncounted: 0 });
+      const leftText = skipText(left);
       put(rows, scanning.length
-        ? row(glyph('run', 0.5), 'Names and dates', `Finding files… ${F.count(found)}`, null, { key: 'names' })
+        ? row(glyph('run', 0.5), 'Names and dates', `Finding files… ${F.count(found)}`, leftText ? h('span', { class: 'act-note muted' }, leftText) : null, { key: 'names' })
         : row(glyph('done'), 'Names and dates', plural(files, 'file'), null, { key: 'names' }));
       const ffmpegMissing = isMac && (caps.videoText === false || blocked.needs_ffmpeg > 0);
       const reload = needsReload();
@@ -235,7 +238,9 @@ export function mount(ctx) {
         put(sources, h('li', { class: ['src-row', `is-${r.state}`] },
           h('span', { class: 'src-name' }, dom.icon('folder'), h('bdi', null, r.name)),
           h('span', { class: 'src-state' }, st),
-          h('span', { class: 'src-count' }, r.state === 'offline' ? h('span', { class: 'muted' }, 'files stay searchable; previews need the drive') : plural(r.fileCount || 0, 'file'))));
+          h('span', { class: 'src-count' }, r.state === 'offline' ? h('span', { class: 'muted' }, 'files stay searchable; previews need the drive') : plural(r.fileCount || 0, 'file'),
+            questionOf(r) || (r.state !== 'offline' && skipText(r.skipped)) ? [' · ', questionOf(r) ? null : `${skipText(r.skipped).toLowerCase()} `,
+              h('button', { type: 'button', class: 'link-btn', 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'folders', sheetArgs: { rootId: r.id, back: { sheet: 'activity' } } }) }, 'Review')] : null)));
       }
     };
     render();

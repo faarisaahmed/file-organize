@@ -5,6 +5,7 @@
 // 'organize_interrupted' notice is the recovery dialog of views/organize.js). Also the "new version" toast (§10.6),
 // deferred while a batch is applying.
 import { RPC_METHODS } from '../../engine/contract.js';
+import { questionOf, questionBanner } from './folders.js';
 import { put, bind, fx, pushToast, errorText, quiet, isWebKitBrowser, downloadBlob, isoDay } from './toasts.js';
 
 export const KEYS = [];
@@ -32,7 +33,8 @@ export function computeBanners(s, ctx, { now = Date.now() / 1000, prefs = uiPref
   };
 
   for (const r of s.roots || []) {
-    if (r.state === 'needs_attention') {
+    if (questionOf(r)) out.push(questionBanner(r, { store, call }));
+    else if (r.state === 'needs_attention') {
       const why = r.attention && r.attention.reason === 'volume_changed'
         ? ['The drive with ', { b: r.name }, ' looks different. Was it replaced, or is a drive missing?']
         : ['Most of ', { b: r.name }, ' seems to be gone. Was it moved, or is a drive missing?'];
@@ -135,7 +137,7 @@ export function mount(ctx) {
     list.length > 1 ? h('span', { class: 'banner-more muted' }, `+${list.length - 1}`) : null,
     b.dismissable ? h('button', { type: 'button', class: 'icon-btn banner-x', 'aria-label': 'Dismiss', onclick: dismiss }, '×') : null);
     put(box, h('div', { class: ['banner', `is-${b.level}`], role: b.level === 'error' ? 'alert' : 'status', 'data-banner': b.id },
-      h('span', { class: 'banner-icon', 'aria-hidden': 'true' }, dom.icon(b.level === 'info' ? 'lock' : 'warning')), text, actions));
+      h('span', { class: 'banner-icon', 'aria-hidden': 'true' }, dom.icon(b.icon || (b.level === 'info' ? 'lock' : 'warning'))), text, actions));
   };
   const offs = ['roots', 'queue', 'storage', 'settings', 'notices', 'home'].map((k) => store.on(k, render));
   render();

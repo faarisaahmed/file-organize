@@ -867,19 +867,29 @@ export class DemoEngine {
     this.emit('library', { added: 0, changed: 0, removed: gone });
   }
   async reconnectRoot(rootId) { await this._enter('reconnectRoot'); return clone(this._root(rootId)); }
-  async rescan(rootId) {
+  async rescan(rootId, opts = {}) {
     await this._enter('rescan');
-    for (const r of this.state.roots) if (rootId == null || r.id === Number(rootId)) r.lastScanAt = Math.floor(Date.now() / 1000);
+    for (const r of this.state.roots) {
+      if (rootId != null && r.id !== Number(rootId)) continue;
+      r.lastScanAt = Math.floor(Date.now() / 1000);
+      const why = r.attention && r.attention.reason;
+      if ((opts.acceptLarge && why === 'large_folder') || (opts.acceptMissing && why && why !== 'large_folder')) Object.assign(r, { state: 'ok', attention: null });
+    }
     this.emit('roots', clone(this.state.roots));
   }
   async setRootSettings(rootId, s = {}) {
     await this._enter('setRootSettings');
     const r = this._root(rootId);
-    r.settings = { exclude: s.exclude || r.settings.exclude, namesOnly: s.namesOnly || r.settings.namesOnly };
+    // acceptLarge / a new respectGitignore answer the folder's open question (contract.js Root.attention)
+    const why = r.attention && r.attention.reason;
+    if ((s.acceptLarge && why === 'large_folder') || (s.respectGitignore === false && why === 'many_ignored')) Object.assign(r, { state: 'ok', attention: null });
+    const { acceptLarge, ...rules } = s;
+    r.settings = { ...r.settings, ...rules };
     this.emit('roots', clone(this.state.roots));
     return clone(r);
   }
-  // Code folders (contract.js SkipSummary / ScanPreview): what this sample library can tell from its files; nothing is ever skipped
+  // Code folders (contract.js SkipSummary / ScanPreview): what this sample library can tell from its files; nothing is ever skipped.
+  // state.scans[rootId] = {summary, preview} stands in for a scan of a real code folder (tests/web/ui/folders.spec.mjs)
   async rootSkipSummary(rootId, opts = {}) {
     await this._enter('rootSkipSummary');
     const r = this._root(rootId);
@@ -888,7 +898,7 @@ export class DemoEngine {
     const tops = this._topFolders(files);
     return { rootId: r.id, scannedAt: r.lastScanAt || null, respectGitignore: (r.settings || {}).respectGitignore !== false,
       included: { files: files.length, namesOnly: 0 }, skipped: zero, byReason: [], topSkipped: [],
-      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [] };
+      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [], ...clone(((this.state.scans || {})[r.id] || {}).summary || {}) };
   }
 
   async scanPreview(rootId) {
@@ -898,7 +908,7 @@ export class DemoEngine {
     const folders = this._topFolders(files);
     return { rootId: r.id, needsConfirm: Boolean(r.attention && r.attention.reason === 'large_folder'), scannedAt: r.lastScanAt || null,
       files: files.length, looseFiles: files.length - folders.reduce((n, t) => n + t.files, 0), threshold: 50000, maxFiles: null,
-      skipped: { files: 0, folders: 0, uncounted: 0 }, folders };
+      skipped: { files: 0, folders: 0, uncounted: 0 }, folders, ...clone(((this.state.scans || {})[r.id] || {}).preview || {}) };
   }
 
   _topFolders(files) {

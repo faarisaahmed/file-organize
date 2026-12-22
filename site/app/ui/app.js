@@ -21,13 +21,14 @@ import * as welcome from './views/welcome.js';
 import * as activity from './views/activity.js';
 import * as settings from './views/settings.js';
 import * as helpers from './views/helpers.js';
+import * as folders from './views/folders.js';
 import * as banners from './views/banners.js';
 import * as toasts from './views/toasts.js';
 import * as shortcuts from './views/shortcuts.js';
 
 /** Fixed mount order. */
 export const VIEWS = Object.freeze({ topbar, chips, home, results, preview, selection, tagging, organize, welcome,
-  activity, settings, helpers, banners, toasts, shortcuts });
+  activity, settings, helpers, folders, banners, toasts, shortcuts });
 export const NARROW_PX = 1000;          // §3.1: under 1,000 px the preview is a slide-over
 
 /** Event -> store mapping (§3.14). Exported for tests. */
