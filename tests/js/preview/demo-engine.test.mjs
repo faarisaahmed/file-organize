@@ -1,12 +1,12 @@
 // DemoEngine (site/app/engine/demo-engine.js): interface completeness and content search over the sample library.
-// Owner: PREVIEW. Run: node --test tests/js/preview/
+// Owner: W3-SHOWCASE (was PREVIEW). Run: node --test tests/js/preview/demo-engine.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DemoEngine, parseQuery, termRanges, isDemoLocation, buildLibrary } from '../../../site/app/engine/demo-engine.js';
+import { DemoEngine, parseQuery, termRanges, isDemoLocation, buildLibrary, DEMO_QUERIES } from '../../../site/app/engine/demo-engine.js';
 import { RPC_METHODS, PAGE_METHODS, SiftError } from '../../../site/app/engine/contract.js';
 import { detectEngine, createEngine } from '../../../site/app/engine/index.js';
 
-const engine = () => new DemoEngine({ banner: false });
+const engine = () => new DemoEngine();
 const top = async (e, q, opts) => (await e.search(q, opts)).hits.map((h) => h.name);
 
 test('implements every engine method of §6.2', () => {
@@ -158,7 +158,7 @@ test('?demo / #demo select the demo engine; plain URLs do not', async () => {
   assert.equal(cfg.engine, 'demo');
   const web = await detectEngine({ base: 'http://x/app/', location: { search: '', hash: '' }, fetch: async () => ({ ok: true, json: async () => ({ engine: 'web' }) }) });
   assert.equal(web.engine, 'web');
-  const e = await createEngine(cfg, { banner: false });
+  const e = await createEngine(cfg);
   assert.equal(e.info.demo, true);
   assert.equal(e.capabilities.organize, true);
 });
@@ -167,4 +167,157 @@ test('parseQuery scope and phrases', () => {
   assert.equal(parseQuery('said:passport heard:drawer').scope, 'transcript');
   assert.equal(parseQuery('said:passport drawer').scope, null);
   assert.deepEqual(parseQuery('"wifi password"').terms[0].words, ['wifi', 'password']);
+});
+
+// ---------------------------------------------------------------- v2 (docs/V2-PLAN.md W3-SHOWCASE)
+const applied = (e, plan) => new Promise((resolve, reject) => {
+  const off = e.on('batch', (b) => { if (b.state === 'done') { off(); resolve(b); } });
+  e.applyPlan(plan.planId, plan.planHash).catch(reject);
+});
+
+test('B2: "Give readable names" sends items; the plan renames N > 0 files, and Undo and Redo work', async () => {
+  const e = engine();
+  const ids = (await e.search('is:unnamed', { limit: 100 })).hits.map((h) => h.id);
+  const items = (await e.suggestNames(ids)).map((s) => ({ id: s.id, newName: s.suggested || s.current }));
+  const plan = await e.planOrganize({ op: 'rename', items });
+  assert.ok(plan.totals.count >= 20, String(plan.totals.count));
+  assert.equal(plan.totals.count, items.length);
+  assert.equal(plan.title, `Rename ${items.length} sample files`);
+  assert.equal(new Set(plan.items.map((i) => i.dst)).size, items.length, 'no two files get the same path');
+  const wifi = plan.items.find((i) => i.src.endsWith('/IMG_4821.jpg'));
+  assert.match(wifi.dst, /\d{4}-\d\d-\d\d Guest Wi-Fi card on the fridge\.jpg$/);
+  await applied(e, plan);
+  assert.equal((await e.home()).unnamed.files, 0);
+  const [batch] = await e.listBatches();
+  assert.equal(batch.canUndo, true);
+  const undo = await e.planOrganize({ op: 'undo', batchId: batch.id });
+  assert.equal(undo.totals.count, items.length);
+  await applied(e, undo);
+  assert.equal((await e.getFile(1)).name, 'IMG_4821.jpg');
+  const list = await e.listBatches();
+  assert.equal(list.find((b) => b.id === batch.id).undoneBy, list[0].id);
+  const redo = await e.planOrganize({ op: 'undo', batchId: list[0].id });
+  await applied(e, redo);
+  assert.match((await e.getFile(1)).name, /Guest Wi-Fi card/);
+});
+
+test('one edited name, a name that is taken and a name that does not change', async () => {
+  const e = engine();
+  const [a, b] = [(await e.search('dog', { limit: 5 })).hits[0], (await e.search('name:IMG_5103')).hits[0]];
+  const p = await e.planOrganize({ op: 'rename', items: [{ id: a.id, newName: 'Luna.HEIC' }, { id: b.id, newName: 'Luna' }] });
+  assert.deepEqual(p.items.map((i) => [i.status, i.dst.split('/').pop()]), [['ok', 'Luna.HEIC'], ['renamed', 'Luna (2).heic']]);
+  const same = await e.planOrganize({ op: 'rename', items: [{ id: a.id, newName: a.name }] });
+  assert.equal(same.totals.count, 0);
+  assert.equal(same.items[0].status, 'skip');
+});
+
+test('move takes the shapes the UI sends, Trash and duplicates go to the in-memory Trash and come back', async () => {
+  const e = engine();
+  const mv = await e.planOrganize({ op: 'move', ids: [1], dest: { rootId: 1, rel: 'Pictures/2025' }, template: null });
+  assert.equal(mv.items[0].dst, '/Sample files/Pictures/2025/IMG_4821.jpg');
+  const dated = await e.planOrganize({ op: 'move', ids: [1], dest: { path: '/Sample files/Sorted' }, template: '{yyyy}/{mm}' });
+  assert.match(dated.items[0].dst, /^\/Sample files\/Sorted\/\d{4}\/\d\d\/IMG_4821\.jpg$/);
+  const n = (await e.search('type:photo', { limit: 100 })).total;
+  const dd = await e.planOrganize({ op: 'dedupe', strategy: 'notDownloads' });
+  assert.equal(dd.totals.count, 1);
+  assert.match(dd.items[0].src, /Downloads/);
+  await applied(e, dd);
+  assert.equal((await e.search('type:photo', { limit: 100 })).total, n - 1);
+  const undo = await e.planOrganize({ op: 'undo', batchId: (await e.listBatches())[0].id });
+  assert.equal(undo.items[0].kind, 'restore');
+  await applied(e, undo);
+  assert.equal((await e.search('type:photo', { limit: 100 })).total, n);
+});
+
+test('Home fills the sidebar: kinds, languages, recently added, saved searches with counts and "new"', async () => {
+  const e = engine();
+  const h = await e.home();
+  assert.deepEqual(h.kinds.map((k) => k.value), ['photos', 'videos', 'audio', 'documents', 'code', 'archives']);
+  for (const k of [...h.kinds, ...h.langs, ...h.saved.map((s) => ({ raw: s.query, count: s.count }))]) {
+    assert.ok(k.count > 0, k.raw);
+    assert.equal((await e.search(k.raw, { limit: 1 })).total, k.count, k.raw);
+  }
+  assert.ok(h.langs.length >= 6 && h.langs.some((l) => l.label === 'Python'));
+  assert.equal(h.added.length, 12);
+  assert.equal(new Set(h.added.map((x) => x.id)).size, 12);
+  const fresh = h.saved.find((s) => s.newCount > 0);
+  assert.ok(fresh, 'one saved search has something new');
+  await e.setSettings({ 'saved.seenAt': { [fresh.id]: Math.floor(Date.now() / 1000) + 1 } });
+  assert.equal((await e.home()).saved.find((s) => s.id === fresh.id).newCount, 0);
+});
+
+test('B3: every sample file could be read; nothing failed, waits or needs a download', async () => {
+  const e = engine();
+  const s = await e.status();
+  assert.equal(s.queue.failed, 0);
+  assert.deepEqual(s.queue.failedByReason, {});
+  assert.deepEqual(s.queue.blockedByReason, {});
+  assert.ok(Object.values(s.queue.stages).every((l) => l.queued + l.running + l.failed + l.blocked === 0));
+  assert.equal((await e.search('is:unreadable')).total, 0);
+  assert.ok(s.models.length >= 4 && s.models.every((m) => m.state === 'ready' && m.feature && m.role === 'primary' && m.downloadBytes === 0));
+});
+
+test('B4: a video has no player address, but a frame at every moment of its timeline', async () => {
+  const e = engine();
+  const [v] = (await e.search('quota exceeded')).hits;
+  assert.equal(v.kind, 'video');
+  assert.equal(await e.mediaUrl(v.id), null);
+  const said = await e.getText(v.id, { col: 'transcript' });
+  const seen = await e.getText(v.id, { col: 'ocr' });
+  for (const seg of [...said.segments, ...seen.segments]) assert.match(await e.frameUrl(v.id, seg.t), /^data:image\/svg/);
+});
+
+test('"Similar meaning" and "Looks like": other words for the same thing', async () => {
+  const e = engine();
+  assert.equal(e._caps().semanticSearch, true);
+  assert.equal(e._caps().imageSearch, true);
+  const bill = await e.search('what I pay for power');
+  assert.equal(bill.hits[0].name, 'download.pdf');
+  assert.equal(bill.hits[0].reason.kind, 'meaning');
+  assert.ok((await e.getText(bill.hits[0].id, { col: bill.hits[0].reason.col })).text.includes('Electricity bill'));
+  const dog = await e.search('puppy by the ocean');
+  assert.equal(dog.hits[0].name, 'IMG_5102.HEIC');
+  assert.equal(dog.hits[0].reason.kind, 'looks');
+  // never while typing, for a quoted phrase or with an exclusion; and the setting turns meaning off
+  assert.equal((await e.search('what I pay for power', { mode: 'typing' })).total, 0);
+  assert.equal((await e.search('"pay for power"')).total, 0);
+  await e.setSettings({ 'search.meaning': false });
+  assert.ok((await e.search('what I pay for power')).hits.every((x) => x.reason.kind !== 'meaning'));
+});
+
+test('no file with all the words: the closest ones, and which word is nowhere', async () => {
+  const r = await engine().search('passport zebra drawer');
+  assert.equal(r.tier, 'closest');
+  assert.deepEqual(r.missing, ['zebra']);
+  assert.equal(r.hits[0].name, 'recording.m4a');
+  assert.deepEqual((await engine().search('passport')).missing, []);
+});
+
+test('sorts: newest, largest, name; anything else is refused', async () => {
+  const e = engine();
+  const all = async (sort) => (await e.search('', { sort, limit: 100 })).hits;
+  const big = await all('largest');
+  assert.ok(big.every((h, i) => !i || big[i - 1].size >= h.size));
+  const names = (await all('name')).map((h) => h.name.toLowerCase());
+  assert.deepEqual(names, [...names].sort());
+  const dates = (await all('newest')).map((h) => h.date);
+  assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
+  await assert.rejects(e.search('x', { sort: 'sideways' }), (err) => err.code === 'E_BAD_REQUEST');
+  assert.equal((await e.setSettings({ 'ui.sort': 'largest' }))['ui.sort'], 'largest');
+});
+
+test('the example searches of the empty field all find something', async () => {
+  const e = engine();
+  assert.deepEqual((await e.engineInfo()).examples, [...DEMO_QUERIES]);
+  for (const q of DEMO_QUERIES) assert.ok((await e.search(q)).total > 0, q);
+});
+
+test('drawn text stays inside its picture and its box', () => {
+  for (const f of buildLibrary(1797700000)) {
+    for (const s of f.segs.ocr || []) {
+      if (!s.box) continue;
+      const [x, y, w, h] = s.box;
+      assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w < 0.99 && y + h < 1, `${f.name} ${s.box}`);
+    }
+  }
 });
