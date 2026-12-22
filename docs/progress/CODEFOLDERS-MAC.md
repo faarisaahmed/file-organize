@@ -62,4 +62,4 @@ counting). This Mac was busy (load 11-26), so wall times vary by 2x or more betw
 Old and new code back to back on the 200k workspace, twice each: 59 s and 49 s before (55,067 rows), 19 s and 29 s now
 (36,591 rows); CPU 39 s and 36 s before, 15 s and 20 s now. ("Before" is 5923ff0, which already had the new name rules.)
 
-Names-only by name: 42 of the 47 files; the others need their content (`sniff_generated`, in the text stage).
+Names-only by name: 41 of the oracle's 47 files (and `.envrc`, a private name); the others need their content (`sniff_generated`, text stage).
