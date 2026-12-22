@@ -28,10 +28,18 @@ Pictures: public-domain photos, 12 receipts, 10 forms, 14 screenshots, 200 capti
 - Search: mean of the vectors of `q` and `a photo of q`; cosine >= 0.25 and within 0.02 of the picture's best vocabulary
   prompt. 160 captions: right photo first 80 %, in the top 3 94 %; 87 % pass the rule; 2.6 photos returned on average.
   "quarterly budget", "total vat", "insurance policy", "lighthouse": none (receipts reach 0.29 for "total vat").
+- A photo from a camera (EXIF, or IMG_/DSC/PXL_ names in JPEG or HEIC) never gets the `screenshot` label: TinyCLIP gives it to
+  photos of print, which turned "Text in photo" into "Text in a screenshot" for IMG_5520.heic.
 - Known limits: 13 % of long captions fall under the rule; "a restaurant bill" finds few receipts; a photo of white paper with
   print is labelled `screenshot` (core/categories already ignores that for camera photos).
 
 ## Requests
+- W1-CORE (`search_flow`, both ports + vectors): **"dog on a beach" finds the right photo first, but shows "Text in photo", not
+  "Looks like"**. No file has every word, so the closest tier matches the words one by one; "a" and "on" hit stray text that
+  OCR read from the photo, and `applyExtraReasons` keeps the word reason for a file that is in both lists. Wanted: in the closest
+  tier a file that is also in a meaning/looks list takes that list's reason, or stop words do not count there. The same
+  words add unrelated files (14 close matches). `photos.spec.mjs` LOOKS then gets `['looks']` for those queries.
+- Smart titles: stray OCR text of photos becomes a title and a rename suggestion ("np cg y | , 4"); it needs a quality floor.
 - W2-SPEED (`ci.yml`): the web job could restore the `sift-models` cache like the build job; the specs then skip a fetch of
   about 120 MB and the derive step.
 - W3-MAC (`writer.js`, `schema.sql`, `repo.py`): the label source is still stored as `mobileclip`; it means "a CLIP model".

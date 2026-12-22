@@ -11,6 +11,7 @@ const CLIP = 'tinyclip-39m';
 const PHOTOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/ml/fixtures/photos');
 const SHOTS = [
   ['dog', 'dog on a beach', 'photos/IMG_2201.jpg'],
+  ['sunset', 'tropical sunset', 'photos/IMG_2205.jpg'],
   ['receipt', 'shop receipt', 'photos/IMG_2203.jpg'],
 ];
 
@@ -62,8 +63,11 @@ export async function run(t) {
     await t.page.waitForTimeout(800);
     await t.shoot('helpers-offered');
     await t.page.evaluate((id) => globalThis.__sift.engine.downloadModels([id]), CLIP);
-    await t.page.waitForFunction(async (id) => { const m = (await globalThis.__sift.engine.listModels()).find((x) => x.id === id); return m.state === 'ready' || m.received > 0; }, CLIP, { timeout: 30000, polling: 50 });
-    t.data.during = await model();
+    for (let i = 0; i < 400; i++) {
+      t.data.during = await model();
+      if (t.data.during.state === 'ready' || t.data.during.received > 1e6) break;
+      await t.page.waitForTimeout(25);
+    }
     await t.shoot('helpers-downloading', { themes: ['light'], settleMs: 0 });
     await t.waitIdle();
     await t.closeAll();

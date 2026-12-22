@@ -15,6 +15,14 @@ const MIN_SIDE = 16;                // icons this small carry no meaningful labe
 /** The stored name of "labels made by a CLIP model" (writer.js LABEL_SOURCES, schema.sql); it names no model. */
 export const LABEL_SOURCE = 'mobileclip';
 
+const CAMERA_NAME = /^(?:IMG|DSC[NF]?|PXL|MVIMG)[_-]?\d.*\.(?:jpe?g|heic|heif)$/i;
+/**
+ * Was this picture taken by a camera (EXIF camera, or the name and format cameras give)? A model says 'screenshot' for
+ * photos of print on a plain ground; phones save screenshots as PNG or under a name of their own. core/categories has
+ * the same rule for EXIF; here the label itself is dropped, so the inspector does not show it either.
+ */
+export const cameraPhoto = (file) => Boolean(file && (file.camera || CAMERA_NAME.test(String(file.name || ''))));
+
 export function keepLabels(raw, { minConf = K.labels.minIndexConfidence, maxN = K.labels.maxPerFile } = {}) {
   const best = new Map();
   for (const l of raw || []) {
@@ -53,7 +61,7 @@ export const stage = {
       throw e;
     }
     return {
-      labels: keepLabels(r.labels),
+      labels: keepLabels(cameraPhoto(file) ? (r.labels || []).filter((l) => l.label !== 'screenshot') : r.labels),
       embeddings: r.embedding ? [{ col: 'image', charStart: 0, charEnd: 0, model: r.model || CLIP_TAG, vec: toF16(r.embedding) }] : [],
       embeddingModel: CLIP_TAG, producer,
     };

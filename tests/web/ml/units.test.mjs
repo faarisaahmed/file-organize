@@ -4,7 +4,7 @@
 // (hashing, refusal, re-verification, cancel, quota, probe) against an in-memory fetch + Cache Storage.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -250,6 +250,21 @@ test('ocr/labels stages: an image that cannot be decoded is E_CORRUPT (damaged),
     assert.equal(badData.error.retry, true);
     assert.equal((await st.run(row({ kind: 'image', ext: 'jpg' }), ctxWith({ width: 20000, height: 20000 }), null)).skip, 'E_TOO_LARGE');
     assert.equal((await st.run(row({ kind: 'image', ext: 'xcf' }), ctxWith(null), null)).skip, 'E_UNSUPPORTED_FORMAT');
+  }
+});
+
+test('labels stage: a picture a camera took is not called a screenshot; other pictures keep the label', async () => {
+  const { stage } = await mod('engine/web/stages/labels.js');
+  const run = async (file) => (await stage.run({ id: 1, kind: 'image', width: 1200, height: 900, ...file }, {
+    getFile: async () => new Blob(['x']), signal: null,
+    extract: { decodeImage: async () => ({ width: 768, height: 576, close() {} }) },
+    ml: { labels: async () => ({ labels: [{ label: 'screenshot', confidence: 0.95 }, { label: 'document', confidence: 0.4 }], embedding: null }) },
+  })).labels.map((l) => l.label);
+  for (const f of [{ name: 'IMG_5520.heic' }, { name: 'IMG_4821.jpg' }, { name: 'DSC01234.JPG' }, { name: 'PXL_20240101_101010.jpg' }, { name: 'router.jpg', camera: 'Apple iPhone 15' }]) {
+    assert.deepEqual(await run(f), ['document'], f.name);
+  }
+  for (const f of [{ name: 'IMG_0042.PNG' }, { name: 'Screenshot 2024-05-01 at 10.00.00.png' }, { name: 'img_guide.jpg' }, { name: 'page.jpg' }]) {
+    assert.deepEqual(await run(f), ['screenshot', 'document'], f.name);
   }
 });
 
