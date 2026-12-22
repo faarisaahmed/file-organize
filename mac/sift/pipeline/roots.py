@@ -722,7 +722,8 @@ class RootsService:
         try:
             stats = reconcile_root(self._env(stop), row, only_dirs=None if job.full else job.dirs,
                                    accept_missing=job.accept_missing,
-                                   accept_ignored=job.accept_ignored or self._settled(rid), progress=progress if job.full else None,
+                                   accept_ignored=job.accept_ignored or self._settled(rid),
+                                   progress=progress if job.full else None,
                                    rules=self._rules.get(rid), on_walk=lambda wr: self._walked(row, wr),
                                    on_new=lambda n: self._news(row, n))
         except Exception as e:  # noqa: BLE001 - the next periodic pass retries
