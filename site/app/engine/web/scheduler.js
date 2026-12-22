@@ -38,6 +38,14 @@
 //     transaction on the thread that also answers the search.
 //   - setVisible(false): no `queue` events while the page is hidden; one event with the current state when it returns.
 //   - ctxFor's 4th argument `clock` {pause(), resume()} stops a task's time budget while its call waits for a free worker.
+//   v2 (W3-OCR, docs/V2-PLAN.md §11.1): reading again. A stage with `reread: {model, kind, from, producer}` (ocr: photo text):
+//   once `model` is installed, done tasks of files of that kind made by `from` are queued again at `polish` priority.
+//   - each at most once per install. The install number is a setting (AGAIN_KEY); a row's args carry {"reread":n} while it
+//     is queued and {"tried":n} once that reading failed. A changed file gets a new row, so no mark outlives its content.
+//   - the row goes back to `done` with the old text unless the result is the helper's own: failure, no turn, helper gone,
+//     crash, closed tab. Only the helper's result replaces anything, in the transaction that stores it.
+//   - at most AGAIN_BATCH rows are queued at a time, and they start only when no other lane (but embed) has run anything
+//     for AGAIN_IDLE_MS: new files and recordings go first, and a photo waits for the model slot in `done`, not in the queue.
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
 import { T, errorOf } from './writer.js';
 import { primaryModelOf } from './ml/models.js';
@@ -55,6 +63,13 @@ const RETRY_LOOK_MS = 30000;          // how often the earliest retry time is lo
 const RECONCILE_MS = 30000;
 const RECONCILE_BUSY_MS = 120000;     // while the user keeps searching the full count waits, at most this long
 export const TYPING_HOLD_MS = 2000;
+export const AGAIN_KEY = 'ocr.photoHelper';   // {n: installs so far, on: installed}
+const AGAIN_BATCH = 40;
+const AGAIN_IDLE_MS = 3000;
+const AGAIN_STALE_MS = 30000;         // queued again but nothing starts (their folder went away): back to done
+const AGAIN_LOOK_MS = 600000;         // looks for more now and then (a disk or folder that came back)
+const AGAIN_LIKE = '{"reread":%';
+const isAgain = (task) => typeof task.args === 'string' && task.args.startsWith('{"reread":');
 
 /** A random id for one leader session (§7.2 crash accounting; see recover()). */
 export function newSessionId() {
@@ -190,7 +205,7 @@ export function createQueueCounts(db) {
  *   emit:(type:string, data:any)=>void, now?:()=>number, constants:object, isModelReady?:(id)=>boolean,
  *   isModelOffered?:(id)=>boolean|null, isRootLive?:(rootId)=>boolean, swControlled?:boolean, concurrency?:object,
  *   scanning?:()=>object[], onTaskDone?:(fileId:number, stage:string, outcome:string)=>void, sweepMs?:number,
- *   typingHoldMs?:number, reconcileMs?:number}} o
+ *   typingHoldMs?:number, reconcileMs?:number, againIdleMs?:number}} o
  */
 export function createScheduler(o) {
   const { db, writer, repo } = o;
@@ -235,6 +250,104 @@ export function createScheduler(o) {
   let lastSweep = Date.now();
   let releases = 0;                   // modelReady() calls so far
   const releasedAt = new Map();       // 'needs_model:<id>' -> the `releases` count of its last release
+
+  // reading again (see the header); null when no stage asks for it
+  const againStage = stages.find((s) => s.reread) || null;
+  const againIdleMs = Number(o.againIdleMs ?? AGAIN_IDLE_MS);
+  const again = { n: 0, on: false, settled: false, todo: null, lookedAt: 0, queued: new Set(), filling: false, movedAt: 0, busyAt: 0 };
+  if (againStage) {
+    try { const v = repo.getSetting(db, AGAIN_KEY, null); if (v) { again.n = Number(v.n) || 0; again.on = Boolean(v.on); } } catch { /* a new index */ }
+  }
+
+  // ------------------------------------------------------------------ reading again
+  const againReady = () => Boolean(againStage && o.isModelReady && o.isModelReady(againStage.reread.model));
+  const triedArgs = () => JSON.stringify({ tried: again.n });
+
+  function againInstalled(on) {
+    again.on = on;
+    if (on) again.n++;
+    const v = { n: again.n, on };
+    writer.submit((d) => repo.setSetting(d, AGAIN_KEY, v), { urgent: true }).catch(() => {});
+  }
+
+  /** The model says it is ready: a new install, or (before the catalogue is settled) the one of an earlier session. */
+  function againModelReady() {
+    if (again.settled || !again.on) againInstalled(true);
+    again.todo = null;
+  }
+
+  /** Queued readings go back to done, with nothing marked. */
+  function againRelease() {
+    again.queued.clear();
+    writer.submit((d) => d.run('UPDATE tasks SET state = 2, args = NULL WHERE stage = ? AND state IN (0, 5) AND args LIKE ?',
+      [againStage.name, AGAIN_LIKE]), { urgent: true }).then(() => changed(), () => {});
+  }
+
+  /** Another lane works, or did a moment ago: the slot and the machine are not free for reading again. */
+  function againHeld(lane) {
+    const t = Date.now();
+    for (const l of lanes.values()) if (l !== lane && l.running.size && !BACKGROUND_LANES.includes(l.name)) again.busyAt = t;
+    return t - again.busyAt < againIdleMs;
+  }
+
+  const AGAIN_FILES = (dead) => "f.kind = ? AND f.status = 'ok' AND coalesce(f.sensitivity, 0) <> 1 AND r.state <> 'needs_permission' " +
+    `AND f.root_id NOT IN (${inList(dead)})`;
+
+  /** Queue the next few done tasks for the installed helper (called by tick). */
+  function readAgain() {
+    if (!againStage) return;
+    if (!againReady()) {
+      if (again.on && again.settled) { againInstalled(false); againRelease(); }
+      return;
+    }
+    const lane = lanes.get(againStage.lane);
+    const t = Date.now();
+    if (!again.on || !laneMayRun(lane) || againHeld(lane)) { again.movedAt = t; return; }
+    if (again.filling) return;
+    const { kind, from } = againStage.reread;
+    if (again.queued.size && !lane.claiming && !lane.running.size && t - again.movedAt > AGAIN_STALE_MS) { againRelease(); again.todo = null; }
+    if (again.queued.size > AGAIN_BATCH / 4) return;
+    if (again.todo && !again.todo.length && t - again.lookedAt > AGAIN_LOOK_MS) again.todo = null;
+    try {
+      const dead = deadSnapshotRoots();
+      if (!again.todo) {
+        again.lookedAt = t;
+        again.todo = db.all('SELECT t.file_id AS id FROM tasks t JOIN files f ON f.id = t.file_id JOIN roots r ON r.id = f.root_id ' +
+          `WHERE t.stage = ? AND t.state = 2 AND t.producer = ? AND t.args IS NOT ? AND ${AGAIN_FILES(dead)} ORDER BY f.best_date DESC`,
+        [againStage.name, from, triedArgs(), kind, ...dead]).map((r) => r.id);
+      }
+      const ids = again.todo.splice(0, AGAIN_BATCH);
+      if (!ids.length) return;
+      again.filling = true;
+      writer.submit((d) => ids.filter((id) => d.run('UPDATE tasks SET state = 0, priority = ?, args = ?, attempts = 0, not_before = 0, updated_at = ? ' +
+        'WHERE file_id = ? AND stage = ? AND state = 2 AND producer = ? AND args IS NOT ? AND file_id IN ' +
+        `(SELECT f.id FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ? AND ${AGAIN_FILES(dead)})`,
+      [Number((K.priorities && K.priorities.polish) ?? 7), JSON.stringify({ reread: again.n }), now(), id, againStage.name, from, triedArgs(), id, kind, ...dead]).changes))
+        .then((got) => {
+          again.filling = false;
+          again.movedAt = Date.now();
+          for (const id of got) again.queued.add(id);
+          if (stopped || !again.queued.size) return;
+          if (!againReady()) { againRelease(); return; }
+          changed();
+          wake(0);
+        }, () => { again.filling = false; again.todo = null; });
+    } catch { /* closed */ }
+  }
+
+  /** Store the result of reading again: only the helper's own replaces what is there; else the row is done as before. */
+  function applyAgain(d, task, result, version) {
+    if (result.producer === againStage.reread.producer && result.doc && !result.error && !result.skip && !result.blocked) {
+      const outcome = repo.applyResult(d, task.file_id, task.stage, result, { version });
+      if (outcome === 'done') d.run('UPDATE tasks SET args = NULL WHERE file_id = ? AND stage = ?', [task.file_id, task.stage]);
+      return outcome;
+    }
+    keepOld(d, task, result.noTurn || !againReady() ? null : triedArgs());
+    return 'kept';
+  }
+  function keepOld(d, task, args) {
+    d.run('UPDATE tasks SET state = 2, args = ? WHERE file_id = ? AND stage = ? AND state = 1 AND args LIKE ?', [args, task.file_id, task.stage, AGAIN_LIKE]);
+  }
 
   // ------------------------------------------------------------------ state
   function loadPause() {
@@ -298,6 +411,7 @@ export function createScheduler(o) {
     timer = null;
     if (stopped) return;
     let nextDelay = 2000;
+    readAgain();
     // background lanes (embed) claim after every other lane
     const order = [...lanes.values()].sort((a, b) => Number(BACKGROUND_LANES.includes(a.name)) - Number(BACKGROUND_LANES.includes(b.name)));
     for (const lane of order) refill(lane);
@@ -330,7 +444,13 @@ export function createScheduler(o) {
     const busy = active(lane);
     const free = size - busy;
     if (free <= 0 || lane.running.size - busy > size * MAX_STORING) return;
-    try { if (counts.queued(lane.stages) === 0) return; } catch { /* closed: claim() settles it */ }
+    try {
+      const queued = counts.queued(lane.stages);
+      if (queued === 0) return;
+      // only photos to read again are queued, and it is not their turn
+      if (again.queued.size && queued != null && lane.name === againStage.lane && againHeld(lane) &&
+        queued <= [...again.queued].filter((id) => !lane.running.has(`${id}:${againStage.name}`)).length) return;
+    } catch { /* closed: claim() settles it */ }
     claim(lane, free);
   }
 
@@ -387,10 +507,11 @@ export function createScheduler(o) {
       const want = n + lane.running.size;
       const found = [];
       for (const name of names) {
+        const firstOnly = againStage && name === againStage.name && againHeld(lane) ? 'AND (t.args IS NULL OR t.args NOT LIKE ?) ' : '';
         found.push(...d.all('SELECT t.file_id, t.stage, t.args, t.attempts, t.priority, t.sort_key FROM tasks t CROSS JOIN files f ON f.id = t.file_id ' +
           'CROSS JOIN roots r ON r.id = f.root_id WHERE t.state IN (0, 5) AND t.state = 0 AND t.stage = ? AND t.not_before <= ? ' +
-          `AND f.status = 'ok' AND r.state <> 'needs_permission' AND f.root_id NOT IN (${inList(dead)}) ORDER BY t.priority, t.sort_key LIMIT ?`,
-        [name, t, ...dead, want]));
+          `AND f.status = 'ok' AND r.state <> 'needs_permission' AND f.root_id NOT IN (${inList(dead)}) ${firstOnly}ORDER BY t.priority, t.sort_key LIMIT ?`,
+        [name, t, ...dead, ...(firstOnly ? [AGAIN_LIKE] : []), want]));
       }
       const rows = found.filter((r) => !lane.running.has(`${r.file_id}:${r.stage}`))
         .sort((a, b) => (a.priority - b.priority) || (a.sort_key - b.sort_key)).slice(0, n);
@@ -408,7 +529,7 @@ export function createScheduler(o) {
       const back = [];
       for (const r of rows) {
         // the lane may have been paused (user, battery, other model-heavy lane) while the claim was in the writer
-        if (active(lane) < slots(lane) && laneMayRun(lane)) start(lane, r); else back.push(r);
+        if (active(lane) < slots(lane) && laneMayRun(lane) && !(isAgain(r) && againStage && againHeld(lane))) start(lane, r); else back.push(r);
       }
       requeue(back);
       if (rows.length) changed();
@@ -426,7 +547,10 @@ export function createScheduler(o) {
     const ac = new AbortController();
     const entry = { ac, started: Date.now(), fileId: task.file_id, name: '', stage: task.stage, storing: false };
     lane.running.set(key, entry);
+    const other = againStage && lane.name !== againStage.lane && !BACKGROUND_LANES.includes(lane.name);
+    if (other) again.busyAt = Date.now();
     run(lane, task, entry).finally(() => {
+      if (other) again.busyAt = Date.now();
       if (lane.running.get(key) === entry) lane.running.delete(key);
       if (current && current.fileId === task.file_id && current.lane === lane.name) current = null;
       changed();
@@ -444,6 +568,9 @@ export function createScheduler(o) {
   async function run(lane, task, entry) {
     const stage = byName.get(task.stage);
     const releasesAtStart = releases;
+    const rereads = againStage && task.stage === againStage.name;
+    const second = rereads && isAgain(task);
+    const helped = rereads && againReady();
     let file;
     try { file = repo.fileRow(db, task.file_id); } catch { file = null; }
     let result;
@@ -478,11 +605,16 @@ export function createScheduler(o) {
     const t0 = Date.now();
     try {
       const stored = writer.submit((d) => {
+        if (second) return applyAgain(d, task, result, stage.version);
         const outcome = repo.applyResult(d, task.file_id, task.stage, result, { version: stage ? stage.version : null });
         // the helper became ready while this task ran: modelReady() has already released the blocked rows, so this one
         // would wait for ever. Only a release since the start counts, so a stage that keeps saying "blocked" cannot loop.
         if (outcome === 'blocked' && (releasedAt.get(String(result.blocked)) || 0) > releasesAtStart) {
           d.run('UPDATE tasks SET state = 0, error = NULL WHERE file_id = ? AND stage = ? AND state = 5', [task.file_id, task.stage]);
+        }
+        // the installed helper has just failed on this file: this install does not try it a second time
+        if (helped && outcome === 'done' && result.producer === againStage.reread.from && !result.noTurn && file.kind === againStage.reread.kind) {
+          d.run('UPDATE tasks SET args = ? WHERE file_id = ? AND stage = ?', [triedArgs(), task.file_id, task.stage]);
         }
         return outcome;
       });
@@ -493,11 +625,19 @@ export function createScheduler(o) {
         refill(lane);
       }
       const outcome = await stored;
+      if (second) { again.queued.delete(task.file_id); again.movedAt = Date.now(); }
+      // read by the plain reader although the helper is (now) there: look for it when the slot is free
+      if (rereads && againReady() && (result.noTurn || (!helped && result.producer === againStage.reread.from))) again.todo = null;
       if (outcome === 'retry') retryLook = 0;
       if (outcome === 'done' || outcome === 'skipped' || outcome === 'failed') lane.done.push(t0);
       if (o.onTaskDone) o.onTaskDone(task.file_id, task.stage, outcome);
     } catch (e) {
       if (stopped || (e && e.code === ERR.CANCELLED)) return;     // writer closed
+      if (second) {
+        again.queued.delete(task.file_id);
+        await writer.submit((d) => keepOld(d, task, triedArgs()), { urgent: true }).catch(() => { /* the sweep puts it back */ });
+        return;
+      }
       await requeueAfterWriteFailure(task, e);
     }
   }
@@ -743,7 +883,8 @@ export function createScheduler(o) {
       for (const id of ids) {
         for (const stage of include) {
           if (!byName.has(stage)) continue;
-          const row = d.get('SELECT state FROM tasks WHERE file_id = ? AND stage = ?', [id, stage]);
+          const row = d.get('SELECT state, args FROM tasks WHERE file_id = ? AND stage = ?', [id, stage]);
+          if (row && isAgain(row)) continue;                // it has its text already: args {reread} must stay
           if (row && (row.state === T.DONE || row.state === T.RUNNING)) continue;
           // §7.1: `include` ignores duration limits; the stage sees args.force
           repo.enqueue(d, id, { [stage]: 0 }, { [stage]: { force: true } }, { reset: Boolean(row && row.state !== T.QUEUED && row.state !== T.BLOCKED) });
@@ -774,6 +915,7 @@ export function createScheduler(o) {
 
   async function modelReady(id) {
     releasedAt.set(`needs_model:${id}`, ++releases);
+    if (againStage && id === againStage.reread.model) againModelReady();
     await writer.submit((d) => d.run("UPDATE tasks SET state = 0, error = NULL, updated_at = ? WHERE state = 5 AND error = ?", [now(), `needs_model:${id}`]), { urgent: true });
     changed();
     wake(0);
@@ -786,6 +928,7 @@ export function createScheduler(o) {
    * @returns {Promise<{released:number, unavailable:number}>}
    */
   async function modelsOffered() {
+    again.settled = true;             // from here on isModelReady() is the truth, and modelReady() means a new install
     const plan = [];
     for (const s of stages) {
       const id = primaryModelOf(s);
@@ -847,6 +990,11 @@ export function createScheduler(o) {
       const prev = repo.getSetting(db, 'session.id', null);
       const closedCleanly = Boolean(opts.closedSession) && prev != null && String(opts.closedSession) === String(prev);
       const clean = repo.getSetting(db, 'session.clean', 1) === 1 || closedCleanly;
+      // readings again that were queued or running: done with the old text, as before; one that ran in a crash is not tried again
+      const crashed = clean ? 0 : db.run('UPDATE tasks SET state = 2, args = ? WHERE state = 1 AND args LIKE ?', [triedArgs(), AGAIN_LIKE]).changes;
+      out.suspects += crashed;
+      db.run('UPDATE tasks SET state = 2, args = NULL WHERE state IN (0, 1, 5) AND args LIKE ?', [AGAIN_LIKE]);
+      again.queued.clear();
       const running = db.all('SELECT file_id, stage, attempts FROM tasks WHERE state = 1');
       const maxA = Number((K.retry && K.retry.maxAttempts) ?? 3);
       const t = now();

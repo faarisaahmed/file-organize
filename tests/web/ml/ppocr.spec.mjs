@@ -3,11 +3,14 @@
 // slot of the real MlClient over fake workers. With one: the real model reads pictures drawn here that Tesseract cannot.
 import { createHash } from 'node:crypto';
 import { test, expect } from 'playwright/test';
-import { setup, openHarness, call, ensureModels } from './_setup.mjs';
+import { cpSync } from 'node:fs';
+import path from 'node:path';
+import { setup, openHarness, call, ensureModels, wer, ROOT, SPEECH_TEXT } from './_setup.mjs';
 
 const APP = new URL('../../../site/app/', import.meta.url).href;
 const mod = (p) => import(APP + p);
 const PPOCR = 'ppocr-v5';
+const SPEECH = 'whisper-tiny.en';      // the smallest speech helper: 44 MB
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ post-processing on fixed tensors
@@ -204,28 +207,43 @@ test.describe('ocr stage with the helper', () => {
     expect(calls).toEqual(['ppocr']);
   });
 
-  test('no turn within 40 s: back to the queue; Tesseract only on the last attempt, or when PP-OCR had started', async () => {
+  /** Run the stage with a helper that never answers and the 40 s wait cut to 5 ms. */
+  async function waitInVain(starts, args) {
     const { stage } = await mod('engine/web/stages/ocr.js');
+    const { ctx, calls } = ctxOf({ photoText: (_, { signal, onStart }) => new Promise((_r, reject) => {
+      if (starts) onStart();
+      signal.addEventListener('abort', () => reject(new Error('stopped')));
+    }) });
     const real = globalThis.setTimeout;
-    const run = async (starts, lastAttempt) => {
-      const { ctx, calls } = ctxOf({ photoText: (_, { signal, onStart }) => new Promise((_r, reject) => {
-        if (starts) onStart();
-        signal.addEventListener('abort', () => reject(new Error('stopped')));
-      }) });
-      const waits = [];
-      globalThis.setTimeout = (fn, ms, ...a) => { waits.push(ms); return real(fn, ms === 40000 ? 5 : ms, ...a); };
-      try { return [calls, await stage.run(file, { ...ctx, lastAttempt }, null), waits]; } finally { globalThis.setTimeout = real; }
-    };
-    const [calls, r, waits] = await run(false, false);
+    const waits = [];
+    globalThis.setTimeout = (fn, ms, ...a) => { waits.push(ms); return real(fn, ms === 40000 ? 5 : ms, ...a); };
+    try { return { r: await stage.run(file, ctx, args), calls, waits }; } finally { globalThis.setTimeout = real; }
+  }
+
+  test('no turn within 40 s: Tesseract reads the photo for now and the result says so', async () => {
+    const { r, calls, waits } = await waitInVain(false, null);
     expect(waits).toContain(40000);
-    expect(calls).toEqual(['ppocr']);                                // no poorer text is stored for good
-    expect(r.error).toMatchObject({ code: 'E_TIMEOUT', retry: true });
-    expect(r.doc).toBeUndefined();
-    for (const [starts, last] of [[false, true], [true, false]]) {
-      const [c, t] = await run(starts, last);
-      expect(c).toEqual(['ppocr', 'tesseract']);
-      expect(t).toMatchObject({ doc: { ocr: 'from tesseract' }, producer: 'tesseract.js-7-fast-eng' });
+    expect(calls).toEqual(['ppocr', 'tesseract']);
+    expect(r).toMatchObject({ doc: { ocr: 'from tesseract' }, producer: 'tesseract.js-7-fast-eng', noTurn: true });
+    const b = await waitInVain(true, null);                          // it had its turn and took too long: a failure, not a wait
+    expect(b.calls).toEqual(['ppocr', 'tesseract']);
+    expect(b.r).not.toHaveProperty('noTurn');
+  });
+
+  test('reading a photo again: PP-OCR or nothing, never a second Tesseract reading', async () => {
+    const { stage } = await mod('engine/web/stages/ocr.js');
+    const args = { reread: 1 };
+    const run = async (ml) => { const { ctx, calls } = ctxOf(ml); return [calls, await stage.run(file, ctx, args)]; };
+    const [c1, good] = await run({ photoText: async () => lines('from pp-ocr') });
+    expect([c1, good.doc.ocr, good.producer]).toEqual([['ppocr'], 'from pp-ocr', 'pp-ocrv5-mobile-latin']);
+    for (const ml of [{ photoText: async () => { throw new Error('out of memory'); } }, { isReady: () => false, photoText: async () => lines('no') }]) {
+      const [calls, r] = await run(ml);
+      expect(calls).not.toContain('tesseract');
+      expect(r.doc).toBeUndefined();
+      expect(r.error).toMatchObject({ retry: false });
     }
+    const wait = await waitInVain(false, args);
+    expect([wait.calls, wait.r]).toEqual([['ppocr'], { noTurn: true }]);
   });
 
   test('scanned pages keep Tesseract', async () => {
@@ -396,8 +414,9 @@ test.describe('the real model', () => {
   const plain = {};
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(10 * 60000);
-    await ensureModels([PPOCR]);
-    env = await setup({ models: [PPOCR] });
+    await ensureModels([PPOCR, SPEECH]);
+    env = await setup({ models: [PPOCR, SPEECH] });
+    cpSync(path.join(ROOT, 'tests/web/engine/fixtures'), path.join(env.dist, 'app/__p07__'), { recursive: true });   // the whole engine
     context = await browser.newContext();
     page = await context.newPage();
     log = await openHarness(page, env);
@@ -458,10 +477,71 @@ test.describe('the real model', () => {
     expect(await call(page, 'inShellCache', '../vendor/transformers/ort.wasm.min.mjs')).toBe(true);
   });
 
+  test('photos and a recording in one session: both real models run, never loaded together', async () => {
+    test.setTimeout(6 * 60000);
+    await call(page, 'download', [SPEECH]);
+    await page.evaluate(draw, [LINES, CASES[2]]);
+    const before = (await call(page, 'debug')).ppocr.spawned;
+    const r = await page.evaluate(async () => {
+      const p = window.__drawn;
+      const row = { id: 1, kind: 'image', ext: 'png', name: 'drawn.png', width: p.width, height: p.height, sensitivity: 0, status: 'ok' };
+      const read = async () => { const { result } = await window.__p09.call('runStage', 'ocr', row, p.file, null, {}); return [result.doc.ocr, result.producer]; };
+      const said = window.__p09.withFile('transcribe', 'audio/voice note.webm', { duration: 4, mime: 'audio/webm' });
+      const seen = [];
+      const watch = setInterval(async () => { const d = await window.__p09.call('debug'); seen.push([d.ppocr.alive, d.speech.alive, d.ml.alive].filter(Boolean).length); }, 50);
+      const photos = await Promise.all([read(), read(), read()]);
+      const speech = await said;
+      photos.push(await read());                       // and back again
+      clearInterval(watch);
+      return { photos, speech: speech.text, most: Math.max(...seen), looks: seen.length };
+    });
+    for (const [text, producer] of r.photos) {
+      expect(producer).toBe('pp-ocrv5-mobile-latin');
+      expect(recall(text)).toBeGreaterThanOrEqual(0.9);
+    }
+    expect(wer(SPEECH_TEXT, r.speech)).toBeLessThanOrEqual(0.25);
+    expect(r.looks).toBeGreaterThan(3);
+    expect(r.most).toBe(1);
+    const d = await call(page, 'debug');
+    expect(d.heavyPeak).toBe(1);
+    expect(d.speech.spawned).toBeGreaterThanOrEqual(1);
+    expect(d.ppocr.spawned).toBeGreaterThan(before);   // it made room for speech and came back
+    expect(log.requests.external()).toEqual([]);
+  });
+
   test('removing the helper brings Tesseract back', async () => {
     test.setTimeout(60000);
     await call(page, 'removeModel', PPOCR);
     expect((await read(CASES[0])).producer).toBe('tesseract.js-7-fast-eng');
     expect((await call(page, 'debug')).ppocr.alive).toBe(false);
+  });
+
+  test('the whole engine: photos read before the install are found by their text after it, and so are new ones', async () => {
+    test.setTimeout(8 * 60000);
+    await page.goto(`${env.srv.appUrl}__p07__/harness.html`);
+    await page.waitForFunction(() => window.__p07ready === true);
+    await page.evaluate(draw, [LINES, CASES[2]]);
+    await page.evaluate(async () => {
+      const p = window.__p07;
+      const e = await p.start({});                     // the real stages, extractors and models
+      await p.info();
+      await e.addRoot({ source: 'handle', handle: await p.tree('Before', { 'turned.png': window.__drawn.file, 'plain.txt': 'just a note' }) });
+    });
+    const q = (sql) => page.evaluate((x) => window.__p07.q(x), sql);
+    const task = async (name) => (await q(`SELECT t.state, t.producer FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'ocr' AND f.name = '${name}'`))[0] || null;
+    const hits = (text) => page.evaluate(async (t) => (await window.__p07.engine.search(t, { mode: 'submit' })).hits.map((h) => h.name), text);
+    await expect.poll(() => task('turned.png'), { timeout: 120000 }).toEqual({ state: 2, producer: 'tesseract.js-7-fast-eng' });
+    expect(await hits('kayak bookshelf')).toEqual([]);                          // upside down: Tesseract cannot read it
+    await page.evaluate((id) => window.__p07.engine.downloadModels([id]), PPOCR);
+    await expect.poll(() => task('turned.png'), { timeout: 180000 }).toEqual({ state: 2, producer: 'pp-ocrv5-mobile-latin' });
+    await expect.poll(() => hits('kayak bookshelf'), { timeout: 20000 }).toEqual(['turned.png']);
+    await page.evaluate(draw, [['Lighthouse keeper rota', 'Marzipan delivery on Tuesday'], CASES[4]]);
+    await page.evaluate(async () => {
+      const p = window.__p07;
+      await p.engine.addRoot({ source: 'handle', handle: await p.tree('After', { 'skewed.png': window.__drawn.file }) });
+    });
+    await expect.poll(() => hits('marzipan'), { timeout: 120000 }).toEqual(['skewed.png']);
+    expect(await task('skewed.png')).toEqual({ state: 2, producer: 'pp-ocrv5-mobile-latin' });
+    expect(log.requests.external()).toEqual([]);
   });
 });

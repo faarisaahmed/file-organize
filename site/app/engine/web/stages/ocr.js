@@ -2,9 +2,10 @@
 // §7.4). Owner: P09; v2: W3-OCR.
 // While the optional helper ppocr-v5 ("Better text in photos") is installed, images are read by PP-OCR instead
 // (docs/V2-PLAN.md §5.3): rotated, skewed, small and noisy text. When it fails on an image, Tesseract reads that image.
-// When it gets no turn within PHOTO_TEXT_MS (a long recording holds the one heavy slot), the task goes back to the queue
-// (retry with backoff) instead of ending with the poorer text; only its last attempt takes Tesseract. Scanned pages and
-// video frames always go to Tesseract: as good there, and several times faster.
+// When it gets no turn within PHOTO_TEXT_MS (a long recording holds the one heavy slot), Tesseract reads it for now and the
+// result says `noTurn`. Scanned pages and video frames always go to Tesseract: as good there, and several times faster.
+// Photos that Tesseract has read are read again once the helper is there (scheduler.js "reading again", from `reread`
+// below): args {reread} means PP-OCR or nothing, so a second Tesseract reading never replaces the first.
 // Applies to images with width x height >= limits.ocrMinPixels (unknown size counts as large enough), except SVG and
 // names-only files. Scanned PDF pages are never picked by applies(): the text stage enqueues 'ocr' as an override
 // with tasks.args {pages:[…]} (1-based; at most limits.ocrMaxPagesPerPdf are read), rendered by extract.renderPage.
@@ -39,8 +40,7 @@ export function pageList(pages, nPages) {
   return out.slice(0, cap);
 }
 
-const NO_TURN = Object.freeze({ error: Object.freeze({ code: ERR.TIMEOUT, message: 'photo text waited for another model', retry: true }),
-  producer: PHOTO_PRODUCER });
+const NO_TURN = Object.freeze({});
 
 /** PP-OCR's lines for an image; null: not installed or failed (then Tesseract reads it); NO_TURN: it never started. */
 async function photoText(image, ctx) {
@@ -55,7 +55,7 @@ async function photoText(image, ctx) {
     return await ml.photoText(image, { signal: ac.signal, onStart: () => { started = true; } });
   } catch {
     checkAbort(signal);
-    return ac.signal.aborted && !started && !ctx.lastAttempt ? NO_TURN : null;
+    return ac.signal.aborted && !started ? NO_TURN : null;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
@@ -66,6 +66,8 @@ export const stage = {
   name: 'ocr', lane: 'ocr', version: K.stageVersions.ocr, priority: K.priorities.ocrPhotos,
   requires: ['meta'], needsModel: null,
   models: Object.freeze([Object.freeze({ id: PHOTO_MODEL, role: 'optional' })]),
+  // scheduler.js: when `model` is installed, done tasks of these files made by `from` run again, to be replaced by `producer`
+  reread: Object.freeze({ model: PHOTO_MODEL, kind: 'image', from: PRODUCER, producer: PHOTO_PRODUCER }),
   applies(file) {
     if (!eligible(file) || !isOcrImage(file)) return false;
     if (file.width && file.height) return Number(file.width) * Number(file.height) >= K.limits.ocrMinPixels;
@@ -90,6 +92,7 @@ export const stage = {
     const blob = await ctx.getFile();
     const groups = [];
     let producer = PRODUCER;
+    let noTurn = false;
     if (file.kind !== 'image') {
       const list = pageList(pages, file.pages);
       const failed = [];
@@ -120,13 +123,17 @@ export const stage = {
         if (bmp.width * bmp.height < 64) return { doc: { ocr: '' }, segments: { ocr: [] }, offsets: 'cp', producer: PRODUCER };
         checkAbort(ctx.signal);
         let res = await photoText(bmp, ctx);
-        if (res === NO_TURN) return NO_TURN;
+        noTurn = res === NO_TURN;
+        if (noTurn) res = null;
+        if (!res && args && args.reread) {
+          return noTurn ? { noTurn } : { error: { code: ERR.INTERNAL, message: 'the photo text helper could not read this image', retry: false } };
+        }
         if (res) producer = PHOTO_PRODUCER;
         else res = await ctx.ml.ocr(bmp, { lang: 'eng', signal: ctx.signal });
         groups.push({ page: null, lines: (res.lines || []).filter((l) => keepLine(l)) });
       } finally { if (typeof bmp.close === 'function') bmp.close(); }
     }
     const { text, rows } = linesToDoc(groups);
-    return { doc: { ocr: text }, segments: { ocr: rows }, offsets: 'cp', producer };
+    return { doc: { ocr: text }, segments: { ocr: rows }, offsets: 'cp', producer, ...(noTurn ? { noTurn } : {}) };
   },
 };

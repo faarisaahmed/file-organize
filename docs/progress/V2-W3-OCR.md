@@ -11,18 +11,24 @@ Brief: docs/V2-PLAN.md §5.1 (ppocr-v5), §5.3, §5.4, §11.4 W3-OCR.
 - `ml/client.js` (amendment of 2026-12-22): heavy lane `ppocr` and `photoText(image, {signal})`. One picture at a time. It keeps the
   heavy slot for turns of up to 20 s and through gaps of 1 s, then lets speech or labels go first. Only then does the model change.
 - `stages/ocr.js`: declares `ppocr-v5` as optional. Images go to PP-OCR while it is installed; scanned pages and video frames stay
-  with Tesseract. If PP-OCR fails, or gets no turn within 40 s, Tesseract reads that image.
-- Tests: `tests/web/ml/ppocr.spec.mjs` (13 tests need no browser: `npx playwright test tests/web/ml/ppocr.spec.mjs -g
-  "ppocr.js|ocr stage with|MlClient.photoText"`; 3 run the real model in CI).
+  with Tesseract. If PP-OCR fails on an image, Tesseract reads it. If it gets no turn within 40 s (a long recording holds the slot),
+  Tesseract reads it for now (`noTurn`) and the photo is read again later.
+- Reading photos again (`scheduler.js`, amendment of 2026-12-22, bef351c): once the helper is installed, images Tesseract has read are
+  queued again, 40 at a time, newest first, only when no other lane (but embed) has worked for 3 s. The old text stays until PP-OCR's
+  is stored; on a failure, no turn, removal, stop or crash the row is `done` again as before. A failed one is marked in `tasks.args`
+  (`{"tried": n}`, n = install number in the setting `ocr.photoHelper`), so it is tried once per install, also after a reload.
+  `leader.js` needed no change: its `modelReady` and `modelsOffered` calls are enough. 25,000 photos: 0.1 to 0.3 s once, in the worker.
+- Tests: `tests/web/ml/ppocr.spec.mjs` (15 tests need no browser: `npx playwright test tests/web/ml/ppocr.spec.mjs -g
+  "ppocr.js|ocr stage with|MlClient.photoText"`; 5 run the real
+  models in CI: recall and boxes, together with real speech, and the whole engine: index, install, find by search).
+  `tests/web/engine/read-again.spec.mjs`: 8 tests of the rules for reading again, no browser.
 
 ## Good to know
-- Pictures read before the helper was installed keep Tesseract's text until they are read again (see Requests).
-- While a long recording is transcribed the slot is taken, so pictures that come up then are read by Tesseract after 40 s.
+- `modelReady` also fires at every start with the helper installed, so it does not mean "installed just now"; the stored number does.
 - The alphabet is Latin script. In the local runs one Polish word came out with a wrong accent; everything else was right.
 
 ## Requests
-- `leader.js`: when `ppocr-v5` becomes ready, queue the `ocr` stage again for images (as a low-priority pass), so photos that are
-  already indexed gain from the helper too.
+None.
 
 ## CI
 - Run 51110479381 (e6c0f00, Linux runner for the browser specs): web, web-e2e, network-audit, build, lint and unit-js green. Its Mac jobs
