@@ -60,8 +60,8 @@ export function makeTitle(op, n, undoTitle = null) {
   const files = `${n.toLocaleString('en-US')} file${n === 1 ? '' : 's'}`;
   if (op === 'rename') return `Rename ${files}`;
   if (op === 'move') return `Move ${files}`;
-  if (op === 'trash') return `Move ${files} to Trash`;
-  if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Trash`;
+  if (op === 'trash') return `Move ${files} to Sift Trash`;
+  if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Sift Trash`;
   if (op === 'undo') return `Undo \u201c${undoTitle || 'the last change'}\u201d`;
   return `${op[0].toUpperCase()}${op.slice(1)} ${files}`;
 }

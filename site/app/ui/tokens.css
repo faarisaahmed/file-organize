@@ -2,9 +2,9 @@
    Components use only these custom properties. System font only: CSP font-src 'self' is unchanged, no web fonts. */
 :root {
   /* type */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", Consolas, monospace;
   --fs-display: 28px;   /* Welcome headline, empty library */
   --fs-title1: 22px;    /* Quick Look title, first-run card headline */
   --fs-title: 17px;     /* preview title, sheet titles */

@@ -36,8 +36,9 @@ export function primaryLabel(plan, caps) {
   }
 }
 
-function progressWord(op) {
-  return { rename: 'Renaming', move: 'Moving', trash: 'Moving to Trash', dedupe: 'Moving duplicates to Trash', undo: 'Putting back' }[op] || 'Applying';
+function progressWord(op, caps) {
+  const bin = trashShort(caps);
+  return { rename: 'Renaming', move: 'Moving', trash: `Moving to ${bin}`, dedupe: `Moving duplicates to ${bin}`, undo: 'Putting back' }[op] || 'Applying';
 }
 
 /** What the undo of an undo did, by what its items do: "Renamed 2 files again". */
@@ -69,7 +70,9 @@ export function doneMessage(plan, b, caps, { redo = false } = {}) {
     case 'undo': msg = redo ? redoneMessage(plan, n, caps) : `Put back ${plural(n, 'file')}`; break;
     default: msg = `Done: ${plural(n, 'file')}`;
   }
-  if (b.failed) msg += ` · ${local(b.failed)} failed`;
+  const open = Math.min(b.openElsewhere || 0, b.failed || 0);
+  if (open) msg += ` · ${local(open)} not changed, open in another program`;
+  if (b.failed > open) msg += ` · ${local(b.failed - open)} failed`;
   const left = leftAlone(plan, b);
   if (left) msg += ` · ${local(left)} left alone`;
   return msg;
@@ -512,7 +515,7 @@ export function mount(ctx) {
       const p = plan;
       const bar = progressBar(h, 'Organize progress');
       bar.set(0);
-      const label = h('p', { class: 'apply-label' }, `${progressWord(p.op)}…`);
+      const label = h('p', { class: 'apply-label' }, `${progressWord(p.op, caps())}…`);
       dom.clear(frame.body);
       put(frame.body, h('div', { class: 'apply-progress' }, label, bar), status);
       footer(primaryLabel(p, caps()), null, { disabled: true, note: 'Sift is changing the files now. You can keep working.' });
@@ -520,7 +523,7 @@ export function mount(ctx) {
         const b = await applyAndTrack(ctx, p, (ev) => {
           if (!ev.total) { bar.set(null); return; }
           bar.set(ev.done / ev.total);
-          label.textContent = `${progressWord(p.op)} · ${local(ev.done)} of ${local(ev.total)}`;
+          label.textContent = `${progressWord(p.op, caps())} · ${local(ev.done)} of ${local(ev.total)}`;
         });
         if (store.get('sheet') === 'organize') store.set({ sheet: null });
         reportDone(ctx, p, b);

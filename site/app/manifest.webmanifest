@@ -1,15 +1,21 @@
 {
+  "id": "/file-organize/app/",
   "name": "Sift",
   "short_name": "Sift",
   "description": "Private file search: find any file by what is inside it. Everything stays on your device.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#3A5BD9",
+  "background_color": "#F2F2F5",
+  "theme_color": "#F2F2F5",
+  "categories": ["productivity", "utilities"],
+  "launch_handler": {"client_mode": ["focus-existing", "auto"]},
   "icons": [
     {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+    {"src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+    {"src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
