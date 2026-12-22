@@ -167,6 +167,7 @@ test('what is skipped: reasons, counting until complete, Include / Skip with the
   await expect(row(page, 'data')).toContainText('Included');
   await row(page, 'work-app/vendor').getByRole('button').click();
   await row(page, 'old-backup').getByRole('button', { name: 'Include old-backup' }).click();
+  await expect(row(page, 'old-backup')).toContainText('Included');
   await row(page, 'client-sites/shop').getByRole('button', { name: 'Skip client-sites/shop' }).click();
   await expect(row(page, 'client-sites/shop')).toContainText('Skipped');
   await expect.poll(() => calls(page, 'setRootSettings')).toEqual([[1, { include: ['/data'] }], [1, { include: ['/data', 'work-app/vendor'] }],

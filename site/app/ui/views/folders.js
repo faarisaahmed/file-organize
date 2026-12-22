@@ -73,7 +73,7 @@ export function questionBanner(r, { store, call }) {
       actions: [{ label: 'Review', primary: true, run: review }, { label: 'Index everything', run: call('rescan', r.id, { acceptLarge: true }) }] };
   }
   return { id: `ignored:${r.id}`, level: 'info', icon: 'folder', order: 9,
-    text: [`Files that .gitignore lists are now left out of search. In `, { b: r.name }, ` that is ${plural(n, 'file')} you can find today. Nothing was removed yet, and your files stay where they are.`],
+    text: [`Files that .gitignore lists are now left out of search. In `, { b: r.name }, `, that is ${plural(n, 'file')} you can find today. Nothing was removed yet, and your files stay where they are.`],
     actions: [{ label: 'Leave them out', primary: true, run: call('rescan', r.id, { acceptMissing: true }) },
       { label: 'Keep them', run: call('setRootSettings', r.id, { respectGitignore: false }) }] };
 }
@@ -212,7 +212,7 @@ export function mount(ctx) {
         return h('li', { class: 'folders-row', 'data-rel': x.rel }, h('span', { class: 'folders-name' }, h('bdi', null, name), x.direct ? h('span', { class: 'folders-kind' }, 'single files') : null, h('span', { class: 'folders-why' }, why)),
           h('span', { class: 'folders-count' }, x.files == null ? '' : plural(x.files, 'file')),
           x.include ? button(key, 'Include', name, () => ({ include: [...new Set([...((now() || r).settings.include || []), x.include])] }))
-            : mine.length ? button(key, 'Include', name, () => ({ exclude: ((now() || r).settings.exclude || []).filter((g) => !mine.includes(g)) })) : h('span'));
+            : mine.length || done.has(key) ? button(key, 'Include', name, () => ({ exclude: ((now() || r).settings.exclude || []).filter((g) => !mine.includes(g)) })) : h('span'));
       };
       if (s.topSkipped.length) put(box, section('Skipped', 'Something you do search for? Include it.', lists('skipped', s.topSkipped, skippedRow)));
       if (s.topIncluded.length) {
