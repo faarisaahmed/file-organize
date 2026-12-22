@@ -127,8 +127,9 @@ def apply_vibrancy(window: Any) -> bool:
         script = WebKit.WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
             VIBRANCY_JS, WebKit.WKUserScriptInjectionTimeAtDocumentStart, True)
         view.setValue_forKey_(False, "drawsBackground")
-        window.native.setOpaque_(False)
-        window.native.setBackgroundColor_(AppKit.NSColor.clearColor())
+        # The window itself stays opaque: behind-window material needs no hole in it, and a clear background shows the bare
+        # desktop wherever the material or the page does not reach (the corners under the title bar on macOS 26).
+        window.native.setBackgroundColor_(AppKit.NSColor.windowBackgroundColor())
         view.configuration().userContentController().addUserScript_(script)       # last: the class only when all worked
         return True
     except Exception as e:  # noqa: BLE001

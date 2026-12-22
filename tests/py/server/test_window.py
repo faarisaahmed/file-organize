@@ -107,7 +107,8 @@ def test_apply_vibrancy_gives_the_window_the_sidebar_material(monkeypatch):
     assert W.apply_vibrancy(win) is True
     assert ("effect", "setMaterial_", (AppKit.NSVisualEffectMaterialSidebar,)) in calls
     assert ("view", "setValue_forKey_", (False, "drawsBackground")) in calls
-    assert ("window", "setOpaque_", (False,)) in calls
+    assert ("window", "setBackgroundColor_", (AppKit.NSColor.windowBackgroundColor(),)) in calls
+    assert not [c for c in calls if c[1] == "setOpaque_"]        # no hole in the window: the desktop never shows bare
     name, method, (script,) = calls[-1]                          # last: no class on the page unless the rest worked
     assert (name, method) == ("view", "addUserScript_")
     assert script.injectionTime() == 0 and script.isForMainFrameOnly()
