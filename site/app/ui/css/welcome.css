@@ -5,7 +5,7 @@
 .splash-in { display: grid; justify-items: center; gap: var(--s4); text-align: center; }
 .splash-mark { display: block; box-shadow: var(--shadow-2); animation: splash-pulse 2.4s ease-in-out infinite; }
 @keyframes splash-pulse { 50% { transform: scale(.955); opacity: .82; } }
-.splash-text { max-width: 34ch; min-height: 1.4em; color: var(--text-2); font-size: var(--fs-body); }
+.splash-text { max-width: 60ch; text-wrap: balance; min-height: 1.4em; color: var(--text-2); font-size: var(--fs-body); }
 .splash-bar { width: 180px; animation: kit-fade var(--dur-3) 400ms var(--ease-out) both; }
 
 /* ---------------------------------------------------------------- the sheet */
@@ -17,7 +17,7 @@
 .welcome-sheet[data-step="1"] .sheet-title { font-size: var(--fs-display); font-weight: var(--fw-bold); }
 .welcome-sheet[data-step="1"] .sheet-heading { text-align: center; }
 .welcome-sheet:not([data-step="1"]) :is(.welcome-glyphs, .welcome-lede) { display: none; }
-.welcome-lede { max-width: 44ch; margin: var(--s2) auto 0; color: var(--text-2); font-size: var(--fs-body); }
+.welcome-lede { max-width: 44ch; text-wrap: balance; margin: var(--s2) auto 0; color: var(--text-2); font-size: var(--fs-body); }
 .welcome-sheet .sheet-body { padding: 0 var(--s6) var(--s4); }
 .welcome-sheet .sheet-body > * + * { margin-top: var(--s4); }
 .welcome-sheet .sheet-foot { flex-wrap: wrap; border-top: 0; padding: var(--s2) var(--s6) var(--s5); gap: var(--s2) var(--s4); font-size: var(--fs-meta); }
@@ -39,6 +39,9 @@
 .welcome-dots { display: inline-flex; gap: var(--s15); margin: 0 auto; }
 .welcome-dots > span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
 .welcome-dots > .on { background: var(--accent-fill); }
+/* the dots stay in the middle next to a single button */
+.welcome-sheet .sheet-foot:not(:has(.welcome-quiet)) { display: grid; grid-template-columns: 1fr auto 1fr; }
+.sheet-foot:not(:has(.welcome-quiet)) > .welcome-dots { grid-column: 2; }
 .welcome-quiet { color: var(--text-2); font-size: var(--fs-meta); }
 .welcome-quiet:hover { color: var(--text); text-decoration: underline; }
 .welcome-sample { color: var(--text-2); font-size: var(--fs-small); text-align: center; }
@@ -87,7 +90,7 @@
 /* ---------------------------------------------------------------- text */
 .check-text { display: grid; gap: 2px; }
 .check-label { font-weight: 600; }
-.check-hint { color: var(--text-2); font-size: var(--fs-meta); }
+.check-hint { text-wrap: pretty; color: var(--text-2); font-size: var(--fs-meta); }
 .welcome-tip { color: var(--text-2); font-size: var(--fs-meta); }
 .welcome-tip strong { color: var(--text); font-weight: 600; }
 .welcome-note { font-size: var(--fs-meta); padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--bg-sunk); color: var(--text); }
@@ -101,5 +104,5 @@
   .welcome-sheet .sheet-body { padding: 0 var(--s4) var(--s3); }
   .welcome-sheet .sheet-foot { padding: var(--s2) var(--s4) var(--s4); }
   .welcome-glyphs { margin-bottom: var(--s3); }
-  .welcome-sheet .welcome-dots { order: -1; flex-basis: 100%; justify-content: center; }
+  .sheet-foot:has(.welcome-quiet) > .welcome-dots { order: -1; flex-basis: 100%; justify-content: center; }
 }

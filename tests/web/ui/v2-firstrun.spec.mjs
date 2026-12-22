@@ -78,7 +78,10 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   expect(queueIdle(IDLE, roots, [{ id: 'm', state: 'downloading' }])).toBe(false);
   expect(queueIdle(queue({ ocr: lane(2, 0, 1) }), roots, [])).toBe(false);
   expect(queueIdle(queue({ speech: lane(0, 0, 0, 4) }), roots, [])).toBe(true);                                    // blocked on a helper nobody asked for
-  expect(firstRunStages(queue({ ocr: lane(3, 1, 4), speech: lane(0, 0, 0, 2) }), roots, []).map((s) => s.state)).toEqual(['none', 'run', 'off', 'none']);
+  expect(firstRunStages(queue({ ocr: lane(3, 1, 4), speech: lane(0, 0, 0, 2) }), roots, []).map((s) => s.state)).toEqual(['wait', 'run', 'off', 'wait']);   // batches: not yet
+  expect(firstRunStages(queue({ ocr: lane(3, 1, 4) }), roots, [], { kinds: [{ value: 'photos', count: 8 }] }).map((s) => s.state)).toEqual(['none', 'run', 'none', 'none']);
+  expect(firstRunStages(IDLE, roots, []).map((s) => s.state)).toEqual(['done', 'done', 'done', 'done']);
+  expect(firstRunStages(queue(), roots, []).map((s) => s.state)).toEqual(['none', 'none', 'none', 'none']);
   expect(firstRunStages(queue({ ocr: lane(3, 1, 4) }), roots, [])[1].frac).toBe(0.5);
   expect(firstRunCounts(queue({}, { scanning: [{ rootId: 1, found: 900 }] }), { kinds: [{ value: 'audio', count: 3 }], langs: [{ count: 1 }, { count: 0 }] }))
     .toEqual({ files: 900, photos: 5, recordings: 3, languages: 1 });

@@ -199,7 +199,7 @@ export function mount(ctx) {
       return out;
     }
     function drawHint() {
-      const list = hints(store.get('home'), firstRunStages(store.get('queue'), store.get('roots'), store.get('models')));
+      const list = hints(store.get('home'), firstRunStages(store.get('queue'), store.get('roots'), store.get('models'), store.get('home')));
       const it = list[hintAt % list.length];
       const key = it.text + (it.query || '');
       if (key === hintKey) return;
@@ -254,11 +254,11 @@ export function mount(ctx) {
         for (const [id, x] of counters) countTo(x, c[id]);
       }
       if (m === 'indexing') {
-        for (const s of firstRunStages(store.get('queue'), store.get('roots'), store.get('models'))) {
+        for (const s of firstRunStages(store.get('queue'), store.get('roots'), store.get('models'), store.get('home'))) {
           const r = rows.get(s.id);
           r.li.className = `is-${s.state}`;
           r.fill.style.transform = `scaleX(${s.frac.toFixed(3)})`;
-          setText(r.text, { wait: 'Next', none: 'None', off: 'Needs a helper', helper: 'Getting ready', done: fmt.count(s.done) }[s.state] || `${fmt.count(s.done)} of ${fmt.count(s.total)}`);
+          setText(r.text, { wait: 'Waiting', none: 'None', off: 'Needs a helper', helper: 'Getting ready', done: fmt.count(s.done) }[s.state] || `${fmt.count(s.done)} of ${fmt.count(s.total)}`);
         }
         drawHint();
       }
@@ -375,7 +375,7 @@ export function mount(ctx) {
     const firstIndex = (store.get('firstRun') || {}).phase === 'indexing';
     const items = { added: addedItems(home), ...story };
     // during the first index a shelf that will have something is shown at once with placeholder cards
-    const stages = new Map(firstRunStages(store.get('queue'), store.get('roots'), store.get('models')).map((s) => [s.id, s]));
+    const stages = new Map(firstRunStages(store.get('queue'), store.get('roots'), store.get('models'), store.get('home')).map((s) => [s.id, s]));
     const settled = firstIndex && !isScanning(store.get('queue'), store.get('roots'));
     const coming = { added: firstIndex, names: settled && home.unnamed && home.unnamed.files > 0,
       shots: settled && stages.get('ocr').total > 0 && (home.shelves || []).some((s) => s.query === 'is:screenshot' && s.count > 0),
@@ -439,7 +439,7 @@ export function mount(ctx) {
     try {
       const [unnamed, shots, said] = await Promise.all([
         home.unnamed && home.unnamed.files > 0 ? find('is:unnamed', 'home-names') : [],
-        find('is:screenshot has:ocr', 'home-shots'), find('has:speech', 'home-said'),
+        find('is:screenshot has:ocr', 'home-shots'), find('has:speech', 'home-said').then((l) => l.filter((x) => x.kind === 'audio' || x.kind === 'video')),
       ]);
       const titled = unnamed.filter((x) => x.smartTitle && x.status === 'ok');
       let names = [];
@@ -451,7 +451,7 @@ export function mount(ctx) {
       const withText = async (list, col, make) => (await Promise.all(list.filter((x) => x.status === 'ok').map(async (hit) => make(hit, await caption(hit, col))))).filter(Boolean);
       const [a, b] = await Promise.all([
         withText(shots, 'ocr', (hit, c) => { const line = captionLine(c.text); return line ? { id: hit.id, hit, title: line, sub: fmt.relDate(hit.date) } : null; }),
-        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return line ? { id: hit.id, hit, title: line, sub: hit.junkName && hit.smartTitle ? fmt.relDate(hit.date) : hit.name, t: c.t } : null; }),
+        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: line, sub: hit.junkName && hit.smartTitle ? fmt.relDate(hit.date) : hit.name, t: c.t } : null; }),
       ]);
       story = { names, shots: a, said: b };
       storyLoaded = true;

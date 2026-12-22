@@ -385,7 +385,7 @@ export function mount(ctx) {
           const roots = store.get('roots');
           const files = firstRunCounts(q, store.get('home')).files;
           const scanning = isScanning(q, roots);
-          const st = new Map(firstRunStages(q, roots, store.get('models')).map((s) => [s.id, s]));
+          const st = new Map(firstRunStages(q, roots, store.get('models'), store.get('home')).map((s) => [s.id, s]));
           for (const it of items) {
             if (it.id === 'scan') { set(it, scanning ? 'run' : 'done', files ? F.count(files) : ''); continue; }
             const s = st.get(it.id);

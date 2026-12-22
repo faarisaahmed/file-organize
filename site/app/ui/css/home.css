@@ -1,14 +1,14 @@
 /* Home (docs/V2-PLAN.md §3.5.11). Owner: W2-FIRSTRUN. Tokens and the component kit only; motion is transform/opacity
    and everything is visible without it (base.css switches animations off for reduced motion). */
-.home { width: 100%; max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: var(--s2) 0 var(--s7); }
+.home { width: 100%; max-width: 920px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: var(--s2) 0 var(--s7); }
 .home > .sr-only { position: fixed; }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-control-sm); margin-bottom: var(--s2); }
 .view-home h2.home-title { font-size: var(--fs-headline); font-weight: var(--fw-semibold); letter-spacing: -.006em; color: var(--text); }
 .home-actions { display: flex; align-items: center; gap: var(--s3); font-size: var(--fs-small); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- 1 first run, All set, Try searching */
-.home-first { padding: var(--s5); display: grid; gap: var(--s4); }
-.home-first[data-phase="try"] { padding: var(--s4); gap: var(--s3); }
+.home .home-first { padding: var(--s5); display: grid; gap: var(--s4); }
+.home .home-first[data-phase="try"] { padding: var(--s4); gap: var(--s3); }
 .hf-head { display: flex; align-items: center; gap: var(--s3); }
 .hf-heads { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .view-home h2.hf-title { font-size: var(--fs-title1); font-weight: var(--fw-semibold); letter-spacing: var(--track-display); line-height: var(--lh-tight); }
@@ -59,10 +59,11 @@
 
 /* ---------------------------------------------------------------- 2 story shelves: fixed height, scroll sideways */
 .shelf-row {
-  display: flex; gap: var(--s3); min-height: 148px; margin: 0 -6px; padding: 6px; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x proximity; scroll-padding-left: 6px; overscroll-behavior-x: contain;
+  display: flex; gap: var(--s3); min-height: 148px; margin: 0 -6px; padding: 6px 24px 6px 6px; overflow-x: auto; overflow-y: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  overflow-anchor: none; overscroll-behavior-x: contain;
 }
-.hc-item { flex: none; scroll-snap-align: start; }
+.hc-item { flex: none; }
 .hcard {
   display: grid; align-content: start; gap: 1px; width: 120px; min-width: 0; border-radius: 10px; color: var(--text); text-align: left;
 }
@@ -108,7 +109,7 @@
 .view-home .chip.is-editing { padding: 0; border: 0; box-shadow: none; height: auto; background: none; }
 
 .saved-cards, .tidy-cards, .folder-cards { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.saved-card { position: relative; display: flex; align-items: center; padding: 0 var(--s15) 0 0; min-width: 0; }
+.home .saved-card { position: relative; display: flex; align-items: center; padding: 0 var(--s15) 0 0; min-width: 0; }
 .saved-card:hover, .hfolder:hover { background: var(--bg-hover); }
 .saved-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px var(--s1) 10px var(--s3); border-radius: inherit; }
 .saved-icon { color: var(--accent); }
@@ -116,7 +117,7 @@
 .saved-name, .saved-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saved-name { font-size: var(--fs-small); font-weight: var(--fw-semibold); }
 .saved-sub { color: var(--text-2); font-size: var(--fs-meta); }
-.saved-card.is-editing { display: grid; gap: var(--s1); padding: 10px; }
+.home .saved-card.is-editing { display: grid; gap: var(--s1); padding: 10px; }
 .home-rename-field { min-width: 180px; }
 .home-rename-error { color: var(--danger); font-size: var(--fs-meta); }
 .home-rename-error:empty { display: none; }
@@ -154,12 +155,12 @@
 }
 @media (max-width: 759px) {
   .home { gap: var(--s5); }
-  .home-first { padding: var(--s4); }
+  .home .home-first { padding: var(--s4); }
   .hf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
   .hf-stat:nth-child(odd) { box-shadow: none; padding-left: 0; }
   .hf-n { font-size: var(--fs-title1); }
   .hf-bars { gap: var(--s3); }
   .hf-hint { white-space: normal; min-height: 2.8em; }
   .home-try-list, .folder-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .shelf-row { margin: 0 calc(-1 * var(--s3)); padding: 6px var(--s3); scroll-padding-left: var(--s3); scrollbar-width: none; }
+  .shelf-row { margin: 0 calc(-1 * var(--s3)); padding: 6px var(--s3); scrollbar-width: none; }
 }

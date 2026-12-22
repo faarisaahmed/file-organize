@@ -69,12 +69,20 @@ export function queueIdle(queue, roots, models) {
 export const FIRST_RUN_STAGES = Object.freeze([['text', 'Documents and code'], ['ocr', 'Text in photos'],
   ['speech', 'Recordings'], ['video', 'Videos']]);
 
+/** The file groups (home.kinds) a stage reads. */
+const STAGE_GROUPS = { text: ['documents', 'code'], ocr: ['photos', 'documents'], speech: ['audio', 'videos'], video: ['videos'] };
+
 /**
  * [{id, label, state, done, total, frac}] for FIRST_RUN_STAGES. state: 'wait' (nothing yet), 'run', 'done',
- * 'helper' (its helper is downloading), 'off' (waits for a helper that is not coming), 'none' (no such files).
+ * 'helper' (its helper is downloading), 'off' (waits for a helper that is not coming), 'none' (no such files: only
+ * said when the library has none, or when everything is read; work is queued in batches, so an empty stage in the
+ * middle of the index means "not yet").
  */
-export function firstRunStages(queue, roots, models) {
+export function firstRunStages(queue, roots, models, home = null) {
   const scanning = isScanning(queue, roots);
+  const over = queueIdle(queue, roots, models);
+  const kinds = home && Array.isArray(home.kinds) && home.kinds.length ? home.kinds : null;
+  const noFiles = (id) => Boolean(kinds) && !scanning && !kinds.some((k) => k && STAGE_GROUPS[id].includes(k.value) && k.count > 0);
   const moving = (models || []).some((m) => m && MOVING.includes(m.state));
   return FIRST_RUN_STAGES.map(([id, label]) => {
     const c = stageCounts(queue && queue.stages && queue.stages[id]);
@@ -82,7 +90,7 @@ export function firstRunStages(queue, roots, models) {
     if (c.active) state = 'run';
     else if (c.blocked) state = moving ? 'helper' : 'off';
     else if (c.total) state = scanning ? 'run' : 'done';
-    else state = scanning || !queue ? 'wait' : 'none';
+    else state = over || noFiles(id) ? 'none' : 'wait';
     const total = c.total + c.blocked;
     const frac = state === 'done' ? 1 : total ? Math.min(1, c.done / total) : 0;
     return { id, label, state, done: c.done, total, frac };
