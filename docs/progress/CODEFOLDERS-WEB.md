@@ -38,12 +38,14 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
 - `files.sensitivity` = 2 for lockfiles, minified and generated names, as on the Mac: names-only, but not `is:private` and not
   in "kept private". Older rows are corrected by the next scan.
 - A file kept private because its text held a private key stays so on rescans (each scan used to clear the mark and read it
-  again), until its content changes.
+  again), until its content changes. A new modification time alone is not a change (same size and quick hash).
+- Taking back an `include` reads the files it named again, so generated ones lose their text.
 - `topSkipped` keeps up to 50 rows for `build-ambiguous` folders, as on the Mac.
 - `scanning[]` in the queue status carries `skipped` and `byReason` live.
 - Rows an ignore file or rule now covers are deleted, not "vanished"; their tags and stars go to `import.pending` and come
   back when the folder is included again.
-- FileSystemObserver events inside skipped folders cause no scan; a big folder is rescanned at most a fifth of the time.
+- FileSystemObserver events inside skipped folders cause no scan, except `.git/HEAD`, `.git/info/exclude` and a new or
+  removed `.git` of a repository that is walked (as on the Mac); a big folder is rescanned at most a fifth of the time.
 - A truncated walk (web.maxFiles) never adds past the limit even when it sees other files than the walk before.
 
 ## For the UI package
@@ -59,6 +61,13 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
 - Safari/Firefox drops (`views/welcome.js` `walkEntry`) and `webkitdirectory` still hand over every file, node_modules
   included, before the engine sees one; the engine filters them, but the drop walk could prune with `classifyWhy(rel, true)`.
 
+
+## For the merge with main
+
+- `engine/web/leader.js` and `tests/web/ml/units.test.mjs` conflict; `fs.js` merges cleanly.
+- `sensitivity` can be 2 here (names-only, not private). Code on main that tests `sensitivity === 1` to keep a file from being
+  read or embedded must become "any non-zero": check `engine/web/providers/semantic.js`, `engine/web/writer.js` (embeddings) and
+  `ui/views/preview/pdf.js`. `= 1` in `core/query.js` and `scheduler.js` is meant (is:private, the kept-private count).
 
 ## Results
 

@@ -20,7 +20,7 @@ function dirHandle(name, tree, log = { listed: [], reads: 0, now: 0, most: 0 }, 
     log.reads++; log.now++; log.most = Math.max(log.most, log.now);
     await new Promise((r) => { setImmediate(r); });
     log.now--;
-    return new File([tree[n]], n, { lastModified: 1700000000000 });
+    return new File([tree[n]], n, { lastModified: log.mtimes?.[at(n)] ?? 1700000000000 });
   } });
   const nf = () => Object.assign(new Error('nf'), { name: 'NotFoundError' });
   const kid = (n) => (typeof tree[n] === 'string' ? file(n) : dirHandle(n, tree[n], log, at(n)));
@@ -477,4 +477,79 @@ test('a file kept private for its content stays so on the next scan, and is read
   await fs.idle();
   expect(sens()).toBe(0);
   expect(waiting()).toBeGreaterThan(0);
+});
+
+for (const hashed of ['before', 'after']) test(`a file kept private for its content stays so when only its time changes (quick hash ${hashed} the text)`, async () => {
+  const { db, repo, fs } = mkFs();
+  const key = '-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----';
+  const tree = { 'notes.txt': key };
+  const mtimes = { 'notes.txt': 1700000000000 };
+  const h = dirHandle('D', tree, { listed: [], reads: 0, now: 0, most: 0, mtimes });
+  const root = await fs.addRoot({ source: 'handle', handle: h });
+  await fs.idle();
+  if (hashed === 'before') expect(await fs.backfillQuickHashes(10)).toBe(1);
+  const id = db.value('SELECT id FROM files');
+  repo.enqueue(db, id, { text: 1 });
+  db.run("UPDATE tasks SET state = 1 WHERE stage = 'text'");
+  repo.applyResult(db, id, 'text', { doc: { content: key } });
+  if (hashed === 'after') expect(await fs.backfillQuickHashes(10)).toBe(1);
+  const row = () => db.get('SELECT sensitivity AS s, mtime AS m FROM files');
+  expect(row()).toEqual({ s: 1, m: 1700000000 });
+  mtimes['notes.txt'] += 60000;
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(row()).toEqual({ s: 1, m: 1700000060 });
+  expect(db.value('SELECT count(*) FROM tasks WHERE state = 0')).toBe(0);
+  tree['notes.txt'] = key.replace(/KEY/g, 'XXX');                          // the same size, other content
+  mtimes['notes.txt'] += 60000;
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(row()).toEqual({ s: 0, m: 1700000120 });
+  expect(db.value('SELECT count(*) FROM tasks WHERE state = 0')).toBeGreaterThan(0);
+});
+
+test('taking back an include reads the files it named again, so generated ones lose their text', async () => {
+  const { db, repo, fs } = mkFs();
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Code', { svc: { 'api.go': 'package api', 'b.go': 'package b' } }) });
+  await fs.idle();
+  await fs.setRootSettings(root.id, { include: ['svc/api.go'] });
+  await fs.idle();
+  for (const { id } of db.all('SELECT id FROM files')) repo.enqueue(db, id, { text: 1 });
+  db.run("UPDATE tasks SET state = 2 WHERE stage = 'text'");
+  const waiting = () => db.all("SELECT f.name FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'text' AND t.state = 0").map((r) => r.name);
+  await fs.setRootSettings(root.id, { namesOnly: ['zzz'] });
+  await fs.idle();
+  expect(waiting()).toEqual([]);
+  await fs.setRootSettings(root.id, { include: [] });
+  await fs.idle();
+  expect(waiting()).toEqual(['api.go']);
+});
+
+test('file events: skipped folders cause no scan; a branch switch, .git/info/exclude and a new or removed .git do', async () => {
+  let emit = null;
+  const before = globalThis.FileSystemObserver;
+  globalThis.FileSystemObserver = class { constructor(cb) { emit = cb; } async observe() {} disconnect() {} };
+  const realTimeout = globalThis.setTimeout;
+  try {
+    const { fs } = mkFs();
+    await fs.addRoot({ source: 'handle', handle: dirHandle('Code', TREE()) });
+    await fs.idle();
+    expect(emit).toBeTruthy();
+    const scans = (type, rel, from) => {
+      let n = 0;
+      globalThis.setTimeout = (f, ms, ...a) => { if (ms >= 3000) { n++; return 0; } return realTimeout(f, ms, ...a); };
+      try { emit([{ type, relativePathComponents: rel.split('/'), relativePathMovedFrom: from ? from.split('/') : null }]); } finally { globalThis.setTimeout = realTimeout; }
+      return n;
+    };
+    for (const [type, rel, from] of [['modified', 'web/.git/index'], ['modified', 'web/.git'], ['appeared', 'web/node_modules/x/a.js'],
+      ['modified', 'web/node_modules/x/.git/HEAD'], ['moved', 'web/.git/index', 'web/.git/index.lock'], ['appeared', 'web/dist/x.js']]) {
+      expect([type, rel, scans(type, rel, from)]).toEqual([type, rel, 0]);
+    }
+    for (const [type, rel, from] of [['moved', 'web/.git/HEAD', 'web/.git/HEAD.lock'], ['modified', 'web/.git/info/exclude'], ['modified', '.git/HEAD'],
+      ['appeared', 'ml/.git'], ['disappeared', 'web/.git'], ['modified', 'web/src/app.ts']]) {
+      expect([type, rel, scans(type, rel, from)]).toEqual([type, rel, 1]);
+    }
+  } finally {
+    if (before === undefined) delete globalThis.FileSystemObserver; else globalThis.FileSystemObserver = before;
+  }
 });

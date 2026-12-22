@@ -28,6 +28,7 @@ export { relPathOf, walkFiles, walkHandle };
 export const IDB_NAME = 'sift';
 export const IDB_STORES = Object.freeze(['handles', 'backup']);
 const HASH_CONCURRENCY = 8;
+const GIT_READ = /^(?:(.+)\/)?\.git(\/HEAD|\/info\/exclude)?$/;     // [repository folder, file the scan reads]
 const CHUNK = 200;
 const COUNT_MAX_MS = 10000;
 const MAX_EXCLUDES = 5000;            // the large-folder question lists every top-level folder: all may be unticked
@@ -454,10 +455,15 @@ export function createFs(o) {
     const accept = patch.acceptLarge ?? acceptedLarge(row);
     const answered = accept && isLargePending(row.id);
     if (answered) attention.delete(row.id);
-    // files the text stage left out as generated, now asked for by name: read them after all
-    const again = next.include.length ? db.all("SELECT f.id, f.rel_path FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.root_id = ? " +
-      "AND t.stage = 'text' AND t.state = 4 AND t.error IN ('generated', 'longline')", [row.id])
+    // files the text stage left out as generated, now asked for by name: read them after all. And the other way round:
+    // files no longer asked for by name are looked at again (generated ones lose their text)
+    const textRows = (where) => db.all("SELECT f.id, f.rel_path FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.root_id = ? " +
+      `AND f.sensitivity = 0 AND t.stage = 'text' AND ${where}`, [row.id]);
+    const again = next.include.length ? textRows("t.state = 4 AND t.error IN ('generated', 'longline')")
       .filter((f) => isIncluded(f.rel_path, next)) : [];
+    if (cur.include.some((g) => !next.include.includes(g))) {
+      again.push(...textRows("t.state = 2 AND f.kind IN ('code', 'text')").filter((f) => isIncluded(f.rel_path, cur) && !isIncluded(f.rel_path, next)));
+    }
     await writer.submit((d) => {
       d.run('UPDATE roots SET settings = ? WHERE id = ?', [JSON.stringify(accept ? { ...next, acceptLarge: true } : next), row.id]);
       if (answered) d.run("UPDATE roots SET state = 'scanning' WHERE id = ?", [row.id]);
@@ -672,6 +678,7 @@ export function createFs(o) {
     const diff = diffScan(known, res.files, res.failedDirs, res.unreadable || []);
     const prio = Number(K.priorities.metaText);
     const changedIds = [];
+    const reread = new Set();                // rows whose content changed (not only the time): their text is read again
     // rows now excluded by the (possibly edited) rules and ignore files are deleted, not "vanished". The walk's filter
     // is exact only where it listed the folders; elsewhere (a removed folder) just the rules that need no listing count
     const filter = res.filter || new RootFilter(rootSettings(row), sensitiveDefaults());
@@ -758,14 +765,14 @@ export function createFs(o) {
           }
           repo.upsertFile(d, { root_id: row.id, rel_path: f.rel, size: f.size, mtime: f.mtime, quick_hash: qh, content_hash: null, status: 'ok', missing_since: null });
           d.run("DELETE FROM tasks WHERE file_id = ? AND stage <> 'meta'", [k.id]);
+          reread.add(k.id);
           if (!f.sens) { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
           changedIds.push(k.id);
         }
       }, { weight: part.length });
     }
     // 5. names-only rule changes (exclusion settings edited). A file kept private for its content (§7.7) matches no rule:
-    // it was read (files under a rule have no tasks) and stays so until its content changes
-    const reread = new Set(changed.map((c) => c.row.id));
+    // it was read (files under a rule have no tasks) and stays so until its content changes; a new time alone is not that
     const byContent = (k) => Number(k.sensitivity) === 1 && !reread.has(k.id)
       && Boolean(db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 2', [k.id]));
     await inChunks(diff.sensChanged.filter(({ row: k, f }) => f.sens || !byContent(k)), (d, { row: k, f }) => {
@@ -826,7 +833,7 @@ export function createFs(o) {
       let t = null;
       const obs = new Obs((records) => {
         const s = scans.get(rootId);
-        if (isLargePending(rootId) || (s && s.filter && records && records.length && records.every((r) => inSkipped(s.filter, r)))) return;
+        if (isLargePending(rootId) || (s && s.filter && records && records.length && records.every((r) => isNoise(s.filter, r)))) return;
         clearTimeout(t);
         // a big folder is not walked back to back while a build runs in it: at most a fifth of the time goes to scans
         t = setTimeout(() => scheduleScan(rootId, {}), Math.max(3000, s && s.tookMs ? s.endedAt + 4 * s.tookMs - Date.now() : 0));
@@ -835,11 +842,18 @@ export function createFs(o) {
       observers.set(rootId, obs);
     } catch { /* not supported for this handle */ }
   }
-  /** A FileSystemObserver record about something the scan skips anyway (node_modules, .git, target/ ...). */
-  function inSkipped(filter, r) {
-    const skip = (parts) => Array.isArray(parts) && parts.length > 0 && filter.classify(parts.map(nfc).join('/'), false)[0] === 'skip';
-    return ['appeared', 'disappeared', 'modified', 'moved'].includes(r.type) && skip(r.relativePathComponents)
-      && (r.type !== 'moved' || skip(r.relativePathMovedFrom));
+  /** A FileSystemObserver record about something the scan skips anyway (node_modules, target/, most of .git ...). */
+  function isNoise(filter, r) {
+    if (!['appeared', 'disappeared', 'modified', 'moved'].includes(r.type)) return false;
+    const skip = (parts) => {
+      if (!Array.isArray(parts) || !parts.length) return false;
+      const rel = parts.map(nfc).join('/');
+      // the branch and the exclude file of a repository the scan walks are read by it, like the .git folder itself
+      const git = GIT_READ.exec(rel);
+      if (git && (git[2] || r.type !== 'modified') && (!git[1] || filter.classify(git[1], true)[0] !== 'skip')) return false;
+      return filter.classify(rel, false)[0] === 'skip';
+    };
+    return skip(r.relativePathComponents) && (r.type !== 'moved' || skip(r.relativePathMovedFrom));
   }
   function unwatch(rootId) {
     const obs = observers.get(rootId);
@@ -874,7 +888,8 @@ export function createFs(o) {
 
   /**
    * quick_hash for rows that have none (new rows are inserted without reading them; §7.6 move pairing needs the
-   * quick_hash of rows that later disappear). Names-only files are never read. Returns the number written.
+   * quick_hash of rows that later disappear). Files under a names-only rule are never read; one kept private
+   * for its content was read already, and needs the hash so that a new time alone does not reopen it. Returns the number written.
    */
   async function backfillQuickHashes(limit = 100) {
     if (closed) return 0;
@@ -885,7 +900,8 @@ export function createFs(o) {
     if (key !== qh.rootsKey) { qh.rootsKey = key; qh.cursor = 0; }
     if (!live.length) return 0;
     const rows = db.all("SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.mtime, r.kind AS root_kind FROM files f " +
-      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
+      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.size > 0 AND (f.sensitivity = 0 " +
+      "OR (f.sensitivity = 1 AND EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state = 2))) " +
       `AND f.root_id IN (${live.map(() => '?').join(', ')}) ORDER BY f.id LIMIT ?`, [qh.cursor, ...live, limit]);
     // fewer rows than asked: this pass reached the end; the next call starts over from the first id
     const wrapped = rows.length < limit;
