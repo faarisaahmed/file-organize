@@ -45,7 +45,9 @@ body.preview-home .view-preview .pv .pv-close { display: inline-grid; }
 .view-preview .pv .pv-crumb { color: var(--text-2); font-size: var(--fs-meta); }
 .view-preview .pv .pv-crumb:hover { color: var(--accent); }
 .pv-crumb-sep { color: var(--text-3); padding: 0 2px; }
-.view-preview .pv .sep { color: var(--text-3); }
+.view-preview .pv .sep { color: var(--text-3); padding: 0 var(--s1); }
+.view-preview .pv .link { border: 0; background: none; padding: 0; text-align: left; border-radius: var(--r-xs); font-size: inherit; }
+.view-preview .pv .link.danger { color: var(--danger); }
 
 .pv-status {
   display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-radius: var(--r);

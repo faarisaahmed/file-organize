@@ -17,6 +17,13 @@ const SCENES = [
 
 export async function run(t) {
   const { page } = t;
+  /** Type the query, then click the file's row (selectHit only looks the file up). */
+  const pick = async (q, rel) => {
+    await t.search(q);
+    await page.locator('#results-list [role=option]').first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    return t.selectHit(q, rel);
+  };
   const ready = async (sel) => {
     await page.locator(sel).first().waitFor({ timeout: 15000 }).catch(() => t.fail && t.fail('preview', `${sel} did not appear`));
     await page.waitForTimeout(700);
@@ -24,7 +31,7 @@ export async function run(t) {
   for (const [name, q, rel, sel] of SCENES) {
     await t.step(name, async () => {
       await t.closeAll();
-      await t.selectHit(q, rel);
+      await pick(q, rel);
       await ready(`#view-preview ${sel}`);
       await t.shoot(name);
     });
@@ -32,7 +39,7 @@ export async function run(t) {
 
   await t.step('facts-below', async () => {
     await t.closeAll();
-    await t.selectHit('wifi password', 'photos/IMG_4821.jpg');
+    await pick('wifi password', 'photos/IMG_4821.jpg');
     await page.evaluate(() => { const p = document.querySelector('#view-preview'); const d = p.querySelector('.pv-alltext'); if (d) d.open = true; });
     await page.waitForTimeout(500);
     await page.evaluate(() => { const p = document.querySelector('#view-preview'); p.scrollTop = p.scrollHeight; });
@@ -41,7 +48,8 @@ export async function run(t) {
 
   await t.step('multi-selection', async () => {
     await t.closeAll();
-    await t.runQuery('type:documents');
+    await t.search('type:documents');
+    await page.locator('#results-list [role=option]').nth(3).waitFor({ timeout: 15000 });
     const rows = page.locator('#results-list [role=option]');
     await rows.nth(0).click();
     await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
@@ -60,7 +68,7 @@ export async function run(t) {
   ]) {
     await t.step(name, async () => {
       await t.closeAll();
-      await t.selectHit(q, rel);
+      await pick(q, rel);
       await page.keyboard.press('Space');
       await ready(`#view-quicklook ${sel}`);
       await t.shoot(name, /photo|pdf/.test(name) ? {} : { themes: ['light'] });
@@ -72,7 +80,7 @@ export async function run(t) {
   await t.step('narrow', async () => {
     await t.setViewport(820, 900);
     await t.closeAll();
-    await t.selectHit('spare key', 'audio/Kitchen memo.m4a');
+    await pick('spare key', 'audio/Kitchen memo.m4a');
     await t.shoot('narrow-slide-over', { themes: ['light'] });
     await t.closeAll();
     await t.setViewport(1440, 900);
