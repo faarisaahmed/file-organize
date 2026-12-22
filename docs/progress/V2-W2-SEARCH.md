@@ -29,6 +29,9 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
   (caused by this package, see Requests), `photos` and three in `v2-preview`.
 - Run 50999791792 (ff23f9a, later main with this code): the last four pass after their owners' fixes; red are the same
   `v2-shell` test and `v2-firstrun` "Home shelves" (W2-FIRSTRUN).
+- Run 51029391386 (dec1e9f, has the wipe fix and the new specs): every `v2-search`, `main-flow` and `v2-shell` test
+  passes, with Starred, Folder, wipe + reload + Back, a later visit in the same tab, and recents turned off. Red are
+  `engine/lifecycle` "reloading the tab during OCR" and `ml/photos` "without the helper nothing changes" (not this package).
 - Screenshots looked at in light and dark, desktop and phone. Fixed from them: "ha" lost its name matches once it
   settled, Photos twice in the Type menu, the old mark in the toolbar, filter counts that ignored hits found by meaning.
 - Fixed from the specs: opening Sift wrote a history entry's state; the counts were dropped when "passport type:pdf"
