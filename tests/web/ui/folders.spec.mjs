@@ -47,7 +47,7 @@ async function open(page, over = {}, scan = SCAN) {
 }
 const LARGE = { state: 'needs_attention', attention: { reason: 'large_folder', files: 200514 } };
 const calls = (page, m) => page.evaluate((x) => __calls.filter((c) => c[0] === x).map((c) => c.slice(1)), m);
-const banner = (page) => page.locator('.banner');
+const banner = (page) => page.locator('.banner:not(#demo-banner)');
 const sheet = (page) => page.locator('.folders-sheet');
 const row = (page, rel) => sheet(page).locator(`.folders-row[data-rel="${rel}"]`);
 const SHOTS = 'test-results/folders-shots';
@@ -92,7 +92,7 @@ test('a large folder: Index everything from the banner and from the sheet; untic
   await banner(page).getByRole('button', { name: 'Review' }).click();
   await sheet(page).getByRole('button', { name: 'Untick all' }).click();
   await expect(sheet(page).getByRole('button', { name: 'Index 4 files' })).toBeVisible();
-  await sheet(page).getByRole('button', { name: 'Tick all' }).click();
+  await sheet(page).getByRole('button', { name: 'Tick all', exact: true }).click();
   await sheet(page).getByRole('button', { name: 'Not now' }).click();
   await expect(banner(page)).toBeVisible();
   expect(await calls(page, 'rescan')).toEqual([]);

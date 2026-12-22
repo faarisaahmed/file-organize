@@ -259,7 +259,7 @@ export function mount(ctx) {
       } catch (e) { if (live() && !quiet(e)) say(errorText(e), 'error'); }
     };
     put(box, h('p', { class: 'muted' }, 'Looking…'));
-    load();
+    queueMicrotask(() => { if (alive) load(); });   // opening sets sheet and sheetArgs: the sheet is built twice, asked once
     const offRoots = store.on('roots', () => {
       const r = now();
       if (!r) { leave(); return; }
