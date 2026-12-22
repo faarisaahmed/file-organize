@@ -888,7 +888,7 @@ export class DemoEngine {
     const tops = this._topFolders(files);
     return { rootId: r.id, scannedAt: r.lastScanAt || null, respectGitignore: (r.settings || {}).respectGitignore !== false,
       included: { files: files.length, namesOnly: 0 }, skipped: zero, byReason: [], topSkipped: [],
-      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files })), projects: [] };
+      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [] };
   }
 
   async scanPreview(rootId) {
@@ -905,7 +905,7 @@ export class DemoEngine {
     const n = new Map();
     for (const f of files) { const i = f.relPath.indexOf('/'); if (i > 0) { const k = f.relPath.slice(0, i); n.set(k, (n.get(k) || 0) + 1); } }
     return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-      .map(([rel, c]) => ({ rel, name: rel, files: c, skippedFolders: 0, project: null, kind: null }));
+      .map(([rel, c]) => ({ rel, name: rel, files: c, skippedFolders: 0, exclude: `${rel}/**`, project: null, kind: null }));
   }
 
   async listFolders(rootId, rel = '') {

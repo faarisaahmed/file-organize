@@ -69,17 +69,19 @@
  *   skipped:SkipCounts, byReason:(SkipCounts & {reason:SkipReason})[],
  *   topSkipped:{rel:string, reason:SkipReason, files:number|null, direct:boolean, project:string|null,
  *     include:string|null, source?:string, line?:number, pattern?:string}[],
- *   topIncluded:{rel:string, files:number}[], projects:CodeProject[]}} SkipSummary
+ *   topIncluded:{rel:string, files:number, exclude:string}[], projects:CodeProject[]}} SkipSummary
  *  topSkipped: direct false = the folder `rel` is skipped whole (files null until counted); direct true = single files
  *  in `rel` are skipped, the folder itself is not. include = the glob to add to settings.include to bring it back (null:
  *  cannot be, e.g. .git); reason 'excluded' is undone by editing settings.exclude. source/line/pattern: the ignore-file
- *  rule. topIncluded[].rel is the glob to add to settings.exclude. */
+ *  rule. topIncluded[].exclude = the glob to add to settings.exclude (a top-level folder needs 'name/**': a glob without '/'
+ *  names every folder of that name). */
 /** scanPreview(rootId) -> the last scan by top-level folder, for the large-folder confirmation.
  * @typedef {{rootId:number, needsConfirm:boolean, scannedAt:number|null, files:number, looseFiles:number,
  *   threshold:number, maxFiles:number|null, skipped:SkipCounts,
- *   folders:{rel:string, name:string, files:number, skippedFolders:number, project:string|null, kind:string|null}[]}} ScanPreview
+ *   folders:{rel:string, name:string, files:number, skippedFolders:number, exclude:string, project:string|null,
+ *     kind:string|null}[]}} ScanPreview
  *  files = files the scan would index (looseFiles of them directly in the folder); folders: biggest first, every
- *  top-level folder with files (unticking one = add its rel to settings.exclude). maxFiles: how many of them this engine
+ *  top-level folder with files (unticking one = add its `exclude` glob to settings.exclude). maxFiles: how many of them this engine
  *  can take (browser; null = no limit). kind = the project kind when the folder is a code project. */
 /** @typedef {{queued:number, running:number, done:number, failed:number, blocked:number, ratePerMin:number|null, etaSec:number|null}} LaneStatus */
 /** @typedef {{paused:boolean, pauseReason:null|'user'|'lowpower'|'battery'|'thermal'|'disk', pausedUntil:number|null,
