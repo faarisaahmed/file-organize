@@ -102,17 +102,30 @@ Every engine spec passed in each full `web` run; what failed in them are UI and 
 | 51029391386 | dec1e9f (has af235a7) | 473 passed, 1 failed, 1 flaky | ml/photos:42 (`terms`, W2-PHOTOS) | lifecycle:91 |
 | 51052212556 | 7669d00 | 482 passed, 1 failed, 2 flaky | ml/photos:42 (same; its owner has changed the spec since) | lifecycle:74, providers:1153 |
 | 51058976571 | 1ad335b | 486 passed, 0 failed, 3 flaky | none | lifecycle:74, pools "the leader sizes every pool", providers:1153 |
-| 51095701765 | b93a163 (has f0ff42d) | not finished yet | | |
+| 51100305265 (Linux) | 26ec03d | 484 passed, 2 failed, 4 flaky | lifecycle:74, :86 (the tab-crash tests: see below) | live-settings:21, pools "the leader sizes every pool", tabs-wipe:85 |
+| 51102489659 (Linux) | 3d5ac3e | 486 passed, 0 failed, 2 flaky; lifecycle in Google Chrome: 5 of 5 | none | pools "the leader sizes every pool" |
 
-The last scheduler change, f0ff42d, has no finished `web` run yet: runs 51065718143 and 51078263034 lost their fixtures job. 51095701765 is the check.
-
+- **f0ff42d (nothing starts between keystrokes) and the fix after it are covered by 51102489659**: `web`, `web-e2e`, `network-audit`, lint, build and unit-js are green.
+  Runs 51065718143, 51078263034 and 51095701765 never reached `web`: GitHub had no Mac for their fixtures job.
+- **Without a Mac**: `gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>` takes the fixtures
+  of an earlier run (made on a Mac, kept 3 days) and runs the browser jobs on Linux. The headless shell on Linux never reports a renderer killed
+  by CDP `Page.crash` ("Timeout waiting for event crash"), so there the two tab-crash tests are left out of it and all of
+  lifecycle.spec runs in Google Chrome instead. unit-py, mac-e2e and screenshots still need a Mac.
 - The flaky engine specs have one cause: Playwright's headless Chromium dies with SIGSEGV at address efefefefefeff01f (freed memory of its own
   allocator) while a context closes or just after; whichever spec comes next, or is closing, fails. It hits different specs in each run and none in one of them,
   and it happened before this work (0c26801). Google Chrome in the perf runs never did it. playwright.config.mjs already works
   around one such crash; owner of a fix: whoever owns that file (another Chromium build), not a spec.
 - GitHub drops macOS jobs that wait an hour for a runner ("not acquired by Runner"); that ended several runs of today.
 
+## A task stuck on a helper that is ready (found by W2-SEARCH in run 51059198427)
+- `modelReady(id)` releases the rows blocked on a helper. A task that was running at that moment and then said "blocked" was stored after the
+  release and waited for ever (`embed`: 1 left for 15 min). The scheduler now queues it again when its helper was released after the task
+  started; a stage that keeps saying "blocked" with no new release stays blocked, so it cannot loop. Spec: pools "a helper that
+  becomes ready while its task runs" (fails without the fix).
+
 ## Requests
+- **Owner of `tests/web/engine/core-fixes.spec.mjs`**: "scheduler claims and counts only tasks of available files" fails about 1 time in 60 on a busy
+  machine. It waits for the third task to *run* and then expects 0 running, but its result may not be stored yet: wait for 3 rows in state 2.
 - **core/plan**: done by the main session (b58e633).
 - **W3-QUERY or whoever next touches `shared/schema.sql`**: `CREATE INDEX doc_text_name ON doc_text(name)` belongs there. The browser makes it at
   start (leader.js tuneIndex, `IF NOT EXISTS`); the Mac reads the same pages for one- and two-letter searches, from a faster disk.
