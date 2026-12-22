@@ -47,6 +47,7 @@ export function pillAlternatives(pill) {
 
 const STAGE_WORDS = { text: 'documents', ocr: 'photos', labels: 'photos', speech: 'recordings', video: 'videos', meta: 'files', hash: 'files' };
 const STAGE_ORDER = ['text', 'ocr', 'speech', 'video', 'labels', 'meta', 'hash'];
+const LAST_STAGE = 'embed';            // meaning vectors: the browser's last, light stage; everything is read by then
 const HEAVY = new Set(['ocr', 'speech', 'video', 'labels']);
 const PAUSE_REASONS = {
   user: 'Paused by you', lowpower: 'Paused: Low Power Mode', battery: 'Paused: battery below 20%',
@@ -70,7 +71,9 @@ export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), up
     return { text: `Finding files… ${fmt.count(found)}`, tone: 'busy', title: 'Looking for files in your folders' };
   }
   const stages = (queue && (queue.stages || queue.lanes)) || {};
-  const busy = STAGE_ORDER.filter((s) => left(stages[s]) > 0);
+  // a stage this list does not know still counts as work, as it does for the progress line
+  const order = [...STAGE_ORDER, ...Object.keys(stages).filter((s) => s !== LAST_STAGE && !STAGE_ORDER.includes(s)), LAST_STAGE];
+  const busy = order.filter((s) => left(stages[s]) > 0);
   if (busy.length) {
     const cur = queue.current && queue.current.lane && stages[queue.current.lane] && left(stages[queue.current.lane]) > 0 ? queue.current.lane : busy[0];
     const heavy = busy.filter((s) => HEAVY.has(s));
@@ -79,6 +82,7 @@ export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), up
       if (etaSec > 0) return { text: `Keep this tab open · ${fmt.eta(etaSec).replace(' ', '')}`, tone: 'busy', title: 'Work continues while the tab is hidden; closing it stops work' };
     }
     const n = left(stages[cur]);
+    if (cur === LAST_STAGE) return { text: `Finishing up · ${fmt.count(n)} left`, tone: 'busy', title: 'Sift is getting ready to find files by meaning too' };
     const word = STAGE_WORDS[cur] || 'files';
     const txt = `Reading ${word} · ${fmt.count(n)} left`;
     return { text: txt.length > 28 ? `Reading · ${fmt.count(n)} left` : txt, tone: 'busy', title: `Sift is reading ${word}` };

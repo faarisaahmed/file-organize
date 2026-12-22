@@ -29,8 +29,9 @@ export async function whileIndexing(t) {
     await t.page.waitForTimeout(600);
     await t.closeAll();                                                   // the first-run sheet lies over the toolbar
     // the first files take a moment: a line at 0 % shows nothing
-    await t.page.waitForFunction(() => { const f = document.querySelector('.tb-progress > *'); return f && f.getBoundingClientRect().width > 24; }, null, { timeout: 15000 }).catch(() => {});
+    const shown = await t.page.waitForFunction(() => { const f = document.querySelector('.tb-progress > *'); return f && f.getBoundingClientRect().width > 24; }, null, { timeout: 15000 }).then(() => true, () => false);
     await t.shoot('indexing-progress', { settleMs: 250 });
+    if (!shown) throw new Error('the progress line never showed: look at the indexing-progress pictures');
   });
 }
 

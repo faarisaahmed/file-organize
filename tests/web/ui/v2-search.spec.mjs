@@ -129,6 +129,16 @@ test('status: never about downloads; progress only grows; placeholders from the 
   expect(blockedModelId('labels', { 'needs_model:zeta-1': 3 }, [{ id: 'zeta-1', feature: 'photos' }])).toBe('zeta-1');
   expect(waitingOnModel({ stages: q.stages, blockedByReason: { 'unavailable:labels': 5, 'unavailable:speech': 2 } })).toEqual({});
 
+  // the last stage (meaning vectors) and a stage this UI does not know are work too: the status and the line agree
+  const last = (o) => ({ paused: false, scanning: [], stages: { text: lane(), ...o } });
+  const e = statusPill(last({ embed: lane({ queued: 9 }) }), [], 'web', fmt, 1e6, 0, []);
+  expect(e).toMatchObject({ text: 'Finishing up · 9 left', tone: 'busy' });
+  expect(statusPill({ ...last({ embed: lane({ running: 1 }) }), failed: 3 }, [], 'web', fmt, 1e6, 0, []).tone).toBe('busy');
+  expect(statusPill(last({ embed: lane({ queued: 123456 }) }), [], 'web', fmt, 1e6, 0, []).text.length).toBeLessThanOrEqual(28);
+  expect(statusPill(last({ embed: lane({ queued: 9 }), ocr: lane({ queued: 2 }) }), [], 'web', fmt, 1e6, 0, []).text).toBe('Reading photos · 2 left');
+  expect(statusPill(last({ later: lane({ queued: 4 }) }), [], 'web', fmt, 1e6, 0, [])).toMatchObject({ text: 'Reading files · 4 left', tone: 'busy' });
+  expect(statusPill(last({ embed: lane({ blocked: 4 }) }), [], 'web', fmt, 1e6, 0, []).text).toBe('');
+
   const at = (n) => ({ stages: { text: lane({ queued: n }) }, scanning: [] });
   let p = progressState(null, at(100));
   expect(p.value).toBeCloseTo(0.03);
