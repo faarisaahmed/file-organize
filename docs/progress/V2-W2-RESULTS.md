@@ -16,8 +16,8 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - 50977104118 (0e91117 + the packages landed by then): unit, build, mac-e2e, network-audit green; `web` failed one test
   of this package (empty state, caused by facets dropped in `_search.js`, since fixed there) and 14 of others.
 - 50990881826 (0c26801, full run): every spec of this package passes (`v2-results`, `thumbs`, `main-units`,
-  `review-ui`); unit-js, build, mac-e2e, web-e2e, network-audit green; unit-py had not started when last checked.
-  `web` is red for three specs of other packages: `ml/photos` ("tropical sunset"), `v2-preview` (Quick Look: Tab trap,
+  `review-ui`); unit-js, unit-py, build, mac-e2e, web-e2e, network-audit green.
+  The screenshots job rendered but its upload failed (network). `web` is red for three specs of other packages: `ml/photos` ("tropical sunset"), `v2-preview` (Quick Look: Tab trap,
   height), `v2-shell` (inspector test expects a closed pane, the auto-preview opens it).
 - Screenshots `sets=results`: 50982996128 (first look; fixed after it: star/menu over the date on two-line rows, tint
   of tiles without a picture, reason text on narrow tiles, badge contrast, `.env` tile) and 50997192190 (30 pictures,
@@ -28,9 +28,8 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - Arrow keys in the grid are the listbox's own keydown (← →) and stop there with preventDefault.
 
 ## Requests
-- 512 px thumbnails: `engine/web/render.js` (W2-SPEED), `engine/mac/http-engine.js`, `mac/sift/server/media.py` know
-  96/256/1024 only. Tiles ask for 512; until those land the engines answer with their nearest size, so tiles are
-  not sharp at DPR 2 yet.
-- W2-FIRSTRUN: `views/home.js` still puts curly quotes around examples and saved searches.
+- 512 px thumbnails on the Mac: `engine/mac/http-engine.js` and `mac/sift/server/media.py` know 96/256/1024 only, so
+  tiles get 256 px there and are soft at DPR 2 (W3-MAC). The browser engine has 512.
+- Not looked at yet: tiles at DPR 2 (the screenshot set runs at scale 1) and the Mac app itself.
 - `tests/web/lib.mjs` FakeEngine has no `closest`, `missing`, `meaning`; the spec patches them in the page.
 - `tests/e2e/shots/legacy-ux.mjs` clicks `.res-save`; it moved into the ⋯ menu ("Save search").
