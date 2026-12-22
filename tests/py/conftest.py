@@ -23,7 +23,8 @@ if _HERE not in sys.path:
 from engine_helper import MAC, NOW, ROOT, Engine  # noqa: E402,F401
 
 os.environ["TZ"] = "Europe/Lisbon"
-time.tzset()
+if hasattr(time, "tzset"):                          # Windows has none: CI sets the PC's time zone
+    time.tzset()
 
 
 def pytest_configure(config):

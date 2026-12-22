@@ -394,7 +394,10 @@ def main(argv: list[str] | None = None) -> int:
             from sift.shell import window
             window.open_browser(state.bootstrap_url())
 
-    single_instance.listen(on_show)
+    if sys.platform == "win32":                    # the installer asks a running Sift to quit
+        single_instance.listen(on_show, on_quit=lambda: (state.request_quit or state.stop_event.set)())
+    else:
+        single_instance.listen(on_show)
     if args.headless or args.browser:
         from sift.shell import signals
         signals.install(lambda: state.stop_event.set())

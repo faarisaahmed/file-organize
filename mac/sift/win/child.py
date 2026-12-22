@@ -84,7 +84,8 @@ def main(argv: list[str]) -> int:
     from multiprocessing.connection import PipeConnection           # type: ignore[attr-defined]
     from sift import paths
     handle, lane, nice = int(argv[0]), argv[1], int(argv[2])
-    tmp = Path(os.environ["TEMP"])
+    tmp = Path(os.environ["SIFT_READER_TMP"])                       # Windows points TEMP somewhere else in a container
+    os.environ["TEMP"] = os.environ["TMP"] = str(tmp)
     paths.tmp_dir = lambda: tmp                                     # the one folder a sandboxed reader may write
     broker = Broker()
     if os.environ.get("SIFT_READER") == "sandbox":

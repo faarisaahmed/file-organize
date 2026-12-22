@@ -138,10 +138,11 @@ def _command(handle: int, lane: str, nice: int) -> tuple[str, list[str]]:
 def _environment(sandboxed: bool) -> str:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GITHUB_", "ACTIONS_", "RUNNER_"))}
     if not sandbox.frozen():
-        env["__PYVENV_LAUNCHER__"] = sys.executable
+        if sys.prefix != sys.base_prefix:
+            env["__PYVENV_LAUNCHER__"] = sys.executable
         env["PYTHONPATH"] = str(paths.REPO_ROOT / "mac")
     tmp = str(paths.tmp_dir())
-    env.update(TEMP=tmp, TMP=tmp, SIFT_READER="sandbox" if sandboxed else "plain")
+    env.update(SIFT_READER_TMP=tmp, SIFT_READER="sandbox" if sandboxed else "plain")
     return "".join(f"{k}={v}\0" for k, v in sorted(env.items(), key=lambda kv: kv[0].upper())) + "\0"
 
 

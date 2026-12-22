@@ -23,6 +23,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
+from engine_helper import NEW_GROUP, ask_to_end
+
 ROOT = Path(__file__).resolve().parents[2]
 MAC = ROOT / "mac"
 FIXTURES = ROOT / "tests" / "_generated" / "fixtures"
@@ -82,9 +84,10 @@ class MacApp:
                     e[k] = v
         self.stderr_path = self.data_dir / "e2e-stderr.txt"
         self._stderr = open(self.stderr_path, "ab")
-        self.proc = subprocess.Popen([*prefix, PY, "-m", "sift", "--headless", "--data-dir", str(self.data_dir),
+        app = [os.environ["SIFT_WIN_EXE"]] if os.environ.get("SIFT_WIN_EXE") else [PY, "-m", "sift"]   # an installed Sift
+        self.proc = subprocess.Popen([*prefix, *app, "--headless", "--data-dir", str(self.data_dir),
                                       "--port", "0"], cwd=str(MAC), stdout=subprocess.PIPE, stderr=self._stderr,
-                                     stdin=subprocess.DEVNULL, env=e)
+                                     stdin=subprocess.DEVNULL, env=e, creationflags=NEW_GROUP)
         line = self._readline(startup_timeout)
         if not line.startswith("http://127.0.0.1:"):
             self.stop()
@@ -178,7 +181,7 @@ class MacApp:
 
     def stop(self, timeout: float = 20.0) -> Optional[int]:
         if self.proc.poll() is None:
-            self.proc.terminate()
+            ask_to_end(self.proc)
             try:
                 self.proc.wait(timeout)
             except subprocess.TimeoutExpired:
