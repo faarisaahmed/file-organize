@@ -48,6 +48,18 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
   removed `.git` of a repository that is walked (as on the Mac); a big folder is rescanned at most a fifth of the time.
 - A truncated walk (web.maxFiles) never adds past the limit even when it sees other files than the walk before.
 
+## Second review (fixes)
+
+- **Large-folder question**: only kept files that are not in the index yet count (`walkTree` `known`). Before, every old row
+  raised the limit, so an index full of v1 junk hid the question. Files the index has never ask again. A folder of more than
+  50,000 files that was *renamed* inside a root without an OK does ask: its new paths are unknown to the index.
+- **Organize**: `outside_root` (planner `markOutside`) and the move targets (`fs.listDir`) use the scan's rules: ignore files,
+  project outputs, virtualenvs, `respectGitignore`. `scan.js` `feedFolders` lists only the folders down to the destination, as
+  they are on the disk now. Moves into such a folder still work, with the warning; tags and stars wait in `import.pending`.
+  A virtualenv as a *listed* target is known from the last scan only (the plan's warning does not need one).
+- **Globs** are stored as given (not trimmed) and `exclude` / `namesOnly` work for folder names that start or end with a
+  space. Typed ones are trimmed by the settings page. `include` for such a name still has no effect: the core trims it twice.
+
 ## For the UI package
 
 - **`views/banners.js` shows every `needs_attention` root as "Most of X seems to be gone"**: it needs a branch for

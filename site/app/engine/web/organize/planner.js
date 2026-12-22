@@ -11,8 +11,8 @@
 // journal's post_json / pre_json instead.
 import { ERR, SiftError } from '../../contract.js';
 import { nameKey, sanitize, resolveConflict, expandTemplate } from '../../core/naming.js';
-import { classify } from '../../core/exclusions.js';
 import { sha256Hex } from '../../core/sha256.js';
+import { RootFilter, feedFolders } from '../scan.js';
 import { splitRel, joinRel, statAt, listKeysAt, sameIdentity, isInTrash, TRASH_DIR } from './fsa-ops.js';
 
 export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
@@ -107,7 +107,7 @@ function rootSettings(root) {
   let s = {};
   try { s = JSON.parse(root.settings || '{}') || {}; } catch { s = {}; }
   return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [],
-    include: Array.isArray(s.include) ? s.include : [] };
+    include: Array.isArray(s.include) ? s.include : [], respectGitignore: s.respectGitignore !== false };
 }
 
 async function pool(list, n, fn) {
@@ -301,20 +301,15 @@ export async function buildPlan(env, req, extra = {}) {
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
     await resolveDestinations(handle, ops, op);
+    await markOutside(handle, ops, new RootFilter(rootSettings(root), env.sensitive, { rootName }));
   }
 
   // display paths and warnings
-  const sens = env.sensitive;
-  const settings = root ? rootSettings(root) : { exclude: [], namesOnly: [] };
   for (const o of ops) {
     const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(2).join('/')}` : joinRel(rootName || '', rel));
     o.displaySrc = o.src ? show(o.src) : '(unknown file)';
     if (o.kind === 'trash') o.displayDst = null;
     else o.displayDst = show(o.dst || (o.folder != null && o.want ? joinRel(o.folder, o.want) : null));
-    if (o.status !== 'skip' && o.kind !== 'trash' && o.dst) {
-      const [folder] = splitRel(o.dst);
-      o.outsideRoot = (folder && classify(folder, true, settings, sens) === 'skip') || classify(o.dst, false, settings, sens) === 'skip';
-    }
   }
   const run = runnable();
   const warnings = [];
@@ -399,6 +394,18 @@ async function resolveDestinations(handle, ops, op) {
     o.dst = joinRel(o.folder, name);
     if (name !== o.want) o.status = 'renamed';
     mine.add(nameKey(name));
+  }
+}
+
+/** outsideRoot: the next scan would skip the destination (an exclude, an ignore file, a build folder, a virtualenv). The
+ * rules are read from the disk as they are now, only for the folders down to each destination. */
+async function markOutside(handle, ops, filter) {
+  const fed = new Set();
+  for (const o of ops) {
+    if (o.status === 'skip' || o.kind === 'trash' || !o.dst) continue;
+    const [folder] = splitRel(o.dst);
+    if (!fed.has(folder)) { fed.add(folder); await feedFolders(handle, filter, folder); }
+    o.outsideRoot = filter.classify(o.dst, false)[0] === 'skip';
   }
 }
 

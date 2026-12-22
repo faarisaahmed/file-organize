@@ -21,7 +21,7 @@ import { quickHash } from '../core/sha256.js';
 import { baseName, relFolder } from './writer.js';
 import { childHandle } from './names.js';
 import { organizePending } from './organize/executor.js';
-import { RootFilter, SkipCounter, readable, relPathOf, walkFiles, walkHandle } from './scan.js';
+import { RootFilter, SkipCounter, feedFolders, readable, relPathOf, walkFiles, walkHandle } from './scan.js';
 
 export { relPathOf, walkFiles, walkHandle };
 
@@ -290,13 +290,17 @@ export function createFs(o) {
     let dir;
     try { dir = await dirAt(h, rel); } catch (e) { throw permErr(e, 'That folder'); }
     const out = [];
-    const filter = new RootFilter(rootSettings(row), sensitiveDefaults());
+    // the scan's rules, read from the disk for this folder; the virtualenvs in it (known by what they hold) from the last scan
+    const filter = filterOf(row);
+    await feedFolders(h, filter, rel);
+    const last = (scans.get(row.id) || {}).filter;
+    const skipped = (r) => filter.classify(r, true)[0] === 'skip' || Boolean(last && last.marked.has(r) && !isIncluded(r, rootSettings(row)));
     try {
       for await (const [rawName, child] of dir.entries()) {
         if (child.kind !== 'directory') continue;
         const name = nfc(rawName);
         const r = rel ? `${rel}/${name}` : name;
-        if (filter.skips(r, true) || deps.isBundle(name)) continue;
+        if (skipped(r) || deps.isBundle(name)) continue;
         out.push({ name, rel: r });
       }
     } catch (e) { throw permErr(e, 'That folder'); }
@@ -445,7 +449,7 @@ export function createFs(o) {
         || v.length > (k === 'exclude' ? MAX_EXCLUDES : MAX_GLOBS)) {
         throw new SiftError(ERR.BAD_REQUEST, 'exclude / namesOnly / include must be lists of folder patterns');
       }
-      return v.map((x) => nfc(x.trim()));
+      return v.map(nfc);                 // not trimmed: a folder name may start or end with a space
     };
     for (const k of ['respectGitignore', 'acceptLarge']) {
       if (patch[k] != null && typeof patch[k] !== 'boolean') throw new SiftError(ERR.BAD_REQUEST, `${k} must be true or false`);
@@ -535,9 +539,11 @@ export function createFs(o) {
     const maxFiles = Number(K.web.maxFiles);
     const warnFiles = Number(K.web.warnFiles);
     const others = db.value("SELECT count(*) FROM files WHERE root_id <> ? AND status IN ('ok', 'offline')", [row.id]) || 0;
-    const known = db.value("SELECT count(*) FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]) || 0;
+    // only files the index does not have count for the large-folder question (contract.js Root.attention)
+    const accepted = acceptedLarge(row);
+    const known = accepted ? null : new Set(db.all("SELECT rel_path FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]).map((r) => r.rel_path));
     const walkOpts = { filter: filterOf(row), langOf,
-      maxFiles: Math.max(0, maxFiles - others), confirmOver: acceptedLarge(row) ? Infinity : known + confirmFiles,
+      maxFiles: Math.max(0, maxFiles - others), confirmOver: accepted ? Infinity : confirmFiles, known,
       onProgress: (n, tally) => { scanning.set(row.id, { found: n, tally }); progress(); } };
     const started = Date.now();
     let res;

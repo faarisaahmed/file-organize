@@ -3,6 +3,7 @@
 // ScanPreview), include / respectGitignore, the large-folder confirmation, snapshots under the same rules, generated files.
 import { test, expect } from 'playwright/test';
 import { memoryDbs, coreDeps, sharedData, mod } from './_node.mjs';
+import { FakeFs } from '../organize/_fakefs.mjs';
 
 let W; let F; let X; let S; let T; let dbs; let deps; let shared;
 test.beforeAll(async () => {
@@ -552,4 +553,138 @@ test('file events: skipped folders cause no scan; a branch switch, .git/info/exc
   } finally {
     if (before === undefined) delete globalThis.FileSystemObserver; else globalThis.FileSystemObserver = before;
   }
+});
+
+/** Rows of an index made before the code-folder rules: everything in a folder was indexed. */
+function oldRows(db, repo, rootId, list) {
+  db.exec('BEGIN');
+  for (const rel of list) {
+    const name = rel.split('/').pop();
+    repo.upsertFile(db, { root_id: rootId, rel_path: rel, path: `/Code/${rel}`, name, ext: name.split('.').pop(), kind: 'text', size: 1, mtime: 1700000000, status: 'ok' });
+  }
+  db.exec('COMMIT');
+}
+/** A root whose index already holds `list` and that was never asked the large-folder question. */
+async function oldIndex(constants, tree, list) {
+  const x = mkFs({ constants });
+  const h = dirHandle('Code', {});
+  const root = await x.fs.addRoot({ source: 'handle', handle: h });
+  await x.fs.idle();
+  oldRows(x.db, x.repo, root.id, list);
+  x.fs.close();
+  x.store.set(`handles:${root.id}`, dirHandle('Code', tree));
+  const next = mkFs({ constants, store: x.store });
+  return { ...next, root };
+}
+const many = (n, name) => Object.fromEntries(Array.from({ length: n }, (_, i) => [name(i), 'x']));
+
+test('large folder: rows the new rules drop do not hide the question; rows that stay do not ask again', async () => {
+  const dist = many(60, (i) => `b${i}.js`);
+  const junk = Object.keys(dist).map((n) => `app/dist/${n}`);
+  const tree = { app: { 'package.json': '{}', dist, src: many(60, (i) => `s${i}.ts`) } };
+  const { db, fs, root } = await oldIndex(small(20), tree, junk);
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'needs_attention', attention: { reason: 'large_folder', files: 61 } });
+  expect(rels(db)).toEqual([...junk].sort());                               // nothing added, nothing removed before the answer
+  await fs.setRootSettings(root.id, { acceptLarge: true });
+  await fs.idle();
+  expect(rels(db)).toHaveLength(61);
+  expect(rels(db).some((r) => r.startsWith('app/dist/'))).toBe(false);
+  // confirmed: later scans never ask, also with many more files
+  Object.assign(tree.app.src, many(50, (i) => `more${i}.ts`));
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'ok', attention: null, fileCount: 111 });
+});
+
+test('large folder: an index from before the question is not asked about files it has, only about too many new ones', async () => {
+  const src = many(60, (i) => `s${i}.ts`);
+  const tree = { app: { 'package.json': '{}', src } };
+  const { db, fs, root } = await oldIndex(small(20), tree, Object.keys(src).map((n) => `app/src/${n}`));
+  const add = async (n, name) => { Object.assign(src, many(n, name)); await fs.rescan(root.id); await fs.idle(); return fs.listRoots()[0]; };
+  expect(await add(19, (i) => `a${i}.ts`)).toMatchObject({ state: 'ok', fileCount: 80 });       // 19 + package.json = 20 to add
+  expect(await add(20, (i) => `b${i}.ts`)).toMatchObject({ state: 'ok', fileCount: 100 });
+  expect(await add(21, (i) => `c${i}.ts`)).toMatchObject({ state: 'needs_attention', attention: { reason: 'large_folder', files: 121 } });
+  expect(rels(db)).toHaveLength(100);
+});
+
+test('the shape of a real old index (1:100): 600 rows, nearly all junk, threshold 500', async () => {
+  const lib = many(580, (i) => `m${i}.js`);
+  const src = many(20, (i) => `s${i}.ts`);
+  const tree = { app: { 'package.json': '{}', node_modules: { lib }, src } };
+  const old = [...Object.keys(lib).map((n) => `app/node_modules/lib/${n}`), ...Object.keys(src).map((n) => `app/src/${n}`)];
+  const { db, fs, root } = await oldIndex(small(500), tree, old);
+  const id = db.value("SELECT id FROM files WHERE rel_path = 'app/src/s7.ts'");
+  tree.data = many(500, (i) => `d${i}.txt`);                                // + package.json = 501 to add: asked
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'needs_attention', attention: { reason: 'large_folder', files: 521 } });
+  expect(rels(db)).toHaveLength(600);
+  // one file less: no question, the junk goes, the real files keep their rows
+  delete tree.data['d0.txt'];
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(fs.listRoots()[0]).toMatchObject({ state: 'ok', attention: null, fileCount: 520 });
+  expect(rels(db).filter((r) => r.includes('node_modules'))).toEqual([]);
+  expect(db.value("SELECT id FROM files WHERE rel_path = 'app/src/s7.ts'")).toBe(id);
+});
+
+test('organize: git-ignored and build folders are no move targets, and a move into one says so and keeps the tags', async () => {
+  const O = await mod('engine/web/organize/organizer.js');
+  const disk = new FakeFs();
+  const put = (o) => { for (const [k, v] of Object.entries(o)) disk.write(`Code/${k}`, v); };
+  put({ 'app/.git/HEAD': 'ref: refs/heads/main\n', 'app/.gitignore': '/private/\n*.log\n', 'app/package.json': '{}', 'app/private/old.txt': 'o',
+    'lib/package.json': '{}', 'lib/dist/x.js': 'x', 'app/docs/a.txt': 'a', 'app/docs/b.txt': 'b', 'app/docs/c.txt': 'c', 'app/docs/deep/.gitignore': 'out\n', 'app/docs/deep/out/o.txt': 'o',
+    'app/env/pyvenv.cfg': 'home = x', 'app/env/lib.py': 'l', 'dist/n.txt': 'n' });
+  const { db, repo, writer, fs } = mkFs();
+  const root = await fs.addRoot({ source: 'handle', handle: disk.dir('Code') });
+  await fs.idle();
+  const names = async (rel) => (await fs.listDir(root.id, rel)).map((x) => x.name);
+  expect(await names('')).toEqual(['app', 'dist', 'lib']);                     // a dist/ outside any project is an ordinary folder
+  expect(await names('app')).toEqual(['docs']);
+  expect(await names('lib')).toEqual([]);
+  expect(await names('app/docs/deep')).toEqual([]);
+  expect(await names('app/private')).toEqual([]);
+
+  const settings = { 'privacy.sensitiveDefaults': true };
+  const org = O.createOrganizer({ db, journal: dbs.journal, writer, repo, shared, settings, fs, emit: () => {} }, { pollMs: 0, tz: 'UTC' });
+  const id = (rel) => db.value('SELECT id FROM files WHERE rel_path = ?', [rel]);
+  const warned = async (req) => (await org.plan(req)).warnings.map((w) => [w.code, w.count]);
+  const move = (rel) => ({ op: 'move', ids: [id('app/docs/a.txt')], dest: { rootId: root.id, rel } });
+  for (const rel of ['app/private', 'app/private/new', 'lib/dist', 'app/docs/deep/out', 'app/env']) expect([rel, await warned(move(rel))]).toEqual([rel, [['outside_root', 1]]]);
+  for (const rel of ['app', 'app/docs/deep', 'app/docs/new', 'dist', 'private', '']) expect([rel, await warned(move(rel))]).toEqual([rel, []]);
+  expect(await warned({ op: 'rename', items: [{ id: id('app/docs/a.txt'), newName: 'a.log' }] })).toEqual([['outside_root', 1]]);
+
+  repo.tagFiles(db, [id('app/docs/a.txt')], ['keep me']);
+  const plan = await org.plan(move('app/private'));
+  await (await org.apply(plan.planId, plan.planHash))._done;
+  await fs.idle();
+  expect(disk.read('Code/app/private/a.txt')).toBe('a');
+  expect(id('app/private/a.txt')).toBeFalsy();
+  expect(repo.getSetting(db, 'import.pending', [])).toMatchObject([{ relPath: 'app/private/a.txt', tags: ['keep me'], origin: 'organize' }]);
+  // with the folder's ignore files switched off it is an ordinary folder
+  await fs.setRootSettings(root.id, { respectGitignore: false });
+  await fs.idle();
+  expect(await names('app')).toEqual(['docs', 'private']);
+  expect(await warned({ op: 'move', ids: [id('app/docs/b.txt')], dest: { rootId: root.id, rel: 'app/private' } })).toEqual([]);
+  org.close?.();
+});
+
+test('globs for folders whose names start or end with a space', async () => {
+  const tree = { ' lead': { 'a.txt': 'a', 'b.md': 'b' }, lead: { 'a.txt': 'a', 'b.md': 'b' }, x: { 'y ': { 'c.txt': 'c' }, y: { 'c.txt': 'c' } }, 'end ': { 'd.txt': 'd' }, end: { 'd.txt': 'd' } };
+  const { db, fs } = mkFs();
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree) });
+  await fs.idle();
+  const all = rels(db);
+  expect(all).toHaveLength(8);
+  const without = async (exclude) => { await fs.setRootSettings(root.id, { exclude }); await fs.idle(); const now = rels(db); return all.filter((r) => !now.includes(r)); };
+  // what the review offers for these folders
+  expect(await without([' lead', 'x/y ', 'end '].map(S.excludeGlob))).toEqual([' lead/a.txt', ' lead/b.md', 'end /d.txt', 'x/y /c.txt']);
+  expect(fs.listRoots()[0].settings.exclude).toEqual([' lead/**', 'x/y ', 'end /**']);
+  expect(await without([' lead/*.txt', 'end '])).toEqual([' lead/a.txt', 'end /d.txt']);      // matched by the shared core
+  expect(await without(['lead/**', 'x/y', 'end'])).toEqual(['end/d.txt', 'lead/a.txt', 'lead/b.md', 'x/y/c.txt']);
+  await fs.setRootSettings(root.id, { exclude: [], namesOnly: [' lead/**'] });
+  await fs.idle();
+  expect(db.all('SELECT rel_path FROM files WHERE sensitivity = 1 ORDER BY 1').map((r) => r.rel_path)).toEqual([' lead/a.txt', ' lead/b.md']);
 });

@@ -3,6 +3,7 @@
 //                                opens a skipped folder, reads size + date of the kept files through a bounded pool
 //   walkFiles(files, paths, o)   Safari/Firefox snapshots (webkitdirectory / drops): the same rules over a File list
 //   RootFilter                   core ScanFilter + what only the browser needs
+//   feedFolders(root, filter, d) lets a filter judge paths in one folder without a walk (organize: destinations)
 //   ScanTally                    what was kept and skipped, by folder, reason and project -> SkipSummary / ScanPreview
 //   SkipCounter                  counts the files inside the skipped folders later, in slices, when the UI asks
 import { HARD_REASONS, ScanFilter, classify, isBundle } from '../core/exclusions.js';
@@ -52,6 +53,11 @@ export async function readable(h) {
   } catch { return false; }
 }
 
+/** The core strips white space, then slashes, off both ends of a glob: slashes around it keep the spaces of a folder name
+ * that starts or ends with one (' lead/*.txt'). Not for `include`: the core strips those twice. Globs a person types are
+ * trimmed by the settings page. */
+const coreGlobs = (list) => (Array.isArray(list) ? list : []).map((g) => `/${g}/`);
+
 /** ScanFilter plus:
  *  - `exclude` patterns that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
  *    unticking a thousand folders costs nothing per file, and 'docs/**' skips the folder docs itself unopened;
@@ -63,13 +69,13 @@ export class RootFilter extends ScanFilter {
     const whole = new Set();
     const rest = [];
     for (const raw of (settings && settings.exclude) || []) {
-      const g = nfc(raw).trim().replace(/^\/+|\/+$/g, '');
+      const g = nfc(raw).replace(/^\/+|\/+$/g, '');
       const all = g.endsWith('/**');
       const p = all ? g.slice(0, -3) : g;
       if (!p || /[*?]/.test(p) || (!all && !p.includes('/'))) rest.push(raw);
       else (all ? whole : at).add(casefold(p));
     }
-    super({ ...(settings || {}), exclude: rest }, sensitive, opts);
+    super({ ...(settings || {}), exclude: coreGlobs(rest), namesOnly: coreGlobs(settings && settings.namesOnly) }, sensitive, opts);
     this.at = at;
     this.whole = whole;
   }
@@ -284,9 +290,9 @@ function breather() {
 
 /**
  * @typedef {{filter?:ScanFilter, settings?:object, sensitive?:boolean, rootName?:string, maxFiles:number,
- *   confirmOver?:number, langOf?:Function, onProgress?:(found:number, tally:ScanTally)=>void, signal?:AbortSignal}} WalkOptions
- *  maxFiles: the walk stops at one file more (truncated). confirmOver: with more files than this nothing is collected any
- *  more, but the walk goes on counting to the end: {confirm: true, files: []}, tally.files = all of them.
+ *   confirmOver?:number, known?:Set<string>, langOf?:Function, onProgress?:(found:number, tally:ScanTally)=>void, signal?:AbortSignal}} WalkOptions
+ *  maxFiles: the walk stops at one file more (truncated). confirmOver: with more files than this that are not in `known`
+ *  (the paths the index has: rows the walk does not meet again never count) nothing is collected any more, but the walk goes on counting to the end: {confirm: true, files: []}, tally.files = all of them.
  */
 async function walkTree(src, o) {
   const filter = o.filter || new RootFilter(o.settings || {}, o.sensitive !== false, { rootName: o.rootName || '' });
@@ -295,6 +301,7 @@ async function walkTree(src, o) {
   let files = [];
   const failedDirs = [];
   const breathe = breather();
+  let fresh = 0;                                         // kept files the index does not have
   let confirm = false;
   let truncated = false;
   const stop = () => (truncated && !(confirmOver < Infinity)) || Boolean(o.signal && o.signal.aborted);
@@ -307,7 +314,8 @@ async function walkTree(src, o) {
     tally.keep(dir, name, sens, project);
     if (o.onProgress && tally.files % PROGRESS_EVERY === 0) o.onProgress(tally.files, tally);
     if (confirm) return;
-    if (tally.files > confirmOver) { confirm = true; files = []; src.dropStats(); return; }
+    if (!(o.known && o.known.has(rel))) fresh++;
+    if (fresh > confirmOver) { confirm = true; files = []; src.dropStats(); return; }
     if (truncated) return;
     const rec = { rel, size: 0, mtime: 0, sens };
     if (bundle) rec.bundle = true;
@@ -325,13 +333,7 @@ async function walkTree(src, o) {
     }
     if (!kids || stop()) return;
     const { rel } = node;
-    const names = kids.map((k) => (k.dir ? `${k.name}/` : k.name));
-    const texts = {};
-    for (const p of filter.wanted(rel, names)) {
-      const t = await src.read(node, kids, p);
-      if (t !== null) texts[p] = t;
-    }
-    const { skip } = filter.enter(rel, names, texts);
+    const skip = await enterFolder(filter, rel, kids, (p) => src.read(node, kids, p));
     if (skip) { tally.skipDir(rel, skip, src.count(node)); return; }
     const prefix = rel ? `${rel}/` : '';
     const project = filter.projectOf(`${prefix}x`);
@@ -378,6 +380,52 @@ async function textOf(getFile) {
   } catch { return null; }                               // missing (.git/info/exclude) or unreadable: no rules from it
 }
 
+/** Tell the filter what a listed folder holds, its ignore files included. -> why the folder is skipped, or null */
+async function enterFolder(filter, rel, kids, read) {
+  const names = kids.map((k) => (k.dir ? `${k.name}/` : k.name));
+  const texts = {};
+  for (const p of filter.wanted(rel, names)) {
+    const t = await read(p);
+    if (t !== null) texts[p] = t;
+  }
+  return filter.enter(rel, names, texts).skip;
+}
+
+/** The entries of a folder handle, or null when told to stop. */
+async function listHandle(h, stop = () => false) {
+  const kids = [];
+  for await (const [raw, k] of h.entries()) {
+    if (stop()) return null;
+    kids.push({ name: nfc(raw), dir: k.kind === 'directory', h: k });
+  }
+  return kids;
+}
+
+/** The text of an ignore file ('.gitignore', '.git/info/exclude') of a listed folder, or null. */
+async function readRules(kids, path) {
+  const [first, ...rest] = path.split('/');
+  const kid = kids.find((k) => k.name === first);
+  if (!kid) return null;
+  return textOf(async () => {
+    let h = kid.h;
+    for (let i = 0; i < rest.length; i++) h = i < rest.length - 1 ? await h.getDirectoryHandle(rest[i]) : await h.getFileHandle(rest[i]);
+    return h.getFile();
+  });
+}
+
+/** List the folders from the root down to relDir that the filter has not seen, so that its classify() is exact for paths
+ * in relDir. Ends at a skipped folder, and at one that is not there (yet) or cannot be listed: nothing below it has rules. */
+export async function feedFolders(root, filter, relDir) {
+  for (const d of filter.missingAncestors(relDir)) {
+    try {
+      let h = root;
+      for (const p of d.split('/').filter(Boolean)) h = await childHandle(h, p, 'directory');
+      const kids = await listHandle(h);
+      if (await enterFolder(filter, d, kids, (p) => readRules(kids, p))) return;
+    } catch { return; }
+  }
+}
+
 /**
  * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle?}], failedDirs:[rel], truncated, confirm,
  * unreadable:[rel], total, tally, filter}. Throws when the root itself cannot be listed.
@@ -388,24 +436,8 @@ export async function walkHandle(root, o) {
   return walkTree({
     root: { rel: '', h: root },
     bundles: true,
-    async list(node, stop) {
-      const kids = [];
-      for await (const [raw, h] of node.h.entries()) {
-        if (stop()) return null;
-        kids.push({ name: nfc(raw), dir: h.kind === 'directory', h });
-      }
-      return kids;
-    },
-    async read(node, kids, path) {
-      const [first, ...rest] = path.split('/');
-      const kid = kids.find((k) => k.name === first);
-      if (!kid) return null;
-      return textOf(async () => {
-        let h = kid.h;
-        for (let i = 0; i < rest.length; i++) h = i < rest.length - 1 ? await h.getDirectoryHandle(rest[i]) : await h.getFileHandle(rest[i]);
-        return h.getFile();
-      });
-    },
+    list: (node, stop) => listHandle(node.h, stop),
+    read: (node, kids, path) => readRules(kids, path),
     child: (k, rel) => ({ rel, h: k.h }),
     count: () => null,
     stat: (rec, k) => pool.push(rec, k.h),
