@@ -138,7 +138,6 @@ test('code tiles show their first lines with the language badge; pictures ask fo
   await expect(page.locator('#results-list .thumb-l.has-img').first()).toBeVisible();
   expect(await page.evaluate(() => [...window.__sizes])).toContain(512);
   // a 44 px cover box at DPR 2 needs 88 px on the shorter side: 96 px on the longer one is too little
-  await page.evaluate(() => window.__sizes.clear());
   await setLayout(page, 'list');
   await expect(page.locator('#results-list .hit-row .thumb.has-img').first()).toBeVisible();
   const sizes = await page.evaluate(() => [...window.__sizes]);
@@ -209,8 +208,9 @@ test('rows: language tiles and names, extension badges, durations, never the wor
   for (const [id, ext] of [[12, 'DOCX'], [13, 'XLSX'], [16, 'ODT']]) await expect(row(page, id).locator('.kt-ext')).toHaveText(ext);
   // two-line rows: the star and the file menu stay on line 2, clear of the date
   await row(page, 12).hover();
-  const [date, star] = [await row(page, 12).locator('.hit-date').boundingBox(), await row(page, 12).locator('.hit-star').boundingBox()];
-  expect(star.y).toBeGreaterThanOrEqual(date.y + date.height - 2);
+  // both measured in one go: the row may still be rising
+  const gap = await row(page, 12).evaluate((el) => el.querySelector('.hit-star').getBoundingClientRect().top - el.querySelector('.hit-date').getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(-2);
   // PDFs and slides with a picture keep a page shape
   await expect(row(page, 4).locator('.thumb.is-page.has-img img')).toBeVisible();
   await search(page, 'type:audio');
