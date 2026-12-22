@@ -103,7 +103,8 @@ jobs:
           name: fixtures
           run-id: ${{ inputs.fixtures_run || github.run_id }}
           github-token: ${{ github.token }}
-      - run: python -c "import tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated')"
+      - name: Unpack the fixtures (the manifest gets a new date, or the test would make them again)
+        run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
       - name: End to end
         shell: bash
         run: python -m pytest tests/e2e/test_win_e2e.py -v -rs --timeout 1200 -p no:cacheprovider 2>&1 | tee e2e.txt; exit "${PIPESTATUS[0]}"
