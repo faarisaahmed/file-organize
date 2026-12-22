@@ -153,9 +153,13 @@ export function liveSettings(get) {
 }
 
 // Model ids a stage may block on, and the installed models that satisfy them: any speech model makes speech runnable
-// (ml/moonshine.js speechRoute picks which one runs). Rows blocked before v2 still wait for 'whisper-tiny.en'.
+// (ml/moonshine.js speechRoute picks which one runs). Rows blocked before v2 still wait for 'whisper-tiny.en'. A row
+// waits for 'silero-vad' when Moonshine is there without it: a Whisper needs no VAD, so it satisfies that too.
 const SPEECH_MODELS = Object.freeze(['moonshine-base', 'whisper-base', 'whisper-tiny.en']);
-export const MODEL_SUBSTITUTES = Object.freeze({ 'moonshine-base': SPEECH_MODELS, 'whisper-tiny.en': SPEECH_MODELS });
+export const MODEL_SUBSTITUTES = Object.freeze({
+  'moonshine-base': SPEECH_MODELS, 'whisper-tiny.en': SPEECH_MODELS,
+  'silero-vad': Object.freeze(['silero-vad', 'whisper-base', 'whisper-tiny.en']),
+});
 
 /** isModelReady(id) over ml.isReady with MODEL_SUBSTITUTES (a throwing or missing client counts as not ready). */
 export function modelReadiness(ml) {
