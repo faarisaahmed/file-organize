@@ -59,4 +59,7 @@ Pictures: public-domain photos, 12 receipts, 10 forms, 14 screenshots, 200 capti
   three modes; unit-py, unit-js, build, mac-e2e, network-audit, lint and screenshots green. The first search after a restart takes
   869 ms and finds the photo. "dog on a beach": 3 close matches (14 before), the photo first with "Looks like: dog", titled
   "dog". The web job was red for two specs of other packages, both changed since (v2-results:175, v2-search:654).
-- Run 51030446693 (fb3987e, everything, with the highlight fix) was started to confirm the web job on current main.
+- Run 51058976571 (1ad335b): the web job is green, with the highlight fix; web-e2e, mac-e2e, build, lint, unit-js and network-audit too.
+  unit-py and the photos screenshots got no macOS runner there. unit-py passed at c60ac9a and f0ff42d, which hold all Python changes.
+- Not looked at in a picture: after 1dd1a1b "a" is no longer highlighted in file names and the "Remove" chips offer only the
+  telling words (`result.terms` is checked by photos.spec and the vectors).
