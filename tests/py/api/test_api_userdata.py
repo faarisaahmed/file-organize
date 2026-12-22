@@ -112,6 +112,49 @@ def test_saved_rpcs(api):
     assert _err(api.call, "saveSearch", 3, "q") == E_BAD_REQUEST
 
 
+def test_home_saved_counts_resolve_the_home_folder_like_search(api):
+    """A saved `in:~/…` keeps its folder on Home: count (and newCount) are what search() finds, not the library."""
+    top = api.q("SELECT folder FROM files WHERE status = 'ok' ORDER BY folder LIMIT 1")[0]["folder"]
+    api.search.home, last = top.rsplit("/", 1)
+    q = f'in:"~/{last}"'
+    found = api.call("search", q)["total"]
+    live = api.q("SELECT count(*) AS n FROM files WHERE status IN ('ok', 'offline')")[0]["n"]
+    assert 0 < found < live
+    sid = api.call("saveSearch", "Tilde", q)["id"]
+    s = next(x for x in api.call("home")["saved"] if x["id"] == sid)
+    assert s["count"] == found and s["newCount"] <= found
+
+
+def test_a_stage_this_engine_cannot_run_is_not_pending(api):
+    """tasks blocked 'unavailable:<stage>' wait for nothing: no pendingDeep in Hits or FileDetail (the UI would say
+    "Still reading this file" for ever); a row waiting for a model download still counts."""
+    fid = api.q("SELECT f.id FROM files f WHERE f.status = 'ok' AND f.kind = 'image' AND NOT EXISTS "
+                "(SELECT 1 FROM tasks t WHERE t.file_id = f.id) ORDER BY f.id LIMIT 1")
+    fid = fid[0]["id"] if fid else api.q("SELECT id FROM files WHERE status = 'ok' ORDER BY id LIMIT 1")[0]["id"]
+    api.write(lambda c: c.execute("DELETE FROM tasks WHERE file_id = ?", (fid,)))
+
+    def pending() -> tuple:
+        hit = next(h for h in api.call("home")["recent"] + api.call("home")["added"] + _all_hits(api) if h["id"] == fid)
+        return hit["pendingDeep"], api.call("getFile", fid)["pendingDeep"]
+
+    def block(error: str) -> None:
+        api.write(lambda c: c.execute(
+            "INSERT OR REPLACE INTO tasks(file_id, stage, state, priority, error, updated_at) "
+            "VALUES (?, 'labels', 5, 3, ?, 0)", (fid, error)))
+    assert pending() == (False, False)
+    block("unavailable:labels")
+    assert pending() == (False, False)
+    block("needs_model:mobileclip-s0")
+    assert pending() == (True, True)
+
+
+def _all_hits(api) -> list:
+    out: list = []
+    for off in range(0, 1000, 200):
+        out += api.call("search", "", {"limit": 200, "offset": off})["hits"]
+    return out
+
+
 def test_settings_rpcs(api):
     from sift import settings as settings_mod
     api.write(lambda c: c.execute("INSERT INTO settings(key, value) VALUES ('import.pending', '[]') "

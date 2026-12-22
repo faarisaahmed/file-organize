@@ -788,7 +788,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** Pinned saved searches; the first home.savedCountMax carry count (files the query finds) and newCount (of those,
  * files first seen after settings['saved.seenAt'][id], else after the saved search was made); the rest 0. */
-function savedSearches(db, now, sh, settings) {
+function savedSearches(db, now, sh, settings, home = null) {
   let seen = settings['saved.seenAt'];
   if (!seen || typeof seen !== 'object' || Array.isArray(seen)) seen = {};
   const cap = int(C(sh, 'home.savedCountMax', 12));
@@ -796,7 +796,7 @@ function savedSearches(db, now, sh, settings) {
   return rows.map((s, n) => {
     const item = { id: int(s.id), name: s.name, query: s.query, count: 0, newCount: 0 };
     if (n < cap) {
-      const cq = build(s.query || '', { now, shared: sh });
+      const cq = build(s.query || '', { now, home, shared: sh });
       db.check();
       item.count = int(all(db, plan.planCount(cq))[0].n);
       let since = Object.prototype.hasOwnProperty.call(seen, String(item.id)) ? seen[String(item.id)] : null;
@@ -837,8 +837,9 @@ function homeV2(db, sh, live) {
   return [kinds, langs, added];
 }
 
-/** runHome(db, now, shared, settings) -> Home (§8.8). */
-export function runHome(db, now, shared, settings = null) {
+/** runHome(db, now, shared, settings, home) -> Home (§8.8). `home`: the home folder for `in:~/…` in saved searches
+ * (their counts must match what search() finds). */
+export function runHome(db, now, shared, settings = null, home = null) {
   const sh = shared;
   settings = settings || {};
   const nRecent = int(C(sh, 'home.recentCount', 8));
@@ -878,7 +879,7 @@ export function runHome(db, now, shared, settings = null) {
     'ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?', [int(C(sh, 'home.tagsShown', 5))])
     .map((t) => ({ name: t.name, count: int(t.n), query: 'tag:"' + t.name + '"' }));
   db.check();
-  const saved = savedSearches(db, now, sh, settings);
+  const saved = savedSearches(db, now, sh, settings, home);
   db.check();
   const dsql = IS_SQL.duplicate;
   const d = db.all(`SELECT count(*) AS n, count(DISTINCT f.content_hash) AS g, coalesce(sum(f.size), 0) AS b, ` +

@@ -176,7 +176,7 @@ class SearchService:
     def home_(self) -> dict:
         now = self.clock()
         settings = self._settings()
-        return self.run(lambda db: _sf.run_home(db, now, self.shared, settings))
+        return self.run(lambda db: _sf.run_home(db, now, self.shared, settings, home=self.home))
 
     def matches(self, id: Any, q: str, opts: Optional[dict] = None) -> list[dict]:
         fid = check_id(id)
@@ -232,7 +232,7 @@ def file_detail(db: Any, fid: int, shared: dict) -> dict:
     """FileDetail (§6.1) of one file, read through a search_flow-style adapter."""
     rows = db.all(
         "SELECT f.*, r.state AS root_state, r.volume_uuid AS volume_uuid, r.volume_name AS volume_name, "
-        "EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state IN (0, 1, 5) "
+        f"EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND {_plan.waiting_sql('t')} "
         f"AND t.stage IN ({', '.join(repr(s) for s in DEEP_STAGES)})) AS pending_deep "
         "FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?", [fid])
     if not rows:

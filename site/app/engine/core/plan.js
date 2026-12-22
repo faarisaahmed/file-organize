@@ -17,6 +17,13 @@ export const FILE_COLS = Object.freeze(['id', 'root_id', 'name', 'smart_title', 
 const DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')";
 const ORDER_NEWEST = 'f.best_date DESC, f.id DESC';
 
+/** A task that will still run: queued, running, or blocked on something that can change (a model download, a re-drop).
+ * A row blocked 'unavailable:<stage>' waits for nothing (this engine cannot run the stage). */
+export function waitingSql(t = '') {
+  const p = t ? t + '.' : '';
+  return `${p}state IN (0, 1, 5) AND (${p}state <> 5 OR coalesce(${p}error, '') NOT LIKE 'unavailable:%')`;
+}
+
 const qs = (n) => new Array(n).fill('?').join(', ');
 const int = (v) => Math.trunc(Number(v));
 
@@ -98,7 +105,7 @@ export function planSegCols(ids) {
 
 function fileSelect() {
   const cols = FILE_COLS.map((c) => `f.${c}`).join(', ');
-  return `${cols}, EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state IN (0, 1, 5) ` +
+  return `${cols}, EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND ${waitingSql('t')} ` +
     `AND t.stage IN ${DEEP_STAGES}) AS pending_deep`;
 }
 
@@ -161,7 +168,7 @@ export function planTags(ids) {
 }
 
 export function planPending() {
-  return ["SELECT stage, count(*) AS n FROM tasks WHERE state IN (0, 1, 5) AND stage IN " +
+  return [`SELECT stage, count(*) AS n FROM tasks WHERE ${waitingSql()} AND stage IN ` +
     "('text', 'ocr', 'speech', 'video') GROUP BY stage", []];
 }
 

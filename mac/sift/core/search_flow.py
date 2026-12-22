@@ -774,7 +774,7 @@ def _is_num(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _saved(db: Any, now: float, sh: dict, settings: dict) -> list[dict]:
+def _saved(db: Any, now: float, sh: dict, settings: dict, home: Optional[str] = None) -> list[dict]:
     """Pinned saved searches; the first home.savedCountMax carry count (files the query finds) and newCount (of those,
     files first seen after settings['saved.seenAt'][id], else after the saved search was made); the rest 0."""
     seen = settings.get("saved.seenAt")
@@ -785,7 +785,7 @@ def _saved(db: Any, now: float, sh: dict, settings: dict) -> list[dict]:
                                  "ORDER BY created_at, id", [])):
         item = {"id": int(s["id"]), "name": s["name"], "query": s["query"], "count": 0, "newCount": 0}
         if n < cap:
-            cq = _qp.build(s["query"] or "", now=now, shared=sh)
+            cq = _qp.build(s["query"] or "", now=now, home=home, shared=sh)
             db.check()
             item["count"] = int(_all(db, _plan.plan_count(cq))[0]["n"])
             since = seen.get(str(item["id"]))
@@ -824,7 +824,9 @@ def _home_v2(db: Any, sh: dict, live: str) -> tuple[list, list, list]:
     return kinds, langs, added
 
 
-def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optional[dict] = None) -> dict:
+def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optional[dict] = None,
+             home: Optional[str] = None) -> dict:
+    """`home`: the home folder for `in:~/…` in saved searches (their counts must match what search() finds)."""
     sh = _shared.get(shared)
     settings = settings or {}
     n_recent = int(_C(sh, "home.recentCount", 8))
@@ -862,7 +864,7 @@ def run_home(db: Any, now: float, shared: Optional[dict] = None, settings: Optio
         "JOIN files f ON f.id = ft.file_id WHERE f.status IN ('ok', 'offline') GROUP BY t.id "
         "ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?", [int(_C(sh, "home.tagsShown", 5))])]
     db.check()
-    saved = _saved(db, now, sh, settings)
+    saved = _saved(db, now, sh, settings, home)
     db.check()
     dsql, dparams = _qp.IS_SQL["duplicate"], []
     d = db.all(f"SELECT count(*) AS n, count(DISTINCT f.content_hash) AS g, coalesce(sum(f.size), 0) AS b, "

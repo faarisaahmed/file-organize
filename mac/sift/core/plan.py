@@ -24,6 +24,13 @@ DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')"
 ORDER_NEWEST = "f.best_date DESC, f.id DESC"
 
 
+def waiting_sql(t: str = "") -> str:
+    """A task that will still run: queued, running, or blocked on something that can change (a model download, a
+    re-drop). A row blocked 'unavailable:<stage>' waits for nothing (this engine cannot run the stage)."""
+    p = t + "." if t else ""
+    return f"{p}state IN (0, 1, 5) AND ({p}state <> 5 OR coalesce({p}error, '') NOT LIKE 'unavailable:%')"
+
+
 def _get(cq: Any, key: str) -> Any:
     if isinstance(cq, dict):
         return cq.get({"names_match": "namesMatch", "names_prefix": "namesPrefix", "sort_hint": "sortHint"}.get(key, key))
@@ -105,7 +112,7 @@ def plan_seg_cols(ids: list[int]) -> tuple[str, list]:
 
 def _file_select() -> str:
     cols = ", ".join(f"f.{c}" for c in FILE_COLS)
-    return (f"{cols}, EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state IN (0, 1, 5) "
+    return (f"{cols}, EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND {waiting_sql('t')} "
             f"AND t.stage IN {DEEP_STAGES}) AS pending_deep")
 
 
@@ -165,7 +172,7 @@ def plan_tags(ids: list[int]) -> tuple[str, list]:
 
 
 def plan_pending() -> tuple[str, list]:
-    return ("SELECT stage, count(*) AS n FROM tasks WHERE state IN (0, 1, 5) AND stage IN "
+    return (f"SELECT stage, count(*) AS n FROM tasks WHERE {waiting_sql()} AND stage IN "
             "('text', 'ocr', 'speech', 'video') GROUP BY stage", [])
 
 

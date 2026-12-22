@@ -166,6 +166,7 @@ test('tier: total <= rankCap is ranked for filter-only and empty queries too; ab
 
 // ------------------------------------------------------------------ v2 (docs/V2-PLAN.md §7.3, W1-CORE)
 import { rrf } from '../../../site/app/engine/core/fuse.js';
+import { planFiles, planPending } from '../../../site/app/engine/core/plan.js';
 import { norm } from '../../web/core/corpus.mjs';
 
 const strip = (r) => { const o = { ...r }; delete o.tookMs; return o; };
@@ -261,6 +262,50 @@ test('home(): kinds, langs, added and saved counts', async () => {
     assert.ok(h.saved.every((s) => typeof s.count === 'number' && typeof s.newCount === 'number' && s.newCount <= s.count));
     const s1 = h.saved.find((s) => s.id === 1);
     if (s1.count) assert.equal(s1.newCount, s1.count);
+  } finally {
+    db.close();
+  }
+});
+
+test('home(): saved `in:~/…` counts keep the folder filter when the home folder is given (Python twin: test_home_saved…)', async () => {
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    const top = a.all("SELECT folder FROM files WHERE status = 'ok' ORDER BY folder LIMIT 1", [])[0].folder;
+    const home = top.slice(0, top.lastIndexOf('/'));
+    const q = `in:"~/${top.slice(home.length + 1)}"`;
+    db.exec({ sql: "INSERT INTO saved_searches(id, name, query, pinned, created_at) VALUES (900, 'Tilde', ?, 1, 0)", bind: [q] });
+    const found = sf.runSearch(a, q, { home }, NOW, SH).total;
+    const live = a.all("SELECT count(*) AS n FROM files WHERE status IN ('ok', 'offline')", [])[0].n;
+    assert.ok(found > 0 && found < live);
+    assert.equal(sf.runHome(a, NOW, SH, {}, home).saved.find((s) => s.id === 900).count, found);
+  } finally {
+    db.close();
+  }
+});
+
+test("pendingDeep: a row blocked 'unavailable:<stage>' waits for nothing; needs_model still counts", async () => {
+  const db = await corpusDb();
+  try {
+    const a = adapter(db);
+    const id = a.all("SELECT id FROM files WHERE status = 'ok' ORDER BY id LIMIT 1", [])[0].id;
+    db.exec({ sql: 'DELETE FROM tasks WHERE file_id = ?', bind: [id] });
+    const pending = () => Boolean(a.all(...planFiles([id]))[0].pending_deep);
+    const speech = () => (a.all(...planPending()).find((r) => r.stage === 'speech') || { n: 0 }).n;
+    const n0 = speech();
+    const put = (stage, state, error) => db.exec({ sql: 'INSERT OR REPLACE INTO tasks(file_id, stage, state, priority, error, updated_at) VALUES (?, ?, ?, 3, ?, 0)', bind: [id, stage, state, error] });
+    assert.equal(pending(), false);
+    put('labels', 5, 'unavailable:labels');
+    put('speech', 5, 'unavailable:speech');
+    assert.equal(pending(), false);
+    assert.equal(speech(), n0);
+    put('speech', 5, 'needs_model:whisper-tiny.en');
+    assert.equal(pending(), true);
+    assert.equal(speech(), n0 + 1);
+    put('speech', 5, null);
+    assert.equal(pending(), true);
+    put('speech', 0, null);
+    assert.equal(pending(), true);
   } finally {
     db.close();
   }
