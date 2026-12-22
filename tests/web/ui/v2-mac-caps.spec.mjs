@@ -34,10 +34,10 @@ async function boot(page, fake = {}, size = { width: 1440, height: 900 }) {
 }
 async function search(page, q) {
   await page.locator('#search-input').fill(q);
-  await page.keyboard.press('Enter');
-  await expect.poll(() => page.evaluate(() => (__sift.store.get('result') || {}).query)).toBe(q);
+  await page.press('#search-input', 'Enter');
+  await expect(row(page, 4)).toBeVisible();
 }
-const row = (page, id) => page.locator(`#hit-${id}`);
+const row = (page, id) => page.locator(`#results-list [role=option][data-id="${id}"]`);
 const settings = (page, section) => page.evaluate((s) => __sift.store.set({ sheet: 'settings', sheetArgs: { section: s } }), section);
 
 test('pure: the Mac flags are the whole contract, and its catalogue is meaning and speech in one consented bundle', () => {
