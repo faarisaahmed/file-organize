@@ -101,6 +101,11 @@ Every engine spec passed in each full `web` run; what failed in them are UI and 
 | 51019124559 | 996e04e | 469 passed, 2 failed, 0 flaky | v2-results:175, v2-search:654 | none |
 | 51029391386 | dec1e9f (has af235a7) | 473 passed, 1 failed, 1 flaky | ml/photos:42 (`terms`, W2-PHOTOS) | lifecycle:91 |
 | 51052212556 | 7669d00 | 482 passed, 1 failed, 2 flaky | ml/photos:42 (same; its owner has changed the spec since) | lifecycle:74, providers:1153 |
+| 51058976571 | 1ad335b | 486 passed, 0 failed, 3 flaky | none | lifecycle:74, pools "the leader sizes every pool", providers:1153 |
+| 51095701765 | b93a163 (has f0ff42d) | not finished yet | | |
+
+The last scheduler change, f0ff42d, has no finished `web` run yet: runs 51065718143 and 51078263034 lost their fixtures job. 51095701765 is the check.
+
 - The flaky engine specs have one cause: Playwright's headless Chromium dies with SIGSEGV at address efefefefefeff01f (freed memory of its own
   allocator) while a context closes or just after; whichever spec comes next, or is closing, fails. It hits different specs in each run and none in one of them,
   and it happened before this work (0c26801). Google Chrome in the perf runs never did it. playwright.config.mjs already works
