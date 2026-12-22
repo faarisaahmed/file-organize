@@ -250,6 +250,22 @@ test.describe('node: pools and counters', () => {
     scheduler.stop();
   });
 
+  test('while the user types, reading goes on one file at a time; at full width again afterwards', async () => {
+    let live = 0;
+    let peak = 0;
+    const { db, repo, scheduler, file } = setup({ typingHoldMs: 300, concurrency: { io: 4 }, stages: [fakeStage('meta', { run: async () => { live++; peak = Math.max(peak, live); await sleep(15); live--; return {}; } })] });
+    for (let i = 0; i < 80; i++) repo.enqueue(db, file(`${i}.txt`), { meta: 1 });
+    const done = () => db.value('SELECT count(*) FROM tasks WHERE state = 2');
+    scheduler.noteTyping();
+    scheduler.start();
+    await sleep(200);
+    expect(peak).toBe(1);
+    expect(done()).toBeGreaterThan(1);
+    await until(() => done() === 80);
+    expect(peak).toBe(4);
+    scheduler.stop();
+  });
+
   test('no queue events while the page is hidden; one with the state of now when it returns', async () => {
     const { db, repo, scheduler, events, file } = setup({ stages: [fakeStage('meta')] });
     scheduler.start();

@@ -33,7 +33,8 @@
 //     so a crash never fails more files than the lane has slots.
 //   - createQueueCounts: task and coverage counters kept in SQLite's in-memory temp database by triggers, so every
 //     claim, result, enqueue, delete and rollback is counted exactly, whoever writes; compared with the full GROUP BY every 30 s.
-//   - noteTyping(): heavy lanes (OCR, labels, speech, video) start nothing for 2 s after a typing-mode search.
+//   - noteTyping(): for 2 s after a typing-mode search heavy lanes (OCR, labels, speech, video) start nothing and the
+//     others start one task at a time: each finished task is work on the thread that also answers the search.
 //   - setVisible(false): no `queue` events while the page is hidden; one event with the current state when it returns.
 //   - ctxFor's 4th argument `clock` {pause(), resume()} stops a task's time budget while its call waits for a free worker.
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
@@ -311,12 +312,14 @@ export function createScheduler(o) {
     wake(nextDelay);
   }
 
+  /** Tasks this lane may run at once now. */
+  const slots = (lane) => (Date.now() < typingUntil ? 1 : (conc[lane.name] ?? 1));
   const active = (lane) => { let n = 0; for (const e of lane.running.values()) if (!e.storing) n++; return n; };
 
   /** Claim rows for this lane's free slots, if it may run and has queued rows. */
   function refill(lane) {
     if (lane.claiming || !laneMayRun(lane)) return;
-    const size = conc[lane.name] ?? 1;
+    const size = slots(lane);
     const busy = active(lane);
     const free = size - busy;
     if (free <= 0 || lane.running.size - busy > size * MAX_STORING) return;
@@ -337,7 +340,7 @@ export function createScheduler(o) {
     if (wrong) { drift += wrong; changed(); }
   }
 
-  /** The user is typing a search: heavy lanes start nothing new for a moment. */
+  /** The user is typing a search: for a moment heavy lanes start nothing new, the others one task at a time. */
   function noteTyping() {
     typingUntil = Date.now() + typingHoldMs;
     // the running timer may be up to 2 s away: the held lanes must start again when the hold ends
@@ -394,7 +397,7 @@ export function createScheduler(o) {
       const back = [];
       for (const r of rows) {
         // the lane may have been paused (user, battery, other model-heavy lane) while the claim was in the writer
-        if (active(lane) < (conc[lane.name] ?? 1) && laneMayRun(lane)) start(lane, r); else back.push(r);
+        if (active(lane) < slots(lane) && laneMayRun(lane)) start(lane, r); else back.push(r);
       }
       requeue(back);
       if (rows.length) changed();
