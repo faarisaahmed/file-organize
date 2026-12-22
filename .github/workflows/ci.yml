@@ -24,6 +24,9 @@
 # Manual runs: gh workflow run ci.yml --ref main -f sets=<set,set|all|legacy> [-f shots_only=false]
 #              gh workflow run ci.yml --ref main -f perf=25k -f shots_only=true [-f perf_base=<commit>]
 #              (-f perf_runner=ubuntu-24.04 or macos-15-intel when no macos-15 runner is free: compare a pair from one kind only)
+#              gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>
+#              (when no Mac is free: web, web-e2e and network-audit then need none. The id is a run that made the same
+#              fixtures, at most 3 days old. On Linux the renderer-crash tests of lifecycle.spec can fail, see `web`.)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -59,10 +62,14 @@ on:
         options: [macos-15, macos-15-intel, ubuntu-24.04]
         default: macos-15
       web_runner:
-        description: "Machine for the fixtures and the browser specs (macos-15-intel when no Apple silicon runner is free)"
+        description: "Machine for the fixtures and the browser specs (another one when no Apple silicon runner is free)"
         type: choice
-        options: [macos-15, macos-15-intel]
+        options: [macos-15, macos-15-intel, ubuntu-24.04]
         default: macos-15
+      fixtures_run:
+        description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -177,21 +184,34 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only || inputs.perf == 'none'
     # macOS: the speech fixtures are spoken by `say` (the voice the speech rows of the e2e tests were tuned with;
     # espeak-ng's voice is not transcribed reliably by whisper-tiny.en)
-    runs-on: ${{ inputs.web_runner || 'macos-15' }}
+    runs-on: ${{ inputs.fixtures_run && 'ubuntu-24.04' || inputs.web_runner == 'macos-15-intel' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read   # fixtures_run: read another run's artifact
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
+      - name: Fixtures of an earlier run
+        if: inputs.fixtures_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}
+          run-id: ${{ inputs.fixtures_run }}
+          github-token: ${{ github.token }}
       - name: Fixtures (tools/make_fixtures.py with ffmpeg + say)
+        if: ${{ !inputs.fixtures_run }}
         run: |
           command -v ffmpeg || brew install ffmpeg
           grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
           python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
           python tools/make_fixtures.py
           python -c "import json; m = json.load(open('tests/_generated/fixtures/manifest.json')); print('skipped:', m.get('skipped'))"
-      - run: COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$RUNNER_TEMP/fixtures.tgz" -C tests/_generated fixtures
+      - if: ${{ !inputs.fixtures_run }}
+        run: COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$RUNNER_TEMP/fixtures.tgz" -C tests/_generated fixtures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fixtures
@@ -216,7 +236,7 @@ jobs:
           python-version: "3.10"
       - run: npm ci --no-audit --no-fund
       - run: node tools/vendor.mjs
-      - run: npx playwright install chromium
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fixtures
