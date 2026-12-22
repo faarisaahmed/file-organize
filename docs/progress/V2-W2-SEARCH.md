@@ -39,8 +39,9 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
 - Run 51059198427 (a0a2fbf, `sets=search`): `01-indexing-progress-light.png` shows the line (2 px high, 36 px wide), as
   dark does. The other pictures of that run are missing: its setup waited 15 min for an `embed` task that stayed
   blocked (see Requests). They were last taken and looked at in run 51039790058; since then only the status changed.
-- Not confirmed yet: the browser specs of `v2-search` and `main-flow` at a0a2fbf. GitHub had no free macOS runners, so no
-  `web` job ran on that code. They last passed in run 51052212556 (7669d00). Run 51084056299 (all jobs) is queued.
+- Browser specs: all 27 `v2-search` and 13 `main-flow` tests pass in run 51058976571 (1ad335b, the commit just before
+  a0a2fbf; `web` job green). They have not run on a0a2fbf itself: GitHub had no free macOS runners (runs 51059200976,
+  51066647680 and 51095701765 were cancelled for that). The next full CI run on main covers it.
 - Screenshots looked at in light and dark, desktop and phone. Fixed from them: "ha" lost its name matches once it
   settled, Photos twice in the Type menu, the old mark in the toolbar, filter counts that ignored hits found by meaning.
 - Fixed from the specs: opening Sift wrote a history entry's state; the counts were dropped when "passport type:pdf"
