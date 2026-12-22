@@ -979,6 +979,8 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
 | W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
 | W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
+| W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
+| W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
 | W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
 
 - **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
@@ -998,6 +1000,8 @@ for the build, review and continue rounds alike:
 - `mac/sift/search/service.py` belongs to W3-MAC: W3-QUERY changes only the sort check, when `git status` shows the file clean, and
   commits it at once. W3-MAC keeps that change.
 - `demo-engine.js` belongs to W3-SHOWCASE (runs later): it must accept the two new sort values as well.
+- Photo titles carry the day without the clock time (W3-QUERY's brief); suggested file names keep the time. `docs/SPEC.md` still shows
+  "3 Mar 2024, 14:02" and "10:11" in three places (section 1 table, 11.5 rule 7, 14.3 row): W3-SHOWCASE, its owner, brings them up to date.
 
 `*` = new file. Paths under `ui/` and `engine/` are under `site/app/`.
 
