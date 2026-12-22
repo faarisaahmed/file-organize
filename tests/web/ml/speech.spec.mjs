@@ -5,8 +5,13 @@
 //             transcribes the `say` fixture (WER <= 25%), still works with the network fully blocked, long audio runs in
 //             30 s windows through mediabunny + WebCodecs, cancel is instant, and no request leaves the origin
 //   moonshine the real speech worker with Moonshine base + Silero VAD: WER, times after long silences, nothing for silence and music
+//   whisper-base  the real one next to Moonshine: a Spanish recording is noticed and written down in Spanish
+//   update    the whole engine for people who installed speech before Moonshine (docs/V2-PLAN.md §11.1): with whisper-tiny.en nothing
+//             is fetched and new recordings are read; with the old whisper-base they wait for a download that is offered
 import { test, expect } from 'playwright/test';
-import { setup, openHarness, call, callWithFile, ensureModels, wer, SPEECH_TEXT } from './_setup.mjs';
+import { cpSync } from 'node:fs';
+import path from 'node:path';
+import { setup, openHarness, call, callWithFile, ensureModels, wer, CATALOG, HERE, ROOT, SPEECH_TEXT } from './_setup.mjs';
 import { FRAME, SR, createScorer, segmentsOf } from '../../../site/app/engine/web/ml/vad.js';
 import { createSpeechTranscriber, loadMoonshine, speechRoute, timeSentences } from '../../../site/app/engine/web/ml/moonshine.js';
 import { createTranscriber, pickLanguage } from '../../../site/app/engine/web/ml/whisper.js';
@@ -173,14 +178,21 @@ test.describe('speech units', () => {
 // ------------------------------------------------------------------ the real models
 const MODEL = 'whisper-tiny.en';
 const MOONSHINE = ['moonshine-base', 'silero-vad'];
+const MULTI = 'whisper-base';
+const SPANISH = 'speech/quijote.webm';                                  // fixtures/speech/README.md
+const SPANISH_TEXT = 'Que trata de la condición y ejercicio del famoso hidalgo Don Quijote de la Mancha. En un lugar de la Mancha, de cuyo nombre no quiero acordarme';
+const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '');        // wer() knows a-z only
+const addSpanish = (env) => cpSync(path.join(HERE, 'fixtures/speech'), path.join(env.dist, 'app/__p09__/fx/speech'), { recursive: true });
+
 test.describe('speech models', () => {
 let env; let context; let page; let log;
 test.describe.configure({ mode: 'serial' });
 // one browser context for the whole block: the model cache (sift-models-v1) must survive from test to test
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(10 * 60000);
-  await ensureModels([MODEL, ...MOONSHINE]);
-  env = await setup({ models: [MODEL, ...MOONSHINE] });
+  await ensureModels([MODEL, MULTI, ...MOONSHINE]);
+  env = await setup({ models: [MODEL, MULTI, ...MOONSHINE] });
+  addSpanish(env);
   context = await browser.newContext();
   page = await context.newPage();
   log = await openHarness(page, env);
@@ -371,4 +383,148 @@ test('the lecture: Moonshine is not worse than whisper-tiny.en and keeps the sen
   const late = m.segments.find((s) => /homework|shingle/i.test(s.text));
   expect(late && late.start).toBeGreaterThan(50);
 });
+
+test('whisper-base next to Moonshine: Spanish is noticed and written down in Spanish, English stays with Moonshine', async () => {
+  test.setTimeout(300000);
+  await fresh();
+  await call(page, 'ready');
+  await call(page, 'download', MOONSHINE);                             // an earlier test removed the VAD
+  const only = await callWithFile(page, 'transcribe', SPANISH, { duration: 11.5, mime: 'audio/webm' });
+  expect(only.language).toBe('en');                                    // Moonshine alone writes English words
+  expect(wer(plain(SPANISH_TEXT), plain(only.text))).toBeGreaterThan(0.6);
+  const after = await call(page, 'download', [MULTI]);
+  expect(after.find((m) => m.id === MULTI)).toMatchObject({ state: 'ready', downloadBytes: 0 });
+  const es = await callWithFile(page, 'transcribe', SPANISH, { duration: 11.5, mime: 'audio/webm' });
+  console.log(`Spanish: ${es.language}, WER ${wer(plain(SPANISH_TEXT), plain(es.text)).toFixed(3)}, ${es.ms} ms; ${JSON.stringify(es.segments)}`);
+  expect(es.language).toBe('es');
+  expect(wer(plain(SPANISH_TEXT), plain(es.text))).toBeLessThanOrEqual(0.25);
+  const place = es.segments.find((s) => /acordarme/i.test(s.text));    // said from 7.4 s on
+  expect(place && place.start).toBeGreaterThan(5);
+  const en = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4, mime: 'audio/webm' });
+  expect(en.language).toBe('en');
+  expect(wer(SPEECH_TEXT, en.text)).toBeLessThanOrEqual(0.1);
+  expect((await call(page, 'debug')).speech).toMatchObject({ alive: true, loaded: 'moonshine-base' });
+  expect(log.requests.external()).toEqual([]);
+});
+});
+
+// ------------------------------------------------------------------ an update from the version before Moonshine
+test.describe('speech helpers installed before Moonshine', () => {
+  test.describe.configure({ mode: 'serial' });
+  const SPEECH = [MODEL, MULTI, ...MOONSHINE];
+  const ENCODER = 'onnx/encoder_model_fp16.onnx';
+  const OLD_ENCODER = 'onnx/encoder_model_quantized.onnx';            // whisper-base had this one before
+  const filesOf = (id) => CATALOG.models.find((m) => m.id === id).files;
+  let env; let context; let page; let log;
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(10 * 60000);
+    await ensureModels(SPEECH);
+    env = await setup({ models: SPEECH });
+    addSpanish(env);
+    cpSync(path.join(ROOT, 'tests/web/engine/fixtures'), path.join(env.dist, 'app/__p07__'), { recursive: true });   // the whole engine
+    context = await browser.newContext();
+    await context.addInitScript(() => { window.__SIFT_TEST__ = {}; });  // the real app with the read-only _query
+    page = await context.newPage();
+    log = await openHarness(page, env);
+  });
+  test.afterAll(async () => { if (context) await context.close(); if (env) await env.close(); });
+
+  /** Put model files where the downloader of the earlier version left them. */
+  const seed = (id, names) => page.evaluate(async ([base, files]) => {
+    const cache = await caches.open('sift-models-v1');
+    for (const name of files) {
+      const url = new URL(name, base).href;
+      const res = await fetch(url, { headers: { 'X-Sift-Model-Download': '1' } });
+      if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+      await cache.put(url, new Response(await res.blob()));
+    }
+  }, [`${env.srv.appUrl}models/${id}/`, names]);
+  const start = async () => {
+    await page.goto(`${env.srv.appUrl}__p07__/harness.html`);
+    await page.waitForFunction(() => window.__p07ready === true);
+    await page.evaluate(async () => { await window.__p07.start({}); await window.__p07.info(); });   // the real stages and models
+  };
+  const add = (folder, name, fixture) => page.evaluate(async ([dir, n, rel]) => {
+    const p = window.__p07;
+    const res = await fetch(new URL(`__p09__/fx/${rel.split('/').map(encodeURIComponent).join('/')}`, p.base).href);
+    if (!res.ok) throw new Error(`${rel}: HTTP ${res.status}`);
+    await p.engine.addRoot({ source: 'handle', handle: await p.tree(dir, { [n]: await res.blob() }) });
+  }, [folder, name, fixture]);
+  // in the harness and in the real app alike
+  const engine = (method, ...args) => page.evaluate(([m, a]) => (window.__p07 ? window.__p07.engine : globalThis.__sift.engine)[m](...a), [method, args]);
+  const q = (sql) => page.evaluate((x) => (window.__p07 ? window.__p07.q(x) : globalThis.__sift.engine._call('_query', [x])), sql);
+  const task = async (name) => (await q(`SELECT t.state, t.error FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'speech' AND f.name = '${name}'`))[0] || null;
+  const transcript = async (name) => ((await q(`SELECT d.transcript AS t FROM doc_text d JOIN files f ON f.id = d.file_id WHERE f.name = '${name}'`))[0] || {}).t || '';
+  const hits = async (text) => (await engine('search', text, { mode: 'submit' })).hits.map((h) => h.name);
+  const models = async () => Object.fromEntries((await engine('listModels')).filter((m) => SPEECH.includes(m.id)).map((m) => [m.id, m]));
+  /** Speech model files this server sent since `from`. */
+  const sent = (from) => env.srv.log.slice(from).filter((r) => r.method === 'GET').map((r) => decodeURIComponent(r.url))
+    .map((u) => u.replace(/^.*\/app\/models\//, '')).filter((u) => SPEECH.some((id) => u.startsWith(`${id}/`)));
+
+  test('only whisper-tiny.en: still listed and ready, reads new recordings, nothing is fetched', async () => {
+    test.setTimeout(5 * 60000);
+    await seed(MODEL, filesOf(MODEL).map((f) => f.name));
+    const from = env.srv.log.length;
+    await start();
+    await expect.poll(async () => ((await models())[MODEL] || {}).state, { timeout: 60000 }).toBe('ready');
+    await add('Before', 'New Recording 7.webm', 'audio/voice note.webm');
+    await expect.poll(() => task('New Recording 7.webm'), { timeout: 120000 }).toEqual({ state: 2, error: null });
+    await expect.poll(() => hits('said:passport'), { timeout: 20000 }).toEqual(['New Recording 7.webm']);
+    expect(wer(SPEECH_TEXT, await transcript('New Recording 7.webm'))).toBeLessThanOrEqual(0.25);
+    const m = await models();
+    expect(m[MODEL]).toMatchObject({ state: 'ready', role: 'legacy', downloadBytes: 0 });
+    expect(m['moonshine-base']).toMatchObject({ state: 'absent', role: 'primary' });       // offered, not fetched on its own
+    expect(m['silero-vad']).toMatchObject({ state: 'absent', role: 'primary' });
+    expect(sent(from)).toEqual([]);
+    expect(await page.evaluate((ids) => window.__p07.events.filter((e) => e.type === 'models' && ids.includes(e.data.id) && e.data.state === 'downloading').length, SPEECH)).toBe(0);
+    expect(log.requests.external()).toEqual([]);
+  });
+
+  test('only the old whisper-base: new recordings wait for an offered download, no error, old transcripts stay', async () => {
+    test.setTimeout(6 * 60000);
+    const before = await transcript('New Recording 7.webm');
+    expect(before).toMatch(/passport/i);
+    // whisper-base as the first release installed it: the q8 encoder (its bytes play no part) and no fp16 one
+    await seed(MULTI, filesOf(MULTI).map((f) => f.name).filter((n) => n !== ENCODER));
+    await page.evaluate(async ([base, gone, old]) => {
+      const cache = await caches.open('sift-models-v1');
+      for (const r of await cache.keys()) if (r.url.includes(`/models/${gone}/`)) await cache.delete(r);
+      await cache.put(new URL(old, base).href, new Response('q8'));
+    }, [`${env.srv.appUrl}models/${MULTI}/`, MODEL, OLD_ENCODER]);
+    const from = env.srv.log.length;
+    await start();
+    await add('After', 'New Recording 8.webm', SPANISH);
+    await expect.poll(() => task('New Recording 8.webm'), { timeout: 60000 }).toEqual({ state: 5, error: 'needs_model:moonshine-base' });
+    const encoder = filesOf(MULTI).find((f) => f.name === ENCODER).bytes;
+    let m = await models();
+    expect(m[MODEL]).toBeUndefined();                                  // gone and no longer offered
+    expect(m[MULTI]).toMatchObject({ state: 'absent', role: 'optional', downloadBytes: encoder });       // only what is missing
+    expect(m['moonshine-base']).toMatchObject({ state: 'absent', role: 'primary', bundle: true });
+    const { queue } = await engine('status');
+    expect(queue.blockedByReason).toMatchObject({ 'needs_model:moonshine-base': 1 });
+    expect(queue.failedByReason).toEqual({});
+    expect(sent(from)).toEqual([]);
+    expect(await transcript('New Recording 7.webm')).toBe(before);
+    expect(await hits('said:passport')).toEqual(['New Recording 7.webm']);
+
+    // the real app says what is missing and offers it
+    await page.goto(env.srv.appUrl);
+    await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready === true && globalThis.__sift.engine.info, null, { timeout: 60000 });
+    await page.evaluate(() => globalThis.__sift.store.set({ sheet: 'activity', sheetArgs: {} }));
+    const row = page.locator('[data-row="speech"]');
+    await expect(row).toContainText('needs the speech model', { timeout: 30000 });
+    await expect(row.locator('[data-act="download"]')).toHaveText(/^Download \d+ MB$/);
+    await expect(page.locator('[data-row="failed"]')).toHaveCount(0);
+
+    // fetching whisper-base brings the one missing file, and the recording is read
+    await engine('downloadModels', [MULTI]);
+    await expect.poll(async () => ((await models())[MULTI] || {}).state, { timeout: 60000 }).toBe('ready');
+    await expect.poll(() => task('New Recording 8.webm'), { timeout: 120000 }).toEqual({ state: 2, error: null });
+    expect(sent(from)).toEqual([`${MULTI}/${ENCODER}`]);
+    await expect.poll(() => hits('said:acordarme'), { timeout: 20000 }).toEqual(['New Recording 8.webm']);
+    expect(await transcript('New Recording 7.webm')).toBe(before);
+    m = await models();
+    expect(m['moonshine-base'].state).toBe('absent');
+    expect(log.requests.external()).toEqual([]);
+  });
 });
