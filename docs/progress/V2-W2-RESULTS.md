@@ -12,6 +12,16 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - Tests: `tests/web/ui/v2-results.spec.mjs` (new), `thumbs`, `main-units`, `review-ui` specs, `tests/js/ui/*`.
 - Screenshots: `tests/e2e/shots/results.mjs` (`-f sets=results`).
 
+- Row pictures ask for 256 px, not the plan's 96: sizes name the longer side, and a 44 px `cover` box at DPR 2 needs 88 px
+  on the shorter one (a 96 px rendition of a 4:3 photo has 72, of a 16:9 poster 54).
+- A match on part of a symbol ("parse" in `parseManifestHs`) has no line from the engines: `findCodeLine` looks it up in
+  the text (an identifier that holds the word, else a whole word, else any occurrence).
+- `.numbers` files have a NUM badge.
+
+## Decisions
+- Check boxes on every row (§3.5.6 "once anything is selected") show when the selection was started with a check box or
+  holds two files or more. A plain click also selects its row, and boxes on every row after each click would be noise.
+
 ## CI
 - 50977104118 (0e91117 + the packages landed by then): unit, build, mac-e2e, network-audit green; `web` failed one test
   of this package (empty state, caused by facets dropped in `_search.js`, since fixed there) and 14 of others.
