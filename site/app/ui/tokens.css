@@ -91,9 +91,8 @@
   --ease-out: cubic-bezier(.22,1,.36,1);
   --ease-spring: cubic-bezier(.2,.9,.25,1.04);  /* fallback; see @supports below */
 
-  /* deprecated v1 aliases (removed by W3-SHEETS) */
+  /* deprecated v1 alias: css/welcome.css .folder-badge still uses it */
   --fs-pill: var(--fs-micro);
-  --shadow: var(--shadow-2);
 }
 @supports (transition-timing-function: linear(0, 1)) {
   :root { /* gentle spring, ~4 % overshoot */
