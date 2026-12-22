@@ -39,6 +39,7 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
   lint, build, unit-js, network-audit, web-e2e green.
 - 51148892641 (a29f35d, Linux `web`): 615 passed, 0 failed, 3 flaky (specs of others); lint, build, unit-js, web-e2e,
   network-audit green.
+  unit-py there: 1500 passed, 9 failed, all from the Intel runner (arm64 launcher, setup check, no whisper), not this package.
 - mac-e2e passed on 692162d (51141804568), which contains this package up to 5afbdb0; not yet on the fixes below.
 
 ## Second review (fixed)
@@ -50,8 +51,9 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - Looked at 23 pictures of run 51113415266 (2518a0b, sets=all), light and dark: capsule, menus, popovers, rename and dedupe
   sheets are as designed. Fixed from them: popovers of the capsule touched it (now 8 px clear), the dedupe preview's button
   was so long that Cancel wrapped onto its own line ("to Sift Trash" now).
-- Its `undo` step really renamed a file: Chrome asked to edit files, nobody answered, and the page took no more input, which
-  also failed most steps of the sets after it (preview, results, search, sheets, shell). The step now applies nothing.
+- Its `undo` step tried a real rename and never finished; most steps of the sets after it (preview, results, search, sheets,
+  shell) failed too. Most likely cause (read from the code, not seen): applyPlan asks Chrome for permission to edit the
+  dropped folder and nobody answers. The step now only simulates the write; a run has yet to show that this cures it.
 
 ## Left
 - Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and

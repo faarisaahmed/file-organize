@@ -331,7 +331,7 @@ export function mount(ctx) {
       const group = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Which copy to keep' },
         opt('oldest', 'Keep the oldest', 'The first copy usually has the original name and date.', true),
         opt('newest', 'Keep the newest', 'Useful when later copies were edited.', false),
-        opt('notDownloads', 'Keep the one not in Downloads', 'Copies in Downloads go to the Trash first.', false));
+        opt('notDownloads', 'Keep the one not in Downloads', 'Copies in Downloads go first.', false));
       put(frame.body, h('p', { class: 'sheet-lede' }, `Sift keeps one file of each group of identical files and moves the others to ${trashWord(caps())}. Tags and stars move onto the file that stays.`), group, status);
       // The choice is planned right away, so the button can say how much it frees; Preview then shows that very plan.
       const plans = new Map();                 // strategy -> plan
