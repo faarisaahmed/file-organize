@@ -94,6 +94,11 @@ export function mount(ctx) {
     const stage = h('div', { class: 'ql-stage pv-scrollbox' });
     const panel = h('div', { class: 'ql-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ql-title', tabindex: '-1' },
       h('header', { class: 'ql-bar' }, tile, title, nav, open, close), stage);
+    // guards around the content: whatever the browser puts in the Tab order (it adds scroll areas of its own), Tab
+    // past the last element comes back to the first, and the other way round
+    const guard = (last) => h('span', { class: 'ql-guard', tabindex: '0', 'aria-hidden': 'true', onfocus: () => { const l = focusables(); const el = l[last ? l.length - 1 : 0]; (el || panel).focus(); } });
+    panel.prepend(guard(true));
+    panel.append(guard(false));
     const scrim = h('div', { class: 'ql' }, panel);
     scrim.addEventListener('mousedown', (ev) => { if (ev.target === scrim) { ev.preventDefault(); store.set({ quicklook: null }); } });
     scrim.addEventListener('keydown', onKey);
@@ -268,7 +273,8 @@ export function mount(ctx) {
   // ------------------------------------------------------------------ keys
   function focusables() {
     return [...ui.panel.querySelectorAll('button, a[href], input, select, textarea, summary, video[controls], [tabindex]')]
-      .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      .filter((el) => !el.disabled && el.tabIndex >= 0 && !el.classList.contains('ql-guard')
+        && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length));       // not what a closed <details> hides
   }
   function onKey(ev) {
     if (!ui || ev.isComposing) return;
@@ -277,7 +283,7 @@ export function mount(ctx) {
       const list = focusables();
       if (!list.length) { ev.preventDefault(); return; }
       const i = list.indexOf(document.activeElement);
-      const out = ev.shiftKey ? i <= 0 : i === list.length - 1;
+      const out = ev.shiftKey ? i === 0 || document.activeElement === ui.panel : i === list.length - 1;
       if (out) { ev.preventDefault(); list[ev.shiftKey ? list.length - 1 : 0].focus(); }
       ev.stopPropagation();
       return;

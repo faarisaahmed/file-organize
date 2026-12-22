@@ -182,6 +182,7 @@ test('Quick Look: Space opens a modal dialog, arrows move, Tab stays inside, Spa
   await expect(dlg.locator('.pv-page')).toBeVisible();
   await expect(dlg.locator('.ql-count')).toHaveText('1 of 2');
   await expect(dlg).toBeFocused();
+  await dlg.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));      // the zoom's spring overshoots a little
   const box = await dlg.boundingBox();
   expect(box.width).toBeLessThanOrEqual(1280 * 0.92 + 1);
   expect(box.height).toBeLessThanOrEqual(900 * 0.88 + 1);
@@ -194,7 +195,10 @@ test('Quick Look: Space opens a modal dialog, arrows move, Tab stays inside, Spa
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => Boolean(document.activeElement.closest('#view-quicklook [role=dialog]')))).toBe(true);
   }
-  await dlg.locator('.ql-title').click();
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement.closest('#view-quicklook [role=dialog]')))).toBe(true);
+  }
   await page.evaluate(() => document.querySelector('#view-quicklook [role=dialog]').focus());
   await page.keyboard.press('Space');
   await expect(page.locator('#view-quicklook .ql')).toHaveCount(0);

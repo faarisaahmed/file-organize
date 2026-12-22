@@ -14,11 +14,12 @@
 @keyframes ql-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .ql-panel {
-  display: grid; grid-template-rows: 44px minmax(0, auto); max-width: 92vw; max-height: 88vh; border-radius: var(--r-xl); overflow: hidden;
+  position: relative; display: grid; grid-template-rows: 44px minmax(0, auto); max-width: 92vw; max-height: 88vh; border-radius: var(--r-xl); overflow: hidden;
   background: var(--bg-pane); color: var(--text); box-shadow: var(--shadow-3); outline: none; opacity: 0; will-change: transform;
 }
 /* until its size is known; not visibility: hidden, which would refuse the focus the dialog takes when it opens */
 .ql-panel.ready { opacity: 1; }
+.ql-guard { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ql-bar { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2) 0 var(--s4); border-bottom: .5px solid var(--line); background: var(--material-solid); min-width: 0; }
 .ql-tile { display: inline-grid; flex: none; }
 .ql-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-small); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
