@@ -113,7 +113,7 @@ test('offline after install; lazy files cached on first use; the model rule', as
 });
 
 test('a precache file that does not match its SHA-256 fails the install (nothing half-built is kept)', async ({ page, context }) => {
-  await context.route(/\/app\/ui\/base\.css$/, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '/* tampered */' }));
+  await context.route(/\/app\/ui\/base\.css(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '/* tampered */' }));
   await page.goto(srv.appUrl);
   await page.waitForFunction(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
@@ -123,6 +123,20 @@ test('a precache file that does not match its SHA-256 fails the install (nothing
   const r = await page.evaluate(async () => ({ controlled: Boolean(navigator.serviceWorker.controller),
     shells: (await caches.keys()).filter((k) => k.startsWith('sift-shell-')) }));
   expect(r).toEqual({ controlled: false, shells: [] });
+});
+
+test('first visit right after a deploy: an old copy at the CDN is asked for again by version, the app starts isolated', async ({ page, context }) => {
+  const asked = [];
+  await context.route(/\/app\/ui\/base\.css(\?|$)/, (route) => {
+    const fresh = new URL(route.request().url()).searchParams.get('v') === manifest().version;
+    asked.push(fresh);
+    return fresh ? route.continue() : route.fulfill({ status: 200, contentType: 'text/css', body: '/* the version before */' });
+  });
+  await boot(page);
+  expect(asked).toContain(true);
+  const got = await page.evaluate(async (version) => ({ isolated: globalThis.crossOriginIsolated,
+    css: await (await (await caches.open(`sift-shell-${version}`)).match(new URL('ui/base.css', location.href).href)).text() }), manifest().version);
+  expect(got).toEqual({ isolated: true, css: readFileSync(path.join(dist, 'app/ui/base.css'), 'utf8') });
 });
 
 test('a planted or edited sift-shell cache of the same version is re-verified on install, never trusted (§10.9)', async ({ page }) => {
