@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { HttpEngine } from '../../../site/app/engine/mac/http-engine.js';
-import { RPC_METHODS, MAC_UNSUPPORTED, PAGE_METHODS } from '../../../site/app/engine/contract.js';
+import { RPC_METHODS, MAC_UNSUPPORTED, PAGE_METHODS, THUMB_SIZES } from '../../../site/app/engine/contract.js';
 
 function stubServer() {
   const seen = [];
@@ -62,7 +63,9 @@ test('MAC_UNSUPPORTED rejects without a request; offline maps to E_OFFLINE', asy
 test('page URLs are server routes with clamped parameters', async () => {
   const e = new HttpEngine({ base: 'http://127.0.0.1:5/', csrf: 't', fetch: async () => ({}) });
   assert.equal(await e.mediaUrl(7), 'http://127.0.0.1:5/media/7');
-  assert.equal(await e.thumbnailUrl(7, { size: 1024 }), 'http://127.0.0.1:5/thumb/7?s=1024');
+  for (const s of THUMB_SIZES) assert.equal(await e.thumbnailUrl(7, { size: s }), `http://127.0.0.1:5/thumb/7?s=${s}`);
+  const served = readFileSync(new URL('../../../mac/sift/server/media.py', import.meta.url), 'utf8').match(/^THUMB_SIZES = \((.*)\)$/m)[1];
+  assert.deepEqual(served.split(',').map(Number), [...THUMB_SIZES], 'the server has every size the UI asks for');
   assert.equal(await e.thumbnailUrl(7, { size: 33 }), 'http://127.0.0.1:5/thumb/7?s=256');
   assert.equal(await e.frameUrl(7, 12.345), 'http://127.0.0.1:5/frame/7?t=12300');
   assert.equal(await e.pageUrl(7, 0, { width: 2400 }), 'http://127.0.0.1:5/page/7/1?w=2400');
@@ -95,6 +98,21 @@ test('SSE events dispatch to listeners; bye closes the stream; unknown events re
   assert.deepEqual(got, [{ pending: 3 }, ['bye', { reason: 'quit' }]]);
   assert.equal(FakeES.last.closed, true);
   assert.throws(() => e.on('nope', () => {}), (err) => err.code === 'E_BAD_REQUEST');
+});
+
+test('a capabilities event replaces engine.capabilities and engine.info before the listeners hear it', () => {
+  const e = new HttpEngine({ base: 'http://127.0.0.1:5/', csrf: 't', fetch: async () => ({}), EventSource: FakeES });
+  const first = { organize: true, semanticSearch: false };
+  e.info = { engine: 'mac', version: '2', capabilities: first };           // as engine/index.js sets them
+  e.capabilities = Object.freeze({ ...first });
+  const seen = [];
+  e.on('capabilities', (d) => seen.push([d.capabilities && d.capabilities.semanticSearch, e.capabilities.semanticSearch, e.info.capabilities.semanticSearch]));
+  FakeES.last.fire('capabilities', { capabilities: { organize: true, semanticSearch: true } });
+  FakeES.last.fire('capabilities', {});                                    // nothing in it: the flags stay
+  assert.deepEqual(seen, [[true, true, true], [undefined, true, true]]);
+  assert.equal(e.info.version, '2');
+  assert.equal(first.semanticSearch, false);
+  e.close();
 });
 
 test('lost server: SSE errors then failed status probes emit bye {reason:"lost"}', async (t) => {

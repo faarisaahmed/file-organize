@@ -1,7 +1,7 @@
 // HttpEngine: the Mac engine, a thin client of the local server (docs/SPEC.md §6.2, §9). Owner: P00. Complete:
 // every RPC method of contract.RPC_METHODS is a POST /api/<method> with {"args": [...]}; page methods build URLs;
 // MAC_UNSUPPORTED methods reject with E_UNSUPPORTED without a request; events come from GET /api/events (SSE).
-import { ERR, EVENTS, MAC_UNSUPPORTED, RPC_METHODS, SiftError, toSiftError } from '../contract.js';
+import { ERR, EVENTS, MAC_UNSUPPORTED, RPC_METHODS, SiftError, THUMB_SIZES, toSiftError } from '../contract.js';
 
 const MAX_SSE_FAILURES = 3;
 const MAX_STATUS_FAILURES = 3;
@@ -61,7 +61,7 @@ export class HttpEngine {
   // ------------------------------------------------------------------ page methods
   async mediaUrl(id) { return new URL(`media/${encodeURIComponent(id)}`, this.base).href; }
   async thumbnailUrl(id, opts = {}) {
-    const size = [96, 256, 1024].includes(opts.size) ? opts.size : 256;
+    const size = THUMB_SIZES.includes(opts.size) ? opts.size : 256;
     return new URL(`thumb/${encodeURIComponent(id)}?s=${size}`, this.base).href;
   }
   async frameUrl(id, t) {
@@ -100,6 +100,7 @@ export class HttpEngine {
         let data = null;
         try { data = JSON.parse(ev.data); } catch { return; }
         if (type === 'bye') { this._closeEvents(); }
+        if (type === 'capabilities') this._setCapabilities(data);
         this._emit(type, data);
       });
     }
@@ -111,6 +112,13 @@ export class HttpEngine {
         this._probe();
       }
     };
+  }
+
+  /** A helper was installed or removed: new flags for everyone who reads the engine, before the listeners hear it. */
+  _setCapabilities(d) {
+    if (!d || !d.capabilities) return;
+    if (this.info) this.info = { ...this.info, capabilities: d.capabilities };
+    if (this.capabilities) this.capabilities = Object.freeze({ ...d.capabilities });
   }
 
   _closeEvents() {

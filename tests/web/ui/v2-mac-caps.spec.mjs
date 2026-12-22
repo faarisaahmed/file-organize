@@ -115,6 +115,39 @@ for (const installed of [false, true]) {
   });
 }
 
+/** The script mac/sift/shell/window.py adds to the page when the window has real vibrancy. */
+function vibrancyScript() {
+  const py = read('mac/sift/shell/window.py');
+  const css = [...py.match(/^VIBRANCY_CSS = \(\n([\s\S]*?)^\)/m)[1].matchAll(/"(.*)"/g)].map((m) => m[1]).join('');
+  return py.match(/^VIBRANCY_JS = """([\s\S]*?)"""/m)[1].replace('%s', () => JSON.stringify(css));
+}
+for (const scheme of ['light', 'dark']) {
+  test(`window material (${scheme}): the page is see-through behind the sidebar only, and the drawer keeps its own background`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const app = await boot(page);
+    const look = () => page.evaluate(() => {
+      const of = (el) => { const s = getComputedStyle(el); return { color: s.backgroundColor, image: s.backgroundImage, blur: s.backdropFilter || s.webkitBackdropFilter }; };
+      return { html: of(document.documentElement), body: of(document.body), sidebar: of(document.querySelector('#view-sidebar')),
+        content: of(document.querySelector('.app-window')) };
+    });
+    const clear = 'rgba(0, 0, 0, 0)';
+    const before = await look();
+    expect(before.body.color).not.toBe(clear);
+    await page.evaluate(vibrancyScript());
+    await expect(page.locator('html')).toHaveClass(/mac-vibrancy/);
+    const wide = await look();
+    expect([wide.html.color, wide.body.color, wide.body.image]).toEqual([clear, clear, 'none']);
+    expect(wide.sidebar).toMatchObject({ color: clear, blur: 'none' });
+    expect(wide.content.color).toMatch(/^rgb\(/);                          // opaque: text never sits on the desktop
+    await page.setViewportSize({ width: 900, height: 700 });
+    const narrow = await look();
+    expect(narrow.sidebar.color).not.toBe(clear);
+    expect(narrow.sidebar.blur).toContain('blur');
+    expect(narrow.content.color).toMatch(/^rgb\(/);
+    expect(app.errors).toEqual([]);
+  });
+}
+
 test('the smallest window of the app (760 x 480) has no sideways scrolling', async ({ page }) => {
   const app = await boot(page, {}, { width: 760, height: 480 });
   await search(page, 'invoice');

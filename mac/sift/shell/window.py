@@ -159,7 +159,9 @@ def run_window(url: str, state: Any) -> None:
     vibrancy = vibrancy_supported()
     window = webview.create_window("Sift", url, min_size=MIN_SIZE, text_select=True, vibrancy=vibrancy, **kw)
     if vibrancy:
-        window.events.before_show += lambda: apply_vibrancy(window) and None    # a False would cancel the show
+        def material() -> None:                     # returns nothing: a False from a handler can mean "cancel"
+            apply_vibrancy(window)
+        window.events.before_show += material
     state.window = window
     native.set_window(window)
 

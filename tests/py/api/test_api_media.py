@@ -200,6 +200,7 @@ def test_thumb_frame_page_variants(api, client, lib, sched):
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp" and r.content[8:12] == b"WEBP"
     _common(r)
     assert sched.calls[-1][:2] == (fid, "s256") and sched.calls[-1][2] == 10.0       # render.waitSec
+    assert client.get(f"/thumb/{fid}?s=512").status_code == 200 and sched.calls[-1][1] == "s512"      # Retina grid tiles
     assert client.get(f"/thumb/{fid}?s=100").status_code == 400
     assert client.get(f"/thumb/{fid}").status_code == 400
     r = client.get(f"/frame/{fid}?t=12345")

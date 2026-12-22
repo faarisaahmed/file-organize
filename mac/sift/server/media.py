@@ -1,7 +1,7 @@
 """Media routes of the Mac server (docs/SPEC.md §9.1, §9.5, §12 G8). Owner: P05.
 
     GET /media/{id}            original bytes with Range (206 / 416), allowlisted Content-Type, MEDIA_CSP
-    GET /thumb/{id}?s=96|256|1024   thumbnail webp from scheduler.render(id, 's<size>', render.waitSec)
+    GET /thumb/{id}?s=96|256|512|1024   thumbnail webp from scheduler.render(id, 's<size>', render.waitSec)
     GET /frame/{id}?t=<ms>     video frame webp, scheduler.render(id, 'f<ms>', ...) (t rounded to 100 ms)
     GET /page/{id}/{n}?w=<px>  PDF page webp, scheduler.render(id, 'p<n>w<px>', ...) (w in 600, 1200, 2400)
 
@@ -39,7 +39,7 @@ from sift.server.security import MEDIA_CSP
 
 _LOG = log.get("server.media")
 CHUNK = 1024 * 1024
-THUMB_SIZES = (96, 256, 1024)
+THUMB_SIZES = (96, 256, 512, 1024)
 PAGE_WIDTHS = (600, 1200, 2400)
 MAX_ID = 2 ** 53
 INLINE_PREFIXES = ("image/", "audio/", "video/")

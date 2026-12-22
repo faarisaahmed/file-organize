@@ -230,16 +230,22 @@ class MeaningIndex:
         self._ready = threading.Event()             # every stored vector is in the matrix
         self._settled = threading.Event()           # the load ended, well or not: a first search stops waiting
         self._life = 0                              # changes when the model goes away: a late load of an old life stops
+        self._wanted = False                        # between start() and stop(): a thread of an old life starts a new one
         self._thread: Optional[threading.Thread] = None
 
     # ------------------------------------------------------------------ keeping up
     def start(self) -> None:
         """Load the table and the vectors in the background (the model is installed)."""
+        with self._lock:
+            self._wanted = True
+            if not self._ready.is_set():
+                self._settled.clear()               # also while a thread of an old life still runs: _end follows up
         self._kick()
 
     def stop(self) -> None:
         """The model was removed, or the app quits: free the memory. The vectors stay in the index."""
         with self._lock:
+            self._wanted = False
             self._life += 1
             self.matrix = self.embedder = None
             self._changed.clear()
@@ -257,40 +263,53 @@ class MeaningIndex:
 
     def flush(self, timeout: float = 30.0) -> bool:
         """Wait until the matrix shows every committed change (tests)."""
-        t = self._thread
-        if t is not None:
-            t.join(timeout)
+        end = time.monotonic() + timeout
+        while (t := self._thread) is not None and (left := end - time.monotonic()) > 0:
+            t.join(left)                            # another one may have taken over from a thread of an old life
         return self._thread is None and self._ready.is_set()
 
     def _kick(self) -> None:
         with self._lock:
-            if self._thread is not None:
-                return                              # running: it looks at _changed again before it ends
-            if not self._ready.is_set():
-                self._settled.clear()
-            self._thread = threading.Thread(target=self._work, args=(self._life,), name="sift-meaning", daemon=True)
-            self._thread.start()
+            if self._thread is None:                # running: it looks at _changed and _life again before it ends
+                self._spawn()
+
+    def _spawn(self) -> None:
+        """With the lock held."""
+        if not self._ready.is_set():
+            self._settled.clear()
+        self._thread = threading.Thread(target=self._work, args=(self._life,), name="sift-meaning", daemon=True)
+        self._thread.start()
+
+    def _end(self, life: int) -> None:
+        """With the lock held: the thread ends. When the model went away and came back while it ran, its load was for
+        nothing and start() found it still running, so the load of the new life starts here."""
+        self._thread = None
+        if life != self._life and self._wanted:
+            self._spawn()
+        else:
+            self._settled.set()
 
     def _work(self, life: int) -> None:
         try:
             if not self._ready.is_set():
                 self._load(life)
-                self._settled.set()
+                with self._lock:
+                    if life == self._life:
+                        self._settled.set()
             while True:
                 with self._lock:
                     ids = [self._changed.pop() for _ in range(min(REFRESH_FILES, len(self._changed)))]
                     if not ids or life != self._life:
-                        self._thread = None
+                        self._end(life)
                         return
                 self._refresh(ids, life)
         except Exception as e:  # noqa: BLE001 - keyword search works without it; the next change or search tries again
             _LOG.warning("meaning index: %s", log.exc_summary(e))
             with self._lock:
-                self._thread = None
                 if life == self._life:
                     self.matrix = None
                     self._ready.clear()
-                self._settled.set()
+                self._end(life)
 
     def _load(self, life: int) -> None:
         if not self.models.is_ready(_stage.MODEL_ID):
@@ -333,7 +352,7 @@ class MeaningIndex:
         if not self._ready.is_set():
             if not self.models.is_ready(_stage.MODEL_ID):
                 return []
-            self._kick()
+            self.start()
             self._settled.wait(float(_shared.C(self.shared, "search.providerColdMs", 5000)) / 1000.0)
             if not self._ready.is_set():
                 return []

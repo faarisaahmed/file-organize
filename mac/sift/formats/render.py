@@ -3,7 +3,7 @@
     render(path, file_row, variant) -> (mime, bytes) | None
 
 Variants (same names as paths.thumb_path and the browser's thumbs.variant):
-    's96' | 's256' | 's1024'   thumbnail, longest side <= N px
+    's96' | 's256' | 's512' | 's1024'   thumbnail, longest side <= N px
     'f<ms>'                    video frame at <ms> milliseconds, longest side <= FRAME_MAX px
     'p<n>w<width>'             PDF page n (1-based) rendered <width> px wide
 
@@ -36,7 +36,7 @@ from sift.errors import SiftError
 from sift.formats import media_meta
 from sift.formats.safeio import open_zip
 
-THUMB_SIZES = (96, 256, 1024)
+THUMB_SIZES = (96, 256, 512, 1024)
 FRAME_MAX = 1280
 PAGE_WIDTHS_MAX = 4000
 MAX_PIXELS = 400_000_000          # refuse to decode bigger images (decompression bombs)
@@ -45,7 +45,7 @@ QL_TIMEOUT = 10.0
 POSTER_FLAT_STD = 4.0             # grey-level standard deviation (0-255) under which a frame is blank (lead-in, fade)
 MIME = "image/webp"
 
-_VARIANT = re.compile(r"s(96|256|1024)|f(\d{1,9})|p(\d{1,5})w(\d{2,5})")
+_VARIANT = re.compile(r"s(96|256|512|1024)|f(\d{1,9})|p(\d{1,5})w(\d{2,5})")
 QL_KINDS = {"document", "spreadsheet", "presentation", "font", "design", "ebook", "image", "pdf"}
 _NO_QL_EXTS = {"html", "htm", "xhtml", "mht", "mhtml", "webarchive", "xml", "eml", "emlx", "mbox"}
 _OFFICE_ZIP_EXTS = {"docx", "docm", "dotx", "xlsx", "xlsm", "xltx", "pptx", "pptm", "potx", "ppsx", "odt", "ods",
