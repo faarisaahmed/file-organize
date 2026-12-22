@@ -188,11 +188,36 @@ def dmg_header_encrypted(path: str) -> bool:
     return head == _DMG_ENC_HEAD or tail == _DMG_ENC_TAIL
 
 
-def hdiutil_isencrypted(path: str, timeout: float) -> Optional[bool]:
-    """`hdiutil isencrypted -plist`: answers in ~0.05 s and never asks for a passphrase. None when hdiutil could not
-    tell (unreadable image, image busy)."""
+# hdiutil takes a file lock on the image: while another process holds it (diskimages-helper just after `hdiutil create`
+# or a detach, Spotlight, a backup) every verb fails at once with strerror(EAGAIN) / strerror(EBUSY)
+_HDIUTIL_BUSY = (b"Resource temporarily unavailable", b"Resource busy")
+_HDIUTIL_BUSY_WAIT = 5.0      # seconds a scan waits for a busy image (a writable image that is mounted stays busy)
+
+
+def _hdiutil(verb: str, path: str, timeout: float, busy_wait: Optional[float] = None) -> subprocess.CompletedProcess:
+    """`hdiutil <verb> -plist <path>`, tried again while the image is busy: for `busy_wait` seconds (default: the whole
+    `timeout`), then the failed answer. Every try and pause together stay within `timeout`."""
+    start = time.monotonic()
+    end = start + timeout
+    busy_end = end if busy_wait is None else min(end, start + busy_wait)
+    pause = 0.1
+    left = timeout
+    while True:
+        p = _run([HDIUTIL, verb, "-plist", os.path.abspath(path)], left)
+        if p.returncode == 0 or not any(m in (p.stderr or b"") for m in _HDIUTIL_BUSY):
+            return p
+        if time.monotonic() + pause >= busy_end:
+            return p
+        time.sleep(pause)
+        pause = min(1.0, pause * 2)
+        left = max(0.05, end - time.monotonic())
+
+
+def hdiutil_isencrypted(path: str, timeout: float, busy_wait: Optional[float] = None) -> Optional[bool]:
+    """`hdiutil isencrypted -plist`: answers in ~0.05 s and never asks for a passphrase. A busy image is tried again
+    (see _hdiutil). None when hdiutil could not tell (unreadable image, still busy)."""
     check_path(path)
-    p = _run([HDIUTIL, "isencrypted", "-plist", os.path.abspath(path)], timeout)
+    p = _hdiutil("isencrypted", path, timeout, busy_wait)
     if p.returncode != 0:
         return None
     try:
@@ -207,13 +232,13 @@ def hdiutil_info(path: str, timeout: float) -> dict[str, Any]:
     """Format / size / encryption of a disk image; never mounts it. `imageinfo` waits for a passphrase on an
     encrypted image (and macOS may show a password prompt), so it only runs after the encryption marker and
     `hdiutil isencrypted` both said "not encrypted": an encrypted image returns {"encrypted": True}; an image
-    isencrypted cannot open (damaged, or held by another process: "Resource temporarily unavailable") returns {}
+    isencrypted cannot open (damaged, or held by another process for more than _HDIUTIL_BUSY_WAIT) returns {}
     like a failed imageinfo (findable by name, no format line). `timeout` covers both hdiutil calls."""
     check_path(path)
     if dmg_header_encrypted(path):
         return {"encrypted": True}
     end = time.monotonic() + timeout
-    enc = hdiutil_isencrypted(path, timeout)
+    enc = hdiutil_isencrypted(path, timeout, _HDIUTIL_BUSY_WAIT)
     if enc:
         return {"encrypted": True}
     if enc is None:
@@ -221,7 +246,7 @@ def hdiutil_info(path: str, timeout: float) -> dict[str, Any]:
     left = end - time.monotonic()
     if left <= 0.05:
         raise SiftError(E_TIMEOUT, "hdiutil took too long")
-    p = _run([HDIUTIL, "imageinfo", "-plist", os.path.abspath(path)], left)
+    p = _hdiutil("imageinfo", path, left, _HDIUTIL_BUSY_WAIT)
     if p.returncode != 0:
         return {}
     try:
