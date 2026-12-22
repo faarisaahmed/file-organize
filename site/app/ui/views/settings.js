@@ -30,6 +30,7 @@ const THIRD_PARTY = [
   ['SQLite', 'public domain'], ['highlight.js', 'BSD-3-Clause'], ['GitHub Linguist language data (v9.8.2)', 'MIT'],
   ['pdf.js', 'Apache-2.0'], ['tesseract.js', 'Apache-2.0'], ['transformers.js / ONNX Runtime', 'Apache-2.0 / MIT'],
   ['potion-base-8M (meaning search)', 'MIT'], ['TinyCLIP (photo search)', 'MIT'],
+  ['PP-OCRv5 (text in photos)', 'Apache-2.0'], ['Moonshine (speech)', 'MIT'], ['hash-wasm', 'MIT'],
   ['whisper.cpp and Whisper models', 'MIT'], ['Silero VAD', 'MIT'], ['mediabunny', 'MPL-2.0'], ['fflate', 'MIT'],
 ];
 
@@ -115,7 +116,6 @@ export function mount(ctx) {
       const roots = store.get('roots') || [];
       const list = h('ul', { class: 'root-list' });
       for (const r of roots) put(list, rootCard(r));
-      
       const dirInput = h('input', { type: 'file', class: 'p12-offscreen', webkitdirectory: '', multiple: '', tabindex: '-1', 'aria-hidden': 'true' });
       const addBtn = h('button', { type: 'button', class: 'btn primary' }, dom.icon('folder-plus'), h('span', null, 'Add folder'));
       const add = async (p) => {

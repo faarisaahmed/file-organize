@@ -244,6 +244,8 @@ input.check:indeterminate {
 .progress:not([aria-valuenow]):empty::after {
   content: ""; position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent-fill);
 }
+/* the views' own bar element (toasts.js progressBar) is the same 4 px bar */
+.bar { height: 4px; }
 @keyframes kit-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 
 .skeleton {
