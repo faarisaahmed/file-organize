@@ -87,12 +87,15 @@ export function tidyMatches(list) {
   const out = [];
   const lines = new Set();
   const texts = new Set();
+  // the same line, found as a symbol and as text, is one row
+  const again = (m) => m.kind === 'code' && m.line != null && lines.has(m.line);
   for (const m of [...list].sort((a, b) => Number(isSymbol(a) && a.line == null) - Number(isSymbol(b) && b.line == null))) {
+    if (again(m)) continue;
     if (isSymbol(m)) {
-      if (m.line != null ? lines.has(m.line) : lines.size || texts.has(plain(m))) continue;
-      if (m.line != null) lines.add(m.line);
+      if (m.line == null && (lines.size || texts.has(plain(m)))) continue;
       texts.add(plain(m));
     }
+    if (m.kind === 'code' && m.line != null) lines.add(m.line);
     out.push(m);
   }
   return out;

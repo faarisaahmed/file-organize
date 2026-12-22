@@ -113,6 +113,7 @@ test('why: the parts of a symbol are folded into the match that has its line; ot
     { kind: 'code', symbol: 'invoice', snippetHtml: 'parse x' }, { kind: 'text', snippetHtml: 'z' }, { kind: 'text', snippetHtml: 'z' }];
   assert.deepEqual(tidyMatches(list).map((m) => m.symbol || m.kind), ['parse_invoice', 'text', 'text']);
   assert.equal(tidyMatches([list[0], list[2]]).length, 1);
+  assert.equal(tidyMatches([list[1], { kind: 'code', col: 'content', line: 4 }, { kind: 'code', col: 'content', line: 5 }]).length, 2);
   assert.deepEqual(wordRanges('def parse_invoice(p)', ['parse', 'invoice']), [[4, 9], [10, 17]]);
 });
 

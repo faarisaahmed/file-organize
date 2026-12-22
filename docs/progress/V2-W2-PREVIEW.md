@@ -1,6 +1,6 @@
 # V2 W2-PREVIEW: inspector and Quick Look
 
-Spec: docs/V2-PLAN.md §3.5.8, §3.5.9, §4.4 (.mov). Status: built, in CI verification.
+Spec: docs/V2-PLAN.md §3.5.8, §3.5.9, §4.4 (.mov). Status: done.
 
 ## Done
 - `ui/views/preview.js`: header (kind tile, title, Open/Download, star, more), meta line, **Why it matched** card
@@ -21,3 +21,15 @@ Spec: docs/V2-PLAN.md §3.5.8, §3.5.9, §4.4 (.mov). Status: built, in CI verif
   behind a type check to feed the text-layer worker.
 - W3-MAC: digital PDFs carry no word boxes in the index and the Mac server does not serve `vendor/`, so the Mac app
   shows the matching page without outlines. Boxes in `matches()` for digital PDFs would be drawn as they are.
+
+## CI
+- Run 50999791792 (commit ff23f9a, all jobs + `sets=preview`): every preview and Quick Look spec passes; lint, unit,
+  build, mac-e2e, web-e2e, network-audit and screenshots green; 29 screenshots, no console errors, no outside requests.
+- The `web` job of that run has two failures outside this package: `v2-shell.spec.mjs` "inspector: hidden until a file
+  is focused" (expects the pane closed after a search; W2-SEARCH now previews the first result) and
+  `v2-firstrun.spec.mjs` "Home shelves" (caption without the secret).
+- After that run only two small edits: code matches on one line share a row in "Why it matched"; the Tab guards of
+  Quick Look are no longer `aria-hidden`.
+
+## Left
+- Presentations show their text with "# Slide n" headings as indexed; browsers have no slide renderer for a cover.

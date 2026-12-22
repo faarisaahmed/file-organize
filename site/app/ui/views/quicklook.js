@@ -96,7 +96,7 @@ export function mount(ctx) {
       h('header', { class: 'ql-bar' }, tile, title, nav, open, close), stage);
     // guards around the content: whatever the browser puts in the Tab order (it adds scroll areas of its own), Tab
     // past the last element comes back to the first, and the other way round
-    const guard = (last) => h('span', { class: 'ql-guard', tabindex: '0', 'aria-hidden': 'true', onfocus: () => { const l = focusables(); const el = l[last ? l.length - 1 : 0]; (el || panel).focus(); } });
+    const guard = (last) => h('span', { class: 'ql-guard', tabindex: '0', onfocus: () => { const l = focusables(); const el = l[last ? l.length - 1 : 0]; (el || panel).focus(); } });
     panel.prepend(guard(true));
     panel.append(guard(false));
     const scrim = h('div', { class: 'ql' }, panel);
