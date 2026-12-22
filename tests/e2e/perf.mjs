@@ -2,7 +2,7 @@
 // Owner: W2-SPEED.
 //
 //   node tests/e2e/perf.mjs [--files 25k|100k|<n>] [--app <checkout>] [--out test-results/perf] [--channel chrome]
-//                           [--minutes 40] [--label <text>]
+//                           [--minutes 40] [--label <text>] [--helpers]
 //
 // NEVER run this on a developer machine (a GPU sentinel kills local Chromium): dispatch the CI workflow instead:
 //   gh workflow run ci.yml --ref main -f perf=25k -f shots_only=true [-f perf_base=<commit>]
@@ -12,7 +12,8 @@
 // in a cross-origin isolated page and loads the library through a directory <input> (setInputFiles), the way browsers
 // without a folder picker add folders. While the engine works, every --every seconds: one burst of typed searches
 // (every prefix of a few words, like keystrokes), a few new thumbnails, one status() call. Then the same searches when
-// idle, a full rescan, and measureUserAgentSpecificMemory(). Nothing fails on slowness: numbers only (perf.json,
+// idle, three full rescans, and measureUserAgentSpecificMemory(). --helpers installs the photo and speech models first, so
+// labels and speech are measured too (CI: the 5k size, the one that also finishes: end-to-end numbers). Nothing fails on slowness: numbers only (perf.json,
 // perf.md). Exit 1 only when a metric could not be measured or the page made an off-origin request.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +27,7 @@ const MODEL_CACHE = path.join(ROOT, 'node_modules/.cache/sift-models');
 
 export function parseArgs(argv) {
   const o = { files: 25000, app: ROOT, out: path.join(ROOT, 'test-results/perf'), channel: process.env.SIFT_PW_CHANNEL || undefined,
-    minutes: 40, every: 30, label: '' };
+    minutes: 40, every: 30, label: '', helpers: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const v = () => { if (i + 1 >= argv.length) throw new Error(`${a} needs a value`); return argv[++i]; };
@@ -37,6 +38,7 @@ export function parseArgs(argv) {
     else if (a === '--minutes') o.minutes = Number(v());
     else if (a === '--every') o.every = Number(v());
     else if (a === '--label') o.label = v();
+    else if (a === '--helpers') o.helpers = true;
     else throw new Error(`unknown argument ${a}`);
   }
   if (!(o.minutes > 0) || !(o.every > 0)) throw new Error('--minutes and --every must be positive');
@@ -73,6 +75,14 @@ export function stageRates(rows, sec = 5) {
   return out;
 }
 
+/** Models a user installs from Helpers whose stages would otherwise stay blocked: photo labels and speech. */
+const HELPERS = ['tinyclip-39m', 'whisper-tiny.en'];
+
+/** One line per kind of task that never ran, so that a missing rate is never read as "nothing to do". */
+export function notRunNotes(failed) {
+  return (failed || []).filter((f) => f.state === 5).map((f) => `${f.stage}: ${f.n} files not read (${f.error}), so there is no rate for it`);
+}
+
 const row = (cells) => `| ${cells.join(' | ')} |`;
 const ms = (s) => (s && s.n ? `${s.p50} / ${s.p95} ms (n ${s.n})` : 'not measured');
 const sec = (v) => (v == null ? 'not measured' : `${v} s`);
@@ -87,11 +97,13 @@ export function toMarkdown(r) {
     row(['Files read per minute (all files / that time)', r.filesPerMin ?? 'not measured']),
     row(['Everything done (OCR included)', r.idleSec == null ? `not within ${r.minutes} min` : `${r.idleSec} s`]),
     row(['As you type, while indexing (p50 / p95)', ms(r.typingBusy)]),
+    row(['  of that inside the search itself', ms(r.searchBusy)]),
     row(['As you type, idle (p50 / p95)', ms(r.typingIdle)]),
     row(['Submitted search, idle (p50 / p95)', ms(r.submitIdle)]),
     row(['New thumbnail, while indexing (p50 / p95)', ms(r.thumbBusy)]),
     row(['status() call, while indexing (p50 / p95)', ms(r.statusBusy)]),
-    row(['Full rescan, nothing changed', sec(r.rescanSec)]),
+    row(['Full rescan, nothing changed (first, second, third)', r.rescans && r.rescans.length ? `${r.rescans.join(' s, ')} s` : sec(r.rescanSec)]),
+    row(['Photo and speech models installed', (r.helpers || []).join(', ') || 'no']),
     row(['Memory (measureUserAgentSpecificMemory)', r.memoryMb == null ? 'not measured' : `${r.memoryMb} MB`]),
     row(['Index storage used', r.storageMb == null ? 'not measured' : `${r.storageMb} MB`]), '',
     row(['Stage', 'Done', 'Active minutes', 'Per active minute']), row(['---', '---', '---', '---'])];
@@ -165,16 +177,18 @@ async function main(argv) {
       globalThis.__perf = {
         q: (sql, p) => e._rpc.call('_query', [sql, p || []]),
         /** Every prefix of every word, one after the other, like keystrokes. */
-        async type(words, gap = 80) {
+        async type(words, gap = 80, took = []) {
           const out = [];
           for (const w of words) for (let i = 1; i <= w.length; i++) {
             const t = performance.now();
-            await e.search(w.slice(0, i), { mode: 'typing', channel: 'perf' });
+            const x = await e.search(w.slice(0, i), { mode: 'typing', channel: 'perf' });
             out.push(performance.now() - t);
+            took.push(x.tookMs);
             await nap(gap);
           }
           return out;
         },
+        async typeTimed(words) { const took = []; const total = await this.type(words, 80, took); return { total, took: took.filter((x) => typeof x === 'number') }; },
         async submit(words) {
           const out = [];
           for (const w of words) { const t = performance.now(); await e.search(w, { mode: 'submit', channel: 'perf' }); out.push(performance.now() - t); await nap(60); }
@@ -202,6 +216,23 @@ async function main(argv) {
       document.body.appendChild(input);
     });
 
+    if (o.helpers) {
+      const h0 = Date.now();
+      res.helpers = await page.evaluate(async (want) => {
+        const e = globalThis.__sift.engine;
+        const ids = (await e.listModels()).map((m) => m.id).filter((id) => want.includes(id));
+        if (ids.length) e.downloadModels(ids).catch(() => {});
+        for (let i = 0; i < 600; i++) {
+          const now = (await e.listModels()).filter((m) => ids.includes(m.id));
+          if (now.every((m) => m.state === 'ready')) return ids;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        return (await e.listModels()).filter((m) => ids.includes(m.id) && m.state === 'ready').map((m) => m.id);
+      }, HELPERS);
+      if (res.helpers.length < HELPERS.length) res.notes.push(`models not installed: ${HELPERS.filter((h) => !res.helpers.includes(h)).join(', ')}`);
+      log(`helpers installed in ${r1((Date.now() - h0) / 1000)} s: ${res.helpers.join(', ') || 'none'}`);
+    }
+
     const i0 = Date.now();
     await page.locator('#perf-dir').setInputFiles(libDir);
     res.inputSec = r1((Date.now() - i0) / 1000);
@@ -219,6 +250,7 @@ async function main(argv) {
     const since = () => r1((Date.now() - start) / 1000);
     const count = () => page.evaluate(() => globalThis.__perf.q('SELECT count(*) AS n FROM files').then((x) => x[0].n));
     const typing = [];
+    const took = [];
     const thumbs = [];
     const statuses = [];
     const seen = new Set();
@@ -241,7 +273,9 @@ async function main(argv) {
     let idle = false;
     let quiet = 0;
     while (Date.now() - start < o.minutes * 60000) {
-      typing.push(...await page.evaluate((w) => globalThis.__perf.type(w), nextWords(3)));
+      const typed = await page.evaluate((w) => globalThis.__perf.typeTimed(w), nextWords(3));
+      typing.push(...typed.total);
+      took.push(...typed.took);
       const ids = (await page.evaluate(() => globalThis.__perf.q("SELECT id FROM files WHERE kind IN ('image', 'pdf') ORDER BY (id * 7919) % 10007, id LIMIT 600"))).map((x) => x.id)
         .filter((id) => !seen.has(id)).slice(0, 3);
       ids.forEach((id) => seen.add(id));
@@ -259,8 +293,8 @@ async function main(argv) {
       } while (Date.now() < wait);
       const left = (await page.evaluate((q) => globalThis.__perf.q(q), contentLeft))[0].n;
       const st = await page.evaluate(() => globalThis.__perf.q('SELECT stage, state, count(*) AS n FROM tasks GROUP BY stage, state'));
-      res.samples.push({ sec: since(), contentLeft: left, tasks: st.map((x) => [x.stage, x.state, x.n]) });
-      log(`${since()} s: meta+text left ${left}; typing p95 ${percentile(typing, 95)} ms; ${st.map((x) => `${x.stage}:${x.state}=${x.n}`).join(' ')}`);
+      res.samples.push({ sec: since(), contentLeft: left, typing: summary(typed.total), search: summary(typed.took), tasks: st.map((x) => [x.stage, x.state, x.n]) });
+      log(`${since()} s: meta+text left ${left}; typing p95 ${percentile(typing, 95)} ms, now ${percentile(typed.total, 95)} (search ${percentile(typed.took, 95)}); ${st.map((x) => `${x.stage}:${x.state}=${x.n}`).join(' ')}`);
       if (idle) break;
     }
     const left = (await page.evaluate((q) => globalThis.__perf.q(q), contentLeft))[0].n;
@@ -273,7 +307,9 @@ async function main(argv) {
     res.stages = stageRates(await page.evaluate(() => globalThis.__perf.q(
       'SELECT stage, CAST(updated_at / 5 AS INTEGER) AS b, count(*) AS n FROM tasks WHERE state IN (2, 3, 4) GROUP BY stage, b')));
     res.failed = await page.evaluate(() => globalThis.__perf.q('SELECT stage, state, error, count(*) AS n FROM tasks WHERE state IN (3, 4, 5) GROUP BY stage, state, error'));
+    res.notes.push(...notRunNotes(res.failed));
     res.typingBusy = summary(typing);
+    res.searchBusy = summary(took);
     res.thumbBusy = summary(thumbs.filter((t) => t.ok).map((t) => t.ms));
     res.thumbsMissing = thumbs.filter((t) => !t.ok).length;
     res.statusBusy = summary(statuses);
@@ -290,14 +326,20 @@ async function main(argv) {
     const marker = await page.evaluate((m) => globalThis.__sift.engine.search(m, { mode: 'submit', channel: 'perf' }).then((x) => (x.hits || []).length), MARKER);
     if (!left && marker < 1) res.errors.push('the marker word was not found by its content');
 
-    const before = (await page.evaluate(() => globalThis.__perf.q('SELECT max(last_scan_at) AS t FROM roots')))[0].t;
-    const s0 = Date.now();
-    await page.evaluate(() => globalThis.__sift.engine.rescan(null));
-    while (Date.now() - s0 < 5 * 60000) {
-      const now = (await page.evaluate(() => globalThis.__perf.q('SELECT max(last_scan_at) AS t FROM roots')))[0].t;
-      if (now != null && now !== before) { res.rescanSec = Math.round((Date.now() - s0) / 10) / 100; break; }
-      await sleep(50);
+    // three in a row: what only the first one pays is the cold cache of the index, not the scan
+    res.rescans = [];
+    const scanned = async () => (await page.evaluate(() => globalThis.__perf.q('SELECT max(last_scan_at) AS t FROM roots')))[0].t;
+    for (let k = 0; k < 3; k++) {
+      const before = await scanned();
+      const s0 = Date.now();
+      await page.evaluate(() => globalThis.__sift.engine.rescan(null));
+      let now = before;
+      while (now === before && Date.now() - s0 < 5 * 60000) { await sleep(50); now = await scanned(); }
+      if (now == null || now === before) break;
+      res.rescans.push(Math.round((Date.now() - s0) / 10) / 100);
+      await sleep(500);
     }
+    if (res.rescans.length) res.rescanSec = res.rescans[0];
 
     // resolves after a garbage collection, which can take a while
     const mem = await page.evaluate(() => (typeof performance.measureUserAgentSpecificMemory === 'function'

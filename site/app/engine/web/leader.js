@@ -390,14 +390,14 @@ export function startLeader({ port }) {
     let shrink = 0;
     try { shrink = Number(JSON.parse(db.value('SELECT value FROM settings WHERE key = ?', [SHRINK_KEY]) ?? '0')) || 0; } catch { shrink = 0; }
     const pools = poolSizes({ ...machine, shrink });
-    const extract = hooks.extract ? hooks.extract.createExtractClient({ spawnWorker, count: 1, limits: K.limits })
-      : createExtractClient({ spawnWorker, count: pools.extract, interactive: true, limits: K.limits });
+    // test clients get the same options, so the specs see what the real ones are given
+    const extract = (hooks.extract ? hooks.extract.createExtractClient : createExtractClient)({
+      spawnWorker, count: pools.extract, interactive: true, limits: K.limits });
     const modelUrl = (id) => new URL(`models/${encodeURIComponent(id)}/`, APP_BASE).href;
     let settingsCache = readSettings(db);
     // the MlClient lives as long as the leader: it gets a live view, not the settings object of this moment
     const mlSettings = liveSettings(() => settingsCache);
-    const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings })
-      : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings, ocrWorkers: pools.ocr });
+    const ml = (hooks.ml ? hooks.ml.createMlClient : createMlClient)({ spawnWorker, host, modelUrl, settings: mlSettings, ocrWorkers: pools.ocr });
     const isModelReady = modelReadiness(ml);
     // §7.6: the models this engine offers are the ones its stages and providers declare. A stub (`stub: true`: W1's
     // semantic provider and embed stage) declares a model that nothing would use yet: it is neither listed (Helpers and
@@ -907,6 +907,13 @@ export function startLeader({ port }) {
       if (!cfg.test) throw new SiftError(ERR.NOT_FOUND, 'unknown method _query');
       if (!/^\s*(SELECT|WITH|PRAGMA\s+\w+\s*$)/i.test(String(sql))) throw new SiftError(ERR.BAD_REQUEST, '_query is read-only');
       return ctx.db.all(String(sql), params || []);
+    },
+    _pools: async () => {
+      // test/debug only: the pool sizes in use, as each part reports them
+      await gate();
+      if (!cfg.test) throw new SiftError(ERR.NOT_FOUND, 'unknown method _pools');
+      return { cores: navigator.hardwareConcurrency, memoryGb: navigator.deviceMemory ?? null, lanes: ctx.scheduler.concurrency,
+        extract: typeof ctx.extract.stats === 'function' ? ctx.extract.stats().lanes : null };
     },
     _mlDebug: async () => {
       // test/debug only: which model workers ran, and heavyPeak (vision and speech alive together would make it 2)

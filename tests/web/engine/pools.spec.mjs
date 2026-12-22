@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from 'playwright/test';
 import { startServer } from '../lib.mjs';
-import { parseArgs, percentile, stageRates, toMarkdown } from '../../e2e/perf.mjs';
+import { notRunNotes, parseArgs, percentile, stageRates, toMarkdown } from '../../e2e/perf.mjs';
 import { textPng } from '../../e2e/perf/library.mjs';
 import { APP, addRoot, coreDeps, fakeStage, memoryDbs, mod, sharedData, sleep, until } from './_node.mjs';
 import { openHarness, routeFixtures, startEngine } from './_browser.mjs';
@@ -179,6 +179,36 @@ test.describe('node: pools and counters', () => {
     scheduler.stop();
   });
 
+  test('a crash while results wait for the writer fails one file per slot of a heavy lane, and no light one', async () => {
+    const { db, repo, writer, scheduler, file } = setup({ concurrency: { io: 1, ocr: 1 }, stages: [fakeStage('meta', { applies: () => false }),
+      ...['ocr', 'labels', 'speech', 'video'].map((n) => fakeStage(n, { lane: n === 'labels' ? 'ml' : n, applies: () => false }))] });
+    scheduler.recover();                                               // the session starts, as in the leader
+    // the writer is held: results (never urgent) wait, claims go through
+    const real = writer.submit;
+    const held = [];
+    let hold = true;
+    writer.submit = (fn, o) => (hold && !(o && o.urgent) ? new Promise((ok, no) => { held.push(() => real(fn, o).then(ok, no)); }) : real(fn, o));
+    for (const kind of ['meta', 'ocr', 'labels', 'speech', 'video']) for (let i = 0; i < 6; i++) repo.enqueue(db, file(`${kind}${i}.x`), { [kind]: 1 });
+    scheduler.start();
+    const running = () => Object.fromEntries(db.all('SELECT stage, count(*) AS n FROM tasks WHERE state = 1 GROUP BY stage').map((r) => [r.stage, r.n]));
+    await until(() => running().meta === 5 && running().ocr);
+    await sleep(100);
+    const now = running();
+    expect(now.meta).toBe(5);                                          // one just read, four waiting to be stored
+    expect(now.ocr).toBe(1);
+    expect(now.video).toBe(1);
+    expect((now.labels || 0) + (now.speech || 0)).toBe(1);             // one model at a time
+    // what the next session finds after a crash at this moment
+    const failed = () => db.all('SELECT stage, count(*) AS n FROM tasks WHERE state = 3 GROUP BY stage ORDER BY stage').map((r) => [r.stage, r.n]);
+    const rec = S.createScheduler({ db, writer, repo, stages: [], constants: shared.constants, ctxFor: () => ({}), emit: () => {} }).recover();
+    expect(rec).toMatchObject({ suspects: 8, failed: 3 });
+    expect(failed().filter(([st]) => st === 'ocr' || st === 'video')).toEqual([['ocr', 1], ['video', 1]]);
+    expect(db.all("SELECT state, attempts, count(*) AS n FROM tasks WHERE stage = 'meta' GROUP BY 1, 2 ORDER BY attempts")).toEqual([{ state: 0, attempts: 0, n: 1 }, { state: 0, attempts: 1, n: 5 }]);
+    hold = false;
+    held.forEach((go) => go());
+    scheduler.stop();
+  });
+
   test('a typing search holds the heavy lanes for a moment, not reading', async () => {
     const ran = [];
     const { db, repo, scheduler, file } = setup({ typingHoldMs: 400, stages: [fakeStage('meta', { applies: () => false, run: async () => { ran.push('meta'); return {}; } }),
@@ -267,6 +297,14 @@ test.describe('node: pools and counters', () => {
     expect(made[2].calls).toHaveLength(3);
     x.close();
     expect(made.every((w) => w.dead)).toBe(true);
+  });
+
+  test('text is read alongside metadata: after two metadata jobs a waiting document goes next', async () => {
+    const { made, spawnWorker } = fakeWorkers();
+    const x = X.createExtractClient({ spawnWorker, count: 1, interactive: true });
+    await Promise.all([...Array.from({ length: 7 }, () => x.meta(F(), {})), x.extract(F(), {}), x.extract(F(), {}), x.decodeImage(F(), {}, 100)]);
+    expect(made[0].calls).toEqual(['meta', 'decodeImage', 'meta', 'extract', 'meta', 'meta', 'extract', 'meta', 'meta', 'meta']);
+    x.close();
   });
 
   test('without `interactive` renders share the bulk workers (v1 behaviour)', async () => {
@@ -393,7 +431,10 @@ test.describe('node: pools and counters', () => {
   });
 
   test('perf job helpers', () => {
-    expect(parseArgs(['--files', '100k', '--minutes', '5'])).toMatchObject({ files: 100000, minutes: 5 });
+    expect(parseArgs(['--files', '100k', '--minutes', '5'])).toMatchObject({ files: 100000, minutes: 5, helpers: false });
+    expect(parseArgs(['--files', '5k', '--helpers'])).toMatchObject({ files: 5000, helpers: true });
+    expect(notRunNotes([{ stage: 'labels', state: 5, error: 'needs_model:m', n: 9 }, { stage: 'text', state: 3, error: 'E_IO', n: 1 }]))
+      .toEqual(['labels: 9 files not read (needs_model:m), so there is no rate for it']);
     expect(() => parseArgs(['--files', 'many'])).toThrow('bad file count');
     expect(() => parseArgs(['--nope'])).toThrow('unknown argument');
     expect([percentile([5, 1, 3], 50), percentile([1, 2, 3, 4], 95), percentile([], 50)]).toEqual([3, 4, null]);
@@ -409,37 +450,56 @@ test.describe('browser: the real workers', () => {
   test.beforeAll(async () => { srv = await startServer(); });
   test.afterAll(async () => { if (srv) await srv.close(); });
 
-  // the real client and the real worker code, except that reading any document takes 20 s of solid work
-  const SLOW_WORKER = `import { createRpc } from '../engine/rpc.js';
-import { createHandlers } from '../engine/web/extract/handlers.js';
+  // served in place of extract/worker.js: the real worker code, except that reading any document takes 20 s of solid work
+  const SLOW_WORKER = `import { createRpc } from '../../rpc.js';
+import { createHandlers } from './handlers.js';
 const h = createHandlers();
 createRpc(self, { ...h, async extract() { const end = Date.now() + 20000; while (Date.now() < end) { /* a parser that never yields */ } return { text: 'late' }; } });`;
-  const SLOW_CLIENT = `import { createExtractClient as real } from '../engine/web/extract/client.js';
-export const createExtractClient = (o) => real({ ...o, interactive: true, workerUrl: new URL('./pools-worker.js', import.meta.url).href });`;
-  const REAL_CLIENT = `import { createExtractClient as real } from '../engine/web/extract/client.js';
-export const createExtractClient = (o) => real({ ...o, interactive: true });`;
   const REAL_STAGES = "export { STAGES } from '../engine/web/stages/index.js';";
+  // the slow-stages fixture (its OCR runs until it is stopped), with the real metadata and text stages
+  const SLOW_STAGES = `import { STAGES as SLOW } from './slow-stages.js';
+import { STAGES as REAL } from '../engine/web/stages/index.js';
+export const STAGES = SLOW.map((s) => (s.name === 'meta' ? REAL.find((r) => r.name === 'meta') : s)).concat(REAL.find((r) => r.name === 'text'));`;
+  // loaded by the leader before it sizes its pools: a 12-core machine with 8 GB, and a client that tells its options
+  const BIG_ML = `import { createMlClient as fake } from './ml.js';
+for (const [k, value] of [['hardwareConcurrency', 12], ['deviceMemory', 8]]) Object.defineProperty(navigator, k, { value, configurable: true });
+export const createMlClient = (o) => ({ ...fake(o), _debug: () => ({ ocrWorkers: o.ocrWorkers }) });`;
 
   async function serve(context) {
     await routeFixtures(context);
-    for (const [name, body] of Object.entries({ 'pools-worker.js': SLOW_WORKER, 'pools-slow.js': SLOW_CLIENT, 'pools-real.js': REAL_CLIENT, 'pools-stages.js': REAL_STAGES })) {
+    for (const [name, body] of Object.entries({ 'pools-stages.js': REAL_STAGES, 'pools-slow.js': SLOW_STAGES, 'pools-ml.js': BIG_ML })) {
       await context.route(new RegExp(`/__p07__/${name.replace('.', '\\.')}$`), (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body }));
     }
   }
   const query = (page, sql) => page.evaluate((q) => window.__p07.q(q), sql);
 
-  test('thumbnails appear while a slow document is being read', async ({ page, context }) => {
+  // extract: null = no test client: the leader makes the real one, with the options it gives it in the shipped app
+  test('the leader sizes every pool for the machine', async ({ page, context }) => {
     await serve(context);
     await openHarness(page, srv);
-    await startEngine(page, { extract: '__p07__/pools-slow.js', stages: '__p07__/pools-stages.js' });
+    await startEngine(page, { extract: null, ml: '__p07__/pools-ml.js', stages: '__p07__/pools-stages.js' });
+    const [pools, ml] = await page.evaluate(() => Promise.all(['_pools', '_mlDebug'].map((m) => window.__p07.engine._rpc.call(m, []))));
+    expect(pools).toMatchObject({ cores: 12, memoryGb: 8, lanes: { io: 4, extract: 4, ocr: 4, ml: 1, speech: 1, video: 1, embed: 1 },
+      extract: { bulk: { size: 4 }, render: { size: 1 }, hash: { size: 1 } } });
+    expect(ml).toEqual({ ocrWorkers: 4 });
+  });
+
+  test('thumbnails appear while a slow document is being read', async ({ page, context }) => {
+    await serve(context);
+    await context.route(/\/engine\/web\/extract\/worker\.js$/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: SLOW_WORKER }));
+    await openHarness(page, srv);
+    await startEngine(page, { extract: null, stages: '__p07__/pools-slow.js' });
     const png = textPng(['HARBOUR REPORT']).toString('base64');
     await page.evaluate(async (b64) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const dir = await window.__p07.tree('Pools', { 'a.txt': 'one', 'b.txt': 'two', 'shot.png': bytes });
+      const dir = await window.__p07.tree('Pools', { 'a.txt': 'one', 'b.txt': 'two', 'c.txt': 'three', 'd.txt': 'four', 'e.txt': 'five', 'shot.png': bytes });
       await window.__p07.engine.addRoot({ source: 'handle', handle: dir });
     }, png);
-    const running = () => query(page, "SELECT count(*) AS n FROM tasks WHERE stage = 'text' AND state = 1").then((r) => r[0].n);
+    const running = (stage = 'text') => query(page, `SELECT count(*) AS n FROM tasks WHERE stage = '${stage}' AND state = 1`).then((r) => r[0].n);
+    // the only bulk worker of a small machine is taken, or on a bigger one as many as there are documents
     await expect.poll(running, { timeout: 30000 }).toBeGreaterThan(0);
+    const bulk = () => page.evaluate(() => window.__p07.engine._rpc.call('_pools', [])).then((p) => p.extract.bulk);
+    await expect.poll(async () => { const b = await bulk(); return b.busy === b.size; }, { timeout: 15000 }).toBe(true);
     const out = await page.evaluate(async () => {
       const id = (await window.__p07.q("SELECT id FROM files WHERE rel_path = 'shot.png'"))[0].id;
       const t0 = performance.now();
@@ -461,7 +521,7 @@ export const createExtractClient = (o) => real({ ...o, interactive: true });`;
     test.skip(!existsSync(path.join(APP, 'vendor/hash-wasm/sha256.mjs')), 'vendor files missing');
     await serve(context);
     await openHarness(page, srv);
-    await startEngine(page, { extract: '__p07__/pools-real.js', stages: '__p07__/pools-stages.js' });
+    await startEngine(page, { extract: null, stages: '__p07__/pools-stages.js' });
     const n = 9 * 1024 * 1024;
     await page.evaluate(async (size) => {
       const a = new Uint8Array(size).fill(7);

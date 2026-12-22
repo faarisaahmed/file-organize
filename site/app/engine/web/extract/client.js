@@ -28,7 +28,9 @@
 //
 // Scheduling: each worker runs ONE job at a time, so the watchdog can terminate a hung worker without failing
 // innocent calls. Jobs wait in a priority queue per lane: interactive renders (thumbnails, page renders, image
-// size/decode) first, then meta, then extract. Watchdog per call (from dispatch, not queueing): when it fires the worker is
+// size/decode) first, then meta, then extract - but after two meta jobs in a row a waiting extract job goes next: without
+// that, no text at all became searchable until the metadata of the whole library was read (25,000 files: 13 minutes).
+// Watchdog per call (from dispatch, not queueing): when it fires the worker is
 // terminated, the call settles (E_TIMEOUT for extract/meta, null for renders) and a fresh worker is started for the
 // next job. Workers are also recycled after `maxJobsPerWorker` jobs (bounded leaks, like the Mac's io worker after
 // 500 files) and stopped after `idleKillMs` without work (render.idleKillSec).
@@ -39,6 +41,7 @@ const WORKER_URL = new URL('./worker.js', import.meta.url).href;
 const PRIORITY = { renderThumb: 0, renderPage: 0, imageSize: 0, decodeImage: 0, meta: 1, extract: 2, quickHashes: 0, sha256: 1 };
 const LANE = { renderThumb: 'render', renderPage: 'render', imageSize: 'render', sha256: 'hash', quickHashes: 'hash' };
 const MAX_BULK = 4;
+const META_RUN = 2;                 // meta jobs in a row while an extract job waits
 
 const blankExtracted = (error, method = 'error') => ({ text: '', embeddedTitle: '', metaText: '', symbols: '', symbolDefs: [],
   pages: [], cues: [], needsOcr: false, ocrPages: [], fields: {}, truncated: false, method, error });
@@ -56,7 +59,7 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
     sha256: 60000, quickHashes: 60000, ...timeouts,
   };
   // lane -> {name, size, workers: Set<{lane, w, rpc, busy, jobs, idle}>, queue: jobs waiting}
-  const makeLane = (name, size) => ({ name, size, workers: new Set(), queue: [] });
+  const makeLane = (name, size) => ({ name, size, workers: new Set(), queue: [], metaRun: 0 });
   const lanes = { bulk: makeLane('bulk', bulkSize(count)), render: makeLane('render', 1), hash: makeLane('hash', 1) };
   const everyLane = Object.values(lanes);
   const laneFor = (method, background) => {
@@ -112,6 +115,18 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
     return settle(job, 'ok', null);
   }
 
+  /** The first job of the sorted queue, except that a waiting extract job goes after META_RUN meta jobs in a row. */
+  function next(lane) {
+    const { queue } = lane;
+    const first = queue[0].method;
+    if (first === 'meta' && lane.metaRun >= META_RUN) {
+      const i = queue.findIndex((j) => j.method === 'extract' && !j.done);
+      if (i > 0) { lane.metaRun = 0; return queue.splice(i, 1)[0]; }
+    }
+    lane.metaRun = first === 'meta' ? lane.metaRun + 1 : first === 'extract' ? 0 : lane.metaRun;
+    return queue.shift();
+  }
+
   function pump(lane) {
     if (closed) return;
     const { queue, workers } = lane;
@@ -121,7 +136,7 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
       for (const s of workers) if (!s.busy) { slot = s; break; }
       if (!slot && workers.size < lane.size) slot = spawn(lane);
       if (!slot) return;
-      const job = queue.shift();
+      const job = next(lane);
       if (job.done) continue;
       run(slot, job);
     }

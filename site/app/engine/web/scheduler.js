@@ -29,6 +29,8 @@
 //     lane without queued rows does not claim at all.
 //   - a finished task's slot is refilled in the transaction that stores its result: the workers keep reading while the
 //     writer writes. Its row stays state 1 until the result is stored (at most MAX_STORING results per slot wait).
+//     Not so for the stages a crash fails at once (CRASH_FAIL_STAGES): their slot stays taken until the result is stored,
+//     so a crash never fails more files than the lane has slots.
 //   - createQueueCounts: task and coverage counters kept in SQLite's in-memory temp database by triggers, so every
 //     claim, result, enqueue, delete and rollback is counted exactly, whoever writes; compared with the full GROUP BY every 30 s.
 //   - noteTyping(): heavy lanes (OCR, labels, speech, video) start nothing for 2 s after a typing-mode search.
@@ -349,9 +351,11 @@ export function createScheduler(o) {
     }
   }
 
-  // Claims only as many rows as the lane can start now (at most CLAIM = 20, §7.2), so state=1 always means "running
-  // in a lane": after a tab crash, recover() blames exactly the files that were being read, not up to 20 rows that
-  // were merely waiting in a buffer, and QueueStatus never shows waiting rows as running (e.g. under a battery pause).
+  // Claims only as many rows as the lane can start now (at most CLAIM = 20, §7.2), so state=1 means "running in a lane,
+  // or read and about to be stored", never "waiting in a buffer", and QueueStatus never shows waiting rows as running
+  // (e.g. under a battery pause). After a tab crash recover() blames these rows. For OCR, labels, speech and video,
+  // which it fails at once, that is at most one row per slot; for the light stages a few files already read may be
+  // among them, which costs those one of their attempts.
   function claim(lane, free) {
     const n = Math.max(1, Math.min(CLAIM, free));
     lane.claiming = true;
@@ -459,9 +463,12 @@ export function createScheduler(o) {
     const t0 = Date.now();
     try {
       const stored = writer.submit((d) => repo.applyResult(d, task.file_id, task.stage, result, { version: stage ? stage.version : null }));
-      // the slot is free now: its next claim goes into the same transaction as this result
-      entry.storing = true;
-      refill(lane);
+      // the slot is free now: its next claim goes into the same transaction as this result. A stage that recover()
+      // fails after a crash keeps its slot instead: a file that was read must not pile up in state 1 and be blamed.
+      if (!CRASH_FAIL_STAGES.has(task.stage)) {
+        entry.storing = true;
+        refill(lane);
+      }
       const outcome = await stored;
       if (outcome === 'retry') retryLook = 0;
       if (outcome === 'done' || outcome === 'skipped' || outcome === 'failed') lane.done.push(t0);
