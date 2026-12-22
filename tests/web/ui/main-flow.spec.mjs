@@ -215,7 +215,8 @@ test('no results: "Nothing contains", remove-filter suggestion; errors show Try 
 test('every P11 key of §3.10 is registered exactly once', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'web' } });
   const keys = await pageKeys(page);
-  const mine = keys.filter((k) => k.owner === 'P11').map((k) => `${k.scope}:${k.combo}`.toLowerCase()).sort();
+  const mine = keys.filter((k) => ['P11', 'W2-PREVIEW'].includes(k.owner))     // the preview's keys carry its own name since v2
+    .map((k) => `${k.scope}:${k.combo}`.toLowerCase()).sort();
   const expected = [
     'global:Mod+K', 'global:/', 'global:Mod+[', 'global:Mod+]',
     'list:ArrowDown', 'list:ArrowUp', 'list:Enter', 'list:Mod+Enter', 'list:S', 'list:G', 'list:F',

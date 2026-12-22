@@ -33,7 +33,7 @@ async function boot(page, fake = {}, size = WIDE) {
       return clone(this.state.settings);
     };
     const f = e.state.files.find((x) => x.id === 4);
-    if (f) f.tags = [...f.tags, 'invoices'];
+    if (f) { f.tags = [...f.tags, 'invoices']; e.state.tags.push({ id: 900, name: 'invoices' }); }
     const home = e.home.bind(e);
     e.home = async () => {
       const h = await home();
@@ -523,6 +523,25 @@ test('opening a saved search marks it seen', async ({ page }) => {
   clean(app);
 });
 
+test('a filter typed after the words keeps its counts when it turns into a pill', async ({ page }) => {
+  const app = await boot(page);
+  await search(page, 'passport type:pdf');
+  await expect.poll(() => get(page, 'q')).toBe('type:pdf passport');
+  await expect.poll(async () => { const f = await get(page, 'facets'); return f && f.q; }).toBe('type:pdf passport');
+  clean(app);
+});
+
+test('opening Sift writes no history entry; the first search does', async ({ page }) => {
+  const app = await boot(page);
+  expect(await page.evaluate(() => Boolean(history.state && history.state.sift))).toBe(false);
+  await search(page, 'invoice');
+  await expect.poll(() => page.evaluate(() => history.state && history.state.sift && history.state.sift.q)).toBe('invoice');
+  await page.goBack();
+  await expect.poll(() => get(page, 'q')).toBe('');
+  await expect(page.locator('body')).not.toHaveClass(/mode-results/);
+  clean(app);
+});
+
 // ---------------------------------------------------------------------------------------------------- toolbar
 test('toolbar: centred field, quiet status, progress line while reading', async ({ page }) => {
   const app = await boot(page);
@@ -531,12 +550,14 @@ test('toolbar: centred field, quiet status, progress line while reading', async 
   expect(field.height).toBe(36);
   expect(Math.abs((field.x + field.width / 2) - (bar.x + bar.width / 2))).toBeLessThan(24);
   await expect(page.locator('.tb-more')).toBeHidden();
-  await expect(page.locator('.tb-progress')).toBeHidden();
   const queue = (n) => page.evaluate((left) => {
     const q = JSON.parse(JSON.stringify(__sift.store.get('queue')));
-    q.stages = { ...q.stages, text: { queued: left, running: 0, blocked: 0, failed: 0 } };
+    const idle = Object.fromEntries(Object.keys(q.stages || {}).map((k) => [k, { queued: 0, running: 0, blocked: 0, failed: 0 }]));
+    q.stages = { ...idle, text: { queued: left, running: 0, blocked: 0, failed: 0 } };
     __siftFake.emit('queue', q);
   }, n);
+  await queue(0);                                                       // the fake engine starts in the middle of its work
+  await expect(page.locator('.tb-progress')).toBeHidden();
   await queue(200);
   const line = page.getByRole('progressbar', { name: 'Reading your files' });
   await expect(line).toBeVisible();
@@ -558,8 +579,7 @@ test('phone: the status is a dot, settings and history are in ⋯, the palette s
   await expect(page.locator('.tb-gear')).toBeHidden();
   await expect(page.locator('.tb-status-text')).toBeHidden();
   await input(page).click();
-  const box = await page.locator('.sg').boundingBox();
-  expect([Math.round(box.x), Math.round(box.width)]).toEqual([8, 374]);
+  await expect.poll(async () => { const b = await page.locator('.sg').boundingBox(); return [Math.round(b.x), Math.round(b.width)]; }).toEqual([8, 374]);   // once it has sprung open
   await page.keyboard.press('Escape');
   await page.locator('.tb-more').click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();

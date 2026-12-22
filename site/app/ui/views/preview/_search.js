@@ -137,6 +137,11 @@ function createController(ctx) {
     }
     saveView();
   }
+  /** The page the app opened on gets its state just before the first search leaves it: opening Sift changes no history. */
+  function recorded() {
+    const H = sessionHistory();
+    return !H || Boolean(H.state && H.state.sift);
+  }
   function patchEntry(patch) {
     const e = cur();
     if (!Object.keys(patch).some((k) => e[k] !== patch[k])) return;
@@ -145,7 +150,7 @@ function createController(ctx) {
   }
   /** Commit a query: a new entry, or the same entry when it only continues the typing that made it (`typed`). */
   function pushEntry(entry, { typed = false, field = false } = {}) {
-    if (replaceTimer) writeState('replace');
+    if (replaceTimer || !recorded()) writeState('replace');
     const e = cur();
     // Recents is always newest first; the next search goes back to the user's own order
     if (e.all && !entry.all) store.set({ sort: (store.get('settings') || {})['ui.sort'] === 'newest' ? 'newest' : 'relevance' });
@@ -288,6 +293,8 @@ function createController(ctx) {
     return scope ? plainWords(store.get('text')).join(' ') : store.get('text');
   }
 
+  let rewritten = null;                 // {from, to}: the query as typed and with its filters moved into pills
+
   function applyResult(raw, mode, prefer) {
     const res = { ...raw, typing: mode === 'typing' || isShortText(plainTextOf()) };
     const q = store.get('q');
@@ -298,6 +305,7 @@ function createController(ctx) {
     const patch = { result: res };
     if (a.changed) {
       patch.pills = a.pills; patch.text = a.text; patch.q = composeQ(a.pills, a.text);
+      rewritten = { from: q, to: patch.q };
     }
     pendingLive = null;
     patch.newMatches = 0;
@@ -351,7 +359,10 @@ function createController(ctx) {
       const f = await engine.facets(q, { channel: 'main' });
       arrived = true;
       clearTimeout(facetsTimer);
-      if (store.get('q') === q || composeQ(store.get('pills'), store.get('text')) === q) store.set({ facets: { ...f, q } });
+      const now = store.get('q');
+      const same = now === q || composeQ(store.get('pills'), store.get('text')) === q;
+      // 'passport type:pdf' became 'type:pdf passport' when its filter turned into a pill: the counts still fit
+      if (same || (rewritten && rewritten.from === q && rewritten.to === now)) store.set({ facets: { ...f, q: same ? q : now } });
     } catch (e) {
       arrived = true;
       clearTimeout(facetsTimer);
@@ -545,7 +556,8 @@ function createController(ctx) {
       const here = cleanEntry(w.history.state && w.history.state.sift);
       let stored = null;
       try { stored = JSON.parse(w.sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { /* none */ }
-      if (!here || !restoreView) { writeState('replace'); return false; }
+      if (!here) return false;
+      if (!restoreView) { writeState('replace'); return false; }
       const list = (stored && Array.isArray(stored.list) ? stored.list : []).map(cleanEntry).filter(Boolean).slice(-(BACK_MAX + 1));
       const i = list.findIndex((x) => x.n === here.n);
       if (i >= 0) { nav.list = list; nav.i = i; } else { nav.list = [here]; nav.i = 0; }
