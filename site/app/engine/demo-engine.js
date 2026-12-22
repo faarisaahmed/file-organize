@@ -94,13 +94,13 @@ const SAMPLE = [
     ocr: ['Lemon olive oil cake', '3 eggs · 200 g sugar · 2 lemons', '120 ml olive oil · 180 g flour', 'Bake 40 minutes at 180°C'], at: [0.06, 0.26, 0.07, 0.06],
     tags: ['recipes'] },
   { rel: 'Pictures/2026/IMG_5102.HEIC', kind: 'image', ext: 'heic', size: 2311840, ago: 124, dims: [4032, 3024], junk: true,
-    title: 'Dog on the beach, Aug 18, 2026', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-dog', cats: ['photo'],
+    title: 'Dog on the beach', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-dog', cats: ['photo'],
     labels: [['dog', 0.95], ['beach', 0.86], ['sea', 0.7]], suggested: ['pets'], tags: ['holiday 2026'], fav: true },
   { rel: 'Pictures/2026/IMG_5103.HEIC', kind: 'image', ext: 'heic', size: 2201002, ago: 124, dims: [4032, 3024], junk: true,
-    title: 'Sunset over the sea, Aug 18, 2026', camera: 'iPhone 15 Pro', gps: true, scene: 'sunset', cats: ['photo'],
+    title: 'Sunset over the sea', camera: 'iPhone 15 Pro', gps: true, scene: 'sunset', cats: ['photo'],
     labels: [['sunset', 0.9], ['sea', 0.78]], tags: ['holiday 2026'] },
   { rel: 'Downloads/IMG_5102 copy.HEIC', kind: 'image', ext: 'heic', size: 2311840, ago: 110, dims: [4032, 3024], junk: true,
-    title: 'Dog on the beach, Aug 18, 2026', scene: 'beach-dog', cats: ['photo'], labels: [['dog', 0.95], ['beach', 0.86]], dupOf: 'Pictures/2026/IMG_5102.HEIC' },
+    title: 'Dog on the beach', scene: 'beach-dog', cats: ['photo'], labels: [['dog', 0.95], ['beach', 0.86]], dupOf: 'Pictures/2026/IMG_5102.HEIC' },
   { rel: 'Pictures/2026/IMG_5230.jpg', kind: 'image', ext: 'jpg', size: 3001221, ago: 120, dims: [3024, 4032], junk: true,
     title: 'Menu at Tasca do Mar', camera: 'iPhone 15 Pro', gps: true, scene: 'menu', cats: ['photo'],
     ocr: ['TASCA DO MAR', 'Grilled sardines  12.50', 'Octopus salad  9.00', 'Clams Bulhão Pato  14.00', 'Custard tart  2.00'], at: [0.22, 0.24, 0.05, 0.04],
@@ -205,7 +205,7 @@ const SAMPLE = [
     speech: [[2, 'Okay, next we deploy the staging server and check the dashboard.'], [5.5, 'Everything is green.']], tags: ['work'] },
 
   // ---------------------------------------------------------------- code
-  { rel: 'Code/billing/final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 1822, ago: 8, junk: true, title: 'Invoice parser: turn supplier invoices into line items',
+  { rel: 'Code/billing/final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 1822, ago: 8, junk: true, title: 'Invoice parser for supplier invoices',
     content: '"""Invoice parser: turn supplier invoices into line items."""\nimport re\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass InvoiceLine:\n    description: str\n    amount_cents: int\n\n\ndef parse_invoice(text: str) -> list[InvoiceLine]:\n    """Return the line items of an invoice."""\n    out = []\n    for m in re.finditer(r"^(.+?)\\s+€([\\d,.]+)$", text, re.M):\n        out.append(InvoiceLine(m.group(1).strip(), round(float(m.group(2).replace(",", "")) * 100)))\n    return out\n\n\ndef total_cents(lines: list[InvoiceLine]) -> int:\n    return sum(line.amount_cents for line in lines)\n', tags: ['work'] },
   { rel: 'Code/billing/test_final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 640, ago: 8,
     content: 'from final_v2 import parse_invoice, total_cents\n\n\ndef test_parse_invoice_reads_two_lines():\n    lines = parse_invoice("Website redesign   €980.00\\nHosting   €260.00")\n    assert total_cents(lines) == 124000\n' },
@@ -1540,7 +1540,7 @@ export class DemoEngine {
       .replace(/[/:\\]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60);
     const why = f.text.ocr ? (f.kind === 'video' ? 'From the text on screen' : 'From the text in the image') : f.text.transcript ? 'From what is said'
       : f.kind === 'code' ? 'From the code' : f.labels.length ? 'From what is in the photo' : 'From the file contents';
-    return { id: f.id, current: f.name, suggested: `${d} ${stem}.${f.ext}`, reason: why };
+    return { id: f.id, current: f.name, suggested: `${d} ${stem.charAt(0).toUpperCase()}${stem.slice(1)}.${f.ext}`, reason: why };
   }
   async suggestNames(ids) { await this._enter('suggestNames'); return ids.map((id) => this._suggest(id)); }
 
@@ -1611,7 +1611,7 @@ export class DemoEngine {
     const verb = { rename: 'Rename', move: 'Move', trash: 'Move to Trash:', dedupe: 'Remove duplicates:', undo: 'Put back' }[op];
     const plan = { planId, planHash: 'demo' + this.seq, op, title: `${verb} ${n} sample file${n === 1 ? '' : 's'}`, items,
       totals: { count: n, bytes, skipped: items.length - n },
-      warnings: op === 'undo' ? [] : [{ code: 'demo', message: 'Sample library: only this list changes, nothing on your computer.', count: n }],
+      warnings: op === 'undo' ? [] : [{ code: 'demo', message: 'Sample library: only this list changes, nothing on your computer.' }],
       expiresAt: Math.floor(Date.now() / 1000) + 900 };
     this.state.plans.set(planId, { plan, changes, ...extra });
     return clone(plan);

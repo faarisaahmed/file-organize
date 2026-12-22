@@ -13,7 +13,7 @@ export async function run(t) {
     await t.closeAll();
     await t.search(q);
     await page.locator(HITS).first().waitFor({ timeout: 10000 });
-    const hit = (await t.runQuery(q)).hits.find((h) => !name || h.name === name);
+    const hit = (await t.runQuery(q)).hits.find((h) => !name || h.relPath.split('/').pop() === name);
     if (!hit) throw new Error(`${q}: ${name} not found`);
     await page.evaluate((id) => { document.activeElement.blur(); globalThis.__sift.store.set({ previewId: id, palette: false }); }, hit.id);
     await page.mouse.move(2, 798);
@@ -72,6 +72,8 @@ export async function run(t) {
   });
   await t.step('rename', async () => {
     await t.closeAll();
+    await t.search('is:unnamed');                       // the sheet takes the kind of each file from the results
+    await page.locator(HITS).first().waitFor({ timeout: 10000 });
     const ids = await page.evaluate(async () => (await globalThis.__sift.engine.search('is:unnamed', { limit: 100 })).hits
       .filter((h) => ['IMG_4821.jpg', 'recording.m4a', 'download.pdf', 'final_v2.py', 'IMG_5102.HEIC', 'Untitled 3.docx', 'scan_0002.pdf'].includes(h.name)).map((h) => h.id));
     await page.evaluate(async (list) => { const a = await import(new URL('ui/actions.js', document.baseURI).href); await a.rename(list); }, ids);
@@ -98,7 +100,7 @@ export async function run(t) {
         await lp.waitForTimeout(500);
       };
       await settle();
-      await t.shoot('page-top', { page: lp, settleMs: 7000 });          // the typing animation has written the search
+      await t.shoot('page-top', { page: lp, settleMs: 3000 });
       await t.shoot('page', { page: lp, fullPage: true, settleMs: 1200 });
       t.data.overflow = {};
       for (const width of [390, 768]) {

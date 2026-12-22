@@ -20,6 +20,9 @@ const SCENES = [
   ['photo-search', 'dog on a beach', 'photos/IMG_2201.jpg'],
 ];
 
+const RENAMES = ['photos/IMG_4821.jpg', 'docs/Untitled 3.docx', 'Screenshots/Screenshot 2024-07-09 at 16.42.10.png', 'video/Screen Recording 2024-06-02.mov',
+  'scans/scan0007.pdf', 'audio/New Recording 12.m4a', 'photos/IMG_2205.jpg'];
+
 export async function beforeIndex(t) {
   mkdirSync(path.join(t.env.fxDir, 'photos'), { recursive: true });
   for (const f of readdirSync(PHOTOS).filter((n) => n.endsWith('.jpg'))) copyFileSync(path.join(PHOTOS, f), path.join(t.env.fxDir, 'photos', f));
@@ -51,12 +54,12 @@ export async function run(t) {
   }
   await t.step('readable-names', async () => {
     await t.closeAll();
-    await page.evaluate(async () => {
-      const { engine } = globalThis.__sift;
-      const ids = (await engine.search('is:unnamed', { limit: 100 })).hits.filter((h) => h.smartTitle && h.status === 'ok').slice(0, 7).map((h) => h.id);
-      const a = await import(new URL('ui/actions.js', document.baseURI).href);
-      await a.rename(ids);
-    });
+    await t.search('is:unnamed');                       // the sheet takes the kind of each file from the results
+    await page.locator('#results-list [role="option"]').first().waitFor({ timeout: 15000 });
+    const hits = (await t.runQuery('is:unnamed', { limit: 100 })).hits;
+    const ids = RENAMES.map((rel) => hits.find((h) => h.relPath === rel)).filter(Boolean).map((h) => h.id);
+    if (ids.length < 4) throw new Error(`only ${ids.length} of the unclear names found: ${hits.map((h) => h.relPath).join(', ')}`);
+    await page.evaluate(async (list) => { const a = await import(new URL('ui/actions.js', document.baseURI).href); await a.rename(list); }, ids);
     await page.locator('.organize-sheet .plan-row').first().waitFor({ timeout: 20000 });
     await page.evaluate(() => document.activeElement.blur());
     await page.waitForTimeout(1500);
