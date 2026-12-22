@@ -979,6 +979,7 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
 | W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
 | W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
+| W3-OCR | `engine/web/scheduler.js`, `engine/web/leader.js` (start-up / `modelReady` call only), their specs in `tests/web/engine/` | reading photos again with `ppocr-v5`, by the rules below; no other stage, lane or model |
 | W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
 | W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
@@ -1001,6 +1002,15 @@ for the build, review and continue rounds alike:
 - `mac/sift/search/service.py` belongs to W3-MAC: W3-QUERY changes only the sort check, when `git status` shows the file clean, and
   commits it at once. W3-MAC keeps that change.
 - `demo-engine.js` belongs to W3-SHOWCASE (runs later): it must accept the two new sort values as well.
+- W3-OCR, reading photos again (approved 2026-12-22). When `ppocr-v5` becomes ready, finished `ocr` tasks of IMAGES whose producer is Tesseract are
+  queued again at `polish` priority, each at most once per install; the mark survives a reload. Photos Tesseract read only because
+  the heavy slot was taken go again when it is free. Each rule needs a spec:
+  1. The old text stays searchable until the new result is stored. A failure, a cancel, no turn in time, or the helper being removed first
+     leaves the old text and the task's `done` state as they were; a second Tesseract reading never replaces the first.
+  2. It cannot loop: a photo that gets no turn waits for the slot, it is not queued again and again.
+  3. It keeps to pause, the hold while typing and the reading order: new files always go first. Queue in batches, so that 25,000 photos do
+     not block the page.
+  4. Tags, stars, names and moves made by the user are untouched. Scanned PDFs and video frames are not queued. Nothing happens without the helper.
 - Photo titles carry the day without the clock time (W3-QUERY's brief); suggested file names keep the time. `docs/SPEC.md` still shows
   "3 Mar 2024, 14:02" and "10:11" in three places (section 1 table, 11.5 rule 7, 14.3 row): W3-SHOWCASE, its owner, brings them up to date.
 
