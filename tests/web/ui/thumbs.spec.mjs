@@ -73,12 +73,13 @@ test('text-heavy pictures fit inside the tile (contain), photos fill it (cover)'
   });
   await search(page, 'type:photos');
   await asGrid(page);
-  const fit = (id) => page.locator(`#results-list #hit-${id} .thumb-l.has-img img`).evaluate((img) => getComputedStyle(img).objectFit);
+  // retried: the grid may still replace a tile while it settles, and a detached <img> has no computed style
+  const fitIs = (id, v) => expect(page.locator(`#results-list #hit-${id} .thumb-l.has-img img`)).toHaveCSS('object-fit', v);
   await expect(page.locator('#results-list #hit-2 .thumb-l.has-img img')).toBeVisible();
   await expect(page.locator('#results-list #hit-3 .thumb-l.has-img img')).toBeVisible();
-  expect(await fit(2)).toBe('contain');
+  await fitIs(2, 'contain');
   await expect(page.locator('#results-list #hit-2 .thumb-l')).toHaveClass(/fit-contain/);
-  expect(await fit(3)).toBe('cover');
+  await fitIs(3, 'cover');
   await expect(page.locator('#results-list #hit-3 .thumb-l')).not.toHaveClass(/fit-contain/);
   // the contained picture is whole: its drawn width fits the tile (no text cut at the left and right edges)
   const box = await page.locator('#results-list #hit-2 .thumb-l').boundingBox();
@@ -93,7 +94,7 @@ test('text-heavy pictures fit inside the tile (contain), photos fill it (cover)'
   await search(page, 'is:screenshot');
   await asGrid(page);
   await expect(page.locator('#results-list #hit-1 .thumb-l')).toHaveClass(/fit-contain/);
-  expect(await fit(1)).toBe('contain');
+  await fitIs(1, 'contain');
   expect(app.errors).toEqual([]);
 });
 
