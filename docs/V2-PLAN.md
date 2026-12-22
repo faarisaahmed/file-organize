@@ -966,6 +966,23 @@ gh run download <id> -n screenshots -D <scratch dir>
 | W3-QUERY | core `query`/`query_parser`, `dates`, `plan`, `smarttitle` (both ports), `site/app/engine/contract.js`, `site/app/engine/web/storage.js`, `mac/sift/settings.py`, `ui/views/results.js` (sort menu only), `tools/gen_vectors.py`, `tests/vectors/{query,dates,plan,smarttitle,naming}.json`, `tests/py/core/test_vectors.py`, `tests/js/core/vectors.test.mjs`, `tests/web/ui/v2-query*.spec.mjs` |
 | W3-SHOWCASE | `site/app/engine/demo-engine.js`, `ui/views/topbar.js` (demo chip and placeholder only), `site/{index.html,landing.css,privacy.html,404.html}`, `site/assets/**`*, `site/screenshot.png` (delete), `README.md`, `docs/SPEC.md`, `docs/screenshots/*`, `docs/release-checklist.md`, `tests/audit/landing.test.mjs`, `tests/js/preview/demo-engine.test.mjs`, `tests/web/preview/shoot-demo.mjs`, `tests/web/ui/v2-demo*.spec.mjs`, `tests/e2e/shots/{final,landing,legacy-final}.mjs` |
 
+**Ownership amendments for wave 3 (approved by the main session, 2026-12-22).** These count as owned files under rule 11.0.2,
+for the build, review and continue rounds alike:
+
+| Package | Extra files | Limited to |
+|---|---|---|
+| W3-OCR | `engine/web/ml/client.js` | the `ppocr` heavy lane and `photoText(image, {signal})`; speech and labels behaviour unchanged |
+| W3-SPEECH | `engine/web/ml/client.js` | `SPEECH_MODELS`, the choice of speech model and `transcribe()` |
+| W3-SPEECH | `engine/web/leader.js` | `MODEL_SUBSTITUTES` |
+| W3-SPEECH | `tests/web/ml/units.test.mjs`, `tests/web/engine/core-fixes.spec.mjs`, `tests/audit/network-audit.mjs`, `tests/e2e/perf.mjs` | the speech model ids they pin or download |
+
+- **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
+  `git log -- site/app/engine/web/ml/client.js` shows W3-OCR's commit and `git status` shows the file clean. If W3-OCR's build
+  round ends without that commit, W3-SPEECH goes ahead. Edit, test and commit it in one short step; never leave it uncommitted.
+- W3-SPEECH lands the switch-over (stage roles, bundle flags, substitutes, ids in tests and e2e) as ONE commit, so main never offers a
+  model it cannot use. Anyone who already has a Whisper helper keeps working speech with no new download.
+- `network-audit.mjs`: swap the ids only. Do not loosen a check.
+
 `*` = new file. Paths under `ui/` and `engine/` are under `site/app/`.
 
 ### 11.2 Wave 1: foundation (4 packages, run in parallel)
