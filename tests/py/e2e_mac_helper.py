@@ -61,7 +61,7 @@ def make_library(dst: Path) -> Path:
     shutil.copytree(FIXTURES, dst, symlinks=True, ignore=lambda d, names: ["manifest.json"] if Path(d) == FIXTURES else [])
     for p in sorted(dst.rglob("*"), key=lambda x: -len(x.parts)):     # copy2 keeps file mtimes; fix dirs too
         src = FIXTURES / p.relative_to(dst)
-        if p.is_symlink():
+        if p.is_symlink() and os.utime in os.supports_follow_symlinks:        # Windows cannot date a link
             st = os.lstat(src)
             os.utime(p, (st.st_mtime, st.st_mtime), follow_symlinks=False)
     return dst
