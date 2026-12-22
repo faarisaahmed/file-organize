@@ -34,6 +34,7 @@
   "priorities": {"user": 0, "metaText": 1, "ocrScreens": 2, "hashLabels": 3, "ocrPhotos": 4, "speech": 5, "video": 6, "polish": 7},
   "retry": {"maxAttempts": 3, "backoffBaseSec": 30, "backoffFactor": 4},
   "missing": {"purgeDays": 30, "massShare": 0.2, "massMin": 50},
+  "scan": {"confirmFiles": 50000},
   "typing": {"debounceMs": 120, "settleMs": 600, "liveRefreshMs": 5000},
   "mac": {"readers": 4, "writer": {"batchFiles": 200, "batchMs": 250}, "reconcileEveryMin": 15,
           "fsevents": {"quietMs": 750, "maxMs": 5000}, "speechIdleKillSec": 300, "minFreeBytes": 5000000000,
