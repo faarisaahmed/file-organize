@@ -985,6 +985,11 @@ for the build, review and continue rounds alike:
 - W3-SPEECH lands the switch-over (stage roles, bundle flags, substitutes, ids in tests and e2e) as ONE commit, so main never offers a
   model it cannot use. Anyone who already has a Whisper helper keeps working speech with no new download.
 - `network-audit.mjs`: swap the ids only. Do not loosen a check.
+- W3-SPEECH, commit ce558f6 reviewed by the main session: the change to `declaredModels()`'s use of `MODEL_SUBSTITUTES` in `leader.js` and the
+  regenerated `LICENSES/THIRD_PARTY.md` are approved. "No new download" holds for an installed whisper-tiny.en. Accepted exception: a
+  whisper-base installed from the first release has the q8 encoder, so it needs a download before NEW recordings are read; old transcripts
+  stay. Still to do unless a spec already shows it: an upgrade spec with (1) only whisper-tiny.en installed: still listed, ready and used, nothing
+  fetched; (2) only the old whisper-base files installed: speech waits with a clear download offer, no error, transcripts kept.
 - W3-QUERY: `largest` and `name` land in both engines and the UI in ONE commit, with the menu entries shown in that same commit, so there is
   never a dead or failing entry. An unknown sort value is still rejected with E_BAD_REQUEST. Both ports stay identical (vectors), and
   each engine has a test that Largest first really orders by size, over more than one page of results.
