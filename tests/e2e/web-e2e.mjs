@@ -26,6 +26,7 @@
 //   npx playwright test tests/e2e/web-e2e.mjs                         # Playwright Chromium
 //   SIFT_PW_CHANNEL=chrome npx playwright test tests/e2e/web-e2e.mjs  # installed Google Chrome
 //   SIFT_E2E_MODE=drop|fsa|snapshot|all (default all); SIFT_FIXTURES=<dir> (default tests/_generated/fixtures)
+import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from 'playwright/test';
 import {
   setupSite, guardNetwork, collectErrors, openRealApp, fillOpfsFolder, waitIdle, runQuery, fileDebug, manifest, pendingTasks,
@@ -218,6 +219,35 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
         const perEngine = rows.filter((r) => r.perEngineWhy).map((r) => `per-engine ${JSON.stringify(r.manifestQuery)} -> ${JSON.stringify(r.query)} (${r.file}): ${r.perEngineWhy}`);
         for (const l of report.concat(skipped, perEngine)) log(l);
         for (const f of failures) log(`DEBUG ${f.row.query}: ${JSON.stringify(f.debug).slice(0, 1500)}`);
+        // TEMPORARY (W3-SPEECH): what Chrome decoded for a speech row that failed, and what the model makes of it
+        for (const f of failures.filter((x) => x.row.expect && x.row.expect.reasonKind === 'speech').slice(0, 1)) {
+          const b64 = readFileSync(`${env.fxDir}/${f.row.file}`).toString('base64');
+          const out = await page.evaluate(async (data) => {
+            const at = (p) => new URL(p, location.href).href;
+            const { decodeAudio } = await import(at('./engine/web/host.js'));
+            const { spawnWorker } = await import(at('./engine/web/worker-boot.js'));
+            const { createRpc } = await import(at('./engine/rpc.js'));
+            const file = new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], 'x.m4a', { type: 'audio/mp4' });
+            const { samples } = await decodeAudio({ file });
+            const u8 = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+            let bin = '';
+            for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192));
+            const w = createRpc(spawnWorker(at('./engine/web/ml/speech-worker.js'), { name: 'debug-speech' }));
+            const texts = {};
+            const say = async (name, pcm) => { texts[name] = (await w.call('transcribePcm', [pcm, { model: 'moonshine-base' }])).text; };
+            const pad = (a, b) => { const o = new Float32Array(samples.length + (a + b) * 16000); o.set(samples, a * 16000); return o; };
+            await say('as is', samples.slice());
+            for (const [a, b] of [[0.25, 0], [0.25, 0.25], [0, 0.5], [0.5, 0.5]]) await say(`pad ${a} ${b}`, pad(a, b));
+            await say('gain 0.5', samples.map((v) => v * 0.5));
+            const { loadTransformers } = await import(at('./engine/web/ml/tf.js'));
+            const { loadMoonshine } = await import(at('./engine/web/ml/moonshine.js'));
+            const m = await loadMoonshine(await loadTransformers({ threads: 1 }));
+            texts['1 thread, whole'] = await m.transcribe(samples.slice());
+            return { pcm: btoa(bin), texts, cores: navigator.hardwareConcurrency };
+          }, b64).catch((e) => ({ error: String(e) }));
+          log(`SPEECH DEBUG ${JSON.stringify({ ...out, pcm: undefined })}`);
+          if (out.pcm) writeFileSync(testInfo.outputPath('speech.f32'), Buffer.from(out.pcm, 'base64'));
+        }
         await testInfo.attach(`findability-${mode}.txt`, { body: report.concat(skipped, perEngine).join('\n'), contentType: 'text/plain' });
 
         // why-it-matched in the real UI: the results row names the place (OCR line, transcript time, frame time)

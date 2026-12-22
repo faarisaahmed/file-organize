@@ -10,6 +10,7 @@ import { setup, openHarness, call, callWithFile, ensureModels, wer, SPEECH_TEXT 
 import { FRAME, SR, createScorer, segmentsOf } from '../../../site/app/engine/web/ml/vad.js';
 import { createSpeechTranscriber, speechRoute, timeSentences } from '../../../site/app/engine/web/ml/moonshine.js';
 import { createTranscriber, pickLanguage } from '../../../site/app/engine/web/ml/whisper.js';
+import { Resampler16k } from '../../../site/app/engine/web/ml/audio.js';
 
 // ------------------------------------------------------------------ units (no page)
 const frames = (sec) => Math.round((sec * SR) / FRAME);
@@ -115,6 +116,13 @@ test.describe('speech units', () => {
     for (const x of plain) expect(x.end).toBeGreaterThan(x.start);
   });
 
+  test('resampling in decoder-sized pieces keeps time (no drift over a long recording)', () => {
+    const rs = new Resampler16k(44100);
+    let n = 0;
+    for (let i = 0; i < 44100 * 60; i += 1024) n += rs.push(new Float32Array(Math.min(1024, 44100 * 60 - i))).length;
+    expect(Math.abs(n - 16000 * 60)).toBeLessThanOrEqual(2);
+  });
+
   test('which model runs: Moonshine with its VAD, else whisper-base, else whisper-tiny.en', () => {
     const route = (...ids) => speechRoute((id) => ids.includes(id));
     expect(route('moonshine-base', 'silero-vad')).toEqual({ model: 'moonshine-base', needs: ['moonshine-base', 'silero-vad'], detect: null });
@@ -176,7 +184,7 @@ test('download whisper-tiny.en in-app: states, hashes, cache, SW model rule', as
   const m0 = before.find((m) => m.id === MODEL);
   expect(m0).toMatchObject({ state: 'absent', bundle: false });
   expect(m0.downloadBytes).toBeGreaterThan(m0.bytes);       // + the lazy ORT wasm, fetched in the same flow
-  expect(before.find((m) => m.id === 'tinyclip-39m')).toBeUndefined();   // not served here
+  expect(before.find((m) => m.id === 'tinyclip-39m')).toMatchObject({ state: 'absent' });   // offered, never fetched on its own
   const after = await call(page, 'download', [MODEL]);
   expect(after.find((m) => m.id === MODEL)).toMatchObject({ state: 'ready', downloadBytes: 0 });
   const ev = await page.evaluate(() => window.__p09.events.filter((e) => e.id === 'whisper-tiny.en'));
