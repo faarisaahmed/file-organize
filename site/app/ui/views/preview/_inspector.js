@@ -72,9 +72,30 @@ export async function whyMatches(engine, store, id, q, limit = 12) {
   if (!q) return [];
   let list = [];
   try { list = (await engine.matches(id, q, { limit })) || []; } catch { list = []; }
-  if (list.length) return list;
+  if (list.length) return tidyMatches(list);
   const hit = hitOf(store, id);
   return hit && hit.reason && hit.reason.kind ? [{ ...hit.reason }] : [];
+}
+
+/**
+ * A name like parse_invoice is indexed as a symbol and again as its parts: keep the matches that point at a line of
+ * the file and one without a line at most.
+ */
+export function tidyMatches(list) {
+  const plain = (m) => String(m.snippetHtml || '').replace(/<\/?mark>/g, '');
+  const isSymbol = (m) => m.kind === 'code' && (m.col === 'symbols' || m.symbol != null);
+  const out = [];
+  const lines = new Set();
+  const texts = new Set();
+  for (const m of [...list].sort((a, b) => Number(isSymbol(a) && a.line == null) - Number(isSymbol(b) && b.line == null))) {
+    if (isSymbol(m)) {
+      if (m.line != null ? lines.has(m.line) : lines.size || texts.has(plain(m))) continue;
+      if (m.line != null) lines.add(m.line);
+      texts.add(plain(m));
+    }
+    out.push(m);
+  }
+  return out;
 }
 
 /** Trim the text before the first <mark> so the match shows within the first lines of a clamped snippet. */
@@ -89,6 +110,16 @@ export function centreMark(el, before = 42) {
   if (sp >= 0 && sp < before - 8) cut = cut.slice(sp + 1);
   first.data = `… ${cut.replace(/^…\s*/, '')}`;
   return el;
+}
+
+/** Code-point ranges of `words` (lower case) in a line, for markedNodes. */
+export function wordRanges(line, words) {
+  const low = line.toLowerCase();
+  const out = [];
+  if (low.length !== line.length) return out;
+  const cp = (i) => Array.from(line.slice(0, i)).length;
+  for (const w of words) for (let i = low.indexOf(w); w && i >= 0; i = low.indexOf(w, i + w.length)) out.push([cp(i), cp(i + w.length)]);
+  return out.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
 }
 
 /** One row of "Why it matched". */

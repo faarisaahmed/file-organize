@@ -36,6 +36,15 @@ export function marksByPage(slice) {
   return out;
 }
 
+/** Neighbouring marked words on one line share an outline ("security deposit"). */
+export function joins(last, mark, box) {
+  return mark.charStart - last.mark.charEnd <= 1 && Math.abs(last.box[1] - box[1]) < box[3] * 0.5 && box[0] >= last.box[0];
+}
+export function union(a, b) {
+  const x = Math.min(a[0], b[0]); const y = Math.min(a[1], b[1]);
+  return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y];
+}
+
 /** The PDF's bytes for the text-layer worker (browser engine only). SPEC-GAP: no public method hands out a Blob. */
 async function pdfBlob(api) {
   const { engine, file, info } = api;
@@ -121,7 +130,10 @@ export async function render(api) {
     const items = [];
     for (const x of list) {
       const b = (got[x.word] || [])[x.nth] || (x.nth === 0 ? (got[x.word] || [])[0] : null);
-      if (b) items.push({ box: b, page: n, mark: x });
+      if (!b) continue;
+      const last = items[items.length - 1];
+      if (last && joins(last, x, b)) last.box = union(last.box, b); else items.push({ box: b, page: n, mark: { ...x } });
+      items[items.length - 1].mark.charEnd = x.charEnd;
     }
     if (!items.length) return;
     const o = boxOverlay(api, items, n);

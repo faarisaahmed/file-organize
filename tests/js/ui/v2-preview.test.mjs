@@ -1,9 +1,9 @@
 // Pure parts of the inspector and Quick Look (docs/V2-PLAN.md §3.5.8, §3.5.9). Owner: W2-PREVIEW.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moduleFor, opensInTab, openLabel, factPairs, summarise, splitTags, whyMatches, queryOf } from '../../../site/app/ui/views/preview/_inspector.js';
+import { moduleFor, opensInTab, openLabel, factPairs, summarise, splitTags, whyMatches, queryOf, tidyMatches, wordRanges } from '../../../site/app/ui/views/preview/_inspector.js';
 import { hitTimes, firstHitT } from '../../../site/app/ui/views/preview/_media.js';
-import { marksByPage } from '../../../site/app/ui/views/preview/pdf.js';
+import { marksByPage, joins, union } from '../../../site/app/ui/views/preview/pdf.js';
 import { pageText, locate, pieceBox, wordBoxes } from '../../../site/app/ui/views/preview/_pdfboxes.js';
 import { stageSize, neighbour } from '../../../site/app/ui/views/quicklook.js';
 import { openRule } from '../../../site/app/engine/web/web-engine.js';
@@ -106,4 +106,20 @@ test('Quick Look: largest fit, pictures never enlarged, pages are; neighbours st
   assert.equal(neighbour([1, 2, 3], 2, 1), 3);
   assert.equal(neighbour([1, 2, 3], 3, 1), null);
   assert.equal(neighbour([1, 2, 3], 9, 1), null);
+});
+
+test('why: the parts of a symbol are folded into the match that has its line; other matches stay', () => {
+  const list = [{ kind: 'code', symbol: 'parse', snippetHtml: '<mark>parse</mark> x' }, { kind: 'code', symbol: 'parse_invoice', line: 4, snippetHtml: 'y' },
+    { kind: 'code', symbol: 'invoice', snippetHtml: 'parse x' }, { kind: 'text', snippetHtml: 'z' }, { kind: 'text', snippetHtml: 'z' }];
+  assert.deepEqual(tidyMatches(list).map((m) => m.symbol || m.kind), ['parse_invoice', 'text', 'text']);
+  assert.equal(tidyMatches([list[0], list[2]]).length, 1);
+  assert.deepEqual(wordRanges('def parse_invoice(p)', ['parse', 'invoice']), [[4, 9], [10, 17]]);
+});
+
+test('text layer: neighbouring words on a line share one outline', () => {
+  const last = { box: [0.3, 0.1, 0.08, 0.016], mark: { charEnd: 20 } };
+  assert.equal(joins(last, { charStart: 21 }, [0.39, 0.1, 0.07, 0.016]), true);
+  assert.equal(joins(last, { charStart: 21 }, [0.1, 0.13, 0.07, 0.016]), false);
+  assert.equal(joins(last, { charStart: 30 }, [0.39, 0.1, 0.07, 0.016]), false);
+  assert.deepEqual(union([0, 0, 1, 1], [2, 0, 1, 1]), [0, 0, 3, 1]);
 });

@@ -11,7 +11,7 @@
 
 import { controller } from './preview/_search.js';
 import { kindIcon, titleOf, menu, copyText, toast, act, openFile, isNarrow, constants } from './preview/_common.js';
-import { moduleFor, loadModule, hasAnyText, openLabel, queryOf, whyMatches, whyItem, factPairs } from './preview/_inspector.js';
+import { moduleFor, loadModule, wordRanges, hasAnyText, openLabel, queryOf, whyMatches, whyItem, factPairs } from './preview/_inspector.js';
 import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
@@ -219,11 +219,10 @@ export function mount(ctx) {
       const line = view.lineText(m.line).trim();
       const snip = matchEls[i] && matchEls[i].querySelector('.pv-why-snip');
       if (!line || !snip) return;
-      const word = (snip.querySelector('mark') || {}).textContent || '';
-      const at = word ? line.toLowerCase().indexOf(word.toLowerCase()) : -1;
+      const words = [...new Set([...snip.querySelectorAll('mark')].map((x) => x.textContent.toLowerCase()).filter(Boolean))];
       dom.clear(snip);
       snip.classList.add('mono');
-      snip.appendChild(at >= 0 ? dom.markedNodes(line, [[Array.from(line.slice(0, at)).length, Array.from(line.slice(0, at + word.length)).length]]) : document.createTextNode(line));
+      snip.appendChild(dom.markedNodes(line, wordRanges(line, words)));
       matchEls[i].classList.remove('bare');
     });
   }

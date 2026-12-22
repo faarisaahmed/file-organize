@@ -58,7 +58,7 @@ body.preview-home .view-preview .pv .pv-close { display: inline-grid; }
 
 /* ---------------------------------------------------------------- why it matched */
 h3.pv-h, h4.pv-h { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--text); display: flex; align-items: center; gap: var(--s2); }
-.pv-whycard { padding: var(--s2); display: grid; gap: var(--s1); }
+.pv .pv-whycard { padding: var(--s2); display: grid; gap: var(--s1); }
 .pv-whycard > .pv-h { justify-content: space-between; min-height: 22px; padding: 0 var(--s15); }
 .pv-keys { display: inline-flex; gap: 3px; cursor: default; }
 .pv-keys kbd.kbd { min-width: 18px; border: 1px solid var(--line); box-shadow: none; }
@@ -111,6 +111,8 @@ h3.pv-h, h4.pv-h { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-
   content: ""; position: absolute; inset: -3.5px; border: 1.5px solid var(--accent-fill); border-radius: 3px; background: var(--accent-weak);
   transform-origin: left center; animation: pv-draw 250ms var(--ease-out) var(--d, 0ms) backwards;
 }
+/* words of a text layer are small and set close together */
+.pv-pdf .pv-box::before { inset: -2px; }
 @keyframes pv-draw { from { opacity: 0; transform: scaleX(.2); } to { opacity: 1; transform: none; } }
 .pv-box.pulse::before { animation: pv-pulse 300ms var(--ease-out) 2; }
 @keyframes pv-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.05); box-shadow: 0 0 0 4px var(--accent-weak); } }
