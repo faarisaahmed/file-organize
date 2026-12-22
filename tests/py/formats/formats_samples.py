@@ -578,7 +578,7 @@ def make_archives(c: Corpus) -> None:
     if Path(FONT).exists():
         shutil.copy(FONT, c.p("font.ttf"))
         c.add("font.ttf", "font", None, extra={"title": "Arial"})
-    shutil.copy("/bin/echo", c.p("macho_binary"))
+    shutil.copy("/bin/echo" if os.path.exists("/bin/echo") else sys.executable, c.p("macho_binary"))
     c.add("macho_binary", "app", None, content_override=True)
     d = c.out / "_dmgsrc"
     d.mkdir(exist_ok=True)

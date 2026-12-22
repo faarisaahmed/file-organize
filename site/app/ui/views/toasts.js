@@ -5,7 +5,7 @@
 // ui/views/ may only hold the fixed view list): the mounted ctx, modal sheet and popover frames with focus
 // handling, formatting with fallbacks, error wording and a few DOM helpers. Nothing here touches the DOM at import
 // time (the module is also imported by node --test).
-import { BLOCKED } from '../words.js';
+import { BLOCKED, ONLINE_ONLY } from '../words.js';
 
 export const KEYS = [];
 
@@ -28,7 +28,7 @@ export function whenCtx() { return CTX ? Promise.resolve(CTX) : new Promise((r) 
 const ERROR_LABELS = {
   E_ENCRYPTED: 'password-protected', E_CORRUPT: 'damaged', E_UNSUPPORTED_FORMAT: 'not supported',
   E_CODEC: 'codec not supported in this browser', E_TOO_LARGE: 'too large', E_TIMEOUT: 'took too long',
-  E_DATALESS: 'in iCloud, not downloaded', E_IO: "couldn't open",
+  E_DATALESS: ONLINE_ONLY, E_IO: "couldn't open",
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const local = {

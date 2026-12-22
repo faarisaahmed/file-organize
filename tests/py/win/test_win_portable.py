@@ -124,3 +124,26 @@ def test_model_files_are_the_browser_ones():
     d = json.loads((ROOT / "site/app/shared/models-web.json").read_text())
     m = next(m for m in d["models"] if m["id"] == "ppocr-v5")
     assert {f["name"] for f in m["files"]} == {"det.onnx", "rec.onnx", "cls.onnx", "rec.chars.json"}
+
+
+def test_messages_in_windows_words():
+    from sift.words import say
+    assert say("Move 2 files to Trash", True) == "Move 2 files to Recycle Bin" and say("Trash", True) == "Recycle Bin"
+    assert say("This file is in the Trash.", True) == "This file is in the Recycle Bin."
+    assert say("Move 2 files to Trash", False) == "Move 2 files to Trash"
+
+
+def test_a_sliver_between_two_words_is_dropped():
+    from sift.win import ppocr
+    assert ppocr._inside([0.299, 0.27, 0.321, 0.30], [0.308, 0.25, 0.787, 0.32]) is True
+    assert ppocr._inside([0.10, 0.27, 0.20, 0.30], [0.308, 0.25, 0.787, 0.32]) is False
+
+
+def test_tiles_cover_the_picture():
+    from sift.win import ppocr
+    for w, h in ((3600, 3000), (5120, 2880), (100, 9000), (1920, 1920)):
+        t = ppocr.tiles(w, h)
+        assert min(x[0] for x in t) == 0 and max(x[2] for x in t) == w and max(x[3] for x in t) == h
+        assert all(x1 - x0 <= ppocr.TILE and y1 - y0 <= ppocr.TILE for x0, y0, x1, y1 in t)
+        xs = sorted({(x[0], x[2]) for x in t})
+        assert all(a[1] - b[0] >= ppocr.TILE_EDGE for a, b in zip(xs, xs[1:]))

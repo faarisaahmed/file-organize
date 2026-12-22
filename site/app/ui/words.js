@@ -13,3 +13,4 @@ export const THE_BIN = isWindows ? 'the Recycle Bin' : 'the Trash';
 export const BLOCKED = isWindows ? 'Windows blocked access' : 'macOS blocked access';
 export const TOO_HOT = isWindows ? 'the PC is too hot' : 'the Mac is too hot';
 export const SAVER = isWindows ? 'Battery saver' : 'Low Power Mode';
+export const ONLINE_ONLY = isWindows ? 'only online, not on this PC' : 'in iCloud, not downloaded';

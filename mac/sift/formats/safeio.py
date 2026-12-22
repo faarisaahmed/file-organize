@@ -14,6 +14,7 @@ from typing import Iterator
 
 from sift import fsutil
 from sift.errors import E_DATALESS, E_IO, SiftError
+from sift.words import say
 
 
 @contextlib.contextmanager
@@ -43,7 +44,7 @@ def check_bundle(path: str) -> os.stat_result:
     if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
         raise SiftError(E_IO, "not a directory package")
     if fsutil.is_dataless(st):
-        raise SiftError(E_DATALESS, "file is in iCloud and not downloaded")
+        raise SiftError(E_DATALESS, say("file is in iCloud and not downloaded"))
     return st
 
 

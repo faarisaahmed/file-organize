@@ -117,7 +117,7 @@ def test_parent_absorbs_children_ids_kept(pstate, tmp_path):
     # child settings carried over, re-rooted
     assert roots.list()[0]["settings"]["exclude"] == ["kids/**/tmp"]
     # extracted text survived the move
-    bid = after[str(parent / "kids" / "deep" / "b.txt")]["id"]
+    bid = after[own(parent / "kids" / "deep" / "b.txt")]["id"]
     assert q1(pstate, "SELECT content FROM doc_text WHERE rowid = ?", (bid,))["content"] == "child b"
     assert o["id"] not in [r["id"] for r in roots.list()]
 

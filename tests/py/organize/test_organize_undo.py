@@ -7,6 +7,7 @@ import time
 import pytest
 
 from org_helpers import listing, tree_hashes
+from sift.words import say
 from sift.errors import SiftError
 
 
@@ -18,7 +19,7 @@ def test_trash_then_undo_restores_file_and_row_with_tags(env):
     assert env.row(a)["status"] == "trashed"
     u, ub = env.run({"op": "undo", "batchId": b["id"]})
     assert u["title"] == "Undo \u201cMove 1 file to Trash\u201d"
-    assert [i["kind"] for i in u["items"]] == ["restore"] and u["items"][0]["displaySrc"] == "Trash"
+    assert [i["kind"] for i in u["items"]] == ["restore"] and u["items"][0]["displaySrc"] == say("Trash")
     assert ub["state"] == "done" and listing(env.root) == ["Taxes/scan.pdf"] and listing(str(env.trash_dir)) == []
     r = env.row(a)
     assert (r["status"], r["rel_path"], r["path"]) == ("ok", "Taxes/scan.pdf", env.path("Taxes/scan.pdf"))
@@ -76,7 +77,7 @@ def test_undo_when_the_trash_item_is_gone_purges_the_row(env):
     _, b = env.run({"op": "trash", "ids": [a]})
     os.unlink(os.path.join(str(env.trash_dir), "a.txt"))   # the user emptied the Trash
     u = env.plan({"op": "undo", "batchId": b["id"]})
-    assert u["items"][0]["reason"] == "no longer in the Trash" and u["totals"]["count"] == 0
+    assert u["items"][0]["reason"] == say("no longer in the Trash") and u["totals"]["count"] == 0
     assert env.row(a) is None
 
 
@@ -93,7 +94,7 @@ def test_dedupe_keep_one_unions_tags_and_star_and_undo_keeps_union(env):
     env.tag([d1], ["home", "work"])
     env.state.writer.run(lambda c: c.execute("UPDATE files SET favorite = 1 WHERE id = ?", (d1,)))
     p = env.plan({"op": "dedupe", "keepId": k})
-    assert p["op"] == "dedupe" and p["title"] == "Move 2 duplicates to Trash"
+    assert p["op"] == "dedupe" and p["title"] == say("Move 2 duplicates to Trash")
     notes = {i["id"]: i.get("note") for i in p["items"]}
     assert notes == {d1: "tags home, work and \u2606 move to the kept file", d2: None}
     before = tree_hashes(env.root)

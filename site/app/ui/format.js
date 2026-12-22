@@ -4,7 +4,7 @@
 // (plural, pendingLine, folderLabel) are shared by the P11 views. v2: stageLabel, the 'meaning' and 'looks' reason
 // labels, plural() keeps working without a `many` form ("1 duplicate" / "3 duplicates", D5).
 
-import { BLOCKED } from './words.js';
+import { BLOCKED, ONLINE_ONLY } from './words.js';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** '3,120' (en-US grouping, no locale lookup so output is identical everywhere). */
@@ -137,7 +137,7 @@ const ERROR_LABELS = {
   E_CODEC: 'codec not supported in this browser',
   E_TOO_LARGE: 'too large',
   E_TIMEOUT: 'took too long',
-  E_DATALESS: 'in iCloud, not downloaded',
+  E_DATALESS: ONLINE_ONLY,
   E_IO: "couldn't open",
   // engine errors that can reach a toast
   E_BAD_REQUEST: 'not a valid request',

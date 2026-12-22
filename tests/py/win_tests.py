@@ -37,6 +37,8 @@ MAC_ONLY = {
     "test_net_fs_ffmpeg.py::test_sendmsg_with_an_address_is_guarded": "Python has no sendmsg on Windows",
     "test_net_fs_ffmpeg.py::test_dataless_files_are_refused": "iCloud's file flag; OneDrive's is tested in tests/win",
     "test_net_fs_ffmpeg.py::test_ffmpeg_always_injects_whitelist": "FFmpeg gets an open file on Windows, no path (tests/win)",
+    "test_video_text.py::test_ffmpeg_goes_through_sift_ffmpeg": "FFmpeg gets an open file on Windows, no path (tests/win)",
+    "test_video_text.py::test_keyframe_gap": "makes its clip with libx264, which the LGPL FFmpeg of the Windows program lacks",
     "test_formats_extract.py::test_bsdtar_drains_stderr_while_listing": TOOL,
     "test_formats_extract.py::test_spotlight_import_shares_one_budget": TOOL,
     "test_formats_extract.py::test_dmg_marker_and_unclassifiable_image": TOOL,
@@ -62,7 +64,7 @@ def pytest_collection_modifyitems(items):
     from sift.win import wos
     for m in list(sys.modules.values()):
         f = getattr(m, "__file__", None)
-        if f and Path(f).parent == HERE / "organize":
+        if f and Path(f).parent in (HERE / "organize", HERE / "pipeline"):
             if m.__dict__.get("os") is os:
                 m.__dict__["os"] = wos
             m.__dict__.setdefault("open", _open)

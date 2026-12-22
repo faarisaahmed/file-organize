@@ -278,6 +278,12 @@ def detect(img: np.ndarray, det: Callable, resize: Callable, **size: int) -> lis
     return boxes_from_prob(prob, W / w, H / h)
 
 
+def _inside(a: Sequence[float], b: Sequence[float]) -> bool:
+    """Half of box `a` lies in `b`: a sliver between two words, read a second time."""
+    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    return w > 0 and h > 0 and w * h > 0.5 * (a[2] - a[0]) * (a[3] - a[1])
+
+
 def read(img: np.ndarray, det: Callable, cls: Callable, rec: Callable, chars: Sequence[str], resize: Callable,
          tiled: bool = False, **size: int) -> list[dict]:
     """[{text, box:[x, y, w, h] 0..1 from the top left, conf 0..1}] in reading order."""
@@ -314,6 +320,7 @@ def read(img: np.ndarray, det: Callable, cls: Callable, rec: Callable, chars: Se
             xs, ys = [min(1.0, max(0.0, p[0] / W)) for p in x["pts"]], [min(1.0, max(0.0, p[1] / H)) for p in x["pts"]]
             kept.append({"frame": x["frame"], "text": x["text"], "score": x["score"],
                          "box": [min(xs), min(ys), max(xs), max(ys)]})
+    kept = [x for x in kept if not (x["score"] < 0.8 and any(_inside(x["box"], y["box"]) for y in kept if y is not x and y["score"] > x["score"]))]
     return [{"text": " ".join(x["text"].split()), "conf": round(x["score"], 3),
              "box": [round(b[0], 5), round(b[1], 5), round(b[2] - b[0], 5), round(b[3] - b[1], 5)]}
             for x in join_words(reading_order(kept)) for b in [x["box"]]]

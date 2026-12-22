@@ -41,6 +41,7 @@ from sift.core import search_flow as _sf
 from sift.core import shared as _shared
 from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, E_SUPERSEDED, SiftError
 from sift.stages import embed as _stage
+from sift.words import say
 
 _LOG = log.get("search")
 PENDING_TTL_S = 2.0
@@ -607,7 +608,7 @@ def _unavailable(f: dict) -> Optional[str]:
     if status == "missing":
         return "This file was moved or deleted."
     if status == "trashed":
-        return "This file is in the Trash."
+        return say("This file is in the Trash.")
     if status == "offline" or f.get("root_state") == "offline":
         vol = f.get("volume_name")
         return f"Connect {vol} to open this file." if vol else "The disk with this file is not connected."

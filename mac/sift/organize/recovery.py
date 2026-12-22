@@ -25,6 +25,7 @@ from sift import log
 from sift.organize import fsops
 from sift.organize.executor import Executor
 from sift.organize.planner import PlanRec, display
+from sift.words import say
 
 _LOG = log.get("organize")
 
@@ -178,7 +179,7 @@ def notice_for(env: Any, batch: dict, needs_user: list[str]) -> dict:
     msg = f"Sift stopped in the middle of \u201c{batch['title']}\u201d. {done:,} of {total:,} were done."
     if needs_user:
         msg += (f" {len(needs_user):,} could not be found where Sift left them and need a look"
-                f" (check the Trash).")
+                + say(" (check the Trash)."))
     else:
         msg += " Nothing was lost."
     return {"id": f"organize_interrupted:{bid}", "level": "warn", "code": "organize_interrupted", "message": msg,

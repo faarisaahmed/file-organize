@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import stat
 import unicodedata
 from dataclasses import dataclass, field
@@ -24,18 +25,20 @@ from typing import Any, Callable, Optional
 from sift.core import exclusions, naming
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, E_PLAN_TOO_BIG, SiftError
 from sift.organize import fsops
+from sift.words import say
 
 FILE_KINDS = ("rename", "move", "trash", "restore")
 OPS = ("rename", "move", "trash", "dedupe", "undo")
 TEMPLATES = (None, "", "{yyyy}/{mm}", "{yyyy}")
-CLOUD_MARKERS = ("/Library/Mobile Documents/", "/Library/CloudStorage/")
+CLOUD_MARKERS = (("/Library/Mobile Documents/", "/Library/CloudStorage/") if sys.platform != "win32" else
+                 ("/OneDrive/", "/OneDrive - ", "/Dropbox/", "/Google Drive/", "/iCloudDrive/"))
 MSG = {
-    "in_cloud": "Some files are in iCloud Drive or another cloud folder; moving them may download them.",
+    "in_cloud": say("Some files are in iCloud Drive or another cloud folder; moving them may download them."),
     "outside_root": "These files will leave Sift's search until you add that folder; their tags are kept and come "
                     "back when you do.",
     "large": "This changes more than 1,000 files.",
     "names_only": "Some of these files are private (Sift keeps only their names).",
-    "no_trash": "Some files are on a drive without a Trash, so they will be skipped.",
+    "no_trash": say("Some files are on a drive without a Trash, so they will be skipped."),
 }
 R_DIFFERENT_DRIVE = "different drive: not supported yet"
 R_CHANGED = "changed since, will not be undone"
@@ -473,7 +476,7 @@ class Planner:
             o.names_only = bool(r and r.get("sensitivity"))
             st = fsops.lstat(o.src)
             if st is None and j["kind"] == "trash":
-                self._skip(o, "no longer in the Trash")
+                self._skip(o, say("no longer in the Trash"))
                 if r is not None and r["status"] == "trashed" and r["path"] == j["result_path"]:
                     self.purge_ids.append(int(r["id"]))
             elif not fsops.same_identity(st, post, check_mtime=True):
@@ -516,7 +519,7 @@ class Planner:
             return
         from sift import fsutil
         if fsutil.is_dataless(st):
-            self._skip(o, "in iCloud, not downloaded")
+            self._skip(o, say("in iCloud, not downloaded"))
             return
         pre = fsops.ident(st, self.env.volume_uuid(o.src))
         try:
@@ -538,7 +541,7 @@ class Planner:
                     continue
             if o.kind == "trash":
                 if not self.env.trash.supported(o.src):
-                    self._skip(o, "no Trash on this drive")
+                    self._skip(o, say("no Trash on this drive"))
                     o.code = "no_trash"
                 continue
             folder, want = o.folder or "", o.want or ""
@@ -597,7 +600,7 @@ class Planner:
             raise SiftError(E_PLAN_TOO_BIG, f"Sift can change at most {self.max_ops:,} files at once",
                             {"count": len(ops), "max": self.max_ops})
         for o in ops:
-            o.display_src = display(o.src, self.roots) if o.kind not in ("restore",) else "Trash"
+            o.display_src = display(o.src, self.roots) if o.kind not in ("restore",) else say("Trash")
             if o.kind == "trash":
                 o.display_dst = None
             else:
@@ -634,9 +637,9 @@ def make_title(op: str, n: int, undo_batch: Optional[dict] = None) -> str:
     if op == "move":
         return f"Move {files}"
     if op == "trash":
-        return f"Move {files} to Trash"
+        return say(f"Move {files} to Trash")
     if op == "dedupe":
-        return f"Move {n:,} duplicate" + ("" if n == 1 else "s") + " to Trash"
+        return say(f"Move {n:,} duplicate" + ("" if n == 1 else "s") + " to Trash")
     if op == "undo":
         t = undo_batch["title"] if undo_batch else "the last change"
         return f"Undo \u201c{t}\u201d"

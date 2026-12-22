@@ -307,6 +307,16 @@ def replace(src: Any, dst: Any, **_kw: Any) -> None:
     _call(lambda n: _os.replace(n, _n(dst)), src)
 
 
+def symlink(src: Any, dst: Any, target_is_directory: bool = False, **_kw: Any) -> None:
+    """Tests only."""
+    _os.symlink(_n(src), _n(dst), target_is_directory or _os.path.isdir(_n(src)))
+
+
+def link(src: Any, dst: Any, **_kw: Any) -> None:
+    """Tests only."""
+    _os.link(_n(src), _n(dst))
+
+
 def nice(increment: int) -> int:
     k32.SetPriorityClass(k32.GetCurrentProcess(), 0x4000 if increment < 15 else 0x40)      # BELOW_NORMAL / IDLE
     return increment

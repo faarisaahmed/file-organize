@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import re
+import sys
 
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
 MONTHS.update({m.lower(): i for i, m in enumerate(calendar.month_abbr) if m})
@@ -35,6 +36,10 @@ def _days(d: dt.datetime, n: int) -> dt.datetime:
 
 def _ts(d: dt.datetime) -> float:
     return float(d.timestamp())
+
+
+if sys.platform == "win32":
+    from sift.win.localtime import fromtimestamp as _local, timestamp as _ts  # noqa: F811
 
 
 def parse_period(s: str, now: float) -> list[float] | None:

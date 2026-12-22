@@ -7,6 +7,7 @@ import unicodedata
 import pytest
 
 from org_helpers import Env
+from sift.words import say
 from sift.errors import SiftError
 from sift.organize import fsops, planner
 from sift.organize.trash import DirTrash
@@ -209,7 +210,7 @@ def test_dataless_source_is_skipped(env, monkeypatch):
     from sift import fsutil
     monkeypatch.setattr(fsutil, "is_dataless", lambda st: True)
     p = env.plan({"op": "trash", "ids": [a]})
-    assert p["items"][0]["reason"] == "in iCloud, not downloaded"
+    assert p["items"][0]["reason"] == say("in iCloud, not downloaded")
 
 
 def test_move_dest_rel_through_a_symlinked_folder_is_refused(env, tmp_path):
