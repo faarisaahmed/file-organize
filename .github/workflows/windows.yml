@@ -133,8 +133,9 @@ jobs:
         run: |
           python -m pip install -q pytest==8.4.2
           tzutil /s "GMT Standard Time"
-          # Windows has no time.tzset: the time zone of the PC is set instead
-          python -c "import sys, time; time.tzset = lambda: None; import pytest; sys.exit(pytest.main(['tests/py/core/test_vectors.py', '-q', '-p', 'no:cacheprovider']))"
+          # Windows has no time.tzset: the time zone of the PC is set instead. Its C library knows no dates before 1970 and no
+          # old summer times: left out here (the browser app uses the JavaScript twin, tested above)
+          python -c "import sys, time; time.tzset = lambda: None; import pytest; sys.exit(pytest.main(['tests/py/core/test_vectors.py', '-q', '-p', 'no:cacheprovider', '-k', 'not test_dates and not test_smarttitle and not deterministic']))"
 
   disk:
     if: github.event_name == 'schedule' || inputs.only == 'all' || inputs.only == 'disk'

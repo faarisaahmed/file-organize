@@ -48,21 +48,17 @@ switch ($Action) {
         $ok = $all | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
         if (-not $ok) { continue }
         "dialog: $($dlg.Current.Name)"
-        Add-Type -AssemblyName System.Windows.Forms
-        if ($edit) { $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Arg); $how = 'box' }
-        else {
-          # the box has the keyboard when the dialog opens: type like a person
-          [Windows.Forms.SendKeys]::SendWait(($Arg -replace '([+^%~(){}\[\]])', '{$1}')); $how = 'keys'
-        }
-        Start-Sleep -Milliseconds 300
         $name = $ok.Current.Name
-        $inv = $null
-        if ($ok.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke() }
-        else {
-          $all | Where-Object { $_.Current.AutomationId -in '1', '1152' } | ForEach-Object { "control: $($_.Current.AutomationId) $($_.Current.ClassName) $($_.Current.ControlType.ProgrammaticName) [$($_.GetSupportedPatterns().ProgrammaticName -join ' ')]" }
-          $ok.SetFocus(); [Windows.Forms.SendKeys]::SendWait(' ')
-        }
-        "answered with: $name ($how)"; exit 0
+        # plain Win32 controls that offer no UI Automation patterns: what a person types and clicks arrives as window messages
+        Add-Type -Namespace Sift -Name Win32 -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, string l);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+'@
+        if (-not $edit) { $edit = $all | Where-Object { $_.Current.AutomationId -eq '1152' } | Select-Object -First 1 }
+        [void][Sift.Win32]::SendMessageW([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Arg)      # WM_SETTEXT
+        Start-Sleep -Milliseconds 400
+        [void][Sift.Win32]::PostMessageW([IntPtr]$ok.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)  # BM_CLICK
+        "answered with: $name"; exit 0
       }
       Start-Sleep -Milliseconds 400
     }
