@@ -100,4 +100,6 @@ After the second review's fixes, same tool: 1M kept 175,835 = the oracle, 324 fo
 `test_fixtures_generate_and_are_deterministic` failed 3 of 3 times for the reviewer on this Mac and passed 2 of 2 times now with
 the generator unchanged: two files with `say` speech differed, cause not found.
 
+CI at 5c83919 (run 51042307361): all jobs passed, `unit-py` 1455 passed on its second attempt (the first got no macOS runner).
+
 Names-only by name: 41 of the oracle's 47 files (and `.envrc`, a private name); the others need their content (`sniff_generated`, text stage).
