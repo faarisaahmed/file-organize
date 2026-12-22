@@ -90,8 +90,9 @@ large-folder question after 0.9 s, all 81,006 skipped files counted in 5.2 s, 7,
 ## Tests
 
 `tests/web/engine/scan.spec.mjs` (node, no browser) and `scan-real.spec.mjs` (Chromium in CI; `SIFT_SCAN_SCALE` sets the
-size). CI run 51000372758 (this package after its review fixes, and the Mac one): every job passed; web: 344 passed, 1 only on
-its second try.
+size). CI run 51016392333 on a06bae6: every job passed except unit-py, which got no macOS runner and did not run (that commit
+changes no Python; unit-py passed on cdbb476). web: 347 passed, 2 only on their second try (`sw.spec` install-first boot,
+`organize-opfs.spec` page closed between ops; neither is about scanning).
 
 ## Not done
 
