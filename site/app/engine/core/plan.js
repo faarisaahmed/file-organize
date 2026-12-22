@@ -83,7 +83,8 @@ export function planPage(cq, total, opts = null, shared = null) {
 }
 
 /** Names tier / names merge: trigram MATCH over fts_names for namesMatch, and a LIKE on ' ' || doc_text.name for
- * the short (< 3 chars) prefix. opts: {limit, offset, sort, count}. null when there is nothing to match. */
+ * the short (< 3 chars) prefix. opts: {limit, offset, sort, count, total}: count = only the number of files, total = that
+ * number in every row as well (n), from the same pass over the names. null when there is nothing to match. */
 export function planNames(cq, opts = null) {
   const o = opts || {};
   const nm = cq.namesMatch, npre = cq.namesPrefix;
@@ -102,7 +103,8 @@ export function planNames(cq, opts = null) {
   }
   const where = [...conds, w].join(' AND ');
   if (o.count) return [`SELECT count(*) AS n FROM ${frm} WHERE ${where}`, [...params, ...p]];
-  return [`SELECT f.id FROM ${frm} WHERE ${where} ORDER BY ${orderFor(o.sort)} LIMIT ? OFFSET ?`,
+  const n = o.total ? ', count(*) OVER () AS n' : '';
+  return [`SELECT f.id${n} FROM ${frm} WHERE ${where} ORDER BY ${orderFor(o.sort)} LIMIT ? OFFSET ?`,
     [...params, ...p, int(o.limit ?? 50), int(o.offset ?? 0)]];
 }
 
@@ -127,32 +129,60 @@ function segColsEntries(segCols) {
   return Object.entries(segCols);
 }
 
+/** Has the MATCH a word in column i of this row? bm25 with weight 0 everywhere else: 0 exactly when it has none. It
+ * reads the positions in the index, while snippet() and highlight() read the whole text of the column. */
+const holds = (i) => `bm25(fts_docs, ${FTS_COLUMNS.map((_, k) => (k === i ? '1' : '0')).join(', ')}) <> 0`;
+
 /** files columns + per FTS column highlight (short) / snippet (long) + full highlight for content/ocr/transcript
- * of the ids whose segCols contain that column ('symbol' counts for content). segCols: {id: Set|array} or Map. */
-export function planDecorate(cq, ids, segCols, shared = null) {
+ * of the ids whose segCols contain that column ('symbol' counts for content). segCols: {id: Set|array} or Map. A long
+ * column is NULL when it holds no word of the query, and hl_<col> when full_<col> says it all: a text can be a whole book.
+ * With long > 0, full_<col> of a text longer than that is only an opening marker: planFirstMarks then finds the place. */
+export function planDecorate(cq, ids, segCols, shared = null, long = 0) {
   const m = cq.match;
   if (!m) return planFiles(ids);
   const tok = int(C(shared, 'search.snippetTokens', 24));
   const symTok = int(C(shared, 'search.symbolSnippetTokens', 12));
   const parts = [fileSelect()];
   const params = [];
+  const full = [];
+  const fullParams = [];
   FTS_COLUMNS.forEach((c, i) => {
-    if (SHORT_COLS.includes(c)) parts.push(`highlight(fts_docs, ${i}, char(2), char(3)) AS hl_${c}`);
-    else parts.push(`snippet(fts_docs, ${i}, char(2), char(3), '\u2026', ${c === 'symbols' ? symTok : tok}) AS hl_${c}`);
-  });
-  for (const c of FULL_COLS) {
-    const want = segColsEntries(segCols)
+    if (SHORT_COLS.includes(c)) { parts.push(`highlight(fts_docs, ${i}, char(2), char(3)) AS hl_${c}`); return; }
+    const want = !FULL_COLS.includes(c) ? [] : segColsEntries(segCols)
       .filter(([, cols]) => segColsHas(cols, c) || (c === 'content' && segColsHas(cols, 'symbol')))
-      .map(([i]) => int(i)).sort((a, b) => a - b);
+      .map(([k]) => int(k)).sort((a, b) => a - b);
+    let rest = '';
     if (want.length) {
-      const i = FTS_COLUMNS.indexOf(c);
-      parts.push(`CASE WHEN f.id IN (${qs(want.length)}) THEN highlight(fts_docs, ${i}, char(2), char(3)) END AS full_${c}`);
+      const hl = `highlight(fts_docs, ${i}, char(2), char(3))`;
+      full.push(`CASE WHEN f.id IN (${qs(want.length)}) AND ${holds(i)} THEN ` +
+        `${long ? `CASE WHEN length(fts_docs.${c}) > ${int(long)} THEN char(2) ELSE ${hl} END` : hl} END AS full_${c}`);
+      fullParams.push(...want);
+      rest = `f.id NOT IN (${qs(want.length)}) AND `;
       params.push(...want);
     }
-  }
-  const sql = `SELECT ${parts.join(', ')} FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid ` +
+    const n = c === 'symbols' ? symTok : tok;
+    parts.push(`CASE WHEN ${rest}${holds(i)} THEN snippet(fts_docs, ${i}, char(2), char(3), '\u2026', ${n}) END AS hl_${c}`);
+  });
+  const sql = `SELECT ${[...parts, ...full].join(', ')} FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid ` +
     `WHERE fts_docs MATCH ? AND +fts_docs.rowid IN (${qs(ids.length)})`;
-  return [sql, [...params, m, ...ids]];
+  return [sql, [...params, ...fullParams, m, ...ids]];
+}
+
+/** The first `chars` characters of a long column, highlighted: statements over a temporary table, the LAST returns {id, hl}
+ * of the texts with a match there. highlight() copies the text once per match, so a book that says "report" on every page
+ * takes seconds; its first match is on the first pages. expr: the words of the query, without columns. */
+export function planFirstMarks(ids, col, expr, chars) {
+  return [["CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []],
+    ['DELETE FROM temp.sift_first', []],
+    [`INSERT INTO temp.sift_first(rowid, t) SELECT file_id, substr(${col}, 1, ${int(chars)}) FROM doc_text ` +
+      `WHERE file_id IN (${qs(ids.length)})`, [...ids]],
+    ['SELECT rowid AS id, highlight(sift_first, 0, char(2), char(3)) AS hl FROM temp.sift_first WHERE sift_first MATCH ?', [expr]]];
+}
+
+/** The whole highlighted text of one column (a long text whose first match is not near its start). */
+export function planHighlight(cq, ids, col) {
+  return [`SELECT rowid AS id, highlight(fts_docs, ${FTS_COLUMNS.indexOf(col)}, char(2), char(3)) AS hl FROM fts_docs ` +
+    `WHERE fts_docs MATCH ? AND +rowid IN (${qs(ids.length)})`, [cq.match, ...ids]];
 }
 
 // `+rowid` (here, in planDecorate and filterIds) keeps SQLite from running the MATCH once per id: one MATCH, then a filter.
@@ -168,6 +198,17 @@ export function planNamesHl(cq, ids) {
 export function planSegments(ids, cols) {
   return [`SELECT file_id, col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments ` +
     `WHERE file_id IN (${qs(ids.length)}) AND col IN (${qs(cols.length)}) ORDER BY file_id, col, char_start`, [...ids, ...cols]];
+}
+
+/** at: [[file id, column, code point offset]]: the segment each place is in or after (the last one that starts at or
+ * before it; in content only pages count). One row at most per place. */
+export function planSegmentsAt(at) {
+  if (!at.length) return null;
+  return [`WITH w(file_id, col, pos) AS (VALUES ${at.map(() => '(?, ?, ?)').join(', ')}) ` +
+    'SELECT s.file_id, s.col, s.char_start, s.char_end, s.t_start, s.t_end, s.page, s.line, s.box, s.symbol ' +
+    'FROM w CROSS JOIN segments s ON s.file_id = w.file_id AND s.col = w.col AND s.char_start = ' +
+    '(SELECT x.char_start FROM segments x WHERE x.file_id = w.file_id AND x.col = w.col AND x.char_start <= w.pos ' +
+    "AND x.symbol IS NULL AND (w.col <> 'content' OR x.page IS NOT NULL) ORDER BY x.char_start DESC LIMIT 1)", at.flat()];
 }
 
 export function planTags(ids) {
@@ -215,27 +256,29 @@ export function idSet(cq) {
   return [`SELECT f.id FROM files f WHERE ${w}`, p];
 }
 
-/** -> [[facet, sql, params], …] */
+/** -> [[name, sql, params]]. 'kinds' alone, or 'all': one statement that finds the files once (b) and counts them in
+ * every way, rows {facet, value, n}. facet cats: value is a whole `cats` bit mask. */
 export function planFacets(cq, now, shared = null, kindsOnly = false) {
-  const [base, bp] = idSet(cq);
+  const m = cq.match, w = cq.where;
+  const frm = m ? 'fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND' : 'files f WHERE';
+  const bp = [...(m ? [m] : []), ...cq.params];
+  if (kindsOnly) return [['kinds', `SELECT f.kind AS value, count(*) AS n FROM ${frm} ${w} GROUP BY f.kind`, bp]];
   const top = int(C(shared, 'search.facets.top', 5));
-  const out = [['kinds', `SELECT f.kind AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) GROUP BY f.kind`, bp]];
-  if (kindsOnly) return out;
   const b = bucketStarts(now);
-  out.push(['dates',
-    `SELECT CASE WHEN f.best_date >= ? THEN 'today' WHEN f.best_date >= ? THEN 'week' ` +
-    `WHEN f.best_date >= ? THEN 'month' WHEN f.best_date >= ? THEN 'year' ELSE 'older' END AS value, ` +
-    `count(*) AS n FROM files f WHERE f.id IN (${base}) GROUP BY value`,
-    [b.today, b.week, b.month, b.year, ...bp]]);
-  out.push(['folders', `SELECT f.folder AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) ` +
-    `GROUP BY f.folder ORDER BY n DESC, value LIMIT ${top}`, bp]);
-  out.push(['langs', `SELECT f.lang AS value, count(*) AS n FROM files f WHERE f.id IN (${base}) ` +
-    `AND f.lang IS NOT NULL GROUP BY f.lang ORDER BY n DESC, value LIMIT ${top}`, bp]);
-  out.push(['tags', `SELECT t.name AS value, count(*) AS n FROM file_tags ft JOIN tags t ON t.id = ft.tag_id ` +
-    `WHERE ft.file_id IN (${base}) GROUP BY t.id ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ${top}`, bp]);
-  const bits = [0, 1, 2, 3, 4, 5, 6].map((k) => `coalesce(sum((f.cats & ${1 << k}) <> 0), 0) AS c${1 << k}`).join(', ');
-  out.push(['cats', `SELECT ${bits} FROM files f WHERE f.id IN (${base})`, bp]);
-  return out;
+  return [['all',
+    `WITH b AS MATERIALIZED (SELECT f.id, f.kind, f.best_date, f.folder, f.lang, f.cats FROM ${frm} ${w}) ` +
+    "SELECT 'kinds' AS facet, b.kind AS value, count(*) AS n FROM b GROUP BY b.kind " +
+    "UNION ALL SELECT 'dates', CASE WHEN b.best_date >= ? THEN 'today' WHEN b.best_date >= ? THEN 'week' " +
+    "WHEN b.best_date >= ? THEN 'month' WHEN b.best_date >= ? THEN 'year' ELSE 'older' END AS value, count(*) FROM b GROUP BY value " +
+    // min(b.id): folder names that differ only in case are one folder, shown as its first file has it
+    "UNION ALL SELECT 'folders', value, n FROM (SELECT b.folder AS value, count(*) AS n, min(b.id) FROM b GROUP BY b.folder " +
+    `ORDER BY n DESC, value LIMIT ${top}) ` +
+    "UNION ALL SELECT * FROM (SELECT 'langs', b.lang AS value, count(*) AS n FROM b WHERE b.lang IS NOT NULL GROUP BY b.lang " +
+    `ORDER BY n DESC, value LIMIT ${top}) ` +
+    "UNION ALL SELECT * FROM (SELECT 'tags', t.name AS value, count(*) AS n FROM file_tags ft JOIN tags t ON t.id = ft.tag_id " +
+    `WHERE ft.file_id IN (SELECT b.id FROM b) GROUP BY t.id ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ${top}) ` +
+    "UNION ALL SELECT 'cats', b.cats, count(*) FROM b GROUP BY b.cats",
+    [...bp, b.today, b.week, b.month, b.year]]];
 }
 
 /** The maintenance statements that rebuild vocab/vocab_tri (§7.8); used by both harnesses on corpus.json. */
