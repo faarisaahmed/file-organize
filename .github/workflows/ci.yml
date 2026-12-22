@@ -23,6 +23,7 @@
 #
 # Manual runs: gh workflow run ci.yml --ref main -f sets=<set,set|all|legacy> [-f shots_only=false]
 #              gh workflow run ci.yml --ref main -f perf=25k -f shots_only=true [-f perf_base=<commit>]
+#              (-f perf_runner=ubuntu-24.04 when no macOS runner is free: a pair of numbers from Linux, not macOS ones)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -52,6 +53,11 @@ on:
         description: "Also measure this commit (full SHA) for comparison"
         type: string
         default: ""
+      perf_runner:
+        description: "Machine for the performance run (compare only runs from the same one)"
+        type: choice
+        options: [macos-15, ubuntu-24.04]
+        default: macos-15
 
 permissions:
   contents: read
@@ -329,7 +335,7 @@ jobs:
       fail-fast: false
       matrix:
         build: ${{ fromJSON(inputs.perf_base != '' && '["head", "base"]' || '["head"]') }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.perf_runner || 'macos-15' }}
     timeout-minutes: 100
     env:
       BUILD: ${{ matrix.build }}
@@ -347,7 +353,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node tools/vendor.mjs
       - name: Google Chrome (preinstalled on the runner image, else installed by Playwright)
-        run: test -d "/Applications/Google Chrome.app" || npx playwright install chrome
+        run: test -d "/Applications/Google Chrome.app" || npx playwright install --with-deps chrome
       - name: Model cache (keyed by models-web.json, derive_model.py, requirements-build.txt)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
