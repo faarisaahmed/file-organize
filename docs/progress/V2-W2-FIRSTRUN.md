@@ -1,6 +1,9 @@
 # V2 W2-FIRSTRUN: splash, Welcome, Home, drop anywhere
 
-Status: built; CI check and screenshots pending.
+Status: done. CI run 50982723022 (7f59124): all v2-firstrun and sheets-welcome specs, web-e2e, network audit, mac-e2e
+and units green; 28 `firstrun` screenshots checked. That run's `web` job is red on 12 specs outside this package
+(sw.spec, main-flow keys, labels, photos, v2-preview, v2-results, v2-search, v2-shell). After it only the step 2 progress text
+changed (the size is no longer said twice).
 
 ## What exists
 - **Splash** (`index.html`, `boot.js`, `css/welcome.css`): 64 px mark, one text line, indeterminate bar. `boot.js`
@@ -30,4 +33,3 @@ Status: built; CI check and screenshots pending.
   `tests/web/engine/sw.spec.mjs:269` ("blocked sessionStorage") sees two navigations (no reload happened).
 - W2-MEANING: in web-e2e (fsa) one `embed` task stayed blocked on `needs_model:potion-base-8M` although the model was
   ready, so the queue never got idle (15 min timeout): the unblock on "model ready" can miss a task blocked just then.
-- W2-PHOTOS: web-e2e finds photos/IMG_5520.heic as `screenshot_text` instead of `photo_text` since the photo labels.

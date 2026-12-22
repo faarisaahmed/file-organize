@@ -337,7 +337,7 @@ export function mount(ctx) {
             const active = ms.find((m) => ['downloading', 'verifying', 'preparing', 'failed'].includes(m.state));
             const ready = ms.length > 0 && ms.every((m) => m.state === 'ready');
             r.hint.textContent = ready ? `${r.c.hint} · ready`
-              : on.get(r.c.id) && active ? `${F.bytes(r.c.bytes)} · ${stateText(active, F)}` : `${r.c.hint} · ${F.bytes(r.c.bytes)}`;
+              : on.get(r.c.id) && active ? stateText(active, F) : `${r.c.hint} · ${F.bytes(r.c.bytes)}`;
           }
           line.textContent = downloadLine(choices.filter((c) => on.get(c.id)), F.bytes);
         };
