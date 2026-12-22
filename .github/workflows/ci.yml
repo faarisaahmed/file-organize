@@ -23,7 +23,7 @@
 #
 # Manual runs: gh workflow run ci.yml --ref main -f sets=<set,set|all|legacy> [-f shots_only=false]
 #              gh workflow run ci.yml --ref main -f perf=25k -f shots_only=true [-f perf_base=<commit>]
-#              (-f perf_runner=ubuntu-24.04 when no macOS runner is free: a pair of numbers from Linux, not macOS ones)
+#              (-f perf_runner=ubuntu-24.04 or macos-15-intel when no macos-15 runner is free: compare a pair from one kind only)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -56,7 +56,12 @@ on:
       perf_runner:
         description: "Machine for the performance run (compare only runs from the same one)"
         type: choice
-        options: [macos-15, ubuntu-24.04]
+        options: [macos-15, macos-15-intel, ubuntu-24.04]
+        default: macos-15
+      web_runner:
+        description: "Machine for the fixtures and the browser specs (macos-15-intel when no Apple silicon runner is free)"
+        type: choice
+        options: [macos-15, macos-15-intel]
         default: macos-15
 
 permissions:
@@ -172,7 +177,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only || inputs.perf == 'none'
     # macOS: the speech fixtures are spoken by `say` (the voice the speech rows of the e2e tests were tuned with;
     # espeak-ng's voice is not transcribed reliably by whisper-tiny.en)
-    runs-on: macos-15
+    runs-on: ${{ inputs.web_runner || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -198,7 +203,7 @@ jobs:
     # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs)
     needs: fixtures
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
-    runs-on: macos-15
+    runs-on: ${{ inputs.web_runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
