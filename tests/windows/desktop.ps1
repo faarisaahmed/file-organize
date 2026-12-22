@@ -42,14 +42,27 @@ switch ($Action) {
       foreach ($w in Windows) {
         $dlg = if ($w.Current.ClassName -eq '#32770') { $w } else { $w.FindFirst($Sub, (Cond $A::ClassNameProperty '#32770')) }
         if (-not $dlg) { continue }
-        $edit = $dlg.FindFirst($Sub, (Cond $A::AutomationIdProperty '1152'))
-        $ok = $dlg.FindFirst($Sub, (Cond $A::AutomationIdProperty '1'))
-        if (-not $edit -or -not $ok) { continue }
+        # the "Folder:" box and the button, whatever kind of control this Windows makes of them
+        $all = @($dlg.FindAll($Sub, [Windows.Automation.Condition]::TrueCondition))
+        $edit = $all | Where-Object { $_.Current.AutomationId -eq '1152' -and $_.GetSupportedPatterns().Id -contains [Windows.Automation.ValuePattern]::Pattern.Id } | Select-Object -First 1
+        $ok = $all | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+        if (-not $ok) { continue }
         "dialog: $($dlg.Current.Name)"
-        $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Arg)
+        Add-Type -AssemblyName System.Windows.Forms
+        if ($edit) { $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Arg); $how = 'box' }
+        else {
+          # the box has the keyboard when the dialog opens: type like a person
+          [Windows.Forms.SendKeys]::SendWait(($Arg -replace '([+^%~(){}\[\]])', '{$1}')); $how = 'keys'
+        }
         Start-Sleep -Milliseconds 300
-        $ok.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-        "answered with: $($ok.Current.Name)"; exit 0
+        $name = $ok.Current.Name
+        $inv = $null
+        if ($ok.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke() }
+        else {
+          $all | Where-Object { $_.Current.AutomationId -in '1', '1152' } | ForEach-Object { "control: $($_.Current.AutomationId) $($_.Current.ClassName) $($_.Current.ControlType.ProgrammaticName) [$($_.GetSupportedPatterns().ProgrammaticName -join ' ')]" }
+          $ok.SetFocus(); [Windows.Forms.SendKeys]::SendWait(' ')
+        }
+        "answered with: $name ($how)"; exit 0
       }
       Start-Sleep -Milliseconds 400
     }

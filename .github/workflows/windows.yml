@@ -132,7 +132,9 @@ jobs:
           PYTHONUTF8: "1"
         run: |
           python -m pip install -q pytest==8.4.2
-          python -m pytest tests/py/core/test_vectors.py -q -p no:cacheprovider
+          tzutil /s "GMT Standard Time"
+          # Windows has no time.tzset: the time zone of the PC is set instead
+          python -c "import sys, time; time.tzset = lambda: None; import pytest; sys.exit(pytest.main(['tests/py/core/test_vectors.py', '-q', '-p', 'no:cacheprovider']))"
 
   disk:
     if: github.event_name == 'schedule' || inputs.only == 'all' || inputs.only == 'disk'

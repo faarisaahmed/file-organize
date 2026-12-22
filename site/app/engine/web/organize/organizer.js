@@ -12,7 +12,7 @@ import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { suggestName } from '../../core/naming.js';
 import { mediaTitle, clean as cleanTitle } from '../../core/smarttitle.js';
 import { createJournal, ulid } from './journal.js';
-import { buildPlan, validateRequest } from './planner.js';
+import { buildPlan, validateRequest, MSG } from './planner.js';
 import { startBatch } from './executor.js';
 import { resolveBatch, leaveBatch, importRootJournals, fixIndex } from './recovery.js';
 import { isWindows, WIN_MAX_PATH, WIN_ROOT_GUESS } from '../platform.js';
@@ -95,7 +95,7 @@ export function createOrganizer(ctx, opts = {}) {
    * (`measure`, while a batch is applied); a plan made before that goes by a careful guess, or by the longest path that is
    * known to work because a file is there.
    */
-  async function pathLimit(rootId, { measure = false } = {}) {
+  async function pathLimit(rootId, { measure = false, guess = !measure } = {}) {
     if (!windows) return Infinity;
     if (!limits.has(rootId) && measure) {
       const h = await roots.handle(rootId).catch(() => null);
@@ -103,9 +103,11 @@ export function createOrganizer(ctx, opts = {}) {
       if (v != null) limits.set(rootId, v);
     }
     if (limits.has(rootId)) return limits.get(rootId);
+    // while a batch runs, and for paths that were there before (undo, finish), a wrong guess must not refuse a file:
+    // the move itself will tell
+    if (!guess) return Infinity;
     const known = Number(ctx.db.value("SELECT max(length(rel_path)) FROM files WHERE root_id = ? AND status = 'ok'", [rootId])) || 0;
-    // while a batch runs a wrong guess must not refuse a file: the move itself will tell
-    return measure ? Infinity : Math.max(WIN_MAX_PATH - WIN_ROOT_GUESS, known);
+    return Math.max(WIN_MAX_PATH - WIN_ROOT_GUESS, known);
   }
 
   const env = () => ({
@@ -247,13 +249,14 @@ export function createOrganizer(ctx, opts = {}) {
 
     async suggestNames(list) {
       if (!Array.isArray(list) || !list.every((v) => Number.isInteger(v) && v > 0)) throw new SiftError(ERR.BAD_REQUEST, 'suggestNames needs file ids');
+      const note = windows ? { note: MSG.windows_dates } : {};
       return list.map((id) => {
         const row = ctx.db.get('SELECT * FROM files WHERE id = ?', [id]);
         if (!row) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
-        if (!row.junk_name) return { id, current: row.name, suggested: null, reason: 'The name already describes the file' };
-        if (!row.smart_title) return { id, current: row.name, suggested: null, reason: "Sift hasn't read enough of this file to name it yet" };
+        if (!row.junk_name) return { id, current: row.name, suggested: null, reason: 'The name already describes the file', ...note };
+        if (!row.smart_title) return { id, current: row.name, suggested: null, reason: "Sift hasn't read enough of this file to name it yet", ...note };
         const suggested = suggestName(row, row.smart_title, tz, windows);
-        return { id, current: row.name, suggested, reason: suggested ? titleReason(row, tz) : 'No better name found' };
+        return { id, current: row.name, suggested, reason: suggested ? titleReason(row, tz) : 'No better name found', ...note };
       });
     },
 

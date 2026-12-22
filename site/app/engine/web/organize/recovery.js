@@ -13,7 +13,7 @@
 // Browser eviction (§11.8): `_Sift Trash/journal/*.json` of a root are imported into an empty journal, so the
 // batches show in History and can be undone ("Restore from _Sift Trash").
 import { ERR, SiftError, toSiftError } from '../../contract.js';
-import { statAt, sameIdentity, readJournalFiles, moveNoOverwrite, maybeDir, entryExists, splitRel, joinRel, journalRel, writeJson } from './fsa-ops.js';
+import { statAt, sameIdentity, movedIdentity, readJournalFiles, moveNoOverwrite, maybeDir, entryExists, splitRel, joinRel, journalRel, writeJson, TRASH_DIR } from './fsa-ops.js';
 import { applyUnion } from './executor.js';
 
 async function granted(handle, mode) {
@@ -33,6 +33,7 @@ export async function resolveBatch(env, batchId) {
   let handle = null;
   try { handle = b.root_id != null ? await env.roots.handle(b.root_id) : null; } catch { handle = null; }
   if (!(await granted(handle, 'read'))) return { resolved: false };
+  const moved = { windows: env.windows, since: Number(b.created_at) * 1000 };
   for (const o of journal.ops(batchId)) {
     if (o.state !== 'intent') continue;
     let st;
@@ -45,10 +46,10 @@ export async function resolveBatch(env, batchId) {
       // the op's temp name, where the journal says, else in the source or destination folder (a move between the
       // two folders under that temp name was interrupted: "Leave as is", or a finish from a temp name)
       for (const rel of tempCandidates(o)) {
-        if (sameIdentity(await statAt(handle, rel), o.pre)) { tmpAt = rel; break; }
+        if (movedIdentity(await statAt(handle, rel), o.pre, moved)) { tmpAt = rel; break; }
       }
     } catch { return { resolved: false }; }
-    const atRes = sameIdentity(st.res, o.pre) && o.resultPath !== o.src;
+    const atRes = (sameIdentity(st.res, o.pre) || (!st.src && movedIdentity(st.res, o.pre, moved))) && o.resultPath !== o.src;
     const atSrc = sameIdentity(st.src, o.pre);
     if (atRes && !atSrc) journal.setDone(batchId, o.seq, o.resultPath, { size: st.res.size, lastModified: st.res.lastModified });
     else if (atSrc) journal.setOpState(batchId, o.seq, 'pending', null);
@@ -110,7 +111,7 @@ async function moveBackFromTemp(env, b, handle, o) {
   if (srcDir && (await entryExists(srcDir, name))) {
     throw new SiftError(ERR.CONFLICT, `\u201c${name}\u201d is taken by another file`, { reason: 'name_exists' });
   }
-  if (tFolder !== folder) {
+  if (tFolder !== folder && tFolder !== TRASH_DIR) {
     const twin = joinRel(folder, tBase);
     keepAt(twin);
     try {
@@ -121,7 +122,7 @@ async function moveBackFromTemp(env, b, handle, o) {
   try {
     // back to the source name only (no suffix); with the file already at the temp name in that folder, no
     // second temp name is made
-    await moveNoOverwrite(handle, at, folder, name, { overwrites, temp: tBase, onConflict: async () => null });
+    await moveNoOverwrite(handle, at, folder, name, { overwrites, temp: tBase, tempDir: at === o.tempPath ? tFolder : folder, onConflict: async () => null });
   } catch (e) { keepAt(at); throw e; }
 }
 

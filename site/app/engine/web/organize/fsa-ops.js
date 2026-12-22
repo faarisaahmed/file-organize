@@ -133,6 +133,16 @@ export function sameIdentity(stat, pre) {
   return Number(stat.size) === Number(pre.size) && Math.abs(Number(stat.lastModified) - preMs(pre)) <= 1;
 }
 
+/**
+ * The same file at a place Sift itself moved it to (a journaled temp or result path). On Windows the browser marks every
+ * file it moves as downloaded from the internet, and that dates it now: there the size must match and the date is the old
+ * one or not before `since` (ms, the start of the batch).
+ */
+export function movedIdentity(stat, pre, { windows = false, since = Infinity } = {}) {
+  if (sameIdentity(stat, pre)) return true;
+  return Boolean(windows && stat && pre) && Number(stat.size) === Number(pre.size) && Number(stat.lastModified) >= since - 2000;
+}
+
 /** name keys (casefold + NFC) of every entry in `dir` (§11.6 step 3; the browser assumes case-insensitive). */
 export async function listKeys(dir) {
   const out = new Set();
@@ -155,8 +165,8 @@ export function tempName(name, opId, maxUnits = Infinity) {
   return base ? `.${base}${tail}` : tail;
 }
 
-/** Room a folder must have for a file name: the shortest temp name (tempName) fits, whatever the operation's number. */
-export const MIN_NAME_ROOM = 24;
+/** Windows makes no folder whose path is longer than the limit minus this (room for a short file name in it). */
+export const FOLDER_SPARE = 12;
 
 export const isOpenElsewhere = (e) => Boolean(e && ((e.details && e.details.reason === 'open_elsewhere') || e.name === 'InvalidStateError'));
 
@@ -182,12 +192,12 @@ async function moveHandle(fh, srcDir, destDir, name) {
 /**
  * Move one file: srcRel → `name` inside destRel, never over an existing entry.
  * `overwrites` (R2): true when this file system's move() replaces an existing destination; then the file goes to
- * `temp` first, `name` is probed again, and the final move runs. `onConflict(name)` is called when the final name
+ * `temp` first (in `tempDir`, by default the destination folder), `name` is probed again, and the final move runs. `onConflict(name)` is called when the final name
  * turned out to be taken (by a file that appeared after the decision); it returns the next name to try (the caller
  * journals it first) or null to give up. `onTemp(tempName)` (test builds) runs while the file sits at the temp name.
  * Returns {name} (the final basename).
  */
-export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites = true, temp = null, onConflict = null, onTemp = null } = {}) {
+export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites = true, temp = null, tempDir = destRel, onConflict = null, onTemp = null } = {}) {
   const [srcDirRel, srcName] = splitRel(srcRel);
   const srcDir = await dirAt(root, srcDirRel);
   let fh;
@@ -214,23 +224,24 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
     }
     throw new SiftError(ERR.CONFLICT, 'No free name in the destination folder', { reason: 'name_exists' });
   }
-  // two steps: src → temp (in the destination folder) → final
+  // two steps: src → temp → final
   const t = temp || tempName(want, Date.now().toString(36));
-  const already = srcDirRel === destRel && srcName === t;
+  const midDir = tempDir === destRel ? destDir : await dirAt(root, tempDir, { create: true });
+  const already = srcDirRel === tempDir && srcName === t;
   if (already) {
     // the file already sits at the journaled temp name (finishing an interrupted two-step move)
   } else {
-    if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
-    try { await patiently(() => moveHandle(fh, srcDir, destDir, t), [150]); } catch (e) { throw fsErr(e); }
+    if (await entryExists(midDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
+    try { await patiently(() => moveHandle(fh, srcDir, midDir, t), [150]); } catch (e) { throw fsErr(e); }
   }
   if (onTemp) await onTemp(t);                       // test builds: fault point with the file at its temp name
   try {
     let th;
-    try { th = await destDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
+    try { th = await midDir.getFileHandle(t); } catch (e) { throw fsErr(e); }
     for (let i = 0; i < 100; i++) {
       // re-probe: the old name of a case-only rename is free now (the file sits at the temp name)
       if (await entryExists(destDir, want)) { await nextName(); continue; }
-      try { await patiently(() => th.move(want), [100, 300, 900]); return { name: want }; } catch (e) {
+      try { await patiently(() => (midDir === destDir ? th.move(want) : moveHandle(th, midDir, destDir, want)), [100, 300, 900]); return { name: want }; } catch (e) {
         if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
         throw fsErr(e);
       }
@@ -241,8 +252,8 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
     // executor does. When it cannot go back (or it came from that temp name), the caller is told where it is, so
     // the op stays recoverable instead of ending 'failed' with the file hidden at a temp name.
     const se = fsErr(e);
-    if (!already && (await moveBack(destDir, t, srcDir, srcName))) throw se;
-    se.details = { ...(se.details || {}), atTemp: true, temp: joinRel(destRel, t) };
+    if (!already && (await moveBack(midDir, t, srcDir, srcName))) throw se;
+    se.details = { ...(se.details || {}), atTemp: true, temp: joinRel(tempDir, t) };
     throw se;
   }
 }
