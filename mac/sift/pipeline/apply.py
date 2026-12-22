@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 from sift import constants, log, paths
+from sift.core import exclusions
 from sift.db import repo
 from sift.errors import E_CORRUPT, E_DATALESS, E_INTERNAL
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
@@ -216,6 +217,17 @@ def _make_private(conn, file_id: int, keep_stage: str = "") -> None:
     drop_thumbs([file_id])
 
 
+def reread_included(conn, root_id: int, root_settings: dict, env: Env) -> int:
+    """Files the text stage left out as generated (or one long line) that an `include` glob names now: read them."""
+    ids = [int(r["id"]) for r in conn.execute(
+        "SELECT f.id, f.rel_path FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.root_id = ? AND t.stage = 'text' "
+        "AND t.state = 4 AND t.error IN ('generated', 'longline')", (root_id,)).fetchall()
+        if exclusions.is_included(r["rel_path"], root_settings)]
+    for fid in ids:
+        enqueue(conn, fid, {"text": env.stages["text"].priority}, env, reset=True)
+    return len(ids)
+
+
 def _has_private_key(doc: Optional[dict]) -> bool:
     return bool(doc) and any(isinstance(v, str) and _PRIVATE_KEY.search(v) for v in doc.values())
 
@@ -260,6 +272,13 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
         conn.execute("UPDATE tasks SET state = 4, error = ?, producer = ?, version = ?, updated_at = ? "
                      "WHERE file_id = ? AND stage = ?", (str(result.skip)[:64], result.producer, version, now, fid,
                                                          stage_name))
+        if result.doc:                              # the text stage found a generated file: what it held before goes
+            repo.set_doc(conn, fid, **result.doc)
+            for col, segs in (result.segments or {}).items():
+                repo.set_segments(conn, fid, col, segs or [])
+            repo.set_flags(conn, fid)
+            _clear_file_error(conn, fid)
+            doc_changed = True
     else:
         upd = {k: v for k, v in (result.files or {}).items() if k in FILES_WHITELIST}
         if upd:

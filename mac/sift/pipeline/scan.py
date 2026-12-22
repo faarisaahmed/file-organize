@@ -1,7 +1,10 @@
 """The scan: an iterative `os.scandir` walk of one root (docs/SPEC.md §7.1, §7.7). Owner: P02.
 
 Lifted from docs/spikes/shell/sift_shell/watcher.py `scan()` (30-41k files/s), with the v1 rules:
-- what is skipped / names-only comes from `core.exclusions.classify` (shared with the browser);
+- what is skipped / names-only comes from `core.exclusions.ScanFilter` (shared with the browser): name rules, ignore
+  files (.gitignore, .ignore, .siftignore, .git/info/exclude), virtualenv markers and code projects. Each folder is
+  listed once, its ignore files are read, then its children are judged; a skipped folder is never listed. What was
+  skipped is counted in the result (`skip_dirs`, `skips`, ...) for the review sheet (pipeline/skips.py);
 - symlinks are never followed: a symlink becomes a names-only entry (kind 'other') that is never read;
 - macOS bundles (`.app`, `.photoslibrary` ...) are one entry and are never walked into;
 - iCloud placeholders (SF_DATALESS) are listed with their metadata but flagged, so nothing ever reads them;
@@ -15,6 +18,7 @@ import errno
 import os
 import stat
 import threading
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
@@ -32,8 +36,11 @@ class Entry:
     mtime: float
     ctime: Optional[float]       # st_birthtime when known
     inode: int
-    names_only: bool = False
+    names_only: int = 0          # files.sensitivity: 0 | 1 private or by a names-only rule | 2 machine-written (lockfile ...)
     dataless: bool = False
+
+
+MACHINE_REASONS = frozenset(("lockfile", "minified", "generated"))
 
 
 @dataclass
@@ -44,6 +51,11 @@ class WalkResult:
     gone: set[str] = field(default_factory=set)        # directories that vanished (ENOENT) during the walk
     skipped_dirs: int = 0
     stopped: bool = False
+    rules: Optional["RootRules"] = None                # the filter this walk used (partial passes reuse it)
+    rules_changed: bool = False                        # partial walk: a known folder's rules changed, walk it all again
+    skip_dirs: list[tuple] = field(default_factory=list)        # (rel, reason) of every skipped folder
+    skip_loose: Counter = field(default_factory=Counter)        # (folder, reason) -> files skipped one by one in it
+    skip_by: dict[str, list] = field(default_factory=dict)      # reason -> [such files, folders] so far
 
 
 def _join(rel_dir: str, name: str) -> str:
@@ -66,6 +78,8 @@ def effective_settings(root_path: str, settings: Optional[dict]) -> dict:
     s = dict(settings or {})
     s.setdefault("exclude", [])
     s.setdefault("namesOnly", [])
+    s.setdefault("include", [])
+    s["respectGitignore"] = s.get("respectGitignore", True) is not False
     s["atHome"] = at_home(root_path)
     return s
 
@@ -85,31 +99,161 @@ def _real_parents(root_path: str, rel_dir: str) -> bool:
     return True
 
 
+RULE_FILE_MAX = 1024 * 1024      # longer ignore files are not read (a real one is a few KB)
+
+
+def in_repo(root_path: str) -> bool:
+    """True when the root folder lies inside a git repository (its .gitignore files count then)."""
+    d = os.path.dirname(root_path.rstrip("/"))
+    while d and d != "/":
+        if os.path.lexists(os.path.join(d, ".git")):
+            return True
+        d = os.path.dirname(d)
+    return False
+
+
+def _read_rule_file(path: str) -> Optional[str]:
+    """The text of an ignore file or a .git file, or None. Never through a symlink (like git), never an iCloud
+    placeholder (reading it would download it)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > RULE_FILE_MAX or fsutil.is_dataless(st):
+            return None
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            return fh.read(RULE_FILE_MAX).decode("utf-8", "replace")
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+
+
+def _list_dir(d: str) -> tuple[list[tuple], bool]:
+    """-> ([(DirEntry, NFC name, 'dir' | 'link' | 'file')], complete). Raises OSError when it cannot be opened."""
+    out = []
+    with os.scandir(d) as it:
+        while True:
+            try:
+                e = next(it)
+            except StopIteration:
+                return out, True
+            except OSError:
+                return out, False                  # listing broke off half-way (EIO)
+            try:
+                kind = "link" if e.is_symlink() else "dir" if e.is_dir(follow_symlinks=False) else "file"
+            except OSError:
+                continue                            # vanished
+            out.append((e, nfc(e.name), kind))
+
+
+class RootRules:
+    """The ScanFilter of one root, fed from the disk. A full walk builds a new one; partial walks (FSEvents) and the
+    watcher reuse it. `lock` is held by whoever feeds or asks it outside the walk that built it."""
+
+    def __init__(self, root_path: str, root_settings: Optional[dict], sensitive_defaults: bool) -> None:
+        self.root = root_path
+        self.settings = dict(root_settings or {})
+        self.sensitive = bool(sensitive_defaults)
+        self.lock = threading.RLock()
+        self.filter = exclusions.ScanFilter(self.settings, self.sensitive, root_name=os.path.basename(root_path),
+                                            root_in_repo=in_repo(root_path))
+        self.seen: dict[str, Optional[tuple]] = {}      # listed folder -> what it says about the folders below it
+        # 'docs/**' in `exclude` (how one top-level folder is named) skips everything in docs: do not list it at all
+        self._whole = {nfc(str(g)).strip().strip("/")[:-3].casefold() for g in self.settings.get("exclude") or []
+                       if str(g).strip().endswith("/**") and not set(str(g).strip()[:-3]) & set("*?")}
+
+    def fits(self, root_settings: Optional[dict], sensitive_defaults: bool) -> bool:
+        return self.settings == dict(root_settings or {}) and self.sensitive == bool(sensitive_defaults)
+
+    def enter(self, rel: str, items: list[tuple]) -> tuple[Optional[str], bool]:
+        """Feed one listed folder. -> (why it is skipped or None, its rules differ from the last time)."""
+        names = [n + "/" if k == "dir" else n for _, n, k in items]
+        d = _abs(self.root, rel)
+        texts = {}
+        for p in self.filter.wanted(rel, names):
+            t = _read_rule_file(f"{d}/{p}")
+            if t is not None:
+                texts[p] = t
+        r = self.filter.enter(rel, names, texts)
+        pr = r["project"]
+        rules = tuple(sorted((k, v) for k, v in texts.items() if k != ".git/HEAD"))
+        sig = (r["skip"], tuple(pr["outputs"]) if pr else None, bool(pr and pr["repo"]), rules)
+        now = None if sig == (None, None, False, ()) else sig
+        changed = rel in self.seen and self.seen[rel] != now
+        self.seen[rel] = now
+        return r["skip"], changed
+
+    def classify(self, rel: str, is_dir: bool) -> tuple:
+        if is_dir and self._whole and rel.casefold() in self._whole:
+            return ("skip", "excluded")
+        return self.filter.classify(rel, is_dir)
+
+    def feed_ancestors(self, rel: str) -> bool:
+        """List the folders above `rel` that were never listed. False when one of them is skipped or gone."""
+        parent = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        for a in self.filter.missing_ancestors(parent):
+            try:
+                items, _ = _list_dir(_abs(self.root, a))
+            except OSError:
+                return True                         # the listing of `rel` itself decides
+            if self.enter(a, items)[0]:
+                return False
+        return True
+
+    def marked(self, rel: str) -> bool:
+        """`rel` was skipped for something in it (pyvenv.cfg ...): list it again, that may be gone."""
+        s = self.seen.get(rel)
+        return bool(s and s[0])
+
+
 def walk(root_path: str, root_settings: Optional[dict], sensitive_defaults: bool, *,
          only_dirs: Optional[Iterable[str]] = None, stop: Optional[threading.Event] = None,
-         progress: Optional[Callable[[int], None]] = None, progress_every: int = 500) -> WalkResult:
+         progress: Optional[Callable[[int, "WalkResult"], None]] = None, progress_every: int = 500,
+         rules: Optional[RootRules] = None) -> WalkResult:
     """Walk the root (or, with `only_dirs`, just those relative directories, non-recursively).
 
-    `root_settings` = the root's {"exclude", "namesOnly"} (+ "atHome", see `effective_settings`).
+    `root_settings` = the root's {"exclude", "namesOnly", "include", "respectGitignore"} (+ "atHome", see
+    `effective_settings`). `rules`: the RootRules of the last full walk, for a partial one.
     """
-    rs = root_settings or {}
-    res = WalkResult()
-    if only_dirs is None:
-        stack = [""]
-        recursive = True
-    else:
-        stack = sorted({nfc(d).strip("/") for d in only_dirs}, reverse=True)
-        recursive = False
+    if rules is None or only_dirs is None or not rules.fits(root_settings, sensitive_defaults):
+        rules = RootRules(root_path, root_settings, sensitive_defaults)
+    res = WalkResult(rules=rules)
+    with rules.lock:
+        _walk(root_path, res, rules, only_dirs, stop, progress, progress_every)
+    return res
+
+
+def _walk(root_path: str, res: WalkResult, rules: RootRules, only_dirs: Optional[Iterable[str]],
+          stop: Optional[threading.Event], progress: Optional[Callable], progress_every: int) -> None:
+    recursive = only_dirs is None
+    stack = [""] if recursive else sorted({nfc(d).strip("/") for d in only_dirs}, reverse=True)
     n = 0
+    step = 0
+
+    def skip_dir(rel: str, reason: str) -> None:
+        res.skipped_dirs += 1
+        res.skip_dirs.append((rel, reason))
+        res.skip_by.setdefault(reason, [0, 0])[1] += 1
+
     while stack:
+        if stop is not None and stop.is_set():
+            res.stopped = True
+            return
         rel_dir = stack.pop()
-        if rel_dir and only_dirs is not None:
+        if rel_dir and not recursive:
             # a hinted directory may itself be excluded, inside a bundle, or below a symlink
-            if exclusions.classify(rel_dir, True, rs, sensitive_defaults) == "skip" or _inside_bundle(rel_dir):
+            if _inside_bundle(rel_dir):
                 res.listed.add(rel_dir)
                 continue
             if not _real_parents(root_path, rel_dir):
                 res.gone.add(rel_dir)              # reached only through a symlink (or a parent is gone): never walk it
+                continue
+            if not rules.feed_ancestors(rel_dir) or (
+                    not rules.marked(rel_dir) and rules.classify(rel_dir, True)[0] == "skip"):
+                res.listed.add(rel_dir)
                 continue
         d = _abs(root_path, rel_dir)
         try:
@@ -118,72 +262,60 @@ def walk(root_path: str, root_settings: Optional[dict], sensitive_defaults: bool
                 if not stat.S_ISDIR(lst.st_mode):
                     res.gone.add(rel_dir)          # replaced by a file or a symlink: its old children are gone
                     continue
-            it = os.scandir(d)
-        except FileNotFoundError:
-            res.gone.add(rel_dir)
-            continue
-        except NotADirectoryError:
+            items, complete = _list_dir(d)
+        except (FileNotFoundError, NotADirectoryError):
             res.gone.add(rel_dir)
             continue
         except OSError:
             res.unlisted.add(rel_dir)              # EPERM (TCC), EACCES, EIO: keep the rows below it
             continue
-        complete = True
-        with it:
-            while True:
-                if stop is not None and stop.is_set():
-                    res.stopped = True
-                    return res
-                try:
-                    e = next(it)
-                except StopIteration:
-                    break
-                except OSError:
-                    complete = False               # listing broke off half-way (EIO): treat as unlisted
-                    break
-                name = nfc(e.name)
-                rel = _join(rel_dir, name)
-                try:
-                    if e.is_symlink():
-                        if exclusions.classify(rel, False, rs, sensitive_defaults) == "skip":
-                            continue
-                        st = e.stat(follow_symlinks=False)
-                        res.entries.append(Entry(rel, name, "symlink", int(st.st_size), float(st.st_mtime),
-                                                 _birth(st), int(st.st_ino), names_only=True))
-                    elif e.is_dir(follow_symlinks=False):
-                        cls = exclusions.classify(rel, True, rs, sensitive_defaults)
-                        if cls == "skip":
-                            res.skipped_dirs += 1
-                            continue
-                        if exclusions.is_bundle(name):
-                            st = e.stat(follow_symlinks=False)
-                            res.entries.append(Entry(rel, name, "bundle", 0, float(st.st_mtime), _birth(st),
-                                                     int(st.st_ino), names_only=cls == "names_only"))
-                            continue
-                        if recursive:
-                            stack.append(rel)
-                    else:
-                        cls = exclusions.classify(rel, False, rs, sensitive_defaults)
-                        if cls == "skip":
-                            continue
-                        st = e.stat(follow_symlinks=False)
-                        if not stat.S_ISREG(st.st_mode):
-                            continue                # FIFOs, sockets, devices: never indexed
-                        res.entries.append(Entry(rel, name, "file", int(st.st_size), float(st.st_mtime), _birth(st),
-                                                 int(st.st_ino), names_only=cls == "names_only",
-                                                 dataless=fsutil.is_dataless(st)))
-                except OSError:
-                    continue                        # vanished between readdir and stat
-                n += 1
-                if progress is not None and n % progress_every == 0:
-                    progress(n)
-        if complete:
+        why, changed = rules.enter(rel_dir, items)
+        res.rules_changed = res.rules_changed or changed
+        if why:                                     # a virtualenv, a cache ...: known only now that it is listed
+            skip_dir(rel_dir, why)
             res.listed.add(rel_dir)
-        else:
-            res.unlisted.add(rel_dir)
+            continue
+        for e, name, what in items:
+            step += 1
+            if step & 255 == 0 and stop is not None and stop.is_set():
+                res.stopped = True
+                return
+            rel = _join(rel_dir, name)
+            verdict, reason = rules.classify(rel, what == "dir")
+            if verdict == "skip":
+                if what == "dir":
+                    skip_dir(rel, reason)
+                else:
+                    res.skip_loose[(rel_dir, reason)] += 1
+                    res.skip_by.setdefault(reason, [0, 0])[0] += 1
+                continue
+            bundle = what == "dir" and exclusions.is_bundle(name)
+            if what == "dir" and not bundle:
+                if recursive:
+                    stack.append(rel)
+                continue
+            level = 0 if verdict == "index" else 2 if reason in MACHINE_REASONS else 1
+            try:
+                st = e.stat(follow_symlinks=False)
+            except OSError:
+                continue                            # vanished between readdir and stat
+            if what == "link":
+                res.entries.append(Entry(rel, name, "symlink", int(st.st_size), float(st.st_mtime), _birth(st),
+                                         int(st.st_ino), names_only=1))
+            elif bundle:
+                res.entries.append(Entry(rel, name, "bundle", 0, float(st.st_mtime), _birth(st), int(st.st_ino),
+                                         names_only=level))
+            else:
+                if not stat.S_ISREG(st.st_mode):
+                    continue                        # FIFOs, sockets, devices: never indexed
+                res.entries.append(Entry(rel, name, "file", int(st.st_size), float(st.st_mtime), _birth(st),
+                                         int(st.st_ino), names_only=level, dataless=fsutil.is_dataless(st)))
+            n += 1
+            if progress is not None and n % progress_every == 0:
+                progress(n, res)
+        (res.listed if complete else res.unlisted).add(rel_dir)
     if progress is not None:
-        progress(n)
-    return res
+        progress(n, res)
 
 
 def _birth(st: os.stat_result) -> Optional[float]:
@@ -196,13 +328,17 @@ def _inside_bundle(rel_dir: str) -> bool:
     return any(exclusions.is_bundle(p) for p in parts)
 
 
-def list_subfolders(root_path: str, rel: str, root_settings: Optional[dict], sensitive_defaults: bool) -> list[dict]:
+def list_subfolders(root_path: str, rel: str, root_settings: Optional[dict], sensitive_defaults: bool,
+                    rules: Optional[RootRules] = None) -> list[dict]:
     """Direct subdirectories of root/rel for the move-destination tree (`listFolders`): no symlinks, no bundles,
     nothing the exclusions skip. -> [{name, rel}] sorted case-insensitively."""
-    rs = root_settings or {}
+    if rules is None or not rules.fits(root_settings, sensitive_defaults):
+        rules = RootRules(root_path, root_settings, sensitive_defaults)
     out = []
     d = _abs(root_path, rel)
     try:
+        with rules.lock:
+            rules.feed_ancestors(_join(rel, "x"))
         with os.scandir(d) as it:
             for e in it:
                 try:
@@ -214,8 +350,9 @@ def list_subfolders(root_path: str, rel: str, root_settings: Optional[dict], sen
                 child = _join(rel, name)
                 if exclusions.is_bundle(name):
                     continue
-                if exclusions.classify(child, True, rs, sensitive_defaults) == "skip":
-                    continue
+                with rules.lock:
+                    if rules.classify(child, True)[0] == "skip":
+                        continue
                 out.append({"name": name, "rel": child})
     except OSError as e:
         if e.errno in (errno.ENOENT, errno.ENOTDIR):
