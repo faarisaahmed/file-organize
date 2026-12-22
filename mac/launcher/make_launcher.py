@@ -2,7 +2,7 @@
 """Build Sift.app, the double-clickable launcher, with only the Xcode Command Line Tools (docs/SPEC.md §13.3).
 
     python3 mac/launcher/make_launcher.py [--out DIR] [--check]
-    python3 mac/launcher/make_launcher.py --make-icon      # regenerate Sift.icns from site/app/icons/icon-512.png
+    python3 mac/launcher/make_launcher.py --make-icon      # Sift.icns from icon-512.png; sharper: tools/make_icons.py --mac
 
 Produces DIR/Sift.app (default: mac/launcher/Sift.app, which is gitignored):
 
@@ -91,13 +91,14 @@ def missing_tools() -> list[str]:
 def make_icon(src: Path = ICON_SOURCE, dst: Path = ICON) -> Path:
     """Sift.icns from a square PNG with sips + iconutil (both part of macOS). The artwork is inset to 80 % of the
     canvas, like other macOS app icons. Committed, so release builds do not depend on these tools' versions."""
+    hires = int.from_bytes(src.read_bytes()[16:20], "big") >= 1024     # PNG header: width
     with tempfile.TemporaryDirectory() as tmp:
         iconset = Path(tmp) / "Sift.iconset"
         iconset.mkdir()
         for size in (16, 32, 128, 256, 512):
             for scale in (1, 2):
                 px = size * scale
-                if px > 512:
+                if px > 512 and not hires:             # never blown up from a small drawing
                     continue
                 name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
                 inner = max(1, round(px * 0.8))
