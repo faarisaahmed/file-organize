@@ -138,7 +138,7 @@ test('status: never about downloads; progress only grows; placeholders from the 
 });
 
 test('query helpers: short text, one typing, recent list, history entries from storage', () => {
-  expect(['ha', 'har', 'a b', 'type:pdf', '', '日本'].map(isShortText)).toEqual([true, false, true, false, false, true]);
+  expect(['ha', 'har', 'a b', 'type:pdf', '', '日本'].map(isShortText)).toEqual([true, false, true, false, false, false]);
   expect([isSameTyping('har', 'harbour'), isSameTyping('harbour', 'har'), isSameTyping('harbour', 'invoice')]).toEqual([true, true, false]);
   expect(dropWords('lisbon trip pdf', 2)).toBe('lisbon trip');
   expect(addRecent(['b', 'a'], ' A ')).toEqual(['A', 'b']);
@@ -394,6 +394,10 @@ test('typing state: under three characters never says that nothing contains the 
   await expect.poll(async () => { const r = await get(page, 'result'); return r && r.q; }).toBe('ha');
   expect((await get(page, 'result')).typing).toBe(true);
   await expect(page.locator('.sg-foot')).toHaveText('Keep typing to search inside files');
+  // settled, and then Enter: files whose name starts a word with it are still found, never "no file name has it"
+  await page.waitForTimeout(900);
+  const names = () => page.evaluate(() => { const r = __sift.store.get('result'); return { tier: r.tier, some: r.total > 0 }; });
+  expect(await names()).toEqual({ tier: 'names', some: true });
   await page.fill('#search-input', 'zq');
   await expect.poll(async () => { const r = await get(page, 'result'); return r && `${r.q} ${r.total}`; }).toBe('zq 0');
   await page.waitForTimeout(900);                                       // settled: still too short to say "nothing"

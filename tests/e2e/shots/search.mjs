@@ -27,6 +27,7 @@ export async function whileIndexing(t) {
   await t.step('progress', async () => {
     await t.page.locator('.tb-progress:not([hidden])').waitFor({ timeout: 20000 });
     await t.page.waitForTimeout(600);
+    await t.closeAll();                                                   // the first-run sheet lies over the toolbar
     await t.shoot('indexing-progress', { themes: ['light'] });
   });
 }
@@ -42,9 +43,9 @@ export async function run(t) {
       const s = await engine.listSaved();
       if (!s.some((x) => x.name === 'Invoices')) await engine.saveSearch('Invoices', 'invoice');
     });
-    await t.runQuery('harbour');
+    await t.search('harbour');
     await page.waitForTimeout(800);
-    await t.runQuery('invoice');
+    await t.search('invoice');
     await page.waitForTimeout(2500);
     await t.shoot('results-auto-preview');
   });
@@ -72,13 +73,17 @@ export async function run(t) {
     await t.waitThumbs();
     await page.waitForTimeout(1500);
     await t.shoot('active-type-pdfs');
-    await page.locator('#view-chips [data-fb="date"]').click();
-    await page.waitForTimeout(600);
-    await t.shoot('date-menu', { themes: ['light'] });
-    await page.keyboard.press('Escape');
     await page.locator('#view-chips .chip-more').click();
     await page.waitForTimeout(400);
     await t.shoot('more-filters', { themes: ['dark'] });
+    await page.keyboard.press('Escape');
+  });
+
+  await t.step('date-menu', async () => {
+    await reset(t);
+    await page.locator('#view-chips [data-fb="date"]').click();
+    await page.waitForTimeout(600);
+    await t.shoot('date-menu', { themes: ['light'] });
     await page.keyboard.press('Escape');
   });
 

@@ -319,12 +319,19 @@ function createController(ctx) {
     emit('result', res);
   }
 
+  /** Further pages and live updates ask the way the shown list was made: a names-only list stays one. */
+  const modeOf = (res) => (res && res.tier === 'names' ? 'typing' : 'submit');
+
   async function run(mode, opts = {}) {
     const q = store.get('q');
     lastError = null;
     if (!String(q).trim() && !opts.allowEmpty) { showHome(); return null; }
     try {
-      const res = await engine.search(q, { mode, sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) });
+      const o = { sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) };
+      // 'ha' that only settled still matches the start of names; on Enter it is a word, and names only when no file has it
+      const short = mode === 'submit' && isShortText(plainTextOf());
+      let res = await engine.search(q, { ...o, mode: short && opts.typed ? 'typing' : mode });
+      if (short && !opts.typed && res.total === 0) res = await engine.search(q, { ...o, mode: 'typing' });
       applyResult(res, mode, opts.previewId);
       return res;
     } catch (e) {
@@ -374,7 +381,7 @@ function createController(ctx) {
     if (!q.trim()) { showHome(); return null; }
     // only what the user wrote is a recent search, not every filter-only view they browse to
     if (opts.push !== false && (opts.field || plainWords(store.get('text')).length)) remember(q, { now: !opts.typed, typed: opts.typed });
-    const p = run('submit');
+    const p = run('submit', { typed: opts.typed });
     runFacets();
     return p;
   }
@@ -566,7 +573,7 @@ function createController(ctx) {
       emit('loading', true);
       try {
         const limit = Math.min(T.pageSize, T.maxRows - have);
-        const more = await engine.search(res.q, { mode: 'submit', sort: sortFor(), offset: have, limit, channel: 'page', ...(noCorrect ? { noCorrect: true } : {}) });
+        const more = await engine.search(res.q, { mode: modeOf(res), sort: sortFor(), offset: have, limit, channel: 'page', ...(noCorrect ? { noCorrect: true } : {}) });
         const cur = store.get('result');
         if (cur !== res) return null;                       // a newer result replaced it meanwhile
         const seen = new Set(cur.hits.map((x) => x.id));
@@ -706,7 +713,7 @@ function createController(ctx) {
     const seen = new Set();
     for (let offset = 0; offset < depth;) {
       const limit = Math.min(PAGE, depth - offset);
-      const r = await engine.search(q, { mode: 'submit', sort: sortFor(), offset, limit, channel: 'live', ...(noCorrect ? { noCorrect: true } : {}) });
+      const r = await engine.search(q, { mode: modeOf(store.get('result')), sort: sortFor(), offset, limit, channel: 'live', ...(noCorrect ? { noCorrect: true } : {}) });
       if (!first) first = r;
       for (const x of r.hits) if (!seen.has(x.id)) { seen.add(x.id); hits.push(x); }
       offset += limit;

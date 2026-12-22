@@ -109,7 +109,7 @@ export function typeOptions(src = {}, isActive = () => false) {
   for (const c of src.cats || []) {
     const g = by.get(CAT_GROUP[c.value]);
     const o = { raw: c.raw || `is:${c.value}`, label: c.label, count: c.count, cat: true };
-    if (!isActive(o.raw) && g && g.count === c.count) continue;
+    if (!isActive(o.raw) && ((g && g.count === c.count) || out.some((x) => x.label === o.label))) continue;   // no second "Photos"
     if (keep(o)) out.push(o);
   }
   return out;

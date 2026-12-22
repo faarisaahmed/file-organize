@@ -26,7 +26,7 @@
 }
 body[data-sidebar="hidden"] .tb-brand { display: inline-flex; }
 .tb-brand:hover { background: var(--bg-hover); }
-.tb-diamond { width: 9px; height: 9px; background: var(--accent-fill); transform: rotate(45deg); border-radius: 2px; }
+.tb-mark { flex: none; width: 20px; height: 20px; box-shadow: var(--shadow-1); }
 
 /* ---------------------------------------------------------------- the field */
 .tb-field {

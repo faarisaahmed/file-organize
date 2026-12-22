@@ -1,5 +1,5 @@
 // View 'topbar': the toolbar (docs/V2-PLAN.md §3.5.3; docs/SPEC.md §3.1, §3.2, §3.10). Owner: W2-SEARCH (was P11).
-// [◆ Sift, only while the sidebar is hidden] [‹ ›] [search field: pills + input … ⌘K] [status] [⚙ | ⋯ on a phone]
+// [app icon + Sift, only while the sidebar is hidden] [‹ ›] [search field: pills + input … ⌘K] [status] [⚙ | ⋯ on a phone]
 // Sets store q/pills/text through the search controller. Keys: ⌘K opens the suggestion palette (views/suggest.js) in
 // the field, / only focuses it, ⌘[ / ⌘] walk the search history (as the arrows and the browser's Back/Forward do).
 // Esc inside the field is the input's own keydown (§3.10); while the palette is open suggest.js gets the keys first.
@@ -20,6 +20,7 @@ export const KEYS = [
 
 export const PLACEHOLDER = 'Search inside your files';
 const PLACEHOLDER_MS = 6000;
+const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
 
 /** Placeholders in turn: up to three searches that find something in the user's own library, else the plain one. */
 export function placeholders(home) {
@@ -136,7 +137,7 @@ export function mount(ctx) {
 
   // ------------------------------------------------------------------ DOM
   const brand = h('button', { type: 'button', class: 'tb-brand', title: 'Home', 'aria-label': 'Sift: go to Home' },
-    h('span', { class: 'tb-diamond', 'aria-hidden': 'true' }), h('span', { class: 'tb-name' }, 'Sift'));
+    h('img', { class: 'tb-mark app-mark cont', src: MARK_URL, alt: '', width: '20', height: '20', draggable: 'false' }), h('span', { class: 'tb-name' }, 'Sift'));
   const pillsEl = h('span', { class: 'tb-pills', role: 'list', 'aria-label': 'Filters' });
   const input = h('input', {
     type: 'search', class: 'tb-input', id: 'search-input', placeholder: PLACEHOLDER, autocomplete: 'off', spellcheck: 'false',

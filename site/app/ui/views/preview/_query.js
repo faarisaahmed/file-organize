@@ -233,10 +233,11 @@ export function plainWords(text) {
 /** Shortest free text that searches inside files; shorter text only matches names (engine tier 'names'). */
 export const MIN_WORD = 3;
 
-/** True while the free text is too short to search inside files ('ha'): the user is still typing, not without results. */
+/** True while the free text is too short to search inside files ('ha'): the user is still typing, not without results.
+ *  Chinese, Japanese and Korean words are that short, so they never count. */
 export function isShortText(text) {
   const words = plainWords(text);
-  return words.length > 0 && words.every((w) => cpLength(w) < MIN_WORD);
+  return words.length > 0 && words.every((w) => cpLength(w) < MIN_WORD && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(w));
 }
 
 /** Queries compare without whitespace noise ('a  b ' = 'a b'). */
