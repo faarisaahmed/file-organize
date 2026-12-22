@@ -59,5 +59,6 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and
   phone-capsule without the search list over it. `gh workflow run ci.yml --ref main -f sets=actions -f shots_only=true
   -f fixtures_run=<run id with fixtures>`, then `gh run download <run> -n screenshots -D <dir>`.
-- Both are part of 51148892641 (a29f35d, sets=actions): `screenshots` waits for a Mac runner, mac-e2e runs on an Intel one.
+- They are part of 51148892641 (a29f35d, sets=actions), whose `screenshots` job waits for a Mac runner:
   `gh run download 51148892641 -n screenshots -D <dir>`, check that report.json has no failed step, and look at them.
+- mac-e2e on a commit with the second-review fixes: in 51148892641 it was cancelled on the slow Intel runner, without a result.
