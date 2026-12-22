@@ -66,10 +66,11 @@ function joined(ms) {
 
 /**
  * ModelState[] → one entry per card, in feature order. The primary models of one feature (and a speech segment finder,
- * whatever its role) share a card; every other model has its own. Pure.
+ * whatever its role) share a card; every other model has its own. A legacy model is only listed while it is installed
+ * (V2-PLAN §5.2): the engine still sends its state once when it is not. Pure.
  */
 export function helperCards(models) {
-  const list = (models || []).filter((m) => m && m.id);
+  const list = (models || []).filter((m) => m && m.id && !(m.role === 'legacy' && (m.state === 'absent' || m.state === 'failed')));
   const order = FEATURES.map(([id]) => id);
   const cards = [];
   for (const m of list) {
