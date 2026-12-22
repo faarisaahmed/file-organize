@@ -49,17 +49,20 @@ export function showExamples(home, settings, nowSec = Date.now() / 1000) {
 }
 
 const SECRET = /pass(?:word|code|phrase)s?|\bpin\b|\biban\b|card number|\bcvv\b|\bsecrets?\b|\btoken\b/i;
+/** A date or a clock time, as suggested names and titles write them ("2026-11-02", "14.03"). */
+const STAMP = /(?<![\p{L}\p{N}])(?:(?:19|20)\d\d-\d\d(?:-\d\d)?|\d{1,2}[.:]\d\d)(?![\p{L}\p{N}])/gu;
 /**
  * A line without the secret it carries: Home is on screen when other people look too, so its captions show only the
- * label of a password, a PIN or a card number ("WiFi Password"). A few plain words before the label stay; anything
- * else in front of it could be the secret itself and goes too.
+ * label of a password, a PIN or a card number ("WiFi Password"). A few plain words and a date before the label
+ * stay; anything else in front of it could be the secret itself and goes too.
  */
 export function maskSecret(text) {
   const s = String(text || '');
   const m = SECRET.exec(s);
   if (!m) return s;
   const before = s.slice(0, m.index);
-  if (!/\d/.test(before) && before.trim().split(/\s+/).length <= 3) return before + m[0];
+  const words = before.replace(STAMP, ' ');
+  if (!/\d/.test(words) && words.trim().split(/\s+/).length <= 3) return before + m[0];
   return m[0].replace(/^./, (c) => c.toUpperCase());
 }
 /** The same for a file name: "WiFi Password lighthouse4821.png" → "WiFi Password….png". */

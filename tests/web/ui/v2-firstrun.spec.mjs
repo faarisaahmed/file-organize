@@ -74,6 +74,8 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   expect(maskSecret('correct horse battery staple is the passphrase')).toBe('Passphrase');
   expect(maskSecret('Secretary of the club, pinned notes')).toBe('Secretary of the club, pinned notes');
   expect(maskName('Screenshot WiFi Password lighthouse4821.png')).toBe('Screenshot WiFi Password….png');
+  expect(maskName('2026-11-02 Screenshot- WiFi Password- lighthouse4821.png')).toBe('2026-11-02 Screenshot- WiFi Password….png');
+  expect(maskSecret('4821-99 is my PIN')).toBe('PIN');
   expect(maskName('Reset password.pdf')).toBe('Reset password.pdf');
   expect(maskName('Dog on the beach, Aug 21, 2026.jpg')).toBe('Dog on the beach, Aug 21, 2026.jpg');
   expect(captionLine('  \n12\nQuota exceeded for project')).toBe('Quota exceeded for project');
