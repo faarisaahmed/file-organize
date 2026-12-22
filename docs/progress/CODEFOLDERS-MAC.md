@@ -34,7 +34,7 @@ browser engine (CODEFOLDERS-WEB.md).
 - An `exclude` of the form `name/**` is not listed at all.
 - Rows an ignore file or rule now covers are deleted; their tags and stars go to `import.pending`.
 - `files.sensitivity` is 2 (not 1) for lockfiles, minified and generated names: names-only in every way, but not in
-  "kept private" counts or `is:private`. **The browser engine still stores 1**, so there they count as private.
+  "kept private" counts or `is:private` (the browser engine does the same).
 
 ## Not done
 

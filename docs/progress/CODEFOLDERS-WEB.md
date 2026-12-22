@@ -25,7 +25,21 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
   for the root. Changing the rules without it scans again and asks again only if still too many. No rescans on focus,
   start or file events while the question is open. Already indexed files of that root stay searchable.
 - `rootSkipSummary(id, {countMs})`: file counts inside skipped folders are unknown until asked for (`uncounted`); call with
-  `countMs` (e.g. 1500) until it is 0. Counts carry over to the next scan. Snapshots know every count at once.
+  `countMs` (e.g. 1500) until it is 0 **or `canCount` is false** (folder not connected, or what is left is not readable).
+  Counts carry over to the next scan. Snapshots know every count at once. After a reload with the large-folder question open,
+  the first call lists the folder again (no file read, nothing indexed). Access lost while counting: begun folders start over.
+- `include: 'X/*'` (what the review offers for loose files) means the loose files of X that an ignore file skips, never its
+  folders (core rule, both ports). Loose `*.pyc`, `.coverage`, `*.tsbuildinfo` get `include: null`.
+- `scan.js` `RootFilter` = core ScanFilter + excludes naming one place (`a/b`, `docs/**`) looked up in a set: `docs/**` is not
+  opened and is one row in the review; up to 5,000 excludes (every top-level folder of the question can be unticked).
+- A `.gitignore` directly in the root counts even without `.git` beside it: the root is a folder of a repository (the browser
+  cannot see its top) or an unpacked copy. Limits: ignore files *above* the root are not seen, and a sub-folder with no
+  `.gitignore` of its own at the top has its deeper ones ignored (the Mac finds the repository in both cases).
+- `files.sensitivity` = 2 for lockfiles, minified and generated names, as on the Mac: names-only, but not `is:private` and not
+  in "kept private". Older rows are corrected by the next scan.
+- A file kept private because its text held a private key stays so on rescans (each scan used to clear the mark and read it
+  again), until its content changes.
+- `topSkipped` keeps up to 50 rows for `build-ambiguous` folders, as on the Mac.
 - `scanning[]` in the queue status carries `skipped` and `byReason` live.
 - Rows an ignore file or rule now covers are deleted, not "vanished"; their tags and stars go to `import.pending` and come
   back when the folder is included again.
@@ -39,7 +53,9 @@ Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.
 - Use the `exclude` / `include` globs the lists give, not `rel`: a glob without `/` names every folder of that name, so a
   top-level folder is excluded as `docs/**`. An `include` for a top-level folder cannot be anchored (core rule: `x/**` = `x`),
   so it also brings back other skipped folders of that name.
-- Names-only covers lockfiles, minified and generated names too (`sensitivity = 1`), so "kept private" counts include them.
+- Projects can be searched by folder name today: `in:acme-web` (core/query.js). A Projects facet can be built from
+  `rootSkipSummary().projects`.
+- `scanPreview.maxFiles` is what the browser can take: say so when `files` is larger (the rest is cut off in listing order).
 - Safari/Firefox drops (`views/welcome.js` `walkEntry`) and `webkitdirectory` still hand over every file, node_modules
   included, before the engine sees one; the engine filters them, but the drop walk could prune with `classifyWhy(rel, true)`.
 
@@ -72,6 +88,6 @@ before this package.
 
 ## Not done
 
-- No `in:project` filter or Projects facet in the browser index: projects are only listed in `rootSkipSummary().projects`.
+- No Projects facet: the index has no project column; projects are listed in `rootSkipSummary().projects` only.
 - At 1M entries a workspace keeps more than `web.maxFiles` (100,000): the browser still stops there, in listing order.
 - Files the text stage read before this version keep their text even if they are generated code, until they change.

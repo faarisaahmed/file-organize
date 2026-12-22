@@ -456,3 +456,25 @@ test('hash tasks: one pass per size after the rows; a scan cut short before it i
   await next.idle();
   expect(hashed()).toEqual(['a.bin', 'b.bin']);
 });
+
+test('a file kept private for its content stays so on the next scan, and is read again only when it changes', async () => {
+  const { db, repo, fs } = mkFs();
+  const tree = { 'notes.txt': 'n' };
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree) });
+  await fs.idle();
+  const id = db.value('SELECT id FROM files');
+  repo.enqueue(db, id, { text: 1 });
+  db.run("UPDATE tasks SET state = 1 WHERE stage = 'text'");
+  repo.applyResult(db, id, 'text', { doc: { content: '-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----' } });
+  const sens = () => db.value('SELECT sensitivity FROM files');
+  const waiting = () => db.value('SELECT count(*) FROM tasks WHERE state = 0');
+  expect([sens(), waiting()]).toEqual([1, 0]);
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect([sens(), waiting()]).toEqual([1, 0]);
+  tree['notes.txt'] = 'no key any more';
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(sens()).toBe(0);
+  expect(waiting()).toBeGreaterThan(0);
+});

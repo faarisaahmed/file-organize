@@ -763,8 +763,12 @@ export function createFs(o) {
         }
       }, { weight: part.length });
     }
-    // 5. names-only rule changes (exclusion settings edited)
-    await inChunks(diff.sensChanged, (d, { row: k, f }) => {
+    // 5. names-only rule changes (exclusion settings edited). A file kept private for its content (§7.7) matches no rule:
+    // it was read (files under a rule have no tasks) and stays so until its content changes
+    const reread = new Set(changed.map((c) => c.row.id));
+    const byContent = (k) => Number(k.sensitivity) === 1 && !reread.has(k.id)
+      && Boolean(db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 2', [k.id]));
+    await inChunks(diff.sensChanged.filter(({ row: k, f }) => f.sens || !byContent(k)), (d, { row: k, f }) => {
       d.run('UPDATE files SET sensitivity = ? WHERE id = ?', [f.sens, k.id]);
       if (f.sens) {
         d.run("UPDATE doc_text SET symbols = '', meta = '', content = '', ocr = '', transcript = '' WHERE file_id = ?", [k.id]);
