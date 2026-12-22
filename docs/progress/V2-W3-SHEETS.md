@@ -14,6 +14,11 @@
 - Polish: `--text-3` is now 4.5:1 or better on every surface it is used on, `--danger-fill` for filled Delete buttons,
   darker light-mode `--warn`; kit fields inside sheets; the wave-0 placeholder rules are gone.
 
+- Flags that change at run time: Settings and Activity read `liveCaps(ctx)` (`helpers.js`: `store.info.capabilities` over
+  `engine.capabilities`) and follow `info`. On the Mac the meaning switch appears as soon as its helper is installed.
+- `--fs-pill`, `--tile-min` and the shell rules that `selection.css` / `toasts.css` override are removed (one line of
+  `css/welcome.css` now uses `--fs-micro`).
+
 ## Tests
 - `tests/web/ui/v2-sheets.spec.mjs` (pure and FakeEngine), updated `sheets-settings` and `sheets-states`.
 - `tests/e2e/shots/sheets.mjs`, set name `sheets`.
@@ -24,12 +29,13 @@
   packages: speech, `v2-shell`, `v2-mac-caps`, and two web-e2e rows ("passport drawer", "is:unnamed type:photo").
 - The contrast specs attach a picture of each sheet, light and dark, to `playwright-report` (uploaded when web fails).
   Reviewed there, with the runner's fonts.
+- 51120895280 (4cbdf62): all specs of this package pass; red only from `v2-mac-caps`.
+- 51124838795 (587a759, the last code commit): web green (596 passed, 2 flaky engine specs of other packages), with the
+  new run-time flags test; web-e2e, network-audit, unit-js, build and lint green. unit-py and mac-e2e wait for a Mac.
 
 ## Left
-- The last commit (spacing in Helpers and Shortcuts, Home card icon) has had no browser run.
-- Mac runners were full: unit-py, mac-e2e and the Mac screenshots had not started. To get the shots:
-  `gh workflow run ci.yml --ref main -f sets=sheets -f shots_only=true`.
-
-## Requests for other owners
-- `css/welcome.css` uses the old token alias `--fs-pill` once (`.folder-badge`): use `--fs-micro`. The alias stays in
-  `tokens.css` until then.
+- The `sheets` screenshots have never run: the jobs in 51113431133 (older commit) and 51124838795 wait for a macOS runner.
+  When one is done: `gh run download <id> -n screenshots`, check that no step failed in `report.json`, and look at the
+  pictures. Not seen yet over the real engine or with Mac fonts: Activity while indexing and idle, tag merge, phone views.
+- Optional (W3-MAC request 4): the `html.mac-vibrancy` rules still come from `VIBRANCY_CSS` in `mac/sift/shell/window.py`.
+  They work there; moving them needs an edit in both files at once.
