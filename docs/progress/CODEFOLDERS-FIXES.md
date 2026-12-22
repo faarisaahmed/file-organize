@@ -26,3 +26,7 @@ The answer to 'many_ignored' is for that question only: files that vanished mean
 - `-f web_runner=macos-15-intel` is the same input as on main; the fixtures job runs into its 15 minutes there.
 - Dark theme: `--line` has the colour of the sheet background on this branch, so lists in every sheet have no lines.
   Left to the redesign on main.
+- Last code commit: run 51124600834 has lint, build, unit-js, web (Intel Mac), web-linux, web-e2e and network-audit
+  green; it was cancelled afterwards to free the runners, with its unit-py, mac-e2e and screenshots never started.
+  unit-py last passed in 51106691654, mac-e2e in 51084040753 (f42e077); no Python, vector or tool file changed since.
+  The push run 51124584881 still waits for Apple silicon runners.
