@@ -20,11 +20,17 @@
 
 ## Requests to other packages (files W3-MAC was not given in its task)
 1. `site/app/engine/mac/http-engine.js`: on a `capabilities` event also set `this.capabilities` and `this.info.capabilities`
-   (WebEngine does). Until then Settings › Search shows the "similar meaning" switch only after the window is reopened;
-   searching itself works at once.
+   (WebEngine does). The sheets already follow the event by themselves (W3-SHEETS, 587a759), so nothing visible waits for it.
 2. 512 px thumbnails: allow 512 in `thumbnailUrl` (same file) and in `mac/sift/server/media.py`. Today 512 becomes 256.
 3. `.github/workflows/ci.yml`, job mac-e2e: add `tests/e2e/test_mac_meaning.py` to the pytest line. It is not run in CI now.
 4. W3-SHEETS, optional: move the `html.mac-vibrancy` rules from `VIBRANCY_CSS` (shell/window.py) into shell.css.
 
 ## Left
 - Look at the vibrancy in the real window, light and dark.
+
+## CI
+- Run 51124349100 (0abf50d, has every W3-MAC commit): lint, unit-js, build, fixtures, web (with `v2-mac-caps` and
+  `writer.spec`), web-e2e and network-audit green. unit-py and mac-e2e were still waiting for a Mac runner.
+- The same two suites on a Mac here: `tests/e2e` (test_mac_e2e, test_offline, test_mac_meaning) 104 passed, 1 skipped, with the
+  real models; `tests/py` 1489 passed, 2 failed, and both pass in a rerun on 587a759 or later (the sort check W3-QUERY has added
+  since; the `say` fixture `audio/Kitchen memo.m4a`, which was not the same twice under heavy load).
