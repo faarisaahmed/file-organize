@@ -88,7 +88,7 @@ def test_photo_is_found_by_what_it_shows(run, query, photo):
         pytest.skip("the photo model is not installed in this run (SIFT_WIN_SPEECH=1 installs all helpers)")
     end = time.monotonic() + 30
     while True:                                                                    # the model may still be loading
-        r = run["app"].search(query, mode="submit", timeout=60)
+        r = run["app"].search(query, mode="submit")
         top = [(h["relPath"], (h.get("reason") or {}).get("kind")) for h in r["hits"][:3]]
         if any(p == f"photos/IMG_220{photo}.jpg" and k in ("looks", "label") for p, k in top):
             break
