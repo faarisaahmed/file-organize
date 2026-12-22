@@ -22,8 +22,12 @@ export const PLACEHOLDER = 'Search inside your files';
 const PLACEHOLDER_MS = 6000;
 const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
 
-/** Placeholders in turn: up to three searches that find something in the user's own library, else the plain one. */
-export function placeholders(home) {
+/**
+ * Placeholders in turn: up to three searches that find something in the user's own library, else the plain one. The
+ * sample library (?demo) suggests all of its example searches (engine.info.examples).
+ */
+export function placeholders(home, samples = null) {
+  if (samples && samples.length) return samples.map((q) => `Try ${q}`);
   const list = ((home && home.examples) || []).filter((e) => e && e.query).slice(0, 3).map((e) => `Try ${e.query}`);
   return list.length ? [PLACEHOLDER, ...list] : [PLACEHOLDER];
 }
@@ -160,8 +164,17 @@ export function mount(ctx) {
   const status = h('button', { type: 'button', class: 'tb-status', id: 'status-pill', 'aria-label': 'Activity' }, statusDot, statusLock, statusText);
   const gear = h('button', { type: 'button', class: 'tb-gear icon-btn', title: `Settings (${mod},)`, 'aria-label': 'Settings' }, icon('gear'));
   const more = h('button', { type: 'button', class: 'tb-more icon-btn', title: 'More', 'aria-label': 'More', 'aria-haspopup': 'menu' }, icon('more'));
+  // the sample library (?demo) says so, and leads to the real app; on a phone the way out is in the ⋯ menu
+  const demo = Boolean(engine.info && engine.info.demo);
+  const REAL_APP = './';
+  const demoName = h('span', { class: 'tb-demo-name' }, 'Sample library ·');
+  const demoChip = demo ? h('a', { class: 'chip tb-demo', href: REAL_APP, title: 'These are made-up files, nothing from your computer. Open Sift with your own folders.' },
+    demoName, h('span', { class: 'link' }, 'Use my own files')) : null;
+  const fits = demo ? [globalThis.matchMedia('(min-width: 1200px)'), globalThis.matchMedia('(min-width: 760px)')] : [];
+  const fitDemo = () => { demoName.hidden = !fits[0].matches; demoChip.hidden = !fits[1].matches; };
+  if (demo) { fitDemo(); fits.forEach((m) => m.addEventListener('change', fitDemo)); }
   const bar = h('div', { class: 'tb' }, h('div', { class: 'tb-left' }, brand, h('div', { class: 'tb-nav' }, back, fwd)), field,
-    h('div', { class: 'tb-right' }, status, gear, more));
+    h('div', { class: 'tb-right' }, demoChip, status, gear, more));
   if (root) { dom.clear(root); root.appendChild(bar); }
   // reading progress along the toolbar's bottom edge
   const toolbar = root && root.closest('.app-toolbar');
@@ -195,7 +208,7 @@ export function mount(ctx) {
   // one of the user's own examples at a time; a new one only while nobody reads or types in the field
   let phAt = 0;
   function showPlaceholder() {
-    const list = placeholders(store.get('home'));
+    const list = placeholders(store.get('home'), demo ? engine.info.examples : null);
     phAt %= list.length;
     input.placeholder = (store.get('pills') || []).length ? '' : list[phAt];
   }
@@ -282,6 +295,7 @@ export function mount(ctx) {
     { label: 'Activity', icon: 'clock', run: () => act(ctx, 'openSheet', 'activity') },
     { label: 'Settings', icon: 'gear', run: () => act(ctx, 'openSheet', 'settings') },
     { label: 'Shortcuts', icon: 'info', run: () => act(ctx, 'openSheet', 'shortcuts') },
+    ...(demo ? ['sep', { label: 'Use my own files', icon: 'folder-plus', run: () => globalThis.location.assign(REAL_APP) }] : []),
   ], { label: 'More', alignRight: true }));
   function renderNav() {
     back.disabled = !(store.get('back') || []).length;
@@ -429,6 +443,7 @@ export function mount(ctx) {
     document.removeEventListener('mousedown', onDocDown, true);
     clearTimeout(statusTimer); clearTimeout(lineTimer); clearInterval(phTimer);
     line.remove();
+    fits.forEach((m) => m.removeEventListener('change', fitDemo));
     closePop();
     if (root) dom.clear(root);
   };
