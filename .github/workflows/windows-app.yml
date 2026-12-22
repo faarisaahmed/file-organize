@@ -4,8 +4,10 @@
 #   unit       the Python test suite on Windows (Mac-only tests are skipped and listed), then tests/win: files, permissions, Recycle Bin,
 #              what a sandboxed reader can and cannot do
 #   e2e        the real engine from source: every fixture is found by its content; previews, rename and Recycle Bin with undo
+#   build      the program and its installer (artifact Sift-Setup-x64; nothing is published)
+#   installed  on fresh PCs: installs it, runs e2e against the installed program, uses the real window (pictures in the artifact), uninstalls
 #
-# Pushes to `windows-app` start it; by hand: gh workflow run windows-app.yml --ref windows-app [-f fixtures_run=<run id>] [-f only=unit|e2e]
+# Pushes to `windows-app` start it; by hand: gh workflow run windows-app.yml --ref windows-app [-f fixtures_run=<run id>] [-f only=unit|e2e|installer]
 # Actions are pinned by commit SHA (docs/SPEC.md §13.5), Python packages by hash. Nothing here publishes anything.
 name: Windows app
 
@@ -21,7 +23,7 @@ on:
       only:
         description: "Run only this part"
         type: choice
-        options: [all, unit, e2e]
+        options: [all, unit, e2e, installer]
         default: all
       tests:
         description: "Unit tests to run (paths, separated by spaces)"
@@ -62,7 +64,7 @@ jobs:
 
   unit:
     needs: fixtures
-    if: "!cancelled() && inputs.only != 'e2e' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    if: "!cancelled() && inputs.only != 'e2e' && inputs.only != 'installer' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -98,7 +100,7 @@ jobs:
 
   e2e:
     needs: fixtures
-    if: "!cancelled() && inputs.only != 'unit' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    if: "!cancelled() && inputs.only != 'unit' && inputs.only != 'installer' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -124,3 +126,53 @@ jobs:
             e2e.txt
             test-results/
           retention-days: 7
+
+  build:
+    if: inputs.only != 'unit' && inputs.only != 'e2e'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - name: The program and its installer
+        run: python tools/win_build.py app installer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Sift-Setup-x64
+          path: build/win/Sift-Setup-*.exe
+          compression-level: 0
+          retention-days: 14
+
+  installed:
+    needs: [fixtures, build]
+    if: "!cancelled() && needs.build.result == 'success' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          run-id: ${{ inputs.fixtures_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Sift-Setup-x64
+          path: setup
+      - name: Install, use, uninstall
+        shell: bash
+        run: python -m pytest tests/e2e/test_win_installed.py -v -s -rs --timeout 1500 -p no:cacheprovider 2>&1 | tee installed.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-installed-${{ matrix.os }}
+          path: |
+            installed.txt
+            test-results/
+          retention-days: 14

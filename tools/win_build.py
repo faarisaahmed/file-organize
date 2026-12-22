@@ -3,12 +3,17 @@
 
     python tools/win_build.py fetch       models/ppocr-v5 and build/win/ffmpeg: pinned files, checked by SHA-256
     python tools/win_build.py icon        build/win/Sift.ico from site/app/icons/icon-512.png (the one source of the icon)
+    python tools/win_build.py app         build/win/dist/Sift: the program (PyInstaller, one folder)
+    python tools/win_build.py installer   build/win/Sift-Setup-<version>-x64.exe (Inno Setup, on the PC already)
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
+import shutil
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -91,15 +96,96 @@ def icon() -> Path:
     return dest
 
 
+def version() -> str:
+    import re
+    return re.search(r'__version__ = "([\d.]+)"', (ROOT / "mac/sift/__init__.py").read_text("utf-8")).group(1)
+
+
+VERSION_INFO = """VSVersionInfo(
+  ffi=FixedFileInfo(filevers=({n}), prodvers=({n}), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [StringStruct('FileDescription', 'Sift'), StringStruct('ProductName', 'Sift'),
+    StringStruct('FileVersion', '{v}'), StringStruct('ProductVersion', '{v}'), StringStruct('OriginalFilename', 'Sift.exe'),
+    StringStruct('LegalCopyright', 'MIT licence')])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+"""
+
+
+def licences(dest: Path) -> None:
+    """The licence of everything that is in the program."""
+    from importlib.metadata import distributions
+    build_only = {"pyinstaller", "pyinstaller-hooks-contrib", "altgraph", "pefile", "pywin32-ctypes", "setuptools", "pip", "wheel", "sympy", "mpmath"}
+    dest.mkdir(parents=True, exist_ok=True)
+    rows, bare = [], []
+    for d in sorted(distributions(), key=lambda d: d.metadata["Name"].lower()):
+        name = d.metadata["Name"]
+        if name.lower() in build_only:
+            continue
+        texts = [f for f in d.files or [] if ".dist-info" in str(f) and any(w in f.name.upper() for w in ("LICEN", "NOTICE", "COPYING"))]
+        for i, f in enumerate(texts):
+            shutil.copyfile(d.locate_file(f), dest / f"{name}-{d.version}{f'-{i}' if i else ''}.txt")
+        kind = d.metadata.get("License-Expression") or next((c.rsplit(" :: ", 1)[1] for c in d.metadata.get_all("Classifier") or []
+                                                            if c.startswith("License ::")), "") or (d.metadata.get("License") or "").split("\n")[0]
+        rows.append(f"{name} {d.version}: {kind}  {d.metadata.get('Home-page') or ''}".rstrip())
+        if not texts:
+            bare.append(name)
+    shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", dest / "Python.txt")
+    shutil.copyfile(OUT / "ffmpeg" / "LICENSE.txt", dest / "FFmpeg.txt")
+    for f in (ROOT / "LICENSE", *(ROOT / "LICENSES").glob("*-MIT.txt"), ROOT / "LICENSES/models/ppocr-v5.txt", ROOT / "LICENSES/models/silero-vad.txt"):
+        shutil.copyfile(f, dest / (f.name if f.suffix else "Sift.txt"))
+    (dest / "README.txt").write_text(
+        "Sift is MIT licensed (Sift.txt). It comes with these programs and packages; their licences are in this folder.\n\n"
+        f"Python {sys.version.split()[0]} (Python.txt)\n"
+        "FFmpeg 9.1, a separate program in the folder ffmpeg, under the LGPL (FFmpeg.txt). It is not changed and can be replaced by another build.\n"
+        f"  Build: {FFMPEG['url']}\n  Source: https://github.com/FFmpeg/FFmpeg (commit b19b76de55), build scripts: https://github.com/BtbN/FFmpeg-Builds\n"
+        "PP-OCRv5 (text in photos), Apache 2.0 (ppocr-v5.txt)\n\n" + "\n".join(rows)
+        + (f"\n\nNo licence file in the package itself: {', '.join(bare)}" if bare else "") + "\n", "utf-8")
+
+
+def app() -> Path:
+    import compileall
+    from py_compile import PycInvalidationMode
+    v = version()
+    icon()
+    commit = os.environ.get("GITHUB_SHA") or subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout
+    (OUT / "COMMIT").write_text(commit.strip()[:12], "ascii")
+    (OUT / "version.txt").write_text(VERSION_INFO.format(v=v, n=", ".join((v.split(".") + ["0"] * 4)[:4])), "utf-8")
+    shutil.rmtree(OUT / "dist", ignore_errors=True)
+    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--distpath", str(OUT / "dist"),
+                    "--workpath", str(OUT / "work"), str(ROOT / "packaging/win/Sift.spec")], check=True)
+    d = OUT / "dist" / "Sift"
+    if not compileall.compile_dir(d / "_internal/app/mac", quiet=1, invalidation_mode=PycInvalidationMode.UNCHECKED_HASH, stripdir=str(d / "_internal/app")):
+        raise SystemExit("a module does not compile")
+    shutil.copytree(OUT / "ffmpeg", d / "ffmpeg")
+    shutil.copytree(ROOT / "models" / MODEL, d / "models" / MODEL)
+    licences(d / "licenses")
+    sizes: dict = {}
+    for f in d.rglob("*"):
+        if f.is_file():
+            top = f.relative_to(d).parts
+            k = "/".join(top[:2] if top[0] == "_internal" and len(top) > 2 else top[:1])
+            sizes[k] = sizes.get(k, 0) + f.stat().st_size
+    for k, n in sorted(sizes.items(), key=lambda x: -x[1])[:25]:
+        print(f"{n / 1e6:8.1f} MB  {k}")
+    print(f"{sum(sizes.values()) / 1e6:8.1f} MB  in all")
+    return d
+
+
+def installer() -> Path:
+    exe = shutil.which("iscc") or r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+    subprocess.run([exe, "/Qp", f"/DVersion={version()}", f"/DRoot={ROOT}", str(ROOT / "packaging/win/Sift.iss")], check=True)
+    out = OUT / f"Sift-Setup-{version()}-x64.exe"
+    print(f"{out.name}  {out.stat().st_size:,} bytes  sha256 {sha(out)}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="+", choices=("fetch", "icon"))
+    ap.add_argument("what", nargs="+", choices=("fetch", "icon", "app", "installer"))
     for w in ap.parse_args().what:
         if w == "fetch":
             fetch_model()
             fetch_ffmpeg()
         else:
-            print(icon())
+            print({"icon": icon, "app": app, "installer": installer}[w]())
     return 0
 
 

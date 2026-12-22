@@ -181,7 +181,11 @@ class MacApp:
 
     def stop(self, timeout: float = 20.0) -> Optional[int]:
         if self.proc.poll() is None:
-            ask_to_end(self.proc)
+            exe = os.environ.get("SIFT_WIN_EXE")
+            if exe:                                            # a program without a console: asked the way the installer asks it
+                subprocess.run([exe, "--quit"], env=dict(os.environ, SIFT_DATA_DIR=str(self.data_dir)), timeout=40)
+            else:
+                ask_to_end(self.proc)
             try:
                 self.proc.wait(timeout)
             except subprocess.TimeoutExpired:

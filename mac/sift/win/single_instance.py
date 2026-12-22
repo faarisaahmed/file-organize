@@ -15,6 +15,8 @@ k32.CreateMutexW.argtypes = [ctypes.c_void_p, W.BOOL, W.LPCWSTR]
 k32.CreateMutexW.restype = W.HANDLE
 k32.CreateEventW.argtypes = [ctypes.c_void_p, W.BOOL, W.BOOL, W.LPCWSTR]
 k32.CreateEventW.restype = W.HANDLE
+k32.OpenMutexW.argtypes = [W.DWORD, W.BOOL, W.LPCWSTR]
+k32.OpenMutexW.restype = W.HANDLE
 k32.OpenEventW.argtypes = [W.DWORD, W.BOOL, W.LPCWSTR]
 k32.OpenEventW.restype = W.HANDLE
 k32.SetEvent.argtypes = [W.HANDLE]
@@ -96,6 +98,14 @@ def _signal(what: str) -> bool:
 
 def notify_existing() -> None:
     _signal("show")
+
+
+def running() -> bool:
+    """Is a Sift of this user running (its mutex exists)?"""
+    h = k32.OpenMutexW(0x00100000, False, RUNNING)              # SYNCHRONIZE
+    if h:
+        k32.CloseHandle(h)
+    return bool(h)
 
 
 def ask_to_quit() -> bool:
