@@ -20,8 +20,10 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
 - Rows whose path the exclusions now skip are deleted (with their cached renders; their tags and stars are kept as
   pending user data, so including the folder again brings them back); rows that became names-only lose their extracted
   content and renders.
-- `on_walk(result)` sees a full walk before anything is written; when it returns an attention dict the pass stops there
-  with `needs_attention` (the confirmation of a very large new folder).
+- `on_walk(result)` sees a full walk before anything is written; when it returns an attention dict (the confirmation of a
+  very large new folder) no new file is added and the root goes to `needs_attention`; the rows it has are still kept up
+  to date. `on_new(n)` is asked the same in a partial pass that found n unknown paths; ASK_FULL = write nothing, a full
+  pass has to look (`Stats.needs_full`).
 - After the pass, quick_hash is filled in for rows that have none (off the writer, chunked).
 
 `only_dirs` (relative directories from the FSEvents hints) limits the pass to the direct children of those
@@ -49,6 +51,7 @@ from sift.pipeline.scan import Entry, RootRules, WalkResult, effective_settings,
 _LOG = log.get("pipeline.reconcile")
 CHUNK = 200
 QUICK_HASH_PASS_MAX = 20000
+ASK_FULL = "full"
 
 
 @dataclass
@@ -97,6 +100,7 @@ class Stats:
     attention: Optional[dict] = None
     stopped: bool = False
     rules_changed: bool = False                         # an ignore file or project marker changed: do a full pass
+    needs_full: bool = False                            # nothing written: a full pass has to decide (on_new)
     ids: list = field(default_factory=list)
 
     def note(self, fid: Optional[int]) -> None:
@@ -277,7 +281,8 @@ def _op_guard(conn, fn: Callable[[], None]) -> bool:
 def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterable[str]] = None,
                    accept_missing: bool = False, progress: Optional[Callable[[int, WalkResult], None]] = None,
                    rules: Optional[RootRules] = None,
-                   on_walk: Optional[Callable[[WalkResult], Optional[dict]]] = None) -> Stats:
+                   on_walk: Optional[Callable[[WalkResult], Optional[dict]]] = None,
+                   on_new: Optional[Callable[[int], Any]] = None) -> Stats:
     """One pass over `root` (a roots row as a dict). Returns Stats (state = the root's new state)."""
     stats = Stats()
     rid, rpath = int(root["id"]), str(root["path"])
@@ -320,12 +325,16 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                               on_walk=on_walk)              # the root itself moved
     stats.rules_changed = wr.rules_changed
     hold = on_walk(wr) if on_walk is not None and rel_dirs is None else None
-    if hold:
-        env.write(lambda c: c.execute("UPDATE roots SET state = 'needs_attention' WHERE id = ?", (rid,)))
-        stats.state, stats.attention, stats.seen = "needs_attention", hold, len(wr.entries)
-        return stats
     known = env.read(lambda c: _load_known(c, rid, rpath, rel_dirs, wr.gone))
     stats.seen = len(wr.entries)
+    if rel_dirs is not None and on_new is not None:
+        n_new = sum(1 for e in wr.entries if e.rel not in known)
+        hold = on_new(n_new) if n_new else None
+        if hold == ASK_FULL:
+            stats.needs_full = True
+            stats.state = str(root.get("state") or "ok")
+            return stats
+    stats.attention = hold or None
 
     # ---- phase 1: walk results against known rows
     ops: list[tuple] = []
@@ -392,7 +401,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     for k in vanished.values():
         if k.quick_hash:
             by_hash.setdefault((k.size, k.quick_hash), []).append(k)
-    missing_sizes: set[int] = set(env.read(lambda c: [int(r["size"]) for r in c.execute(
+    # (a held folder takes nothing over from other folders: that would read its new files before the user agreed)
+    missing_sizes: set[int] = set() if hold else set(env.read(lambda c: [int(r["size"]) for r in c.execute(
         "SELECT DISTINCT size FROM files WHERE status = 'missing' AND quick_hash IS NOT NULL")]))
     vanished_sizes = {k.size for k in vanished.values() if k.quick_hash}
     paired: set[int] = set()
@@ -445,6 +455,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                 ops.append(("move", k.id, e, abs(k.mtime - e.mtime) > 1e-6, qh))
                 continue
         inserts.append((e, qh))
+    if hold:
+        inserts = []                                # new files wait for the user's OK
 
     # ---- phase 4: mass-missing guard
     to_mark = [k.id for k in vanished.values() if k.status in ("ok", "offline")]
@@ -457,7 +469,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     mass_min = int(constants.get("missing.massMin", 50))
     guard = len(to_mark) > share * total_ok and len(to_mark) > mass_min
     if guard and not accept_missing:
-        stats.attention = {"vanished": len(to_mark), "reason": "many_vanished"}
+        # one question at a time: the full pass after the answer to the other one asks this again
+        stats.attention = stats.attention or {"vanished": len(to_mark), "reason": "many_vanished"}
         to_mark = []
 
     # ---- phase 5: write, in chunks, each row op in its own savepoint

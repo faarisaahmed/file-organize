@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -96,7 +97,8 @@ def test_report_counts_projects_and_contract_shape(pstate, lib):
     assert roots.count_skipped() == 1
     s = roots.skip_summary(r["id"])
     assert set(s) == {"rootId", "scannedAt", "respectGitignore", "included", "skipped", "byReason", "topSkipped",
-                      "topIncluded", "projects"}
+                      "topIncluded", "projects", "canCount"}
+    assert s["canCount"] is True
     assert s["included"] == {"files": len(KEPT), "namesOnly": 2}
     assert s["skipped"]["uncounted"] == 0 and s["skipped"]["files"] == 2 + 3 + 3 + 1 + 2 + 3
     by = {x["reason"]: x for x in s["byReason"]}
@@ -316,6 +318,248 @@ def test_absorbed_folder_keeps_its_choices(pstate, lib):
     assert roots.list()[0]["settings"]["include"] == ["web/**/data"]
     assert "web/data/0.csv" in rels(pstate)
     assert not q(pstate, "SELECT key FROM settings WHERE key LIKE ?", (f"scan.%.{k['id']}",)) or k["id"] == r["id"]
+
+
+def test_parent_of_an_accepted_folder_asks_again(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 5)
+    for i in range(8):
+        write(lib / "big" / f"{i}.txt", "x")
+    for i in range(20):
+        write(lib / "rest" / f"{i}.txt", "x")
+    _, roots = make_pipeline(pstate, {})
+    k = add_and_scan(roots, lib / "big")
+    roots.rescan(k["id"], accept_large=True)
+    roots.run_pending()
+    assert len(rels(pstate)) == 8
+    ids = {x["id"] for x in q(pstate, "SELECT id FROM files")}
+    r = add_and_scan(roots, lib)
+    assert roots.list()[0]["attention"] == {"reason": "large_folder", "files": 28}
+    assert rels(pstate) == {f"big/{i}.txt" for i in range(8)}                 # still searchable, nothing new
+    assert {x["id"] for x in q(pstate, "SELECT id FROM files")} == ids
+    roots.set_settings(r["id"], {"exclude": ["rest/**"]})
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok"
+
+
+def test_absorbed_folder_without_gitignore_does_not_change_its_siblings(pstate, lib):
+    for name in ("a", "b"):
+        write(lib / name / ".git" / "HEAD", "ref: refs/heads/main\n")
+        write(lib / name / ".gitignore", "data/\n")
+        write(lib / name / "data" / "x.txt", "x")
+        write(lib / name / ".siftignore", "own.txt\n")
+        write(lib / name / "own.txt", "x")
+    write(lib / ".ignore", "*.log\n")
+    write(lib / "a" / "x.log", "x")
+    write(lib / "b" / "x.log", "x")
+    _, roots = make_pipeline(pstate, {})
+    k = add_and_scan(roots, lib / "a")
+    roots.set_settings(k["id"], {"respectGitignore": False})
+    r = add_and_scan(roots, lib)
+
+    def kept():
+        return {x for x in rels(pstate) if x.endswith((".txt", ".log"))}
+    assert kept() == {"a/data/x.txt", "a/x.log"}
+    root = roots.list()[0]
+    assert root["settings"] == {"exclude": [], "namesOnly": [], "include": [], "respectGitignore": True}
+    roots.set_settings(r["id"], root["settings"])                             # sent back unchanged: still so
+    roots.on_dirty(r["id"], {"a", "a/data", "b"})
+    roots.run_pending()
+    assert kept() == {"a/data/x.txt", "a/x.log"}
+    # a folder above absorbs it again
+    r = add_and_scan(roots, lib.parent)
+    pre = lib.name
+    assert {x for x in kept() if x.startswith(pre)} == {f"{pre}/a/data/x.txt", f"{pre}/a/x.log"}
+    # a new answer for the whole folder replaces it
+    roots.set_settings(r["id"], {"respectGitignore": False})
+    roots.set_settings(r["id"], {"respectGitignore": True})
+    roots.run_pending()
+    assert not [x for x in kept() if x.startswith(pre)]
+
+
+def test_counting_never_opens_system_or_excluded_folders(pstate, lib, monkeypatch):
+    monkeypatch.setenv("HOME", str(lib))
+    write(lib / "Library" / "Application Support" / "AddressBook" / "a.db", "x")
+    write(lib / ".Trash" / "old.txt", "x")
+    write(lib / ".git" / "HEAD", "ref: refs/heads/main\n")                    # dotfiles: everything else is ignored
+    write(lib / ".gitignore", "/Documents/\n/other/\n")
+    write(lib / "Documents" / "a.txt", "x")
+    write(lib / "other" / "a.txt", "x")
+    write(lib / "mine" / "a.txt", "x")
+    write(lib / "notes.txt", "x")
+    _, roots = make_pipeline(pstate, {})
+    r = roots.add({"source": "path", "path": str(lib)})
+    roots.set_settings(r["id"], {"exclude": ["mine/**"]})
+    roots.run_pending()
+    s = roots.skip_summary(r["id"])
+    assert s["skipped"]["uncounted"] == 2                                     # .git, other
+    opened = []
+    real = os.scandir
+    monkeypatch.setattr(skips.os, "scandir", lambda p: (opened.append(os.path.relpath(p, lib)), real(p))[1])
+    roots.count_skipped()
+    monkeypatch.undo()
+    assert {o.split("/")[0] for o in opened} == {".git", "other"}
+    s = roots.skip_summary(r["id"])
+    assert s["skipped"] == {"files": 2, "folders": 6, "uncounted": 0} and s["canCount"]
+    top = {x["rel"]: x for x in s["topSkipped"]}
+    assert top["mine"]["files"] is None and top["mine"]["reason"] == "excluded" and top["Library"]["files"] is None
+
+
+def test_what_cannot_be_counted_is_not_zero(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    nm = lib / "web" / "node_modules"
+    nm.chmod(0)
+    try:
+        roots.count_skipped()
+        s = roots.skip_summary(r["id"])
+        assert s["skipped"]["uncounted"] == 1 and s["canCount"] is False
+        assert next(x for x in s["topSkipped"] if x["rel"] == "web/node_modules")["files"] is None
+    finally:
+        nm.chmod(0o755)
+    # the next pass tries again
+    roots.rescan(r["id"])
+    assert roots.skip_summary(r["id"])["canCount"] is True
+    roots.run_pending()
+    roots.count_skipped()
+    s = roots.skip_summary(r["id"])
+    assert s["skipped"]["uncounted"] == 0 and s["canCount"] is True
+
+
+def test_counting_stops_when_the_disk_goes_away(pstate, lib, tmp_path):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    away = tmp_path / "unplugged"
+    lib.rename(away)
+    roots.count_skipped()
+    s = roots.skip_summary(r["id"])
+    assert s["skipped"]["uncounted"] == 5 and s["canCount"] is False
+    # after a restart with the folder still away there is nothing to count from: say so at once
+    roots._tallies.clear()
+    roots._reports.clear()
+    roots._count_live = True
+    roots.rescan(r["id"])
+    roots.run_pending()
+    t = time.monotonic()
+    s = roots.skip_summary(r["id"], {"countMs": 5000})
+    assert time.monotonic() - t < 1 and s["skipped"]["uncounted"] == 5 and s["canCount"] is False
+    away.rename(lib)
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert roots.skip_summary(r["id"])["canCount"] is True
+
+
+def test_files_that_arrive_while_watched_ask_too(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 5)
+    write(lib / "a.txt", "a")
+    write(lib / "b.txt", "b")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    for i in range(20):
+        write(lib / "copy" / f"{i}.txt", "x")
+    roots.on_dirty(r["id"], {"", "copy"})
+    assert roots.run_pending() == 2                                           # the partial pass handed over to a full one
+    assert roots.list()[0]["attention"] == {"reason": "large_folder", "files": 22} and rels(pstate) == {"a.txt", "b.txt"}
+    # a copy seen in pieces: each piece is small, all of them together are not
+    roots.set_settings(r["id"], {"exclude": ["copy/**"]})
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok"
+    for k in range(4):
+        for i in range(3):
+            write(lib / f"part{k}" / f"{i}.txt", "x")
+        roots.on_dirty(r["id"], {"", f"part{k}"})
+        roots.run_pending()
+    assert roots.list()[0]["attention"]["reason"] == "large_folder" and len(rels(pstate)) == 5
+    roots.rescan(r["id"], accept_large=True)
+    roots.run_pending()
+    write(lib / "more" / "1.txt", "x")
+    roots.on_dirty(r["id"], {"more"})
+    assert roots.run_pending() == 1 and len(rels(pstate)) == 15
+
+
+def test_known_files_stay_up_to_date_while_the_question_is_open(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 5)
+    for n in "abcd":
+        write(lib / f"{n}.txt", n)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    for i in range(20):
+        write(lib / "new" / f"{i}.txt", "x")
+    (lib / "a.txt").unlink()
+    roots.rescan(r["id"])
+    roots.run_pending()
+    assert roots.list()[0]["attention"]["reason"] == "large_folder"
+    assert rels(pstate) == {"b.txt", "c.txt", "d.txt"}
+    (lib / "b.txt").unlink()
+    (lib / "c.txt").rename(lib / "sub.txt")
+    write(lib / "other.txt", "y")
+    fid = q1(pstate, "SELECT id FROM files WHERE rel_path = 'c.txt'")["id"]
+    roots.on_dirty(r["id"], {""})
+    roots.run_pending()
+    assert rels(pstate) == {"d.txt", "sub.txt"}
+    assert q1(pstate, "SELECT rel_path FROM files WHERE id = ?", (fid,))["rel_path"] == "sub.txt"
+    root = roots.list()[0]
+    assert root["attention"]["reason"] == "large_folder" and root["fileCount"] == 2
+    # the answer is visible at once, before the pass it queued
+    root = roots.set_settings(r["id"], {"acceptLarge": True})
+    assert (root["state"], root["attention"]) == ("scanning", None)
+    assert roots.list()[0]["state"] == "scanning" and not roots.preview(r["id"])["needsConfirm"]
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok" and len(rels(pstate)) == 23
+
+
+def test_every_top_level_folder_can_be_unticked(pstate, lib):
+    import timeit
+    for i in range(30):
+        write(lib / f"d{i}" / "sub" / "a.txt", "x")
+    write(lib / "keep" / "x.txt", "x")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    ex = [f"d{i}/**" for i in range(4000)] + [f"keep/n{i}" for i in range(1000)]
+    roots.set_settings(r["id"], {"exclude": ex})
+    roots.run_pending()
+    assert rels(pstate) == {"keep/x.txt"}
+    rules = roots._rules[r["id"]]
+    assert timeit.timeit(lambda: rules.classify("keep/x.txt", False), number=2000) < 1.0
+    with pytest.raises(SiftError):
+        roots.set_settings(r["id"], {"exclude": [f"d{i}/**" for i in range(5001)]})
+    with pytest.raises(SiftError):
+        roots.set_settings(r["id"], {"include": [f"d{i}/x" for i in range(501)]})
+
+
+def test_listing_folders_reuses_the_filter_of_an_accepted_root(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    roots.set_settings(r["id"], {"acceptLarge": True})
+    roots.run_pending()
+    made = []
+    real = scan.RootRules.__init__
+    try:
+        scan.RootRules.__init__ = lambda self, *a: (made.append(1), real(self, *a))[1]
+        assert [f["name"] for f in roots.list_folders(r["id"])] == ["House", "py", "web"] and made == []
+    finally:
+        scan.RootRules.__init__ = real
+
+
+def test_branch_and_exclude_file_changes_are_seen(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    w = DirtyDirWatcher(roots.on_dirty, skips=roots.skips_path)
+
+    def edit(rel, text):
+        write(lib / rel, text)
+        w._event(r["id"], str(lib), str(lib / rel), False, "modified")
+        w.flush_now()
+        return roots.run_pending()
+
+    def branch():
+        return next(p for p in roots.skip_summary(r["id"])["projects"] if p["root"] == "web")["branch"]
+    assert edit("web/.git/HEAD", "ref: refs/heads/feature/x\n") == 1 and branch() == "feature/x"
+    assert edit("web/.git/info/exclude", "") == 2 and "web/scratch.txt" in rels(pstate)
+    assert edit("web/node_modules/p/.git/HEAD", "x") == 0 and edit("web/.git/index", "x") == 0
 
 
 def test_scan_progress_says_what_is_skipped(pstate, lib):

@@ -10,7 +10,9 @@ Folders the user added, their state, scans and live watching:
   project marker changed, a partial pass queues a full one;
 - every full walk leaves a report of what it skipped and why (pipeline/skips.py: `skip_summary`, `preview`);
 - a folder with more than `confirm_files()` new files after the skips waits in `needs_attention` (reason
-  'large_folder', nothing indexed) until `acceptLarge` (setRootSettings or rescan), or until settings make it smaller;
+  'large_folder', no new file indexed, the rows it had are kept up to date) until `acceptLarge` (setRootSettings or
+  rescan), or until settings make it smaller. An absorbed folder's OK does not count for its parent. Files that arrive
+  while the folder is watched count from the last full pass (`_base`), so a big copy seen in pieces asks too;
 - offline roots are polled every minute and rescanned when they come back;
 - removing (or absorbing) a root while its pass runs stops that pass (its own stop event), and a pass that ends
   after its root is gone never re-watches the folder (`_root_lock` orders remove's unwatch against the watch).
@@ -30,11 +32,12 @@ from sift.db import repo
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, SiftError
 from sift.pipeline import apply as A
 from sift.pipeline import identity, scan, skips
-from sift.pipeline.reconcile import ReconcileEnv, Stats, reconcile_root
+from sift.pipeline.reconcile import ASK_FULL, ReconcileEnv, Stats, reconcile_root
 
 _LOG = log.get("pipeline.roots")
 OFFLINE_POLL_S = 60.0
 MAX_GLOBS = 500
+MAX_EXCLUDES = 5000                  # the large-folder question lists every top-level folder: all may be unticked
 MAX_GLOB_LEN = 300
 COUNT_WAIT_MAX_S = 10.0
 GLOB_KEYS = ("exclude", "namesOnly", "include")
@@ -55,7 +58,13 @@ def _settings_of(row: dict) -> dict:
         s = {}
     out: dict = {k: [str(x) for x in s.get(k) or []] for k in GLOB_KEYS}
     out["respectGitignore"] = s.get("respectGitignore", True) is not False
+    # internal: absorbed folders that had "Respect .gitignore" off (scan.RootFilter); not part of the API's settings
+    out["gitignoreOff"] = [str(x) for x in s.get("gitignoreOff") or []] if out["respectGitignore"] else []
     return out
+
+
+def _public(s: dict) -> dict:
+    return {k: v for k, v in s.items() if k != "gitignoreOff"}
 
 
 def _accepted_large(row: dict) -> bool:
@@ -68,6 +77,7 @@ def _accepted_large(row: dict) -> bool:
 
 
 def _dump_settings(s: dict, accepted: bool) -> str:
+    s = s if s.get("gitignoreOff") else _public(s)
     return json.dumps({**s, "acceptLarge": True} if accepted else s)
 
 
@@ -111,6 +121,7 @@ class RootsService:
         self._rules: dict[int, scan.RootRules] = {}         # the filter of each root's last full walk
         self._reports: dict[int, tuple[Optional[dict], dict]] = {}      # root id -> (skip report, folder counts)
         self._tallies: dict[int, skips.Tally] = {}
+        self._base: dict[int, int] = {}                     # files each root had after its last finished full pass
         self._report_lock = threading.Lock()
         self._counter = skips.SkipCounter(self._counted, clock)
         self._count_live = False                            # start(threads=True): count on its own thread
@@ -157,18 +168,19 @@ class RootsService:
             st = "scanning"
         rep = self._report(rid)[0]
         att = self._attention.get(rid) if row["state"] == "needs_attention" else None
-        if att is None and self._held(row):
-            att = {"reason": "large_folder", "files": rep["preview"]["files"]}
-        if row["state"] == "needs_attention" and att is None:
-            att = {"vanished": 0, "reason": "many_vanished"}
+        if att is None and row["state"] == "needs_attention":
+            att = {"reason": "large_folder", "files": rep["preview"]["files"]} if rep and rep["large"] else \
+                {"vanished": 0, "reason": "many_vanished"}
+        if att is not None and att["reason"] == "large_folder" and _accepted_large(row):
+            st = "scanning"                          # answered: the pass that adds the files is queued
         return {"id": rid, "kind": row["kind"], "name": row["name"], "path": row["path"], "state": st,
                 "fileCount": int(row["file_count"] or 0), "lastScanAt": row["last_scan_at"],
                 "snapshotAt": row["snapshot_at"], "removable": bool(row["removable"]),
                 "volumeName": row["volume_name"], "attention": att if st != "scanning" else None,
-                "settings": _settings_of(row), "skipped": rep["summary"]["skipped"] if rep else None}
+                "settings": _public(_settings_of(row)), "skipped": rep["summary"]["skipped"] if rep else None}
 
     def _held(self, row: dict) -> bool:
-        """A very large folder waits for the user's OK: its files are not indexed before."""
+        """A very large folder waits for the user's OK: its new files are not indexed before."""
         rep = self._report(int(row["id"]))[0]
         return row["state"] == "needs_attention" and bool(rep and rep["large"]) and not _accepted_large(row)
 
@@ -209,12 +221,46 @@ class RootsService:
         if not _accepted_large(row) and tally.files > confirm_files():
             known = self._read(lambda c: c.execute("SELECT count(*) AS n FROM files WHERE root_id = ? AND status IN "
                                                    "('ok', 'offline')", (rid,)).fetchone()["n"])
-            large = tally.files > int(known) + confirm_files()
+            large = tally.files > min(int(known), self._base.get(rid, int(known))) + confirm_files()
         self._store_report(rid, skips.make_report(tally, counts["n"], self.clock(), large), None)
         self._rules[rid] = wr.rules
         self._tallies[rid] = tally
         self._counter.submit(rid, row["path"], tally, counts)
         return {"reason": "large_folder", "files": tally.files} if large else None
+
+    def _news(self, row: dict, n: int) -> Any:
+        """A partial pass found n unknown paths: go on (None), leave them out (the root waits for the answer), or let a
+        full pass ask first."""
+        if _accepted_large(row):
+            return None
+        rid = int(row["id"])
+        if self._held(row):
+            rep = self._report(rid)[0] or {}
+            return {"reason": "large_folder", "files": rep["preview"]["files"]}
+        have = int(row["file_count"] or 0)
+        return ASK_FULL if have + n > min(have, self._base.get(rid, have)) + confirm_files() else None
+
+    def _branches(self, rid: int, dirs: set[str]) -> None:
+        """A partial pass listed a repository again: its branch may be another one now (.git/HEAD)."""
+        tally, rules = self._tallies.get(rid), self._rules.get(rid)
+        if tally is None or rules is None or not any(p["root"] in dirs for p in tally.projects):
+            return
+        with rules.lock:
+            now = {p["root"]: p["branch"] or p["detached"] or None for p in rules.filter.projects()}
+        if all(now.get(p["root"], p["branch"]) == p["branch"] for p in tally.projects):
+            return
+        tally.projects = [{**p, "branch": now.get(p["root"], p["branch"])} for p in tally.projects]
+        rep, counts = self._report(rid)
+        if rep is not None:
+            self._store_report(rid, {**rep, "summary": {**rep["summary"], "projects": tally.projects}}, None)
+
+    def _can_count(self, row: dict) -> bool:
+        """Can the files in skipped folders be counted now, or as soon as the queued pass has walked the root?"""
+        rid = int(row["id"])
+        with self._cv:
+            if rid in self._jobs or rid in self._scanning or self._running == rid:
+                return True
+        return rid in self._tallies and not self._counter.stuck(rid)
 
     def count_skipped(self) -> int:
         """Count the files in skipped folders now (tests; start() does it on a thread)."""
@@ -231,16 +277,18 @@ class RootsService:
             end = time.monotonic() + max(0.0, min(COUNT_WAIT_MAX_S, ms / 1000.0))
             while time.monotonic() < end:
                 rep, counts = self._report(rid)
-                if rep is None or not rep["summary"]["skipped"]["uncounted"]:
+                if rep is None or not rep["summary"]["skipped"]["uncounted"] or not self._can_count(row):
                     break
                 tally = self._tallies.get(rid)
                 if tally is not None and not self._counter.busy(rid):
                     self._counter.submit(rid, row["path"], tally, counts)
                 time.sleep(0.05)
+        can = self._can_count(row)
         rep = self._report(rid)[0]
+        s = rep["summary"] if rep else skips.NO_SUMMARY
         return {"rootId": rid, "scannedAt": rep["scannedAt"] if rep else None,
-                "respectGitignore": _settings_of(row)["respectGitignore"],
-                **(rep["summary"] if rep else skips.NO_SUMMARY)}
+                "respectGitignore": _settings_of(row)["respectGitignore"], **s,
+                "canCount": can or not s["skipped"]["uncounted"]}
 
     def preview(self, root_id: Any) -> dict:
         """scanPreview: the breakdown by top-level folder shown before a very large folder is indexed."""
@@ -322,13 +370,14 @@ class RootsService:
         now = self.clock()
         name = os.path.basename(real.rstrip("/")) or (vol.get("name") or "/")
         state = "needs_permission" if denied else "ok"
-        # git-ignored files a sub-folder was told to include stay in
-        merged: dict = {**{k: [] for k in GLOB_KEYS},
-                        "respectGitignore": all(_settings_of(ch)["respectGitignore"] for ch in children)}
+        # what a sub-folder was told goes for that sub-folder only; its "index it however large" is not carried over
+        merged: dict = {**{k: [] for k in GLOB_KEYS}, "respectGitignore": True, "gitignoreOff": []}
         for ch in children:
             pre = _nfc(os.path.relpath(ch["path"], real))
+            old = _settings_of(ch)
+            merged["gitignoreOff"] += [f"{pre}/{p}" for p in old["gitignoreOff"]] if old["respectGitignore"] else [pre]
             for key in GLOB_KEYS:
-                for g in _settings_of(ch)[key]:
+                for g in old[key]:
                     g = g.strip().strip("/")
                     merged[key].append(f"{pre}/{g}" if "/" in g else f"{pre}/**/{g}")
 
@@ -336,7 +385,7 @@ class RootsService:
             cur = c.execute("INSERT INTO roots(kind, path, name, volume_uuid, volume_name, removable, state, added_at, "
                             "settings) VALUES ('path', ?, ?, ?, ?, ?, ?, ?, ?)",
                             (real, name, vol.get("uuid"), vol.get("name"), 1 if vol.get("removable") else 0, state,
-                             now, _dump_settings(merged, any(_accepted_large(ch) for ch in children))))
+                             now, _dump_settings(merged, False)))
             return int(cur.lastrowid)
         try:
             rid = self._write(ins, urgent=True)
@@ -422,6 +471,7 @@ class RootsService:
             self._write(mv)
         self._write(lambda c: (c.execute("DELETE FROM roots WHERE id = ?", (cid,)), skips.forget(c, cid)))
         self._attention.pop(cid, None)
+        self._scanning.pop(cid, None)
 
     def remove(self, root_id: Any) -> None:
         row = self._row(root_id)
@@ -448,6 +498,7 @@ class RootsService:
         self._counter.cancel(rid)
         self._rules.pop(rid, None)
         self._tallies.pop(rid, None)
+        self._base.pop(rid, None)
         self._scan_skips.pop(rid, None)
         with self._report_lock:
             self._reports.pop(rid, None)
@@ -475,6 +526,8 @@ class RootsService:
                 self._write(lambda c, s=s, rid=rid: c.execute("UPDATE roots SET settings = ? WHERE id = ?", (s, rid)),
                             urgent=True)
             self._queue(_Job(rid, True, accept_missing=bool(accept_missing)))
+        if accept_large:
+            self._publish_roots()                    # the question is gone
 
     def set_settings(self, root_id: Any, s: Any) -> dict:
         row = self._row(root_id)
@@ -486,20 +539,17 @@ class RootsService:
         for key in ("respectGitignore", "acceptLarge"):
             if key in s and not isinstance(s[key], bool):
                 raise SiftError(E_BAD_REQUEST, f"{key} must be true or false")
-        cur["respectGitignore"] = s.get("respectGitignore", cur["respectGitignore"])
+        if s.get("respectGitignore", cur["respectGitignore"]) != cur["respectGitignore"]:
+            cur["respectGitignore"] = s["respectGitignore"]
+            cur["gitignoreOff"] = []                 # a new answer for the whole folder
         for key in GLOB_KEYS:
             if key not in s:
                 continue
             v = s[key]
-            if not isinstance(v, list) or len(v) > MAX_GLOBS or not all(
+            if not isinstance(v, list) or len(v) > (MAX_EXCLUDES if key == "exclude" else MAX_GLOBS) or not all(
                     isinstance(g, str) and 0 < len(g.strip()) <= MAX_GLOB_LEN and "\x00" not in g for g in v):
                 raise SiftError(E_BAD_REQUEST, f"{key} must be a list of glob patterns")
-            seen: list[str] = []
-            for g in v:
-                g = _nfc(g.strip())
-                if g not in seen:
-                    seen.append(g)
-            cur[key] = seen
+            cur[key] = list(dict.fromkeys(_nfc(g.strip()) for g in v))
         rid = int(row["id"])
         doc = _dump_settings(cur, s.get("acceptLarge", _accepted_large(row)))
         self._write(lambda c: c.execute("UPDATE roots SET settings = ? WHERE id = ?", (doc, rid)), urgent=True)
@@ -581,7 +631,7 @@ class RootsService:
         if row["kind"] != "path" or not row["path"]:
             return None
         before = row["state"]
-        if not job.full and self._held(row):
+        if not job.full and self._held(row) and not row["file_count"]:
             return None                              # nothing of it is indexed before the user agrees
         self._running = rid
         if job.full:
@@ -608,7 +658,8 @@ class RootsService:
         try:
             stats = reconcile_root(self._env(stop), row, only_dirs=None if job.full else job.dirs,
                                    accept_missing=job.accept_missing, progress=progress if job.full else None,
-                                   rules=self._rules.get(rid), on_walk=lambda wr: self._walked(row, wr))
+                                   rules=self._rules.get(rid), on_walk=lambda wr: self._walked(row, wr),
+                                   on_new=lambda n: self._news(row, n))
         except Exception as e:  # noqa: BLE001 - the next periodic pass retries
             _LOG.error("reconcile of root %s failed: %s", rid, log.exc_summary(e))
         finally:
@@ -627,8 +678,12 @@ class RootsService:
             self._attention[rid] = stats.attention
         elif stats.state == "ok" and job.full and not stats.stopped:
             self._attention.pop(rid, None)           # only a full pass settles a mass-missing decision
-        if stats.rules_changed and not job.full and not stats.stopped:
-            self._queue(_Job(rid, True))             # .gitignore, package.json ... changed: judge every folder again
+            self._base[rid] = self._row_count(rid)
+        if not job.full and not stats.stopped:
+            if stats.rules_changed or stats.needs_full:
+                self._queue(_Job(rid, True))         # .gitignore, package.json ... changed: judge every folder again
+            else:
+                self._branches(rid, job.dirs)
         lib_changed = stats.changed + stats.moved + stats.back + stats.private + stats.touched
         self.scheduler.notifier.library(added=stats.added, changed=lib_changed, removed=stats.missing + stats.removed,
                                         ids=stats.ids)
@@ -641,13 +696,17 @@ class RootsService:
         self.scheduler.wake()
         return stats
 
+    def _row_count(self, rid: int) -> int:
+        r = self._read(lambda c: c.execute("SELECT file_count FROM roots WHERE id = ?", (rid,)).fetchone())
+        return int(r["file_count"] or 0) if r is not None else 0
+
     def _after_scan(self, rid: int, row: dict, stats: Stats, before: str) -> None:
         if stats.state == "offline" and before != "offline":
             self._write(lambda c: repo.add_activity(c, "root_offline", None, {"rootId": rid}))
         elif stats.state == "ok" and (stats.added or stats.missing or stats.changed):
             self._write(lambda c: repo.add_activity(c, "scan_done", None, {
                 "rootId": rid, "added": stats.added, "changed": stats.changed, "missing": stats.missing}))
-        if stats.state == "ok":
+        if stats.state == "ok" or (stats.attention or {}).get("reason") == "large_folder":
             with self._root_lock:                    # not for a root removed/absorbed while this pass ran
                 if rid not in self._gone and self._read(
                         lambda c: c.execute("SELECT 1 FROM roots WHERE id = ?", (rid,)).fetchone()) is not None:

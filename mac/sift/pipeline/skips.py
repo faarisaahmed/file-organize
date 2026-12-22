@@ -22,12 +22,18 @@ from sift.pipeline.scan import WalkResult
 
 TOP = 100                            # rows of the review lists
 TOP_DOUBT = 50                       # of them kept for folders skipped by an ambiguous name (build-ambiguous)
+TOP_OWN = 20                         # ... and for folders the user excluded (never counted, so never "big")
 MAX_COUNTS = 20000
 RECOUNT_S = 7 * 86400.0
 COUNT_BUDGET_S = 180.0
 # reasons in the order their folders are counted (and listed before they are): usually the biggest first
 COUNT_ORDER = ("deps", "build-ambiguous", "gitignore", "venv", "build", "ignorefile", "siftignore", "git-exclude",
                "excluded", "cache", "vcs", "system")
+# never opened, not even to count: system folders (~/Library, .Trash) and what the user told Sift to leave alone
+NEVER_COUNTED = frozenset(("system", "excluded"))
+# macOS asks before an app opens these in the home folder: not worth a question for a number (a home folder that is a git
+# repository of dotfiles ignores them all)
+HOME_ASKS = frozenset(("desktop", "documents", "downloads", "movies", "music", "pictures"))
 IGNORE_REASONS = ("gitignore", "git-exclude", "ignorefile", "siftignore")
 
 
@@ -37,6 +43,11 @@ def _parent(rel: str) -> str:
 
 def _rank(reason: str) -> int:
     return COUNT_ORDER.index(reason) if reason in COUNT_ORDER else len(COUNT_ORDER)
+
+
+def countable(rel: str, reason: str, at_home: bool = False) -> bool:
+    """May the counter open this skipped folder? If not, it is not 'uncounted' either: the page would wait for ever."""
+    return reason not in NEVER_COUNTED and not (at_home and rel.casefold() in HOME_ASKS)
 
 
 def exclude_glob(rel: str) -> str:
@@ -64,6 +75,7 @@ class Tally:
     def __init__(self, wr: WalkResult) -> None:
         self.rules = wr.rules
         self.skip_dirs = wr.skip_dirs                       # not `wr` itself: a Tally outlives it (the counter thread)
+        self.at_home = bool(wr.rules.settings.get("atHome"))
         self.loose = wr.skip_loose
         self.files = len(wr.entries)
         self.names_only = sum(1 for e in wr.entries if e.names_only)
@@ -102,6 +114,8 @@ class Tally:
         for rel, why in self.skip_dirs:
             r = row(why)
             r["folders"] += 1
+            if not countable(rel, why, self.at_home):
+                continue
             if rel in counts:
                 r["files"] += counts[rel]
             else:
@@ -122,12 +136,15 @@ class Tally:
 
     def top_skipped(self, counts: dict[str, int]) -> list[dict]:
         """The biggest skipped folders. Some rows are kept for those skipped by an ambiguous name in a project: a
-        committed vendor/ or target/ is the one thing the rules can get wrong."""
+        committed vendor/ or target/ is the one thing the rules can get wrong. Some more for what the user excluded:
+        those are not counted (files None)."""
         def key(x: tuple) -> tuple:
             return (-(x[2] if x[2] is not None else -1), _rank(x[1]), x[0], x[3])
-        rows = [(rel, why, counts.get(rel), False) for rel, why in self.skip_dirs]
+        rows = [(rel, why, counts.get(rel) if countable(rel, why, self.at_home) else None, False)
+                for rel, why in self.skip_dirs]
         rows += [(d, why, n, True) for (d, why), n in self.loose.items() if why not in ("junk", "vcs")]
         doubt = heapq.nsmallest(TOP_DOUBT, (x for x in rows if x[1] == "build-ambiguous"), key=key)
+        doubt += heapq.nsmallest(TOP_OWN, (x for x in rows if x[1] == "excluded" and not x[3]), key=key)
         seen = {x[0] for x in doubt}
         rest = heapq.nsmallest(TOP - len(doubt), (x for x in rows if x[3] or x[0] not in seen), key=key)
         out = []
@@ -177,8 +194,9 @@ def make_report(tally: Tally, counts: dict[str, int], at: float, large: bool) ->
 
 def count_files(path: str, stop: Callable[[], bool], limit: Optional[float] = None) -> Optional[int]:
     """Files below `path` (symlinks count as one and are never followed); None when stopped or past `limit`
-    (time.monotonic())."""
+    (time.monotonic()). OSError when nothing of it can be read; of a partly readable folder, what was seen counts."""
     n = 0
+    failed: Optional[OSError] = None
     stack = [path]
     k = 0
     while stack:
@@ -194,9 +212,23 @@ def count_files(path: str, stop: Callable[[], bool], limit: Optional[float] = No
                         stack.append(e.path)
                     else:
                         n += 1
-        except OSError:
-            continue
+        except OSError as e:
+            if k == 1 or not readable(path):
+                raise                               # gone, not readable, or its disk was unplugged
+            if not isinstance(e, (FileNotFoundError, NotADirectoryError)):
+                failed = failed or e
+    if failed is not None and not n:
+        raise failed
     return n
+
+
+def readable(path: str) -> bool:
+    try:
+        with os.scandir(path) as it:
+            next(it, None)
+        return True
+    except OSError:
+        return False
 
 
 # ------------------------------------------------------------------------------------------------ storage
@@ -244,9 +276,11 @@ class SkipCounter:
         self._thread: Optional[threading.Thread] = None
         self._current: Optional[int] = None
         self._drop = False
+        self._stuck: set[int] = set()       # what is left of these roots cannot be read now (until the next walk)
 
     def submit(self, root_id: int, root_path: str, tally: Tally, counts: dict) -> None:
         with self._cv:
+            self._stuck.discard(root_id)
             self._todo[root_id] = (root_path, tally, counts)
             if self._current == root_id:
                 self._drop = True
@@ -255,8 +289,13 @@ class SkipCounter:
     def cancel(self, root_id: int) -> None:
         with self._cv:
             self._todo.pop(root_id, None)
+            self._stuck.discard(root_id)
             if self._current == root_id:
                 self._drop = True
+
+    def stuck(self, root_id: int) -> bool:
+        with self._cv:
+            return root_id in self._stuck
 
     def busy(self, root_id: int) -> bool:
         with self._cv:
@@ -282,25 +321,40 @@ class SkipCounter:
     def _count(self, rid: int, path: str, tally: Tally, counts: dict) -> None:
         end = time.monotonic() + COUNT_BUDGET_S
         halted = lambda: self._stop.is_set() or self._drop                      # noqa: E731
-        wanted = [rel for rel, _ in sorted(tally.skip_dirs, key=lambda x: _rank(x[1]))]
+        wanted = [rel for rel, why in sorted(tally.skip_dirs, key=lambda x: _rank(x[1]))
+                  if countable(rel, why, tally.at_home)]
         old = counts["n"]
         fresh = self._clock() - float(counts.get("at") or 0) < RECOUNT_S
         n = {rel: old[rel] for rel in wanted if rel in old} if fresh else {}
         at = float(counts["at"]) if fresh and old else self._clock()
         said = time.monotonic()
+        stuck = False
         for rel in wanted:
             if rel in n:
                 continue
-            c = count_files(f"{path.rstrip('/')}/{rel}", halted, end)
+            try:
+                c = count_files(f"{path.rstrip('/')}/{rel}", halted, end)
+            except OSError as e:
+                if not readable(path):
+                    stuck = True                    # the disk was unplugged, or access is gone
+                    break
+                if not isinstance(e, (FileNotFoundError, NotADirectoryError)):
+                    stuck = True                    # not readable: it stays uncounted, not "0 files"
+                    continue
+                c = 0                               # deleted since the walk
             if halted():
                 return
             if c is None:
+                stuck = False
                 break                               # out of time: the report says it is not exact
             n[rel] = c
             if time.monotonic() - said > 2.0:
                 said = time.monotonic()
                 self._update(rid, tally, {"at": at, "n": dict(n)}, False)
         self._update(rid, tally, {"at": at, "n": n}, True)
+        with self._cv:
+            if stuck and not self._drop:
+                self._stuck.add(rid)
 
     def start(self) -> None:
         if self._thread is None:

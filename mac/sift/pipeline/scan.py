@@ -75,10 +75,13 @@ def at_home(root_path: str) -> bool:
 
 
 def effective_settings(root_path: str, settings: Optional[dict]) -> dict:
+    """The root settings the rules use (`fits` compares them: what is no rule, like acceptLarge, is left out)."""
     s = dict(settings or {})
+    s.pop("acceptLarge", None)
     s.setdefault("exclude", [])
     s.setdefault("namesOnly", [])
     s.setdefault("include", [])
+    s.setdefault("gitignoreOff", [])
     s["respectGitignore"] = s.get("respectGitignore", True) is not False
     s["atHome"] = at_home(root_path)
     return s
@@ -149,6 +152,69 @@ def _list_dir(d: str) -> tuple[list[tuple], bool]:
             out.append((e, nfc(e.name), kind))
 
 
+def _parent(rel: str) -> str:
+    return rel.rsplit("/", 1)[0] if "/" in rel else ""
+
+
+class RootFilter(exclusions.ScanFilter):
+    """ScanFilter plus what only the engines need (browser twin: engine/web/scan.js RootFilter):
+    - `exclude` globs that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
+      unticking thousands of folders costs nothing per file, and 'docs/**' skips the folder docs itself unlisted;
+    - `gitignoreOff` (Mac, internal): folders that were roots with "Respect .gitignore" off before this root absorbed
+      them. In them only .siftignore files count; the rest of the root keeps its own setting."""
+
+    def __init__(self, root_settings: Optional[dict], sensitive_defaults: bool, **kw: object) -> None:
+        self.at: set[str] = set()
+        self.whole: set[str] = set()
+        rest = []
+        for raw in (root_settings or {}).get("exclude") or []:
+            g = nfc(str(raw)).strip().strip("/")
+            whole = g.endswith("/**")
+            p = g[:-3] if whole else g
+            if not p or "*" in p or "?" in p or not (whole or "/" in p):
+                rest.append(raw)
+            else:
+                (self.whole if whole else self.at).add(p.casefold())
+        super().__init__({**(root_settings or {}), "exclude": rest}, sensitive_defaults, **kw)   # type: ignore[arg-type]
+        self.off = {nfc(str(p)).strip("/") for p in (root_settings or {}).get("gitignoreOff") or []} if self.respect \
+            else set()
+
+    def _named(self, p: str, is_dir: bool) -> bool:
+        if not self.at and not self.whole:
+            return False
+        k = p.casefold()
+        return k in self.at or (is_dir and k in self.whole)
+
+    def _off_at(self, p: str) -> Optional[str]:
+        """The `gitignoreOff` folder that p is or lies in."""
+        while self.off and p:
+            if p in self.off:
+                return p
+            p = _parent(p)
+        return None
+
+    def _level(self, p: str, is_dir: bool) -> tuple:
+        return ("skip", "excluded") if self._named(p, is_dir) else super()._level(p, is_dir)
+
+    def _always_closed(self, d: str) -> bool:
+        return self._named(d, True) or super()._always_closed(d)
+
+    def wanted(self, rel_dir: str, names: Iterable[str]) -> list:
+        out = super().wanted(rel_dir, names)
+        return [f for f in out if f in (".siftignore", ".git/HEAD")] if self._off_at(rel_dir) else out
+
+    def _rule(self, p: str, is_dir: bool) -> Optional[dict]:
+        ig = super()._rule(p, is_dir)
+        if ig is not None and ig["kind"] != "siftignore":
+            off = self._off_at(p)
+            if off is not None:
+                return self.ignores.check(p, is_dir, off)       # not what the folders above it say
+        return ig
+
+    def _git_keeps(self, p: str) -> bool:
+        return self._off_at(p) is None and super()._git_keeps(p)
+
+
 class RootRules:
     """The ScanFilter of one root, fed from the disk. A full walk builds a new one; partial walks (FSEvents) and the
     watcher reuse it. `lock` is held by whoever feeds or asks it outside the walk that built it."""
@@ -158,12 +224,9 @@ class RootRules:
         self.settings = dict(root_settings or {})
         self.sensitive = bool(sensitive_defaults)
         self.lock = threading.RLock()
-        self.filter = exclusions.ScanFilter(self.settings, self.sensitive, root_name=os.path.basename(root_path),
-                                            root_in_repo=in_repo(root_path))
+        self.filter = RootFilter(self.settings, self.sensitive, root_name=os.path.basename(root_path),
+                                 root_in_repo=in_repo(root_path))
         self.seen: dict[str, Optional[tuple]] = {}      # listed folder -> what it says about the folders below it
-        # 'docs/**' in `exclude` (how one top-level folder is named) skips everything in docs: do not list it at all
-        self._whole = {nfc(str(g)).strip().strip("/")[:-3].casefold() for g in self.settings.get("exclude") or []
-                       if str(g).strip().endswith("/**") and not set(str(g).strip()[:-3]) & set("*?")}
 
     def fits(self, root_settings: Optional[dict], sensitive_defaults: bool) -> bool:
         return self.settings == dict(root_settings or {}) and self.sensitive == bool(sensitive_defaults)
@@ -187,13 +250,11 @@ class RootRules:
         return r["skip"], changed
 
     def classify(self, rel: str, is_dir: bool) -> tuple:
-        if is_dir and self._whole and rel.casefold() in self._whole:
-            return ("skip", "excluded")
         return self.filter.classify(rel, is_dir)
 
     def feed_ancestors(self, rel: str) -> bool:
         """List the folders above `rel` that were never listed. False when one of them is skipped or gone."""
-        parent = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        parent = _parent(rel)
         for a in self.filter.missing_ancestors(parent):
             try:
                 items, _ = _list_dir(_abs(self.root, a))

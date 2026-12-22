@@ -6,7 +6,7 @@ event per child; an unmount gives no event at all). Every event only marks its P
 are debounced (`mac.fsevents.quietMs` 750 ms quiet, `maxMs` 5 s max) and handed to `on_dirty(root_id, rel_dirs)`,
 which runs a partial reconcile of exactly those directories. A periodic full reconcile catches anything missed.
 What the scan skips (the root's own rules, ignore files included: `skips`) never makes anything dirty, except a file
-that decides what is skipped (`RULE_NAMES`): its folder is listed again.
+that decides what is skipped (`RULE_NAMES`, .git/info/exclude) or a new branch (.git/HEAD): its folder is listed again.
 """
 from __future__ import annotations
 
@@ -49,6 +49,16 @@ def ignored(rel: str) -> bool:
 RULE_NAMES = frozenset((*ignore.IGNORE_FILES, ".git", *(m.rstrip("/") for m in exclusions.DIR_MARKERS)))
 
 
+def _repo_of(rel: str) -> Optional[str]:
+    """The repository folder when `rel` is a file in its .git that the scan reads (the branch, the exclude file)."""
+    for end in (".git/HEAD", ".git/info/exclude"):
+        if rel == end:
+            return ""
+        if rel.endswith("/" + end):
+            return rel[:-len(end) - 1]
+    return None
+
+
 class DirtyDirWatcher:
     """watchdog Observer -> debounced dirty directories per root -> on_dirty(root_id, set_of_rel_dirs)."""
 
@@ -79,6 +89,11 @@ class DirtyDirWatcher:
         if rel is None:
             return
         parent, _, name = rel.rpartition("/")
+        repo = _repo_of(rel)
+        if repo is not None:
+            if not repo or not self._ignored(root_id, repo, True):
+                self.mark(root_id, repo)
+            return
         if self._ignored(root_id, rel, is_dir):
             # a commit touches .git itself all the time: only a new or deleted one counts
             if name.casefold() not in RULE_NAMES or (name == ".git" and type_ == "modified") or \

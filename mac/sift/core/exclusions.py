@@ -53,7 +53,7 @@ def is_bundle(name: str) -> bool:
     return _ext(name) in BUNDLE_EXTS
 
 
-@lru_cache(maxsize=1024)
+@lru_cache(maxsize=8192)                 # more than the longest `exclude` list (5,000): it is asked in a loop
 def _glob_rx(glob: str) -> re.Pattern:
     g = unicodedata.normalize("NFC", glob.strip()).strip("/")
     out = []

@@ -6,6 +6,8 @@ browser engine (CODEFOLDERS-WEB.md).
 
 ## Files
 
+- `mac/sift/pipeline/scan.py` `RootFilter` = the core ScanFilter + excludes naming one place (`a/b`, `docs/**`) looked up in a
+  set (up to 5,000 of them, as in the browser) + `gitignoreOff` (below).
 - `mac/sift/pipeline/scan.py`: `walk()` lists a folder, reads its ignore files, classifies its children; a skipped folder is
   never listed (a virtualenv found by `pyvenv.cfg` is listed once, itself only). `RootRules` = one root's ScanFilter fed from the
   disk. Ignore files are not read through symlinks (like git), above 1 MiB, or when they are iCloud placeholders.
@@ -24,9 +26,22 @@ browser engine (CODEFOLDERS-WEB.md).
   `scan.counts.<rootId>` (at most 20,000 folders). Both go with the root. Nothing is written when a pass finds nothing new.
 - Counts start by themselves after each full pass; only folders not counted before are counted, all again after 7 days.
   A run stops after 3 minutes and goes on after the next pass, or when the page calls `rootSkipSummary` with `countMs`.
-- More than `scan.confirmFiles` (50,000) files to add and no earlier OK: the pass stops before writing, the root is
-  `needs_attention` with `{reason:'large_folder', files}`. Watcher events are ignored while it waits. The 15-minute pass still
-  walks it (so the preview stays right). `acceptMissing` is not an answer to this question.
+- `system` folders (`~/Library`, `.Trash`) and folders the user excluded are never opened, not even to count; nor are
+  Desktop, Documents, Downloads, Movies, Music and Pictures of the home folder when a rule skips them (macOS would ask for
+  permission). They are not `uncounted`; their `files` stays null in `topSkipped`, which keeps 20 rows for excluded ones.
+- A skipped folder that cannot be read, or whose disk is gone, stays `uncounted` (not 0). `canCount: false` when what is left
+  cannot be counted before the next walk (also after a restart with the folder offline).
+- More than `scan.confirmFiles` (50,000) files to add and no earlier OK: no new file is written, the root is
+  `needs_attention` with `{reason:'large_folder', files}`. Rows it already had are kept up to date meanwhile (changed, moved,
+  deleted), by full passes and events. `acceptMissing` is not an answer to this question. When it is answered the root
+  reads `scanning` until the queued pass has run.
+- Events ask too: files that arrive count from the last finished full pass; above the limit the partial pass writes nothing and
+  queues a full one, which asks. What came in smaller pieces before that is indexed already.
+- Adding a parent of existing folders: `acceptLarge` is not carried over (the rows it takes over do not count as new). A
+  child with "Respect .gitignore" off keeps that for its own folder only: `gitignoreOff: ["child"]` in the root's stored
+  settings, not in the API. Changing `respectGitignore` of the parent replaces it.
+- `.git/HEAD` and `.git/info/exclude` events list the repository's folder again: a new branch goes into the report, a changed
+  exclude file queues a full pass.
 - `topSkipped` keeps up to 50 of its 100 rows for `build-ambiguous` folders, however small: a committed `vendor/` or `target/`
   is what the rules can get wrong.
 - Partial passes (FSEvents) reuse the filter of the last full walk. When an ignore file, folder marker or project marker of a
