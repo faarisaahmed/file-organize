@@ -937,6 +937,955 @@
    "out": "",
    "tpl": "",
    "tz": "Europe/Lisbon"
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "report.pdf",
+   "out": "report.pdf"
+  },
+  {
+   "fn": "windows_name",
+   "in": "report.pdf",
+   "out": "report.pdf"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "report.pdf",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "a?b*c.txt",
+   "out": "abc.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "a?b*c.txt",
+   "out": "abc.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "a?b*c.txt",
+   "out": {
+    "chars": "?*",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "What <is> \"this\"|now.pdf",
+   "out": "What is thisnow.pdf"
+  },
+  {
+   "fn": "windows_name",
+   "in": "What <is> \"this\"|now.pdf",
+   "out": "What is thisnow.pdf"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "What <is> \"this\"|now.pdf",
+   "out": {
+    "chars": "<>\"|",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "back\\slash.txt",
+   "out": "backslash.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "back\\slash.txt",
+   "out": "backslash.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "back\\slash.txt",
+   "out": {
+    "chars": "\\",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "a:b.txt",
+   "out": "ab.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "a:b.txt",
+   "out": "ab.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "a:b.txt",
+   "out": {
+    "chars": ":",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "tab\tname.txt",
+   "out": "tabname.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "tab\tname.txt",
+   "out": "tabname.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "tab\tname.txt",
+   "out": {
+    "chars": "\t",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "CON",
+   "out": "CON_"
+  },
+  {
+   "fn": "windows_name",
+   "in": "CON",
+   "out": "CON_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "CON",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "con.txt",
+   "out": "con_.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "con.txt",
+   "out": "con_.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "con.txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "Nul.tar.gz",
+   "out": "Nul_.tar.gz"
+  },
+  {
+   "fn": "windows_name",
+   "in": "Nul.tar.gz",
+   "out": "Nul_.tar.gz"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "Nul.tar.gz",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "aux .txt",
+   "out": "aux_.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "aux .txt",
+   "out": "aux_.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "aux .txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "COM1.log",
+   "out": "COM1_.log"
+  },
+  {
+   "fn": "windows_name",
+   "in": "COM1.log",
+   "out": "COM1_.log"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "COM1.log",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "com0",
+   "out": "com0"
+  },
+  {
+   "fn": "windows_name",
+   "in": "com0",
+   "out": "com0"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "com0",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "com10.txt",
+   "out": "com10.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "com10.txt",
+   "out": "com10.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "com10.txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "LPT9",
+   "out": "LPT9_"
+  },
+  {
+   "fn": "windows_name",
+   "in": "LPT9",
+   "out": "LPT9_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "LPT9",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "lpt².txt",
+   "out": "lpt²_.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "lpt².txt",
+   "out": "lpt²_.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "lpt².txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "CONIN$",
+   "out": "CONIN$_"
+  },
+  {
+   "fn": "windows_name",
+   "in": "CONIN$",
+   "out": "CONIN$_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "CONIN$",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "Clock$.md",
+   "out": "Clock$_.md"
+  },
+  {
+   "fn": "windows_name",
+   "in": "Clock$.md",
+   "out": "Clock$_.md"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "Clock$.md",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "console.txt",
+   "out": "console.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "console.txt",
+   "out": "console.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "console.txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "context",
+   "out": "context"
+  },
+  {
+   "fn": "windows_name",
+   "in": "context",
+   "out": "context"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "context",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "trailing.",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_name",
+   "in": "trailing.",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "trailing.",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "trailing. . ",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_name",
+   "in": "trailing. . ",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "trailing. . ",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "trailing ",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_name",
+   "in": "trailing ",
+   "out": "trailing"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "trailing ",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": " lead.txt",
+   "out": "lead.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": " lead.txt",
+   "out": "lead.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": " lead.txt",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "...",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "...",
+   "out": "_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "...",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "???",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "???",
+   "out": "_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "???",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "windows_problems",
+   "in": "",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "Thumbs.db",
+   "out": "Thumbs_.db"
+  },
+  {
+   "fn": "windows_name",
+   "in": "Thumbs.db",
+   "out": "Thumbs_.db"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "Thumbs.db",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "DESKTOP.INI",
+   "out": "DESKTOP_.INI"
+  },
+  {
+   "fn": "windows_name",
+   "in": "DESKTOP.INI",
+   "out": "DESKTOP_.INI"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "DESKTOP.INI",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "my desktop.ini",
+   "out": "my desktop.ini"
+  },
+  {
+   "fn": "windows_name",
+   "in": "my desktop.ini",
+   "out": "my desktop.ini"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "my desktop.ini",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": ".gitignore",
+   "out": "gitignore"
+  },
+  {
+   "fn": "windows_name",
+   "in": ".gitignore",
+   "out": ".gitignore"
+  },
+  {
+   "fn": "windows_problems",
+   "in": ".gitignore",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "Résumé?.docx",
+   "out": "Résumé.docx"
+  },
+  {
+   "fn": "windows_name",
+   "in": "Résumé?.docx",
+   "out": "Résumé.docx"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "Résumé?.docx",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "école·.txt",
+   "out": "école.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "école·.txt",
+   "out": "école·.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "école·.txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "nul?.txt",
+   "out": "nul_.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "nul?.txt",
+   "out": "nul_.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "nul?.txt",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "?con",
+   "out": "con_"
+  },
+  {
+   "fn": "windows_name",
+   "in": "?con",
+   "out": "con_"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "?con",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": true
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "a.b.",
+   "out": "a.b"
+  },
+  {
+   "fn": "windows_name",
+   "in": "a.b.",
+   "out": "a.b"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "a.b.",
+   "out": {
+    "chars": "",
+    "ends": true,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. tail",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.tail"
+  },
+  {
+   "fn": "windows_name",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. tail",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. tail"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. tail",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "???.txt",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "???.txt",
+   "out": ".txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "???.txt",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "....txt",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "....txt",
+   "out": "....txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "....txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "😀?.png",
+   "out": "😀.png"
+  },
+  {
+   "fn": "windows_name",
+   "in": "😀?.png",
+   "out": "😀.png"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "😀?.png",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "dots....txt",
+   "out": "dots....txt"
+  },
+  {
+   "fn": "windows_name",
+   "in": "dots....txt",
+   "out": "dots....txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "dots....txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "clockK$",
+   "out": "clockK$"
+  },
+  {
+   "fn": "windows_name",
+   "in": "clockK$",
+   "out": "clockK$"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "clockK$",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "windows_path",
+   "in": "Sorted/2024/03/a.txt",
+   "out": "Sorted/2024/03/a.txt"
+  },
+  {
+   "fn": "windows_path",
+   "in": "a:b/con/what?/x.",
+   "out": "ab/con_/what/x"
+  },
+  {
+   "fn": "windows_path",
+   "in": "",
+   "out": ""
+  },
+  {
+   "fn": "windows_path",
+   "in": "a//b",
+   "out": "a//b"
+  },
+  {
+   "fn": "windows_path",
+   "in": "Reports. /aux/nul.txt",
+   "out": "Reports/aux_/nul_.txt"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "report.pdf",
+   "max": 20,
+   "out": "report.pdf"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "a long report about lighthouses.pdf",
+   "max": 24,
+   "out": "a long report about.pdf"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "a long report about lighthouses.pdf",
+   "max": 11,
+   "out": ""
+  },
+  {
+   "fn": "shorten_name",
+   "in": "a long report. about.pdf",
+   "max": 18,
+   "out": "a long report.pdf"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.png",
+   "max": 25,
+   "out": "😀😀😀😀😀😀😀😀😀😀.png"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "no extension here at all",
+   "max": 12,
+   "out": "no extension"
+  },
+  {
+   "fn": "shorten_name",
+   "in": "x.pdf",
+   "max": 3,
+   "out": ""
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "suggest_name_windows",
+   "out": "2024-03-03 What is this A test.jpg",
+   "smartTitle": "What is \"this\"? A * test",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1790000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "docx",
+    "kind": "document",
+    "name": "Untitled 3.docx"
+   },
+   "fn": "suggest_name_windows",
+   "out": "2026-09-21 Ends with a dot..docx",
+   "smartTitle": "Ends with a dot.",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1700000000.0,
+    "camera": null,
+    "duration": null,
+    "ext": "",
+    "kind": "other",
+    "name": "noext"
+   },
+   "fn": "suggest_name_windows",
+   "out": null,
+   "smartTitle": "Ends with a dot.",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template_windows",
+   "out": "2024/03",
+   "tpl": "{yyyy}/{mm}",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template_windows",
+   "out": "aux_/2024/ab",
+   "tpl": "aux/{yyyy}./a?b",
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": "Apple iPhone 13",
+    "duration": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "expand_template_windows",
+   "out": "imagejpg/con_",
+   "tpl": "{kind}|{ext}/con",
+   "tz": "Europe/Lisbon"
   }
  ],
  "home": "/Users/u",

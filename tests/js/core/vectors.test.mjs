@@ -247,6 +247,14 @@ test('naming.json: sanitize, nameKey, suggestName, resolveConflict, expandTempla
     else if (fn === 'name_key') assert.equal(naming.nameKey(e.in), e.out, JSON.stringify(e.in));
     else if (fn === 'suggest_name') assert.equal(naming.suggestName(e.file, e.smartTitle, e.tz), e.out, JSON.stringify(e.file));
     else if (fn === 'resolve_conflict') assert.equal(naming.resolveConflict(e.in, new Set(e.taken)), e.out, e.in);
-    else assert.equal(naming.expandTemplate(e.tpl, e.file, e.tz), e.out, e.tpl);
+    else if (fn === 'expand_template') assert.equal(naming.expandTemplate(e.tpl, e.file, e.tz), e.out, e.tpl);
+    else if (fn === 'sanitize_windows') assert.equal(naming.sanitize(e.in, true), e.out, JSON.stringify(e.in));
+    else if (fn === 'windows_name') assert.equal(naming.windowsName(e.in), e.out, JSON.stringify(e.in));
+    else if (fn === 'windows_problems') assert.deepEqual(naming.windowsProblems(e.in), e.out, JSON.stringify(e.in));
+    else if (fn === 'windows_path') assert.equal(naming.windowsPath(e.in), e.out, JSON.stringify(e.in));
+    else if (fn === 'shorten_name') assert.equal(naming.shortenName(e.in, e.max), e.out, `${e.in} ${e.max}`);
+    else if (fn === 'suggest_name_windows') assert.equal(naming.suggestName(e.file, e.smartTitle, e.tz, true), e.out, e.smartTitle);
+    else if (fn === 'expand_template_windows') assert.equal(naming.expandTemplate(e.tpl, e.file, e.tz, true), e.out, e.tpl);
+    else assert.fail(`unknown fn ${fn}`);
   }
 });

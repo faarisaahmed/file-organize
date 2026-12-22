@@ -1227,7 +1227,7 @@ export async function startServer(opts = {}) {
     const { execFileSync } = await import('node:child_process');
     execFileSync(process.execPath, [path.join(ROOT, 'tools/vendor.mjs')], { cwd: ROOT, stdio: 'inherit' });
   }
-  const { startStaticServer } = await import(path.join(ROOT, 'tools/dev-server.mjs'));
+  const { startStaticServer } = await import((await import('node:url')).pathToFileURL(path.join(ROOT, 'tools/dev-server.mjs')).href);
   const srv = await startStaticServer({ root, prefix: opts.prefix || '/file-organize/', port: opts.port || 0 });
   return { ...srv, close: srv.close, appUrl: srv.url + 'app/' };
 }

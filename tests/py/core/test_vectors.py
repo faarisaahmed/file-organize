@@ -326,8 +326,24 @@ def test_naming():
             assert naming.suggest_name(e["file"], e["smartTitle"], e["tz"]) == e["out"], e
         elif fn == "resolve_conflict":
             assert naming.resolve_conflict(e["in"], set(e["taken"])) == e["out"], e
-        else:
+        elif fn == "expand_template":
             assert naming.expand_template(e["tpl"], e["file"], e["tz"]) == e["out"], e
+        elif fn == "sanitize_windows":
+            assert naming.sanitize(e["in"], True) == e["out"], e
+        elif fn == "windows_name":
+            assert naming.windows_name(e["in"]) == e["out"], e
+        elif fn == "windows_problems":
+            assert naming.windows_problems(e["in"]) == e["out"], e
+        elif fn == "windows_path":
+            assert naming.windows_path(e["in"]) == e["out"], e
+        elif fn == "shorten_name":
+            assert naming.shorten_name(e["in"], e["max"]) == e["out"], e
+        elif fn == "suggest_name_windows":
+            assert naming.suggest_name(e["file"], e["smartTitle"], e["tz"], True) == e["out"], e
+        elif fn == "expand_template_windows":
+            assert naming.expand_template(e["tpl"], e["file"], e["tz"], True) == e["out"], e
+        else:
+            raise AssertionError(f"unknown fn {fn}")
 
 
 def test_lang(shared):

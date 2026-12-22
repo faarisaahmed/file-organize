@@ -34,7 +34,10 @@
   new run-time flags test; web-e2e, network-audit, unit-js, build and lint green. unit-py and mac-e2e wait for a Mac.
 - 51141896565 and 51141804568 (both 692162d, Linux browser jobs): every spec of this package passes. `web` is green in the
   second; in the first one test of `ml/speech.spec` failed twice ("only whisper-tiny.en … nothing is fetched"). It runs in
-  the engine harness, without this UI, and passes on the same commit in the other run. mac-e2e green on 692162d (51141804568).
+  the engine harness, without this UI, and passes on the same commit in the other run. mac-e2e (51141804568) and unit-py (51141896565)
+  green on 692162d.
+- 51176984494 (e5f4cbe, the last code commit): every spec of this package passes; web-e2e, network-audit, unit-js, build and
+  lint green. `web` is red only from the same `ml/speech.spec` test. Its Mac jobs and pictures were still queued.
 
 ## Screenshots looked at
 51116887966 (3d34269, sets=all, macOS, real engine): 29 pictures of this set. Activity while indexing and idle, all eight
@@ -45,12 +48,13 @@ Settings panels, Helpers, Shortcuts, phone Settings and phone Activity, with Mac
 - The gap above the first helper card was missing; a83ae75 had fixed it already.
 - The banner step used `engine.emit`, which the real engine does not have.
 
-The steps `tags-merge` and `confirm` got no reaction to their clicks. The likely cause is `shots/actions.mjs` (W3-ACTIONS),
-which runs earlier on the same page: its `phone` step sends touchStart, waits for the menu, and when that wait fails it
-never sends touchEnd. After that step clicks did nothing in the later sets either. Request: send touchEnd in `finally`.
+The steps `tags-merge` and `confirm` failed there only because Chrome's prompt to edit files, raised by the `actions` set
+before them, blocked the page (W3-ACTIONS fixed that in a29f35d).
+
+51141896565 (692162d, sets=sheets): all 33 pictures, no failed step, no console error, nothing off origin. The merge row,
+the confirmation, the banner and the fixes above look right. Fixed after it: the columns of "Where Sift keeps its data"
+line up, and "Using … of …" shows the same total as that list.
 
 ## Left
-- Pictures of the tag-merge row, the delete-tag confirmation and the banner over the real engine, and of the two fixes
-  above: 51141896565 (692162d, sets=sheets) waits for a macOS runner. `gh run download 51141896565 -n screenshots`.
 - Optional (W3-MAC request 4): the `html.mac-vibrancy` rules still come from `VIBRANCY_CSS` in `mac/sift/shell/window.py`.
   They work there; moving them needs an edit in both files at once.

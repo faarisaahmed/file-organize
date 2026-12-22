@@ -40,6 +40,9 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - 51148892641 (a29f35d, Linux `web`): 615 passed, 0 failed, 3 flaky (specs of others); lint, build, unit-js, web-e2e,
   network-audit green.
   unit-py there: 1500 passed, 9 failed, all from the Intel runner (arm64 launcher, setup check, no whisper), not this package.
+- 51167289950 (6314cbe, Linux `web`; this package's final code, 59e895b): 615 passed, 1 failed (`ml/speech` "only
+  whisper-tiny.en", not this package), 5 flaky (Chromium closed at start, `engine/` specs). All of this package's specs pass.
+  lint, build, unit-js, web-e2e, network-audit green (the landing check that failed on 79563ed is fixed by 436b9e0).
 - mac-e2e passed on 692162d (51141804568), which contains this package up to 5afbdb0; not yet on the fixes below.
 
 ## Second review (fixed)
@@ -55,10 +58,20 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
   shell) failed too. Most likely cause (read from the code, not seen): applyPlan asks Chrome for permission to edit the
   dropped folder and nobody answers. The step now only simulates the write; a run has yet to show that this cures it.
 
+- Then 28 pictures of the `actions` set, twice, on a Linux runner with Chrome (runs 51164310876 and 51165954284, from a
+  temporary branch, deleted since; no Mac was free for hours): no failed step, no console error, no outside request.
+  Looked at: toast-undo (light, dark), toast-redo, phone-menu, phone-rename, phone-capsule (light, dark), tag and Trash
+  popovers. The cause above is thereby confirmed: with no edit prompt every step runs.
+  The suggestions no longer cover the phone capsule: that was the same blocked page (Enter never arrived), not the search
+  view. A step now fails at once if the suggestions are still open after Enter.
+
+## Third review (fixed in 59e895b)
+- Popovers overlapped the capsule by 4 px when opened while it was still springing in (the spec was flaky or red for that
+  reason): `actions.js` measures the capsule's strip, which does not move. Spec with the entrance held at its first frame.
+- On phones the capsule was too wide for its pill, the x sat on its edge: no separators and 36 px buttons up to 400 px of
+  room, only the number up to 344 px (the word is still read out). Specs at 390, 360 and 320 px with touch.
+
 ## Left
-- Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and
-  phone-capsule without the search list over it. `gh workflow run ci.yml --ref main -f sets=actions -f shots_only=true
-  -f fixtures_run=<run id with fixtures>`, then `gh run download <run> -n screenshots -D <dir>`.
-- They are part of 51148892641 (a29f35d, sets=actions), whose `screenshots` job waits for a Mac runner:
-  `gh run download 51148892641 -n screenshots -D <dir>`, check that report.json has no failed step, and look at them.
-- mac-e2e on a commit with the second-review fixes: in 51148892641 it was cancelled on the slow Intel runner, without a result.
+- mac-e2e has not run on the fixes after 5afbdb0: queued in 51167289950 with unit-py and the macOS screenshots (sets=actions).
+  `gh run view 51167289950`; pictures: `gh run download 51167289950 -n screenshots -D <dir>`.
+- The pictures of the last two fixes and of the steps that used to fail exist with Linux fonts only, until that run is done.

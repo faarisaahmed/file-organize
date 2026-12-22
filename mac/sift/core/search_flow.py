@@ -59,6 +59,9 @@ EXAMPLE_LABELS = {"screenshot_text": "Text in a screenshot", "photo_text": "Text
 _ALPHA = re.compile(r"^[^\W\d_]+$", re.U)
 EXTRA_KINDS = ("meaning", "looks")
 NAME_COLS = ("tags", "title", "path")          # fts_names columns after `name`, for names-merge reasons
+LONG_TEXT = 16000               # characters: a longer text is highlighted only up to its first match, which is looked
+FIRST_CHARS = (6000, 64000)     # for in its first 6,000 characters, then its first 64,000, then all of it
+FIRST_SPARE = 1500              # a match this close to where such a part ends may go on after it: look further
 
 
 def _C(shared: dict, key: str, default: Any = None) -> Any:
@@ -160,7 +163,56 @@ def _hit(row: dict, shared: dict, reason: Optional[dict] = None, more: int = 0, 
     }
 
 
-def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, names_hl: bool) -> list[dict]:
+def _near_first(marked: str, max_cp: int) -> tuple[str, int]:
+    """The part of a whole highlighted text that the reason needs: the first mark and the window around it (all that
+    snippet.make_reason looks at), and how many characters of the text come before that part. The text may be a book, and
+    make_reason goes through what it gets character by character."""
+    i = marked.find(OPEN)
+    a = max(0, i - max_cp // 3 - 1)                  # one more than the window: it still sees that the text goes on
+    return marked[a:max(i + max_cp + 41, marked.find(CLOSE, i) + 1)], a
+
+
+def _mark_exprs(pq: Any) -> Optional[dict[str, str]]:
+    """{text column: FTS expression of every word or phrase that is marked in it}, or None when that is not simply all of
+    them (NEAR, brackets inside brackets): what highlight() marks then depends on the rest of the text."""
+    top = pq.tree.children if isinstance(pq.tree, _qp.And) else [pq.tree]
+    terms: list = []
+    for n in top:
+        inner = n.child if isinstance(n, _qp.Not) else n
+        kids = inner.children if isinstance(inner, _qp.Or) else [inner]
+        if all(isinstance(k, _qp.Term) and k.near is None for k in kids):
+            if inner is n:                              # a file with a negated word is not in the result
+                terms.extend(kids)
+        elif not isinstance(inner, _qp.Filter):
+            return None
+    out = {}
+    for c in TEXT_COLS:
+        own = [_term_expr(dataclasses.replace(t, columns=None)) for t in terms if not t.columns or c in t.columns]
+        if own and all(own):
+            out[c] = " OR ".join(own)
+    return out
+
+
+def _first_marks(db: Any, cq: Any, ids: list[int], col: str, expr: Optional[str], max_cp: int) -> dict[int, str]:
+    """{id: highlighted text, whole or its start} of long texts: enough for the reason, which shows the first match."""
+    out: dict[int, str] = {}
+    rest = list(ids)
+    for chars in FIRST_CHARS if expr else ():
+        if not rest:
+            break
+        db.check()
+        rows: list[dict] = []
+        for sql, params in _plan.plan_first_marks(rest, col, expr, chars):
+            rows = db.all(sql, params)
+        out.update((int(r["id"]), r["hl"]) for r in rows if r["hl"].find(OPEN) + max_cp + 41 + FIRST_SPARE <= chars)
+        rest = [i for i in rest if i not in out]
+    if rest:
+        db.check()
+        out.update((int(r["id"]), r["hl"]) for r in _all(db, _plan.plan_highlight(cq, rest, col)))
+    return out
+
+
+def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, names_hl: bool, pq: Any = None) -> list[dict]:
     if not ids:
         return []
     db.check()
@@ -169,7 +221,8 @@ def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, name
         for r in _all(db, _plan.plan_seg_cols(ids)):
             seg_cols.setdefault(int(r["file_id"]), set()).add(r["col"])
         db.check()
-    rows = {int(r["id"]): r for r in _all(db, _plan.plan_decorate(cq, ids, seg_cols, shared))}
+    exprs = _mark_exprs(pq) if pq is not None and cq.match else None
+    rows = {int(r["id"]): r for r in _all(db, _plan.plan_decorate(cq, ids, seg_cols, shared, LONG_TEXT if exprs else 0))}
     missing = [i for i in ids if i not in rows]
     plain: dict[int, dict] = {}
     if missing:
@@ -179,25 +232,57 @@ def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, name
     tags: dict[int, list[str]] = {}
     for r in _all(db, _plan.plan_tags(ids)):
         tags.setdefault(int(r["file_id"]), []).append(r["name"])
-    # segments needed for located reasons
-    need_cols: set = set()
-    need_ids: list[int] = []
+    # what the reasons are made of: the marked columns, and the place of the first mark of a text with segments
+    max_cp = int(_C(shared, "search.snippetMaxChars", 240))
+    srows: dict[int, dict] = {}
+    texts: dict[str, dict[int, str]] = {}            # column -> {id: highlighted text}, for texts with segments
+    at: list[tuple[int, str, int]] = []
+    sym_ids: list[int] = []
     for i, r in rows.items():
-        want = False
-        for c in TEXT_COLS:
-            if OPEN in (r.get("full_" + c) or ""):
-                need_cols.add(c)
-                want = True
-        if OPEN in (r.get("hl_symbols") or ""):
-            need_cols.add("symbol")
-            want = True
-        if want:
-            need_ids.append(i)
-    segs: dict[int, dict[str, list]] = {}
-    if need_ids and need_cols:
+        hl: dict[str, str] = {}
+        full: set = set()
+        for c in _plan.FTS_COLUMNS:
+            v = r.get("full_" + c) if c in TEXT_COLS else None
+            if v is not None and OPEN in v:
+                hl[c] = v
+                full.add(c)
+                continue
+            v = r.get("hl_" + c)
+            if v and OPEN in v:
+                hl[c] = v
+        if "name" in hl:
+            m = mark_name(r["name"], hl["name"])
+            if m is not None:
+                hl["name"] = m
+            else:
+                del hl["name"]
+        srows[i] = srow = {"id": i, "kind": r["kind"], "ext": r.get("ext"), "cats": r.get("cats"), "folder": r.get("folder"),
+                           "rel_path": r.get("rel_path"), "tags": tags.get(i, []), "hl": hl, "full": full, "segments": {}}
+        col = next(iter(_snippet.marked_cols(srow, shared)), None)       # the column make_reason will take
+        if col in full:
+            texts.setdefault(col, {})[i] = hl[col]
+        elif col == "symbols":
+            sym_ids.append(i)
+    cut: dict[int, tuple[int, int]] = {}             # id -> (characters before the kept part, lines before it)
+    for col, own in texts.items():
+        long = [i for i, v in own.items() if v == OPEN]
+        if long:
+            own.update(_first_marks(db, cq, long, col, exprs.get(col), max_cp))
+        for i, v in own.items():
+            srows[i]["hl"][col], a = _near_first(v, max_cp)
+            code = col == "content" and rows[i]["kind"] == "code"        # located by its line, not by a segment
+            cut[i] = (a, v.count("\n", 0, a) if code else 0)
+            if not code:
+                at.append((i, col, v.find(OPEN)))
+    if at:
         db.check()
-        for s in _all(db, _plan.plan_segments(sorted(need_ids), sorted(need_cols))):
-            segs.setdefault(int(s["file_id"]), {}).setdefault(s["col"], []).append(s)
+        for s in _all(db, _plan.plan_segments_at(at)):
+            i = int(s["file_id"])
+            srows[i]["segments"][s["col"]] = [dict(s, char_start=int(s["char_start"]) - cut[i][0])]
+    if sym_ids:
+        db.check()
+        for s in _all(db, _plan.plan_segments(sorted(sym_ids), ["symbol"])):
+            srows[int(s["file_id"])]["segments"].setdefault("symbol", []).append(s)
     nhl: dict[int, dict] = {}
     want_names = [i for i in ids if i not in rows] if not names_hl else list(ids)
     if cq.names_match and want_names:
@@ -207,28 +292,10 @@ def _decorate(db: Any, cq: Any, ids: list[int], scores: dict, shared: dict, name
     for i in ids:
         if i in rows:
             r = rows[i]
-            hl: dict[str, str] = {}
-            full: set = set()
-            for c in _plan.FTS_COLUMNS:
-                v = r.get("full_" + c) if c in TEXT_COLS else None
-                if v is not None and OPEN in v:
-                    hl[c] = v
-                    full.add(c)
-                    continue
-                v = r.get("hl_" + c)
-                if v and OPEN in v:
-                    hl[c] = v
-            if "name" in hl:
-                m = mark_name(r["name"], hl["name"])
-                if m is not None:
-                    hl["name"] = m
-                else:
-                    del hl["name"]
-            srow = {"id": i, "kind": r["kind"], "ext": r.get("ext"), "cats": r.get("cats"), "folder": r.get("folder"),
-                    "rel_path": r.get("rel_path"), "tags": tags.get(i, []), "hl": hl, "full": full,
-                    "segments": segs.get(i, {})}
-            reason = _snippet.make_reason(srow, cq, shared)
-            more = _snippet.more_reasons(srow, shared)
+            reason = _snippet.make_reason(srows[i], cq, shared)
+            if reason is not None and i in cut and "line" in reason:
+                reason["line"] += cut[i][1]
+            more = _snippet.more_reasons(srows[i], shared)
             if reason is None and i in nhl:
                 reason = _names_reason(r["name"], nhl[i], tags.get(i, []), r.get("folder") or "", shared)
             out.append(_hit(r, shared, reason, more, scores.get(i, 0.0)))
@@ -258,17 +325,20 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict, full: bool 
     typing = opts.get("mode") == "typing"
     sort = opts.get("sort") or "relevance"
     if (typing and cq.names_prefix) or (not cq.match and (cq.names_match or cq.names_prefix)):
-        total = int(_all(db, _plan.plan_names(cq, {"count": True}))[0]["n"])
-        db.check()
-        ids = [int(r["id"]) for r in _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset, "sort": sort}))] if limit else []
-        return {"tier": "names", "total": total, "ids": ids, "scores": {}, "names_hl": True, "full": False}
+        # the page and the total come from one pass over the names; without a row nothing says the total
+        rows = _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset, "sort": sort, "total": True})) if limit else []
+        total = int(rows[0]["n"]) if rows else 0
+        if not rows and (offset or not limit):
+            db.check()
+            total = int(_all(db, _plan.plan_names(cq, {"count": True}))[0]["n"])
+        return {"tier": "names", "total": total, "ids": [int(r["id"]) for r in rows], "scores": {}, "names_hl": True, "full": False}
     total = int(_all(db, _plan.plan_count(cq))[0]["n"])
     db.check()
     if limit == 0:
         return {"tier": _plan.tier_for(total, shared), "total": total, "ids": [], "scores": {},
                 "names_hl": False, "full": False}
     sql, params, tier = _plan.plan_page(cq, total, {"limit": limit, "offset": offset, "sort": sort}, shared)
-    rows = db.all(sql, params)
+    rows = db.all(sql, params) if total else []
     scores: dict[int, float] = {}
     is_full = False
     if cq.match and tier == "ranked" and sort not in _plan.ORDERS:
@@ -469,7 +539,7 @@ def _closest(db: Any, pq: Any, opts: dict, now: float, sh: dict) -> tuple[list[s
         return missing, None, None
     ids = ex["ids"][:cap]
     skipped = {t.text.casefold() for t in terms if not any(t is x for x in telling)}
-    return missing, cq2, {"tier": "closest", "skipped": skipped, "total": len(ids), "ids": ids,
+    return missing, cq2, {"tier": "closest", "pq": pq2, "skipped": skipped, "total": len(ids), "ids": ids,
                           "scores": {i: ex["scores"].get(i, 0.0) for i in ids}, "names_hl": False, "full": True}
 
 # --------------------------------------------------------------------------- fusion with meaning / photo search
@@ -651,17 +721,17 @@ def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Option
         else:
             missing, ccq, cex = _closest(db, pq, opts, now, sh)
             if cex is not None:
-                cq, ex = ccq, cex
+                pq, cq, ex = cex["pq"], ccq, cex
     limit, offset = _clamp(opts, sh)
     fz = _fuse_lists(db, cq, ex, lists, sh) if lists and ex.get("full") else None
     if fz is not None:
         page = fz["ids"][offset:offset + limit]
-        hits = _decorate(db, cq, page, fz["scores"], sh, False)
+        hits = _decorate(db, cq, page, fz["scores"], sh, False, pq)
         _apply_extra_reasons(db, hits, fz, cq, q, sh)
         total = ex["total"] + fz["added"]
     else:
         ids = ex["ids"][offset:offset + limit] if ex.get("full") else ex["ids"]
-        hits = _decorate(db, cq, ids, ex["scores"], sh, ex["names_hl"])
+        hits = _decorate(db, cq, ids, ex["scores"], sh, ex["names_hl"], pq)
         total = ex["total"]
     db.check()
     pending = _pending(db)
@@ -704,40 +774,33 @@ def run_facets(db: Any, q: str, now: float, shared: Optional[dict] = None, opts:
     order = list(groups)
     for name, sql, params in _plan.plan_facets(cq, now, sh, kinds_only=kinds_only):
         db.check()
-        rows = db.all(sql, params)
-        if name == "kinds":
-            agg: dict[str, int] = {}
-            for r in rows:
-                g = _group_of(r["value"], sh)
-                agg[g] = agg.get(g, 0) + int(r["n"])
-            res["kinds"] = [{"value": g, "label": groups[g]["label"], "count": n, "raw": "type:" + g}
-                            for g, n in sorted(agg.items(), key=lambda kv: (-kv[1], order.index(kv[0])))]
-        elif name == "dates":
-            got = {r["value"]: int(r["n"]) for r in rows}
-            for key, label, raw in DATE_FACETS:
-                if got.get(key):
-                    res["dates"].append({"value": key, "label": label, "count": got[key], "raw": raw})
-            if got.get("older"):
-                year = _dates.ymd(_dates.bucket_starts(now)["year"])[:4]
-                res["dates"].append({"value": "older", "label": "Older", "count": got["older"],
-                                     "raw": "before:" + year})
-        elif name == "folders":
-            for r in rows:
-                label, raw = _folder_raw(r["value"])
-                res["folders"].append({"value": r["value"], "label": label, "count": int(r["n"]), "raw": raw})
-        elif name == "langs":
-            res["langs"] = [{"value": r["value"], "label": _lang.display_name(r["value"], sh) or r["value"],
-                             "count": int(r["n"]), "raw": "lang:" + r["value"]} for r in rows]
-        elif name == "tags":
-            res["tags"] = [{"value": r["value"], "label": r["value"], "count": int(r["n"]),
-                            "raw": 'tag:"' + r["value"] + '"'} for r in rows]
-        elif name == "cats":
-            r = rows[0] if rows else {}
-            for cat in _cats.CAT_ORDER:
-                n = int(r.get(f"c{_cats.BITS[cat]}") or 0)
-                if n:
-                    res["cats"].append({"value": cat, "label": _qp.CATEGORY_LABELS[cat], "count": n,
-                                        "raw": "is:" + cat})
+        got: dict[str, list[dict]] = {}
+        for r in db.all(sql, params):
+            got.setdefault(r["facet"] if name == "all" else name, []).append(r)
+        agg: dict[str, int] = {}
+        for r in got.get("kinds", []):
+            g = _group_of(r["value"], sh)
+            agg[g] = agg.get(g, 0) + int(r["n"])
+        res["kinds"] = [{"value": g, "label": groups[g]["label"], "count": n, "raw": "type:" + g}
+                        for g, n in sorted(agg.items(), key=lambda kv: (-kv[1], order.index(kv[0])))]
+        dates = {r["value"]: int(r["n"]) for r in got.get("dates", [])}
+        for key, label, raw in DATE_FACETS:
+            if dates.get(key):
+                res["dates"].append({"value": key, "label": label, "count": dates[key], "raw": raw})
+        if dates.get("older"):
+            year = _dates.ymd(_dates.bucket_starts(now)["year"])[:4]
+            res["dates"].append({"value": "older", "label": "Older", "count": dates["older"], "raw": "before:" + year})
+        for r in got.get("folders", []):
+            label, raw = _folder_raw(r["value"])
+            res["folders"].append({"value": r["value"], "label": label, "count": int(r["n"]), "raw": raw})
+        res["langs"] = [{"value": r["value"], "label": _lang.display_name(r["value"], sh) or r["value"],
+                         "count": int(r["n"]), "raw": "lang:" + r["value"]} for r in got.get("langs", [])]
+        res["tags"] = [{"value": r["value"], "label": r["value"], "count": int(r["n"]),
+                        "raw": 'tag:"' + r["value"] + '"'} for r in got.get("tags", [])]
+        for cat in _cats.CAT_ORDER:
+            n = sum(int(r["n"]) for r in got.get("cats", []) if int(r["value"]) & _cats.BITS[cat])
+            if n:
+                res["cats"].append({"value": cat, "label": _qp.CATEGORY_LABELS[cat], "count": n, "raw": "is:" + cat})
     for chip in cq.chips:
         db.check()
         q2 = _strip_span(q, chip["span"])

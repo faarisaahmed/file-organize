@@ -15,7 +15,8 @@ import { createJournal, ulid } from './journal.js';
 import { buildPlan, validateRequest } from './planner.js';
 import { startBatch } from './executor.js';
 import { resolveBatch, leaveBatch, importRootJournals, fixIndex } from './recovery.js';
-import { probeMoveOverwrites, trashFolders, removeTrashFolders, removeJournalFile, writeJson, journalRel, journalFileIds,
+import { isWindows, WIN_MAX_PATH, WIN_ROOT_GUESS } from '../platform.js';
+import { probeMoveOverwrites, probePathLimit, trashFolders, removeTrashFolders, removeJournalFile, writeJson, journalRel, journalFileIds,
   TRASH_DIR } from './fsa-ops.js';
 
 const ACTIONS = ['undo', 'finish', 'leave'];
@@ -36,7 +37,7 @@ const likeEscape = (s) => String(s).replace(/[\\%_]/g, (c) => '\\' + c);
 /**
  * @param {object} ctx leader context (§6.7): db, journal, writer, repo, fs, shared, settings, emit, notices, now,
  *   scheduler, readonly
- * @param {{fault?:Function, pollMs?:number}} [opts]
+ * @param {{fault?:Function, pollMs?:number, windows?:boolean}} [opts]
  */
 export function createOrganizer(ctx, opts = {}) {
   const now = ctx.now || (() => Date.now() / 1000);
@@ -45,6 +46,8 @@ export function createOrganizer(ctx, opts = {}) {
   const overwrites = new Map();                 // rootId -> Promise<boolean|null> (R2 probe, once per session)
   const checked = new Set();                    // roots checked for _Sift Trash/journal this session
   const tz = opts.tz || localTz();
+  const windows = opts.windows ?? isWindows();
+  const limits = new Map();                     // rootId -> longest relative path the browser can use (Windows, measured)
   let applying = null;                          // batch id (or 'starting') while a batch runs
   const STARTING = 'starting';
   // batch-level work (resolve, undo/finish plans, recover) must leave a batch alone while it runs, and EVERY batch
@@ -87,7 +90,26 @@ export function createOrganizer(ctx, opts = {}) {
     });
   }
 
+  /**
+   * Windows: the longest path inside a folder, in characters. Measured once per session when Sift may write there
+   * (`measure`, while a batch is applied); a plan made before that goes by a careful guess, or by the longest path that is
+   * known to work because a file is there.
+   */
+  async function pathLimit(rootId, { measure = false } = {}) {
+    if (!windows) return Infinity;
+    if (!limits.has(rootId) && measure) {
+      const h = await roots.handle(rootId).catch(() => null);
+      const v = h && (await granted(h, 'readwrite')) ? await probePathLimit(h) : null;
+      if (v != null) limits.set(rootId, v);
+    }
+    if (limits.has(rootId)) return limits.get(rootId);
+    const known = Number(ctx.db.value("SELECT max(length(rel_path)) FROM files WHERE root_id = ? AND status = 'ok'", [rootId])) || 0;
+    // while a batch runs a wrong guess must not refuse a file: the move itself will tell
+    return measure ? Infinity : Math.max(WIN_MAX_PATH - WIN_ROOT_GUESS, known);
+  }
+
   const env = () => ({
+    windows, pathLimit,
     db: ctx.db, writer: ctx.writer, repo: ctx.repo, journal, roots, emit: (t, d) => ctx.emit(t, d), now, tz,
     fault: fault(), overwrites: rootOverwrites,
     rescan: (rootId) => (ctx.fs && ctx.fs.rescan ? ctx.fs.rescan(rootId) : undefined),
@@ -230,7 +252,7 @@ export function createOrganizer(ctx, opts = {}) {
         if (!row) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
         if (!row.junk_name) return { id, current: row.name, suggested: null, reason: 'The name already describes the file' };
         if (!row.smart_title) return { id, current: row.name, suggested: null, reason: "Sift hasn't read enough of this file to name it yet" };
-        const suggested = suggestName(row, row.smart_title, tz);
+        const suggested = suggestName(row, row.smart_title, tz, windows);
         return { id, current: row.name, suggested, reason: suggested ? titleReason(row, tz) : 'No better name found' };
       });
     },

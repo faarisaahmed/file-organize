@@ -274,11 +274,11 @@ Rules that go with the tokens:
   chevron-down, chevron-up, more (horizontal dots), list, grid, play, pause, warning, offline, info, download,
   arrow-right. Filled variants only for star-fill and play. No text glyphs as controls (`× ‹ › ··· ✓ ◆ ▸`), no CSS
   gradient icons.
-- **App mark** (`site/app/icons/icon.svg`, used at 16/20/40/64 px in the app and on the landing page; PNGs
-  192/512 and `site/favicon.svg` derived from it): a continuous-corner square (superellipse, 22.4 % corner) with a
-  top-to-bottom gradient `#3D8BFF → #0B57D0`, a 1 px inner top highlight, and a white glyph: a page with a folded
-  corner, overlapped at the lower right by a magnifier ring with a short handle. Dark mode uses the same mark.
-  PNGs are drawn deterministically by `tools/make_icons.py` (Pillow, 4x supersampling) from the same geometry.
+- **App mark** (`site/app/icons/icon.svg`, used at 16/20/40/64 px in the app and on the landing page; PNGs 192/512, a maskable
+  512, `site/favicon.svg` and `mac/launcher/Sift.icns` come from the same geometry). Chosen by the user on 2026-12-22: a file being
+  sifted. A white page with a folded corner, below it the page goes on as slices that fade, and the last slice is yellow, the
+  colour of the search highlight. It sits on a continuous-corner square with the gradient `#5B9BFF → #2563F0 → #1537B8`. Dark mode
+  uses the same mark. Drawn by `tools/make_icons.py` (`--mac` for the .icns); nothing is edited by hand.
 
 ### 3.4 Shell layout
 
@@ -983,6 +983,8 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `ui/views/preview/_query.js`, `tests/web/ui/main-units.spec.mjs` | YES: `absorb()` step 1, a natural pill the engine no longer reports becomes plain text again, plus its unit test |
 | W3-QUERY | `ui/views/topbar.js` | YES: the tooltip text of natural pills |
 | TITLES (separate agent, 2026-12-22) | new `engine/web/retitle.js`, new `mac/sift/pipeline/retitle.py`, their new specs, one start-up call each in `engine/web/leader.js` and the Mac engine's start-up | stored titles are worked out again once after an update, so no old title keeps a password |
+| SEARCH-SPEED (separate agent, 2026-12-22, asked for by the user) | core `plan`, `search_flow` (both ports), `engine/web/search.js`, `mac/sift/search/service.py`, `mac/sift/db/connection.py`, `ui/views/preview/_search.js`, the plan and search vectors with `tools/gen_vectors.py`, new `tools/bench_search.py`, own specs; one call in `engine/web/leader.js` | faster search with the SAME results: same files, order, totals, reasons and highlights |
+| WINDOWS (separate agent, 2026-12-22, asked for by the user) | new `.github/workflows/windows.yml`, new `tests/windows/**`, `site/app/manifest.webmanifest`, `ui/keys.js`, core `naming` (both ports) and its vectors, `engine/web/organize/**`; elsewhere in `ui/**` only wording and shortcut labels, when the file is clean | the browser app works and is tested on Windows in Chrome and Edge, and installs as an app |
 | W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
 | W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |

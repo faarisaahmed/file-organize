@@ -10,10 +10,11 @@
 // over the items that will run. `pre` = {size, mtime (s), quickHash} at plan time; undo/finish items carry the
 // journal's post_json / pre_json instead.
 import { ERR, SiftError } from '../../contract.js';
-import { nameKey, sanitize, resolveConflict, expandTemplate } from '../../core/naming.js';
+import { nameKey, sanitize, resolveConflict, expandTemplate, shortenName, windowsName, windowsPath, windowsProblems } from '../../core/naming.js';
 import { sha256Hex } from '../../core/sha256.js';
+import { WIN_MAX_PATH } from '../platform.js';
 import { RootFilter, feedFolders } from '../scan.js';
-import { splitRel, joinRel, statAt, listKeysAt, sameIdentity, isInTrash, TRASH_DIR } from './fsa-ops.js';
+import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, isInTrash, TRASH_DIR, MIN_NAME_ROOM } from './fsa-ops.js';
 
 export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
 export const TEMPLATES = Object.freeze(['{yyyy}/{mm}', '{yyyy}']);
@@ -21,6 +22,9 @@ export const STRATEGIES = Object.freeze(['oldest', 'newest', 'notDownloads']);
 export const R_CHANGED = 'changed since, will not be undone';
 export const R_OTHER_ROOT = 'in another folder: organize one folder at a time';
 export const R_UNREADABLE = 'could not be read';
+export const R_TOO_LONG = 'the path would be too long for Windows';
+/** Files a browser never lets a page create, whatever the folder (Chromium, measured on Windows). */
+const BLOCKED_EXT = /\.(lnk|url|scf)$/i;
 
 /** post_json the executor could not capture (stat failed right after the move; old journals stored lastModified
  *  null): undo verifies such a file by name + size instead (executor.postStat). */
@@ -31,6 +35,7 @@ export const MSG = Object.freeze({
   outside_root: "These files will leave Sift's search until you add that folder; their tags are kept and come back when you do.",
   large: 'This changes more than 1,000 files.',
   names_only: 'Some of these files are private (Sift keeps only their names).',
+  windows_names: 'Some names were changed because Windows does not allow them. Each one says why.',
 });
 
 const nfc = (s) => String(s).normalize('NFC');
@@ -59,6 +64,22 @@ export function makeTitle(op, n, undoTitle = null) {
   if (op === 'dedupe') return `Move ${n.toLocaleString('en-US')} duplicate${n === 1 ? '' : 's'} to Trash`;
   if (op === 'undo') return `Undo \u201c${undoTitle || 'the last change'}\u201d`;
   return `${op[0].toUpperCase()}${op.slice(1)} ${files}`;
+}
+
+const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} or ${a[a.length - 1]}`);
+
+/** Why Sift changed a name for Windows, in one sentence ('' when it did not have to). */
+export function windowsNote(typed) {
+  const p = windowsProblems(typed);
+  const cant = [];
+  const signs = [...p.chars].filter((c) => c >= ' ');
+  if (signs.length) cant.push(`contain ${list(signs)}`);
+  if (signs.length < p.chars.length) cant.push('contain tabs or line breaks');
+  if (p.ends) cant.push('start with a space or end with a dot or space');
+  const out = [];
+  if (cant.length) out.push(`names can\u2019t ${cant.join(' or ')}`);
+  if (p.reserved) out.push(`\u201c${windowsName(typed).replace(/_(?=\.|$)/, '')}\u201d is a name Windows keeps for itself`);
+  return out.length ? `Changed for Windows: ${out.join('; ')}.` : '';
 }
 
 /** Clean a destination folder from the UI: NFC, '/' separated, no '.', '..' or empty components. */
@@ -118,7 +139,7 @@ async function pool(list, n, fn) {
 
 /**
  * @param {object} env {db, journal, now, tz, maxOps, ttlSec, sensitive:boolean, roots:{row(id), handle(id)},
- *   isApplying(batchId)}
+ *   isApplying(batchId), windows:boolean, pathLimit(rootId, {measure})}
  * @param {object} req validated request
  * @param {object} [extra] {finishOf: batchRow} for recovery 'finish' plans
  * @returns {Promise<object>} PlanRec (internal; toJSON() gives the §6.1 Plan)
@@ -155,8 +176,10 @@ export async function buildPlan(env, req, extra = {}) {
       const o = fromRow(row, 'rename', it.id);
       if (row) {
         o.folder = splitRel(row.rel_path)[0];
-        o.want = sanitize(it.newName);
+        o.want = sanitize(it.newName, env.windows);
         if (o.status === 'ok' && !o.want) { o.status = 'skip'; o.reason = 'empty name'; }
+        else if (o.status === 'ok' && BLOCKED_EXT.test(o.want)) { o.status = 'skip'; o.reason = `browsers can\u2019t make ${/\.[^.]+$/.exec(o.want)[0].toLowerCase()} files`; }
+        else if (env.windows && o.want !== sanitize(it.newName)) o.winNote = windowsNote(it.newName.trim());
       }
       ops.push(o);
     }
@@ -180,7 +203,7 @@ export async function buildPlan(env, req, extra = {}) {
       const row = fileRow(id);
       const o = fromRow(row, 'move', id);
       if (row) {
-        o.folder = joinRel(destRel, req.template ? expandTemplate(req.template, row, env.tz) : '');
+        o.folder = joinRel(destRel, req.template ? expandTemplate(req.template, row, env.tz, env.windows) : '');
         o.want = row.name;
         if (o.status === 'ok' && row.root_id !== destRoot) { o.status = 'skip'; o.reason = R_OTHER_ROOT; }
       }
@@ -300,7 +323,7 @@ export async function buildPlan(env, req, extra = {}) {
       // journal) still re-hashes against the kept file and writes the union (same place as the Mac's pre.keep)
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
-    await resolveDestinations(handle, ops, op);
+    await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { measure: false }) } : null);
     await markOutside(handle, ops, new RootFilter(rootSettings(root), env.sensitive, { rootName }));
   }
 
@@ -317,6 +340,7 @@ export async function buildPlan(env, req, extra = {}) {
   warn('outside_root', run.filter((o) => o.outsideRoot).length);
   warn('large', run.length > 1000 ? run.length : 0);
   warn('names_only', run.filter((o) => o.namesOnly).length);
+  warn('windows_names', run.filter((o) => o.winNote).length);
 
   const now = env.now();
   const title = extra.finishOf ? `Finish \u201c${undoTitle}\u201d` : makeTitle(op, run.length, undoTitle);
@@ -339,7 +363,9 @@ function item(o) {
   const d = { seq: o.seq, id: o.fileId ?? null, kind: o.kind, src: o.src, dst: o.dst ?? null, displaySrc: o.displaySrc,
     displayDst: o.displayDst ?? null, status: o.status };
   if (o.reason) d.reason = o.reason;
-  if (o.note) d.note = o.note;
+  const note = [o.note, o.status === 'skip' ? null : o.winNote].filter(Boolean).join(' ');
+  if (note) d.note = note;
+  if (o.winNote && o.status !== 'skip') d.changedForWindows = true;
   return d;
 }
 
@@ -364,8 +390,12 @@ function rootByName(db, rootName, fileIds, path) {
   throw bad(`More than one folder is called \u201c${rootName}\u201d; choose the destination folder from the list.`, { path, reason: 'ambiguous_root' });
 }
 
-/** §11.6 step 3: destination name keys from disk + names claimed by earlier items → ' (2)', ' (3)' suffixes. */
-async function resolveDestinations(handle, ops, op) {
+/**
+ * §11.6 step 3: destination name keys from disk + names claimed by earlier items → ' (2)', ' (3)' suffixes.
+ * `windows` {limit}: names and new folders are made valid for Windows first (a folder that is there keeps its name), and
+ * a path of more than `limit` characters gets a shorter file name, or the item is skipped when that is not enough.
+ */
+async function resolveDestinations(handle, ops, op, windows = null) {
   const cache = new Map();
   const claimed = new Map();
   const keysOf = async (folder) => {
@@ -374,9 +404,27 @@ async function resolveDestinations(handle, ops, op) {
     if (!claimed.has(k)) claimed.set(k, new Set());
     return [cache.get(k), claimed.get(k)];
   };
+  const folders = new Map();
+  const folderFor = async (folder) => {
+    if (!folders.has(folder)) {
+      let out = folder;
+      if (windowsPath(folder) !== folder) {
+        const there = await maybeDir(handle, folder).catch(() => null);
+        if (!there) out = windowsPath(folder);
+      }
+      folders.set(folder, out);
+    }
+    return folders.get(folder);
+  };
   for (const o of [...ops].sort((a, b) => a.seq - b.seq)) {
     if (o.status === 'skip' || o.kind === 'trash') continue;
     const [srcFolder, srcName] = splitRel(o.fromTemp ? o.origSrc : o.src);
+    if (windows) {
+      const folder = await folderFor(o.folder);
+      if (folder !== o.folder) { o.winNote = windowsNote(o.folder.split('/').find((p) => windowsName(p) !== p)); o.folder = folder; }
+      const want = windowsName(o.want);
+      if (want !== o.want && !(o.folder === srcFolder && o.want === srcName)) { o.winNote = windowsNote(o.want); o.want = want; }
+    }
     const [taken, mine] = await keysOf(o.folder);
     if (!o.fromTemp && nameKey(o.folder) === nameKey(srcFolder) && nameKey(o.want) === nameKey(srcName)) {
       if (o.want === srcName) {
@@ -390,7 +438,16 @@ async function resolveDestinations(handle, ops, op) {
       continue;
     }
     const all = new Set([...taken, ...mine]);
-    const name = resolveConflict(o.want, all);
+    let name = resolveConflict(o.want, all);
+    if (windows) {
+      const room = windows.limit - (o.folder ? o.folder.length + 1 : 0);
+      if (name.length > room && room >= MIN_NAME_ROOM) {
+        // (5: room for a " (2)" behind a name that is taken)
+        const short = shortenName(o.want, room - 5);
+        if (short) { o.want = short; name = resolveConflict(short, all); o.winNote = `Shortened: a whole path can have ${WIN_MAX_PATH} characters on Windows.`; }
+      }
+      if (name.length > room || room < MIN_NAME_ROOM) { o.status = 'skip'; o.reason = R_TOO_LONG; continue; }
+    }
     o.dst = joinRel(o.folder, name);
     if (name !== o.want) o.status = 'renamed';
     mine.add(nameKey(name));

@@ -481,12 +481,17 @@ jobs:
           SIFT_REQUIRE_MODELS: "1"
           SIFT_TEST_POTION: ${{ runner.temp }}/potion
         run: .venv/bin/python -m pytest tests/py/pipeline/test_embed_stage.py -k "potion or published_table" -q -p no:cacheprovider
-      - name: The real window (vibrancy, smallest size)
+      - name: The real window (vibrancy, smallest size), as the image is and with "Reduce transparency" off
+        # GitHub's Mac images turn "Reduce transparency" on, and macOS then draws no window material
         if: ${{ !cancelled() }}
         env:
           SIFT_WINDOW_TEST: "1"
-          SIFT_WINDOW_MATERIAL: "1"
-        run: .venv/bin/python -m pytest tests/e2e/test_mac_window.py -q -p no:cacheprovider
+        run: |
+          plain=0
+          .venv/bin/python -m pytest tests/e2e/test_mac_window.py -q -p no:cacheprovider || plain=$?
+          defaults write com.apple.universalaccess reduceTransparency -bool false
+          SIFT_WINDOW_MATERIAL=1 .venv/bin/python -m pytest tests/e2e/test_mac_window.py -q -p no:cacheprovider
+          exit "$plain"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -9,7 +9,9 @@ module runs it on the read-only reader pool (never on the writer) and implements
 - each key has a sequence number; `db.check()` (called by search_flow before every statement after the first)
   raises `E_SUPERSEDED` when a newer call on the key started, and a statement that is still running on an older
   call's reader connection is interrupted with `conn.interrupt()`;
-- `pending` task counts (§8.2 step 6) are cached for 2 s.
+- `pending` task counts (§8.2 step 6) are cached for 2 s;
+- the first Home of a session warms the index up in the background (`_warm`), so the first search is as fast as the next;
+  an index over the names (NAME_INDEX_SQL, as in the browser engine) keeps one and two typed letters fast.
 
 Also serves the read-only RPCs that need the same adapter: home, matches, getText, getFile.
 
@@ -42,6 +44,10 @@ from sift.stages import embed as _stage
 
 _LOG = log.get("search")
 PENDING_TTL_S = 2.0
+# One or two letters match the starts of words in the names. Without an index SQLite walks the table that also holds every
+# document's text. Twin: tuneIndex (engine/web/leader.js). It follows every write by itself.
+NAME_INDEX_SQL = "CREATE INDEX IF NOT EXISTS doc_text_name ON doc_text(name)"
+WARM_QUERY = "the"          # a word most libraries hold often: its search touches the word lists, the files and the names
 TEXT_COLS = ("content", "ocr", "transcript")
 STAGE_NAMES = {0: "queued", 1: "running", 2: "done", 3: "failed", 4: "skipped", 5: "blocked"}
 DEEP_STAGES = ("ocr", "speech", "video", "labels")
@@ -404,6 +410,7 @@ class SearchService:
         self._pending: Optional[tuple[float, list[dict]]] = None
         self.interrupts = 0
         self.meaning: Optional[MeaningIndex] = None
+        self._warmed = False
 
     # ------------------------------------------------------------------ meaning search
     def attach_meaning(self, state: Any) -> None:
@@ -415,6 +422,8 @@ class SearchService:
         writer = getattr(state, "writer", None)
         if hasattr(writer, "on_vectors"):
             writer.on_vectors(self.meaning.changed)
+        if hasattr(writer, "submit"):
+            writer.submit(lambda c: c.execute(NAME_INDEX_SQL) and None)     # an error stays in the future: slower, not wrong
 
     def meaning_model(self, ready: bool) -> None:
         """The potion-base-8M helper was installed (load it now, the first search finds it warm) or went away."""
@@ -536,7 +545,26 @@ class SearchService:
     def home_(self) -> dict:
         now = self.clock()
         settings = self._settings()
-        return self.run(lambda db: _sf.run_home(db, now, self.shared, settings, home=self.home))
+        out = self.run(lambda db: _sf.run_home(db, now, self.shared, settings, home=self.home))
+        with self._lock:
+            first, self._warmed = not self._warmed, True
+        if first:
+            threading.Thread(target=self._warm, name="sift-warm", daemon=True).start()
+        return out
+
+    def _warm(self) -> None:
+        """The searches a user is about to make, once, on a reader of their own: SQLite opens the word lists and the
+        system reads the index file. Nothing waits for it and nothing of it is kept."""
+        now = self.clock()
+
+        def go(db: _Adapter) -> None:
+            for mode in ("typing", "submit"):
+                _sf.run_search(db, WARM_QUERY, {"mode": mode, "limit": 50, "noCorrect": True, "home": self.home}, now, self.shared)
+            _sf.run_facets(db, WARM_QUERY, now, self.shared, {"home": self.home})
+        try:
+            self.run(go)
+        except Exception as e:  # noqa: BLE001 - the index is closing or being rebuilt: the first search warms it
+            _LOG.debug("warm-up: %s", log.exc_summary(e))
 
     def matches(self, id: Any, q: str, opts: Optional[dict] = None) -> list[dict]:
         fid = check_id(id)

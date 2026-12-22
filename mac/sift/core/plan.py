@@ -53,10 +53,12 @@ def _weights(shared: Optional[dict]) -> str:
     return ", ".join(repr(float(x)) if not float(x).is_integer() else str(int(x)) for x in w)
 
 
+# Every join of a MATCH with files is a CROSS JOIN: SQLite then runs the MATCH once and looks each file up. Left to choose,
+# it starts from an index on files when there is a filter ("invoice type:pdf") and runs the MATCH again for every file.
 def plan_count(cq: Any) -> tuple[str, list]:
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if m:
-        return (f"SELECT count(*) AS n FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+        return (f"SELECT count(*) AS n FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
                 f"WHERE fts_docs MATCH ? AND {w}", [m] + p)
     return f"SELECT count(*) AS n FROM files f WHERE {w}", p
 
@@ -83,15 +85,16 @@ def plan_page(cq: Any, total: int, opts: Optional[dict] = None, shared: Optional
     if tier == "ranked" and sort not in ORDERS:
         top = max(int(_shared.C(shared, "search.rescoreTopN", 200)), offset + limit)
         return (f"SELECT f.id, bm25(fts_docs, {_weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, "
-                f"f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+                f"f.name, f.status FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
                 f"WHERE fts_docs MATCH ? AND {w} ORDER BY s, f.id DESC LIMIT ?", [m] + p + [top], tier)
-    return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w} "
+    return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w} "
             f"ORDER BY {order} LIMIT ? OFFSET ?", [m] + p + [limit, offset], tier)
 
 
 def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list]]:
     """Names tier / names merge: trigram MATCH over fts_names for namesMatch, and a LIKE on ' ' || doc_text.name
-    for the short (< 3 chars) prefix. opts: {limit, offset, sort, count:bool}. None when there is nothing to match."""
+    for the short (< 3 chars) prefix. opts: {limit, offset, sort, count:bool, total:bool}: count = only the number of
+    files, total = that number in every row as well (n), from the same pass over the names. None: nothing to match."""
     o = opts or {}
     nm, npre = _get(cq, "names_match"), _get(cq, "names_prefix")
     w, p = _get(cq, "where"), list(_get(cq, "params"))
@@ -99,7 +102,7 @@ def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list
         return None
     frm, conds, params = "files f", [], []
     if nm:
-        frm = "fts_names JOIN files f ON f.id = fts_names.rowid"
+        frm = "fts_names CROSS JOIN files f ON f.id = fts_names.rowid"
         conds.append("fts_names MATCH ?")
         params.append(nm)
     if npre:
@@ -108,7 +111,8 @@ def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list
     where = " AND ".join(conds + [w])
     if o.get("count"):
         return f"SELECT count(*) AS n FROM {frm} WHERE {where}", params + p
-    return (f"SELECT f.id FROM {frm} WHERE {where} ORDER BY {ORDERS.get(o.get('sort'), ORDER_NEWEST)} LIMIT ? OFFSET ?",
+    n = ", count(*) OVER () AS n" if o.get("total") else ""
+    return (f"SELECT f.id{n} FROM {frm} WHERE {where} ORDER BY {ORDERS.get(o.get('sort'), ORDER_NEWEST)} LIMIT ? OFFSET ?",
             params + p + [int(o.get("limit", 50)), int(o.get("offset", 0))])
 
 
@@ -126,9 +130,17 @@ def plan_files(ids: list[int]) -> tuple[str, list]:
     return f"SELECT {_file_select()} FROM files f WHERE f.id IN ({_qs(len(ids))})", list(ids)
 
 
-def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict] = None) -> tuple[str, list]:
+def _holds(i: int) -> str:
+    """Has the MATCH a word in column i of this row? bm25 with weight 0 everywhere else: 0 exactly when it has none.
+    It reads the positions in the index, while snippet() and highlight() read the whole text of the column."""
+    return f"bm25(fts_docs, {', '.join('1' if k == i else '0' for k in range(len(FTS_COLUMNS)))}) <> 0"
+
+
+def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict] = None, long: int = 0) -> tuple[str, list]:
     """files columns + per FTS column highlight (short) / snippet (long) + full highlight for content/ocr/
-    transcript of the ids whose seg_cols contain that column ('symbol' counts for content)."""
+    transcript of the ids whose seg_cols contain that column ('symbol' counts for content). A long column is NULL when
+    it holds no word of the query, and hl_<col> when full_<col> says it all: a text can be a whole book. With long > 0,
+    full_<col> of a text longer than that is only an opening marker: plan_first_marks then finds the place."""
     m = _get(cq, "match")
     if not m:
         return plan_files(ids)
@@ -136,23 +148,45 @@ def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict
     sym_tok = int(_shared.C(shared, "search.symbolSnippetTokens", 12))
     parts = [_file_select()]
     params: list = []
+    full: list[str] = []
+    full_params: list = []
     for i, c in enumerate(FTS_COLUMNS):
         if c in SHORT_COLS:
             parts.append(f"highlight(fts_docs, {i}, char(2), char(3)) AS hl_{c}")
-        else:
-            n = sym_tok if c == "symbols" else tok
-            parts.append(f"snippet(fts_docs, {i}, char(2), char(3), '\u2026', {n}) AS hl_{c}")
-    for c in FULL_COLS:
-        want = sorted(int(i) for i, cols in (seg_cols or {}).items()
-                      if c in cols or (c == "content" and "symbol" in cols))
+            continue
+        want = sorted(int(k) for k, cols in (seg_cols or {}).items()
+                      if c in cols or (c == "content" and "symbol" in cols)) if c in FULL_COLS else []
+        rest = ""
         if want:
-            i = FTS_COLUMNS.index(c)
-            parts.append(f"CASE WHEN f.id IN ({_qs(len(want))}) THEN highlight(fts_docs, {i}, char(2), char(3)) "
-                         f"END AS full_{c}")
+            brief = f"CASE WHEN length(fts_docs.{c}) > {int(long)} THEN char(2) ELSE "
+            hl = f"highlight(fts_docs, {i}, char(2), char(3))"
+            full.append(f"CASE WHEN f.id IN ({_qs(len(want))}) AND {_holds(i)} THEN {brief + hl + ' END' if long else hl} "
+                        f"END AS full_{c}")
+            full_params.extend(want)
+            rest = f"f.id NOT IN ({_qs(len(want))}) AND "
             params.extend(want)
-    sql = (f"SELECT {', '.join(parts)} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+        n = sym_tok if c == "symbols" else tok
+        parts.append(f"CASE WHEN {rest}{_holds(i)} THEN snippet(fts_docs, {i}, char(2), char(3), '\u2026', {n}) END AS hl_{c}")
+    sql = (f"SELECT {', '.join(parts + full)} FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
            f"WHERE fts_docs MATCH ? AND +fts_docs.rowid IN ({_qs(len(ids))})")
-    return sql, params + [m] + list(ids)
+    return sql, params + full_params + [m] + list(ids)
+
+
+def plan_first_marks(ids: list[int], col: str, expr: str, chars: int) -> list[tuple[str, list]]:
+    """The first `chars` characters of a long column, highlighted: statements over a temporary table, the LAST returns
+    {id, hl} of the texts with a match there. highlight() copies the text once per match, so a book that says "report"
+    on every page takes seconds; its first match is on the first pages. expr: the words of the query, without columns."""
+    return [("CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []),
+            ("DELETE FROM temp.sift_first", []),
+            (f"INSERT INTO temp.sift_first(rowid, t) SELECT file_id, substr({col}, 1, {int(chars)}) FROM doc_text "
+             f"WHERE file_id IN ({_qs(len(ids))})", list(ids)),
+            ("SELECT rowid AS id, highlight(sift_first, 0, char(2), char(3)) AS hl FROM temp.sift_first WHERE sift_first MATCH ?", [expr])]
+
+
+def plan_highlight(cq: Any, ids: list[int], col: str) -> tuple[str, list]:
+    """The whole highlighted text of one column (a long text whose first match is not near its start)."""
+    return (f"SELECT rowid AS id, highlight(fts_docs, {FTS_COLUMNS.index(col)}, char(2), char(3)) AS hl FROM fts_docs "
+            f"WHERE fts_docs MATCH ? AND +rowid IN ({_qs(len(ids))})", [_get(cq, "match")] + list(ids))
 
 
 # `+rowid` (here, in plan_decorate and filter_ids) keeps SQLite from running the MATCH once per id: one MATCH, then a filter.
@@ -173,6 +207,19 @@ def plan_segments(ids: list[int], cols: list[str]) -> tuple[str, list]:
             list(ids) + list(cols))
 
 
+def plan_segments_at(at: list[tuple[int, str, int]]) -> Optional[tuple[str, list]]:
+    """at: [(file id, column, code point offset)]: the segment each place is in or after (the last one that starts at or
+    before it; in content only pages count). One row at most per place."""
+    if not at:
+        return None
+    return (f"WITH w(file_id, col, pos) AS (VALUES {', '.join(['(?, ?, ?)'] * len(at))}) "
+            "SELECT s.file_id, s.col, s.char_start, s.char_end, s.t_start, s.t_end, s.page, s.line, s.box, s.symbol "
+            "FROM w CROSS JOIN segments s ON s.file_id = w.file_id AND s.col = w.col AND s.char_start = "
+            "(SELECT x.char_start FROM segments x WHERE x.file_id = w.file_id AND x.col = w.col AND x.char_start <= w.pos "
+            "AND x.symbol IS NULL AND (w.col <> 'content' OR x.page IS NOT NULL) ORDER BY x.char_start DESC LIMIT 1)",
+            [v for t in at for v in t])
+
+
 def plan_tags(ids: list[int]) -> tuple[str, list]:
     return (f"SELECT ft.file_id, t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
             f"WHERE ft.file_id IN ({_qs(len(ids))}) ORDER BY ft.file_id, t.name COLLATE NOCASE", list(ids))
@@ -190,7 +237,7 @@ def filter_ids(cq: Any, ids: list[int], match: bool = False) -> Optional[tuple[s
         return None
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if match and m:
-        return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
+        return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
                 f"AND +fts_docs.rowid IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", [m] + list(ids) + p)
     return f"SELECT f.id FROM files f WHERE f.id IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", list(ids) + p
 
@@ -216,34 +263,35 @@ def plan_term_known(expr: str) -> tuple[str, list]:
 def id_set(cq: Any) -> tuple[str, list]:
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if m:
-        return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w}",
+        return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w}",
                 [m] + p)
     return f"SELECT f.id FROM files f WHERE {w}", p
 
 
 def plan_facets(cq: Any, now: float, shared: Optional[dict] = None, kinds_only: bool = False) -> list[tuple[str, str, list]]:
-    base, bp = id_set(cq)
-    top = int(_shared.C(shared, "search.facets.top", 5))
-    out: list[tuple[str, str, list]] = [
-        ("kinds", f"SELECT f.kind AS value, count(*) AS n FROM files f WHERE f.id IN ({base}) GROUP BY f.kind", bp)]
+    """[(name, sql, params)]. "kinds" alone, or "all": one statement that finds the files once (b) and counts them in
+    every way, rows {facet, value, n}. facet cats: value is a whole `cats` bit mask."""
+    m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
+    frm = "fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND" if m else "files f WHERE"
+    bp = ([m] if m else []) + p
     if kinds_only:
-        return out
+        return [("kinds", f"SELECT f.kind AS value, count(*) AS n FROM {frm} {w} GROUP BY f.kind", bp)]
+    top = int(_shared.C(shared, "search.facets.top", 5))
     b = _dates.bucket_starts(now)
-    out.append(("dates",
-                f"SELECT CASE WHEN f.best_date >= ? THEN 'today' WHEN f.best_date >= ? THEN 'week' "
-                f"WHEN f.best_date >= ? THEN 'month' WHEN f.best_date >= ? THEN 'year' ELSE 'older' END AS value, "
-                f"count(*) AS n FROM files f WHERE f.id IN ({base}) GROUP BY value",
-                [b["today"], b["week"], b["month"], b["year"]] + bp))
-    out.append(("folders", f"SELECT f.folder AS value, count(*) AS n FROM files f WHERE f.id IN ({base}) "
-                           f"GROUP BY f.folder ORDER BY n DESC, value LIMIT {top}", bp))
-    out.append(("langs", f"SELECT f.lang AS value, count(*) AS n FROM files f WHERE f.id IN ({base}) "
-                         f"AND f.lang IS NOT NULL GROUP BY f.lang ORDER BY n DESC, value LIMIT {top}", bp))
-    out.append(("tags", f"SELECT t.name AS value, count(*) AS n FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
-                        f"WHERE ft.file_id IN ({base}) GROUP BY t.id ORDER BY n DESC, t.name COLLATE NOCASE "
-                        f"LIMIT {top}", bp))
-    bits = ", ".join(f"coalesce(sum((f.cats & {1 << k}) <> 0), 0) AS c{1 << k}" for k in range(7))
-    out.append(("cats", f"SELECT {bits} FROM files f WHERE f.id IN ({base})", bp))
-    return out
+    return [("all", (
+        f"WITH b AS MATERIALIZED (SELECT f.id, f.kind, f.best_date, f.folder, f.lang, f.cats FROM {frm} {w}) "
+        "SELECT 'kinds' AS facet, b.kind AS value, count(*) AS n FROM b GROUP BY b.kind "
+        "UNION ALL SELECT 'dates', CASE WHEN b.best_date >= ? THEN 'today' WHEN b.best_date >= ? THEN 'week' "
+        "WHEN b.best_date >= ? THEN 'month' WHEN b.best_date >= ? THEN 'year' ELSE 'older' END AS value, count(*) FROM b GROUP BY value "
+        # min(b.id): folder names that differ only in case are one folder, shown as its first file has it
+        "UNION ALL SELECT 'folders', value, n FROM (SELECT b.folder AS value, count(*) AS n, min(b.id) FROM b GROUP BY b.folder "
+        f"ORDER BY n DESC, value LIMIT {top}) "
+        "UNION ALL SELECT * FROM (SELECT 'langs', b.lang AS value, count(*) AS n FROM b WHERE b.lang IS NOT NULL GROUP BY b.lang "
+        f"ORDER BY n DESC, value LIMIT {top}) "
+        "UNION ALL SELECT * FROM (SELECT 'tags', t.name AS value, count(*) AS n FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
+        f"WHERE ft.file_id IN (SELECT b.id FROM b) GROUP BY t.id ORDER BY n DESC, t.name COLLATE NOCASE LIMIT {top}) "
+        "UNION ALL SELECT 'cats', b.cats, count(*) FROM b GROUP BY b.cats"),
+        bp + [b["today"], b["week"], b["month"], b["year"]])]
 
 
 def plan_vocab(min_len: int = 3, min_docs: int = 2) -> list[tuple[str, list]]:
