@@ -26,7 +26,7 @@ Brief: docs/V2-PLAN.md §4.1 (B2-B4), §11.4 W3-SHOWCASE, §12.
 - 51164623262 (436b9e0; browsers on Linux, pictures on a Mac): lint, unit-js, build, network-audit (with the CSP audit), web-e2e and
   screenshots green, no failed scene, console error, foreign request or sideways scrolling at 390 and 768 px. `web` was red in the
   first attempt (`speech.spec.mjs` "only whisper-tiny.en", W3-SPEECH) and green in the second. The pictures in the repository come from it.
-- unit-py and mac-e2e: no result for these commits yet (no free Mac). `tests/audit` in Python passes locally.
+- mac-e2e is green in the second attempt of 51164623262. unit-py has no result yet (no free Mac); no Python file changed here. `tests/audit` in Python passes locally.
 - Mac runners were scarce: several tries were dropped by GitHub before one started.
 
 ## Requests
