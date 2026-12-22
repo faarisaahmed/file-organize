@@ -31,7 +31,7 @@ test('download whisper-tiny.en in-app: states, hashes, cache, SW model rule', as
   const m0 = before.find((m) => m.id === MODEL);
   expect(m0).toMatchObject({ state: 'absent', bundle: true });
   expect(m0.downloadBytes).toBeGreaterThan(m0.bytes);       // + the lazy ORT wasm, fetched in the same flow
-  expect(before.find((m) => m.id === 'mobileclip-s0')).toBeUndefined();   // publish:false, not served here
+  expect(before.find((m) => m.id === 'tinyclip-39m')).toBeUndefined();   // not served here
   const after = await call(page, 'download', [MODEL]);
   expect(after.find((m) => m.id === MODEL)).toMatchObject({ state: 'ready', downloadBytes: 0 });
   const ev = await page.evaluate(() => window.__p09.events.filter((e) => e.id === 'whisper-tiny.en'));

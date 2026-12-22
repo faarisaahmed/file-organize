@@ -254,8 +254,8 @@ const MODELS = [
     bytes: 4113088, downloadBytes: 0, host: 'this site', licence: 'Apache-2.0', bundle: true, state: 'ready' },
   { id: 'whisper-tiny.en', label: 'Speech (English)', purpose: 'Turns speech in recordings and videos into searchable text',
     bytes: 43534389, downloadBytes: 0, host: 'this site', licence: 'MIT', bundle: true, state: 'ready' },
-  { id: 'mobileclip-s0', label: 'Things in photos', purpose: 'Recognises things in photos (dog, beach, receipt…)',
-    bytes: 45000000, downloadBytes: 0, host: 'this site', licence: 'Apple Sample Code', bundle: false, state: 'ready' },
+  { id: 'tinyclip-39m', label: 'Photo search', purpose: 'Finds photos by what they show (a dog on a beach, a receipt, a whiteboard)',
+    bytes: 88000000, downloadBytes: 0, host: 'this site', licence: 'MIT', bundle: true, state: 'ready' },
 ];
 const DEFAULT_SETTINGS = {
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': true,

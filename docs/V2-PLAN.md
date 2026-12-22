@@ -752,11 +752,13 @@ published fp32 table", "graph split of the published ONNX model, weights unchang
   strict total 0. Steps: drop items failing the compiled filters (`plan.filter_ids(cq, ids)`, new, both ports);
   take the lexical top `fuseWindow`; RRF `score = Σ 1/(k + rank)` over the lexical list and each extra list (top
   `extraTop`); fused order replaces the window; extra-only hits get the extra reason; hits in both keep the lexical
-  reason and `moreReasons + 1`; `total += extra-only count`. Deterministic tie-break by file id. `core/fuse.{js,py}`
+  reason and `moreReasons + 1` (in `closest`, a photo of the looks list matched only by words in its text takes the
+  looks reason); `total += extra-only count`. Deterministic tie-break by file id. `core/fuse.{js,py}`
   holds `rrf(lists, k)`.
 - **Zero results:** if strict total is 0 and there is at least one positive free-text word: (1) per-word correction
   against the vocab (`core/fuzzy`), re-run, set `corrected` if it finds files; (2) else an OR query of the words
-  with the same filters, `tier:'closest'`, up to `closestMax`; `missing` = words with zero document frequency.
+  with the same filters, `tier:'closest'`, up to `closestMax`, plain function words ("a", "on") left out of both unless
+  there is nothing else; `missing` = words with zero document frequency.
 - **Prefix matches:** every hit of tier `ranked` has a non-null `reason`; snippets highlight tokens that start with a
   prefix term.
 - `run_home` adds `kinds`, `langs`, `added`, saved `count`/`newCount` (reads `settings` itself through the db
@@ -796,7 +798,8 @@ export const provider = {
 ```
 `providers/index.js` is the fixed list (`semantic`, `visual`). `search.js` calls every provider whose capability is
 on (and, for meaning, `settings['search.meaning']`) in parallel with a `search.providerTimeoutMs` budget, then
-calls `runSearch(..., extra)`. A provider that throws or times out contributes nothing.
+calls `runSearch(..., extra)`. A provider that throws or times out contributes nothing. While its optional `cold()`
+returns true (the model still has to load) it gets `search.providerColdMs` (5,000) once.
 
 ### 7.6 Stages declare models (W1-ENGINE)
 Each `engine/web/stages/*.js` `stage` and each provider may export `models: [{id, role}]`. `listModels` returns

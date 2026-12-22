@@ -9,7 +9,7 @@
     "fuzzy": {"minResultsBeforeCorrect": 1, "didYouMeanBelow": 3, "didYouMeanRatio": 10, "maxCandidates": 200, "minLetters": 4},
     "facets": {"top": 5, "folderShare": 0.3},
     "reasonPriority": ["symbols", "content", "ocr", "transcript", "labels", "tags", "title", "meta", "path", "name"],
-    "rrfK": 60, "fuseWindow": 200, "extraTop": 50, "providerTimeoutMs": 600, "closestMax": 50
+    "rrfK": 60, "fuseWindow": 200, "extraTop": 50, "providerTimeoutMs": 600, "providerColdMs": 5000, "closestMax": 50
   },
   "semantic": {"minCos": 0.32, "relCos": 0.7},
   "embed": {"chunkChars": 1000, "maxChunks": 64},

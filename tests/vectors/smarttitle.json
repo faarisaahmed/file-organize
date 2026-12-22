@@ -734,6 +734,742 @@
   {
    "doc": {
     "content_head": "",
+    "ocr": "np cg y | , 4",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 13,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "ieee a",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 6,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "eS ; — = Eat wes",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 16,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "oo Dee <3 = eee",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 15,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "IR ee ee ae",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 11,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "2 ey! _—",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 8,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "op. BN Bo. ne",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 13,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "= \\ S owe",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 9,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "THANK YOU",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "THANK YOU"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 9,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "TOTAL 29.54",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "TOTAL 29.54"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 11,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Oat milk 1L 2.10",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "Oat milk 1L 2.10"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 16,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Network: Harbour-5G",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "Network: Harbour-5G"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 19,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "日本 語",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "日本 語"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 4,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Да нет",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "Да нет"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 6,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Été à la mer",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "dog"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 12,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Room 12",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2201.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [
+    {
+     "confidence": 0.9,
+     "label": "dog"
+    }
+   ],
+   "out": {
+    "junk": true,
+    "title": "Room 12"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 7,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "IR ee ee ae\nHarbour street",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_2202.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Harbour street"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "char_end": 11,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.4,
+       0.2,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 12
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
     "ocr": "",
     "transcript_head": "The passport is in the blue drawer next to the lighthouse photo."
    },

@@ -69,7 +69,7 @@ undoable.
 |---|---|---|---|---|
 | Files | Any folder or drive, indexed in place, live watching (FSEvents hint + reconcile) | Folder picker; handle persisted; rescan on focus (≤ every 10 min) + FileSystemObserver hints | **Snapshot mode**: `<input webkitdirectory>` / folder drop, read-only, re-drop to refresh | web-storage: no FS Access API outside Chromium |
 | Text in photos | Vision accurate, ~0.2 s/image | tesseract fast-eng 0.7–2.3 s/image | same | ocr, web-ocr |
-| Photo labels | Vision, 1,303 labels, built in | MobileCLIP-S0 fp16, 168 prompts, 23.4 MB opt-in (only if published, §16.3 Q1) | same | ocr, web-ocr |
+| Photo labels | Vision, 1,303 labels, built in | v2: TinyCLIP-39M q8 (MIT), 168 prompts, 88 MB opt-in; also photo search | same | ocr, web-ocr |
 | Speech | whisper.cpp base, 7–43× realtime, multilingual | whisper-tiny.en, ~4–7× realtime; multilingual base 80 MB optional | same; WebKit: ogg/opus/webm audio skipped | speech, web-speech |
 | Video text | any codec ffmpeg decodes; automatic; needs Homebrew ffmpeg | WebCodecs; automatic ≤ 20 min | Firefox: no HEVC; WebKit: no AV1 | video, web-ocr |
 | Search by meaning | **not in v1** (v1.1, both versions) | not in v1 | not in v1 | search (browser port unmeasured; cut for scope) |
@@ -151,7 +151,7 @@ Each line: the choice, the alternative rejected, and why.
     loaded on first image like pdf.js; models that need a decision (speech, labels) are opt-in.
 11. **One ONNX Runtime build in the browser**: the plain `ort-wasm-simd-threaded` build of
     `onnxruntime-web@1.31.0-dev.20260914-8d85527a0` (the version transformers.js 4.3.2 pins; 14.3 MB, 653 MB
-    RSS in web-speech) for whisper and, if published, MobileCLIP. The asyncify build (26.9 MB, WebGPU only) is
+    RSS in web-speech) for whisper and TinyCLIP. The asyncify build (26.9 MB, WebGPU only) is
     not shipped. PP-OCR is deferred to v1.1, so no second runtime exists.
 12. **Mac HTTP API is RPC-shaped (`POST /api/<method>`)** mirroring the engine contract 1:1, plus a few
     GET routes for media and SSE. One generic HttpEngine, one dispatch table, a trivially complete route
@@ -866,7 +866,7 @@ Ownership rules:
 │       │       ├── extract/client.js        stub→P08 (§6.7)
 │       │       ├── extract/                 P08   extract worker, watchdog, formats/*.js, image decode, thumbnail/page render
 │       │       ├── ml/client.js             stub→P09 (§6.7)
-│       │       ├── ml/                      P09   tesseract, MobileCLIP, whisper, video frames, model fetcher
+│       │       ├── ml/                      P09   tesseract, TinyCLIP, whisper, video frames, model fetcher
 │       │       └── organize/                P10   FSA rename/move, _Sift Trash, journal, recovery
 │       └── ui/
 │           ├── app.js  store.js  keys.js  dom.js   P00
@@ -921,7 +921,6 @@ Ownership rules:
 │   ├── dev-server.mjs                       P00   serves dist/ (or site/) under /file-organize/ with NO special headers, like Pages
 │   ├── build_languages.mjs  lang_overrides.mjs  linguist/{languages.yml,heuristics.yml,LICENSE}   P00
 │   ├── gen_vectors.py  gen_labels.py        P00   tests/vectors/*.json from mac/sift/core; shared/labels.json
-│   ├── gen_clip_labels.mjs                  P09   MobileCLIP prompt embeddings
 │   ├── make_fixtures.py                     P00   writes tests/_generated/fixtures/ (§14.3)
 │   ├── lint_mutations.py                    P15   CI: forbids file-mutating calls outside allowed modules and ffmpeg/ffprobe calls outside sift/ffmpeg.py (§12)
 │   └── scan_external_urls.mjs               P15   CI: no third-party URLs in dist/ (from web-deploy)
@@ -1097,11 +1096,11 @@ CREATE TABLE file_tags (
 ) WITHOUT ROWID;
 CREATE INDEX file_tags_tag ON file_tags(tag_id, file_id);
 
-CREATE TABLE file_labels (               -- Vision / MobileCLIP labels and suggested tags
+CREATE TABLE file_labels (               -- Vision / CLIP labels and suggested tags
     file_id    INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
     label      TEXT    NOT NULL,          -- canonical label id from labels.json ('receipt', 'dog')
     confidence REAL    NOT NULL,          -- 0..1
-    source     TEXT    NOT NULL,          -- 'vision' | 'mobileclip' | 'rule'
+    source     TEXT    NOT NULL,          -- 'vision' | 'mobileclip' (any CLIP model) | 'rule'
     dismissed  INTEGER NOT NULL DEFAULT 0,-- user dismissed it as a tag suggestion
     PRIMARY KEY (file_id, label)
 ) WITHOUT ROWID;
@@ -2241,12 +2240,7 @@ path under `app/models/<id>/`):
   {"name":"config.json","bytes":2243,"sha256":"f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b"},
   {"name":"generation_config.json","bytes":3832,"sha256":"61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0"},
   {"name":"preprocessor_config.json","bytes":339,"sha256":"a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"}]},
- {"id":"mobileclip-s0","label":"Photo labels","purpose":"Finds photos by what they show (dog, receipt, whiteboard)","licence":"Apple Sample Code License (see §16)","bundle":true,"publish":false,
-  "host":"this site","base":"https://huggingface.co/Xenova/mobileclip_s0/resolve/main/","files":[
-  {"name":"onnx/vision_model_fp16.onnx","bytes":22876479,"sha256":"22b1d36ecc6837e8205aee05003440a25e1c1ee0c7e2945dbb9dd597211c59dc"},
-  {"name":"config.json","bytes":344,"sha256":"8e33c1f2634a33de3e38715f9809ef86742aacbe31c310c66fc2636755458d56"},
-  {"name":"preprocessor_config.json","bytes":null,"sha256":null},
-  {"name":"labels.json","generated":"tools/gen_clip_labels.mjs","bytes":null,"sha256":null}]}
+ {"id":"tinyclip-39m", "...": "v2: see site/app/shared/models-web.json and docs/V2-PLAN.md §5.1"}
 ]
 ```
 `"publish": false` entries are built and tested locally but skipped by `build-site.mjs` for Pages (and absent
@@ -2254,9 +2248,8 @@ from the browser's model list) until §16.3 Q1 is answered. PP-OCR (`ppocr-v5-la
 not listed. Entries with `"sha256": null` are filled by P09 in wave 1 (hash of the pinned file, or of the deterministic
 generator output); `tools/build-site.mjs` refuses to publish an entry with a null hash. P09 MUST also replace
 `resolve/main` with the repository commit hash (`GET https://huggingface.co/api/models/<repo>` → `sha`) and keep
-the SHA-256 values; the build fails if a fetched file's hash differs. The MobileCLIP labels file is 233,168 bytes
-(168 prompts × 512-d text embeddings stored as int16) and is generated once at build time with transformers.js + the text model
-(the text model is never shipped). `whisper-base.en` is not shipped.
+the SHA-256 values; the build fails if a fetched file's hash differs. The label table (168 prompts × 512-d text
+embeddings) is made once in the browser by TinyCLIP's text tower and kept in IndexedDB (v2). `whisper-base.en` is not shipped.
 
 Tesseract `eng` (tessdata_fast 4.1.0; source `eng.traineddata` pinned at sha256
 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`, unchanged; the gzipped
@@ -2306,7 +2299,7 @@ All with fixed `now = 1797700000.0` (2026-12-19 18:26:40 UTC), `TZ=Europe/Lisbon
 | `text` | documents, pdf, text, code, data, email, ebook, spreadsheet, presentation, archive (member names) | io | `sift.extractors` in the io worker (P03) | extract worker with watchdog (P08) | content, symbols, symbol defs, embedded title, page segments; scanned pages → `ocr` override with `args.pages` |
 | `hash` | enqueued by the writer for size collisions (§6.7), > 0 bytes | io | SHA-256 streaming, 677 MB/s (P02) | `crypto.subtle` ≤ 256 MB; larger: skipped (`quick_hash` only) (P07) | `content_hash` |
 | `ocr` | images with width×height ≥ 40,000 px; scanned PDF pages from `args.pages` (≤ 200 per PDF) | vision / ocr | Vision accurate, tiling + small-text upscale (P04) | tesseract.js 7 fast eng (P09) | `ocr` text + segments (page, box) |
-| `labels` | images | vision / ml | Vision classify → `labels.json` (P04) | MobileCLIP-S0 fp16 if installed (P09) | `file_labels` (then `set_flags` writes `doc_text.labels` and cats) |
+| `labels` | images | vision / ml | Vision classify → `labels.json` (P04) | TinyCLIP-39M if installed (v2, W2-PHOTOS) | `file_labels` (then `set_flags` writes `doc_text.labels` and cats) |
 | `speech` | audio; video with `audio_track = 1` (or NULL) and `subtitles = 0`; duration ≤ `limits.speechMaxSecMac` / `speechMaxSecWeb` (unless `prioritize` `include`) | speech | whisper.cpp base Metal + Silero VAD, chunks ≤ 28 s, `no_context`; audio decoded by `sift.ffmpeg` (`needs_ffmpeg`) (P04) | whisper-tiny.en q8 via transformers.js, 30 s windows; decode per §7.5 memory budgets (P09) | `transcript` + segments (t) |
 | `video` | video, when `reading.videoTextAuto` (browser: duration ≤ `limits.videoTextMaxSecWeb`); otherwise only via `prioritize(ids, {include:['video']})` | video | ffmpeg + VideoToolbox, smart gate, 1 s interval, max 1,800 samples / 600 OCR calls, Vision (`needs_ffmpeg`) (P04) | mediabunny + WebCodecs at 1 fps, frame-difference gate, tesseract (P09) | `ocr` (time-coded) + segments (t, box) |
 
@@ -2907,7 +2900,7 @@ page (UI + WebEngine + host.js)
       ├── scheduler + writer + search (core/search_flow) + render + handlers (core/organize/models)
       ├── extract worker ×1–2 (P08)  — formats, image decode, thumbnails and page renders (OffscreenCanvas)
       ├── ocr worker ×1–2 (P09)      — tesseract.js 7 (fast eng)
-      ├── ml worker (P09)            — MobileCLIP labels (ORT wasm), only if the model is installed
+      ├── ml worker (P09)            — TinyCLIP labels and image vectors (ORT wasm), only if the model is installed
       ├── speech worker (P09)        — transformers.js 4.3.2 + whisper; terminated after 300 s idle
       └── video worker (P09)         — mediabunny + WebCodecs frame sampling, frameAt
 ```
@@ -3121,7 +3114,8 @@ counting all but one per group.
   1. `file.embedded_title`, unless it is itself junk or equals the stem;
   2. code: the first `'symbol'` segment in line order → `"parse_invoice (Python)"`;
   3. document: first non-empty line of content with ≥ 3 words;
-  4. image: the OCR line with the largest box area that has ≥ 2 words (screenshot: the top-most such line);
+  4. image: the OCR line with the largest box area that reads like words, i.e. not OCR noise from a
+     photo's shapes (`readable` in both ports; screenshot: the top-most such line);
   5. audio/video: first transcript sentence of ≥ 4 words (cut at 60 chars on a word boundary + `…`);
   6. labels: top 2 labels ≥ 0.6 joined (`"dog, beach"`);
   7. **media metadata title (never None for image/audio/video)**: image `"Photo · 3 Mar 2024, 14:02 · iPhone 13"`
@@ -3359,7 +3353,7 @@ files):
 | `utif` | 3.1.0 | TIFF decode | `vendor/utif.js` |
 | `tesseract.js` / `tesseract.js-core` | 7.0.0 / 7.0.0 | OCR | `vendor/tesseract/` (worker, cores simd/relaxedsimd, lang/eng.traineddata.gz) |
 | `mediabunny` | 1.66.8 | video demux + WebCodecs | `vendor/mediabunny.min.mjs` |
-| `@huggingface/transformers` | 4.3.2 | whisper, MobileCLIP (+ CLIP label generation at build) | `vendor/transformers/` (+ its pinned `onnxruntime-web@1.31.0-dev.20260914-8d85527a0` **`ort-wasm-simd-threaded.{mjs,wasm}`** only; no asyncify/jspi builds) |
+| `@huggingface/transformers` | 4.3.2 | whisper, TinyCLIP | `vendor/transformers/` (+ its pinned `onnxruntime-web@1.31.0-dev.20260914-8d85527a0` **`ort-wasm-simd-threaded.{mjs,wasm}`** only; no asyncify/jspi builds) |
 | `esbuild` | 0.28.2 | vendoring bundles (dev only) | — |
 | `js-yaml` | 5.6.1 | build_languages (dev only) | — |
 | `playwright` | **1.57.0 exactly** (newer versions do not install browsers on macOS 13 arm64) | tests | — |
@@ -3491,7 +3485,7 @@ available locally. Slow tests are marked (`@pytest.mark.slow`, Playwright tag `@
 | P06 | plan conflicts (case-insensitive keys, NFC/NFD), suffix rules, case-only two-step, plan hash/expiry/stale, preflight changed-file skip, final name decided and journaled before executing, renamex_np EXCL never overwrites, cross-volume destinations skipped, `no_trash` volumes skipped, trash + restore with the row kept as `trashed` and restored with tags, undo uses `post_json` (file replaced at `result_path` → skipped), dedupe re-hash before trash + tag/star union + strategies, recovery by identity for every intent state incl. "suffix chosen at execution" and "crash between trash and record", **fault injection** §14.5 |
 | P07 | single active tab (lock, "Use it here" steal, old tab stops, sahpool open retry with `initialCapacity:12`), sahpool open/migrate, adaptive writer with `derive.js`, writer enqueue rule (same cases as P02), search via `core/search_flow` with supersession, render.js cache, FS Access walk + exclusions + `maxFiles` stop, root `NotFoundError` → reconnect, overlapping handles (`resolve`/`isSameEntry`), snapshot diff and `needs_redrop` blocking/requeue, mass-missing guard, permission states, crash accounting (§7.2), storage persist/estimate, userdata row rewrite and index rebuild from it, export/import, **Sift-only wipe** (a foreign cache, IndexedDB database, localStorage key and SW registration on the same origin survive), SW install/verify/update/offline, model rule (cache hit served without header, miss without header → 403), ML lanes off without SW controller |
 | P08 | ExtractClient contract; browser extraction of every fixture kind (canary present), `symbolDefs`, `embeddedTitle`; watchdog kill on a hanging file; kinds agree with `filetypes.json` vectors, `lang.js` vectors; `imageSize` without decode and > 100 MP refused; thumbnails and page renders (HEIC, TIFF, PDF); stage results shape |
-| P09 | MlClient contract; tesseract finds image fixture text; MobileCLIP labels on fixture photos (local build); whisper-tiny.en transcribes the `say` fixture (WER ≤ 25% on the canary sentence) and loads with the network fully blocked after download; long audio via 30 s WebCodecs windows; WebKit opus/webm skip; only one model-heavy lane at a time; video text with WebCodecs at 1 fps; `frameAt`; model fetcher verifies hashes, refuses mismatches, re-verifies on load |
+| P09 | MlClient contract; tesseract finds image fixture text; TinyCLIP labels on fixture photos; whisper-tiny.en transcribes the `say` fixture (WER ≤ 25% on the canary sentence) and loads with the network fully blocked after download; long audio via 30 s WebCodecs windows; WebKit opus/webm skip; only one model-heavy lane at a time; video text with WebCodecs at 1 fps; `frameAt`; model fetcher verifies hashes, refuses mismatches, re-verifies on load |
 | P10 | FSA move/rename/trash into `_Sift Trash`, journal JSON written before ops, final name journaled before `move()`, undo with `post_json` check, recovery by `(size, lastModified)` after page close mid-batch, "Restore from _Sift Trash" with empty OPFS, `move()` overwrite probe (R2) — on a **real APFS directory** (`web-organize-real` job), OPFS only as a smoke fallback |
 | P11 | pills/chips round trip of `q`, natural date pill removal → quoted phrase, scope pill + Found in rewrite, grid auto rule, results keyboard navigation and ARIA, live-update "N new matches", preview per kind with jump-to-match (box outline, seek), `getText` marks rendered with text nodes only, playback fallback when `canPlayType` is empty, "Open copy" allowlist (G8), `setMarkedHtml` rejects any tag other than `<mark>`, every key of §3.10 owned by P11 registered once |
 | P12 | `actions.js` API used by a fake P11 caller; every state in §3.9 renders with its action; Welcome (Mac folders incl. Pictures/Movies, speech checkbox → `downloadModels(['bundle'])`, drop → `droppedPaths`), browser Welcome (computed download size, restore from backup); Helpers card trigger rule; selection bar per capability; organize preview → apply → undo toast; Trash popover with skipped items; dedupe "Keep one of each…"; recovery dialog from `Notice.data/actions`; settings sections incl. Technical details disclosure and auto backup; helpers download flow (progress, cancel, failure); shortcuts sheet |
@@ -3662,7 +3656,7 @@ added by P15.
 | Mac folders preselected on first run | Desktop, Documents, Downloads, Pictures, Movies (Music offered, unticked) |
 | Speech model offer | pre-ticked checkbox on both Welcome sheets |
 | ffmpeg on Mac | Homebrew (`brew install ffmpeg` suggested by setup's preflight); speech and video text wait (`needs_ffmpeg`) with a visible Activity row if missing |
-| MobileCLIP photo labels in the public browser build | **not published** until the licence question is answered; the code ships and is tested with a locally built model; Settings → Helpers shows only speech |
+| Photo labels in the public browser build | v2 publishes TinyCLIP-39M (MIT) instead of Apple's MobileCLIP; Settings → Helpers offers it as "Photo search" |
 | Mac speech model | whisper `base` (148 MB) only |
 | Browser speech | English (`whisper-tiny.en`); multilingual `whisper-base` optional |
 | Deploy trigger | tags `v*` (CI on every push) |
@@ -3694,9 +3688,8 @@ added by P15.
 
 ### 16.3 Questions only the user can answer
 
-1. **Apple MobileCLIP weights**: they are under Apple's sample-code licence. Is it acceptable to redistribute
-   them from the public GitHub Pages site so the browser version can find photos by what they show? (Default: not
-   published; browser has OCR and speech but no photo labels.)
+1. **Apple MobileCLIP weights**: no longer a question. v2 uses TinyCLIP-39M, which is under the MIT licence
+   (docs/V2-PLAN.md §5.1, §5.3).
 2. **Licence** for the public repository: MIT (default), Apache-2.0, or something else?
 3. **ffmpeg on the Mac**: speech and text-in-videos need it. Keep requiring Homebrew's ffmpeg (default; simplest,
    but many non-developers lack Homebrew), bundle a static LGPL ffmpeg build in the release (≈ 80 MB more, no

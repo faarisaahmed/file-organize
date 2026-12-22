@@ -121,6 +121,17 @@ export function clean(s) {
 const ok = (s) => { const n = cps(s).length; return n >= 3 && n <= 80; };
 const words = (s) => ((s || '').match(WORDS) || []).length;
 
+const OTHER_SCRIPT = /[\u{370}-\u{10FFFF}]/u;
+const NUMBER = /^[0-9]{2,}$/;
+/** Does an OCR line read like words? Stray shapes in a photo come out as "np cg y | , 4" or "IR ee ee ae": such a line
+ * never names the file. At least two words, and half of all, must have 3 letters (not one letter repeated), be a number
+ * of 2 digits or hold a letter of another script; one of them must have 4 characters. */
+function readable(s) {
+  const toks = (s || '').match(WORDS) || [];
+  const good = toks.filter((t) => OTHER_SCRIPT.test(t) || NUMBER.test(t) || (cps(t).length >= 3 && new Set(cps(casefold(t))).size >= 2));
+  return good.length >= 2 && 2 * good.length >= toks.length && good.some((t) => cps(t).length >= 4 || OTHER_SCRIPT.test(t));
+}
+
 /** §11.5 rule 7. forName=true drops the date and uses '.' in clock times (used by naming.suggestName). */
 export function mediaTitle(file, tz = null, forName = false) {
   const kind = file.kind;
@@ -235,14 +246,14 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
       }
     }
   }
-  // 4. image: OCR line with the largest box (screenshots: the top-most line) having ≥ 2 words
+  // 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
   if (kind === 'image') {
     const ocr = cpView(String(doc.ocr || ''));
     const lines = [];
     for (const s of segments.ocr || []) {
       if (s.box === null || s.box === undefined) continue;
       const t = clean(ocr.slice(Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end))));
-      if (words(t) >= 2 && ok(t)) lines.push([s, t]);
+      if (readable(t) && ok(t)) lines.push([s, t]);
     }
     if (lines.length) {
       const idx = lines.map((x, i) => [...x, i]);

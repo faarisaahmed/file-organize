@@ -908,6 +908,12 @@ export function startLeader({ port }) {
       if (!/^\s*(SELECT|WITH|PRAGMA\s+\w+\s*$)/i.test(String(sql))) throw new SiftError(ERR.BAD_REQUEST, '_query is read-only');
       return ctx.db.all(String(sql), params || []);
     },
+    _mlDebug: async () => {
+      // test/debug only: which model workers ran, and heavyPeak (vision and speech alive together would make it 2)
+      await gate();
+      if (!cfg.test) throw new SiftError(ERR.NOT_FOUND, 'unknown method _mlDebug');
+      return typeof ctx.ml._debug === 'function' ? ctx.ml._debug() : null;
+    },
   });
 
   server = createRpc(port, table);

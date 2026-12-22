@@ -90,6 +90,17 @@ def _words(s: str) -> int:
     return len(_WORD.findall(s or ""))
 
 
+def _readable(s: str) -> bool:
+    """Does an OCR line read like words? Stray shapes in a photo come out as "np cg y | , 4" or "IR ee ee ae": such a line
+    never names the file. At least two words, and half of all, must have 3 letters (not one letter repeated), be a
+    number of 2 digits or hold a letter of another script; one of them must have 4 characters."""
+    toks = _WORD.findall(s or "")
+    good = [t for t in toks if any(ord(c) >= 0x370 for c in t) or re.fullmatch(r"[0-9]{2,}", t)
+            or (len(t) >= 3 and len(set(t.casefold())) >= 2)]
+    return (len(good) >= 2 and 2 * len(good) >= len(toks)
+            and any(len(t) >= 4 or any(ord(c) >= 0x370 for c in t) for t in good))
+
+
 def media_title(file: dict, tz: Optional[str] = None, for_name: bool = False) -> Optional[str]:
     """§11.5 rule 7. for_name=True drops the date and uses '.' in clock times (used by naming.suggest_name)."""
     kind = file.get("kind")
@@ -193,7 +204,7 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
                 if _ok(t):
                     return t
                 break
-    # 4. image: OCR line with the largest box (screenshots: the top-most line) having ≥ 2 words
+    # 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
     if kind == "image":
         ocr = str(doc.get("ocr") or "")
         lines = []
@@ -201,7 +212,7 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
             if s.get("box") is None:
                 continue
             t = clean(ocr[int(s["char_start"]):int(s["char_end"])])
-            if _words(t) >= 2 and _ok(t):
+            if _readable(t) and _ok(t):
                 lines.append((s, t))
         if lines:
             if int(file.get("cats") or 0) & 1:

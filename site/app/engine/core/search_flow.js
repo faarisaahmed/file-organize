@@ -37,6 +37,11 @@ only other ours ourselves over same shall should since some such than that their
 there these they thing this those though through thus under until upon very want well were what whatever when
 where whether which while whom whose will with within without would your yours yourself yourselves okay yeah
 `.split(/\s+/).filter(Boolean));
+/** Words that say nothing about a file: the closest matches of "dog on a beach" are not the files holding "a". */
+export const CLOSEST_SKIP = new Set([...STOPWORDS, ...`
+a an and any are as at be but by can did do for had has he her him his how i if in is it its me my no nor not of
+off on or our out own per she so the to too up us was we who why yes yet you
+`.split(/\s+/).filter(Boolean)]);
 export const SHELVES = Object.freeze([['favorite', 'Starred', 'is:favorite'], ['screenshot', 'Screenshots', 'is:screenshot'],
   ['photo', 'Photos', 'is:photo'], ['scan', 'Scans & documents', 'is:scan'],
   ['receipt', 'Receipts', 'is:receipt'], ['recording', 'Recordings', 'is:recording'],
@@ -429,12 +434,20 @@ function topTerms(pq) {
   return top.filter((c) => c && c.type === 'term');
 }
 
+/** The terms closest matches go by: plain function words ("a", "on", "with") are left out, unless nothing else is there.
+ * Quoted, prefix and field-scoped words always count. */
+function tellingTerms(terms) {
+  const out = terms.filter((t) => t.phrase || t.prefix || (t.columns !== null && t.columns !== undefined) || !CLOSEST_SKIP.has(casefold(t.text)));
+  return out.length ? out : terms;
+}
+
 function termExpr(t) {
   return compileQuery(new ParsedQuery(t, [], [], [t], { short: [], hasMissing: true, q: '' })).match;
 }
 
-/** Texts of the terms no file holds (any column, any status), once each (case-insensitive), in query order. */
+/** Texts of the telling terms no file holds (any column, any status), once each (case-insensitive), in query order. */
 function missingWords(db, terms) {
+  terms = tellingTerms(terms);
   const out = [];
   const seen = new Set();
   for (const t of terms) {
@@ -450,20 +463,22 @@ function missingWords(db, terms) {
 }
 
 /** -> [missing words, closest compiled query or null, its full execution or null]. The closest query is the same
- * query with its top-level words OR-ed (filters, negations and scopes kept), best first, at most closestMax files. */
+ * query with its telling top-level words OR-ed (filters, negations and scopes kept), best first, at most closestMax
+ * files. */
 function closest(db, pq, opts, now, sh) {
   const terms = topTerms(pq);
   if (!terms.length) return [[], null, null];
   const missing = missingWords(db, terms);
-  if (terms.length < 2 || missing.length >= new Set(terms.map((t) => casefold(t.text))).size) return [missing, null, null];
+  const telling = tellingTerms(terms);
+  if (terms.length < 2 || missing.length >= new Set(telling.map((t) => casefold(t.text))).size) return [missing, null, null];
   const tree = pq.tree;
   const top = tree.type === 'and' ? tree.children : [tree];
   const rest = top.filter((c) => !terms.includes(c));
   // closest matches look at what files are called and hold, not at the folders they sit in (a folder word would
   // match every file inside it and flood the list): unscoped words skip the path column
   const cols = plan.FTS_COLUMNS.filter((c) => c !== 'path');
-  const ors = terms.map((t) => (t.columns === null || t.columns === undefined ? { ...t, columns: [...cols] } : t));
-  const kids = [{ type: 'or', children: ors }, ...rest];
+  const ors = telling.map((t) => (t.columns === null || t.columns === undefined ? { ...t, columns: [...cols] } : t));
+  const kids = [ors.length > 1 ? { type: 'or', children: ors } : ors[0], ...rest];
   const newTree = kids.length > 1 ? { type: 'and', children: kids } : kids[0];
   const pq2 = new ParsedQuery(newTree, [...pq.warnings], pq.chips, [...pq.terms], { short: [...pq.short], hasMissing: pq.hasMissing, q: pq.q });
   const cq2 = compileQuery(pq2);
@@ -557,7 +572,13 @@ function fuseLists(db, cq, ex, lists, sh) {
       inLists.get(it.id).push([kind, it]);
     }
   }
-  return { ids: [...order, ...tail], scores, extraOnly: new Set(extraOnly), inLists, added: extraOnly.length };
+  return { ids: [...order, ...tail], scores, extraOnly: new Set(extraOnly), inLists, added: extraOnly.length, closest: ex.tier === 'closest' };
+}
+
+/** A closest match holds only some of the words: for a photo that also looks like the whole query, that says more than
+ * a stray word in its text. A word in its name, title, tags or labels stays the reason. */
+function looksInstead(h, lists, fz) {
+  return fz.closest && lists.some(([kind]) => kind === 'looks') && (!h.reason || TEXT_COLS.includes(h.reason.col));
 }
 
 function applyExtraReasons(db, hits, fz, cq, q, sh) {
@@ -587,6 +608,9 @@ function applyExtraReasons(db, hits, fz, cq, q, sh) {
         ? meaningReason(it, texts.get(`${itemCol(it)}\u0000${h.id}`), h.name, maxCp)
         : looksReason(cq, q, maxCp);
       h.moreReasons = lists.length - 1;
+    } else if (looksInstead(h, lists, fz)) {
+      h.moreReasons = int(h.moreReasons) + lists.length - (h.reason ? 0 : 1);
+      h.reason = looksReason(cq, q, maxCp);
     } else {
       h.moreReasons = int(h.moreReasons) + lists.length;
     }

@@ -127,6 +127,7 @@ test('provider: off without the helper, on when it is ready, off when it is remo
   s.rows.set(5, vec({ 1: 1 }));
   await p.init(s.ctx);
   assert.equal(p.capabilities.imageSearch, false);
+  assert.equal(p.cold(), false);
   await p.warm();
   assert.deepEqual(await find(p, 'dog on a beach'), []);
   assert.equal(s.st.embeds, 0);
@@ -135,9 +136,11 @@ test('provider: off without the helper, on when it is ready, off when it is remo
   assert.equal(p.capabilities.imageSearch, false);
   s.fire('modelReady', CLIP_MODEL);
   assert.equal(p.capabilities.imageSearch, true);
+  assert.equal(p.cold(), true);                               // installed, still to load
   assert.equal(s.st.changes, 1);
   const [hit] = await find(p, 'dog on a beach');
   assert.deepEqual({ ...hit, score: Math.round(hit.score) }, { id: 5, score: 1, col: 'image', charStart: 0, charEnd: 0 });
+  assert.equal(p.cold(), false);                              // the text tower has answered
   s.st.ready = false;
   s.fire('models', { id: CLIP_MODEL, state: 'absent' });
   assert.equal(p.capabilities.imageSearch, false);

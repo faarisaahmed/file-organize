@@ -83,8 +83,8 @@ test("'bundle' expands to the listed bundle:true models; unknown ids are refused
   const bad = await call(page, 'download', ['nope']).catch((e) => String(e));
   expect(String(bad)).toMatch(/unknown model/);
   await call(page, 'download', ['bundle']);
-  // bundle:true = whisper-tiny.en + mobileclip-s0; mobileclip is publish:false and not served here, so not listed
+  // the other bundle:true models are not served here, so they are not listed
   expect(await state(MODEL)).toMatchObject({ state: 'ready' });
-  expect(await state('mobileclip-s0')).toBeUndefined();
+  expect(await state('tinyclip-39m')).toBeUndefined();
   expect(await state('whisper-base')).toMatchObject({ state: 'absent' });   // bundle:false: untouched
 });

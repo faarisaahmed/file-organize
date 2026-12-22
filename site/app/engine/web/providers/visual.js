@@ -21,6 +21,7 @@ export function createVisualProvider() {
   let closed = false;
   let working = null;              // Promise of the read under way (first load, then changed files)
   let loaded = false;
+  let awake = false;               // the text tower has answered since the helper was installed
   const stale = new Set();         // file ids to read again
   const vectors = createVectorIndex();
   const queries = new Map();       // text -> unit vector, oldest first
@@ -72,6 +73,7 @@ export function createVisualProvider() {
     if (v) queries.delete(key);
     else {
       const parts = await ctx.ml.embedText(queryTexts(text));
+      awake = true;
       v = new Float32Array(DIM);
       for (const p of parts) for (let i = 0; i < DIM; i++) v[i] += p[i];
       normalizeRows(v, DIM);
@@ -94,7 +96,7 @@ export function createVisualProvider() {
       if (ctx.ml && typeof ctx.ml.on === 'function') {
         offs = [
           ctx.ml.on('modelReady', (id) => { if (id === CLIP_MODEL) setOn(true); }),
-          ctx.ml.on('models', (s) => { if (s && s.id === CLIP_MODEL && (s.state === 'absent' || s.state === 'failed')) setOn(installed()); }),
+          ctx.ml.on('models', (s) => { if (s && s.id === CLIP_MODEL && (s.state === 'absent' || s.state === 'failed')) { awake = false; setOn(installed()); } }),
         ];
       }
       refresh().catch(() => {});
@@ -105,7 +107,11 @@ export function createVisualProvider() {
       if (!installed()) return;
       await ctx.ml.labelTable();
       await ctx.ml.embedText(['a photo']);
+      awake = true;
     },
+
+    /** The first search of a session loads the model: search.js then waits longer than usual. */
+    cold: () => installed() && !awake,
 
     /** Submitted searches only: [{id, score, col, charStart, charEnd}], best first. */
     async candidates(q, { text, chips = [] } = {}) {
@@ -132,6 +138,7 @@ export function createVisualProvider() {
       queries.clear();
       stale.clear();
       loaded = false;
+      awake = false;
       ctx = null;
     },
 

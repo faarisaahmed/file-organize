@@ -577,6 +577,11 @@ def gen_categories() -> list:
 
 
 # ------------------------------------------------------------------------------------------------- smarttitle
+OCR_LINES = [(t, [{"label": "dog", "confidence": 0.9}]) for t in (   # what tesseract reads in photos without text, then real lines
+    "np cg y | , 4", "ieee a", "eS ; \u2014 = Eat wes", "oo Dee <3 = eee", "IR ee ee ae", "2 ey! _\u2014", "op. BN Bo. ne", "= \\ S owe",
+    "THANK YOU", "TOTAL 29.54", "Oat milk 1L 2.10", "Network: Harbour-5G", "\u65e5\u672c \u8a9e", "\u0414\u0430 \u043d\u0435\u0442", "\u00c9t\u00e9 \u00e0 la mer", "Room 12")]
+
+
 def gen_smarttitle() -> list:
     junk_names = ["WhatsApp Image 2024-03-03 at 10.11.12.jpeg", "WhatsApp Video 2024-03-03 at 10.11.12.mp4",
                   "PHOTO-2024-03-03-10-11-12.jpg", "Screenshot_20240303-101112.png", "CleanShot 2024-03-03 at 10.11.12.png",
@@ -616,6 +621,10 @@ def gen_smarttitle() -> list:
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", camera="Apple iPhone 13", cats=2), D(), {}, [{"label": "dog", "confidence": 0.9}, {"label": "beach", "confidence": 0.7}]),
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", cats=2), D(), {}, [{"label": "dog", "confidence": 0.2}]),
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", camera=None, best_date=None), D(), {}, []),
+        *[(F(name="IMG_2201.JPG", ext="jpg", kind="image", cats=2), D(ocr=t), {"ocr": [{"char_start": 0, "char_end": len(t), "box": [0.1, 0.1, 0.8, 0.1]}]}, l)
+          for t, l in OCR_LINES],
+        (F(name="IMG_2202.JPG", ext="jpg", kind="image", cats=2), D(ocr="IR ee ee ae\nHarbour street"),
+         {"ocr": [{"char_start": 0, "char_end": 11, "box": [0, 0, 1, 1]}, {"char_start": 12, "char_end": 26, "box": [0.1, 0.4, 0.2, 0.1]}]}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=125.0, cats=16), D(transcript_head="The passport is in the blue drawer next to the lighthouse photo."), {}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=4.0), D(), {}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=3725.0), D(), {}, []),
@@ -1252,7 +1261,7 @@ def gen_v2_flow_cases(db) -> list:
                {"home.examplesDismissed": True, "saved.seenAt": {"2": "soon", "1": True}},
                {"home.examplesDismissed": True, "saved.seenAt": []}]:
         out.append({"fn": "home", "settings": st, "out": norm(search_flow.run_home(db, NOW, SH, st))})
-    for q in ["harbour ferry zebraquux", "zebraquux quokkaflux"]:
+    for q in ["harbour ferry zebraquux", "zebraquux quokkaflux", "harbour on a zebraquux"]:
         o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, "noClosest": True}
         out.append({"fn": "search", "q": q, "opts": o, "extra": None,
                     "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
@@ -1307,6 +1316,9 @@ def gen_fuse_cases(conn, db) -> list:
         ("zebraquux", {}, {"lists": [M(meaning_inv[:5] + title_items)]}),
         ("harbour ferry zebraquux", {}, {"lists": [M(meaning_inv)]}),
         ("harbour -ferry", {}, {"lists": [M(ocr_items + meaning_inv)]}),
+        ("harbour on a zebraquux", {"limit": 50}, {"lists": [L(looks), M(ocr_items)]}),
+        ("the ferry with a zebraquux", {"limit": 50}, {"lists": [M(ocr_items), L(looks)]}),
+        ("on the quokkaflux", {}, {"lists": [L(looks[:3])]}),
         ("inv", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
         ("pa", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
         ("invoice", {}, {"lists": [M(missing_item + meaning_inv[:3])]}),

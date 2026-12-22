@@ -42,6 +42,11 @@ only other ours ourselves over same shall should since some such than that their
 there these they thing this those though through thus under until upon very want well were what whatever when
 where whether which while whom whose will with within without would your yours yourself yourselves okay yeah
 """.split())
+# Words that say nothing about a file: the closest matches of "dog on a beach" are not the files holding "a".
+CLOSEST_SKIP = STOPWORDS | frozenset("""
+a an and any are as at be but by can did do for had has he her him his how i if in is it its me my no nor not of
+off on or our out own per she so the to too up us was we who why yes yet you
+""".split())
 SHELVES = (("favorite", "Starred", "is:favorite"), ("screenshot", "Screenshots", "is:screenshot"),
            ("photo", "Photos", "is:photo"), ("scan", "Scans & documents", "is:scan"),
            ("receipt", "Receipts", "is:receipt"), ("recording", "Recordings", "is:recording"),
@@ -404,12 +409,20 @@ def _top_terms(pq: Any) -> list:
     return [c for c in top if isinstance(c, _qp.Term)]
 
 
+def _telling_terms(terms: list) -> list:
+    """The terms closest matches go by: plain function words ("a", "on", "with") are left out, unless nothing else is
+    there. Quoted, prefix and field-scoped words always count."""
+    out = [t for t in terms if t.phrase or t.prefix or t.columns is not None or t.text.casefold() not in CLOSEST_SKIP]
+    return out or terms
+
+
 def _term_expr(t: Any) -> Optional[str]:
     return _qp.compile_query(_qp.ParsedQuery(t, [], [], [t], has_missing=True, q="")).match
 
 
 def _missing(db: Any, terms: list) -> list[str]:
-    """Texts of the terms no file holds (any column, any status), once each (case-insensitive), in query order."""
+    """Texts of the telling terms no file holds (any column, any status), once each (case-insensitive), in query order."""
+    terms = _telling_terms(terms)
     out: list[str] = []
     seen: set[str] = set()
     for t in terms:
@@ -428,13 +441,14 @@ def _missing(db: Any, terms: list) -> list[str]:
 
 def _closest(db: Any, pq: Any, opts: dict, now: float, sh: dict) -> tuple[list[str], Optional[Any], Optional[dict]]:
     """-> (missing words, closest compiled query or None, its full execution or None). The closest query is the
-    same query with its top-level words OR-ed (filters, negations and scopes kept), best first, at most
+    same query with its telling top-level words OR-ed (filters, negations and scopes kept), best first, at most
     search.closestMax files."""
     terms = _top_terms(pq)
     if not terms:
         return [], None, None
     missing = _missing(db, terms)
-    if len(terms) < 2 or len(missing) >= len({t.text.casefold() for t in terms}):
+    telling = _telling_terms(terms)
+    if len(terms) < 2 or len(missing) >= len({t.text.casefold() for t in telling}):
         return missing, None, None
     tree = pq.tree
     top = tree.children if isinstance(tree, _qp.And) else [tree]
@@ -442,8 +456,8 @@ def _closest(db: Any, pq: Any, opts: dict, now: float, sh: dict) -> tuple[list[s
     # closest matches look at what files are called and hold, not at the folders they sit in (a folder word would
     # match every file inside it and flood the list): unscoped words skip the path column
     cols = tuple(c for c in _plan.FTS_COLUMNS if c != "path")
-    ors = [dataclasses.replace(t, columns=cols) if t.columns is None else t for t in terms]
-    kids = [_qp.Or(ors)] + rest
+    ors = [dataclasses.replace(t, columns=cols) if t.columns is None else t for t in telling]
+    kids = [_qp.Or(ors) if len(ors) > 1 else ors[0]] + rest
     new_tree = _qp.And(kids) if len(kids) > 1 else kids[0]
     pq2 = _qp.ParsedQuery(new_tree, list(pq.warnings), pq.chips, list(pq.terms), short=list(pq.short),
                           has_missing=pq.has_missing, q=pq.q)
@@ -549,7 +563,14 @@ def _fuse_lists(db: Any, cq: Any, ex: dict, lists: list, sh: dict) -> Optional[d
         for it in items:
             in_lists.setdefault(it["id"], []).append((kind, it))
     return {"ids": order + tail, "scores": scores, "extra_only": set(extra_only), "in_lists": in_lists,
-            "added": len(extra_only)}
+            "added": len(extra_only), "closest": ex["tier"] == "closest"}
+
+
+def _looks_instead(h: dict, lists: list, fz: dict) -> bool:
+    """A closest match holds only some of the words: for a photo that also looks like the whole query, that says more
+    than a stray word in its text. A word in its name, title, tags or labels stays the reason."""
+    return (fz["closest"] and any(kind == "looks" for kind, _ in lists)
+            and (not h["reason"] or h["reason"].get("col") in TEXT_COLS))
 
 
 def _apply_extra_reasons(db: Any, hits: list[dict], fz: dict, cq: Any, q: str, sh: dict) -> None:
@@ -581,6 +602,9 @@ def _apply_extra_reasons(db: Any, hits: list[dict], fz: dict, cq: Any, q: str, s
             else:
                 h["reason"] = _looks_reason(cq, q, max_cp)
             h["moreReasons"] = len(lists) - 1
+        elif _looks_instead(h, lists, fz):
+            h["moreReasons"] = int(h["moreReasons"]) + len(lists) - (0 if h["reason"] else 1)
+            h["reason"] = _looks_reason(cq, q, max_cp)
         else:
             h["moreReasons"] = int(h["moreReasons"]) + len(lists)
 

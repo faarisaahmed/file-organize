@@ -10,7 +10,8 @@
 // v2 (W1-ENGINE, docs/V2-PLAN.md §7.3, §7.5): a submitted search (mode other than 'typing', sort relevance) with free
 // text asks every provider whose capability is on (the semantic one also needs settings['search.meaning']) for
 // candidates, in parallel, within constants.search.providerTimeoutMs; a provider that throws or is late contributes
-// nothing. The lists go to core/search_flow as `extra = {lists: [{kind: 'meaning'|'looks', items}]}` (the 6th argument
+// nothing. While a provider says it is cold() (its model still has to load: the first search of a session) it gets
+// search.providerColdMs once, so that search does not come back without photos. The lists go to core/search_flow as `extra = {lists: [{kind: 'meaning'|'looks', items}]}` (the 6th argument
 // of runSearch), which fuses them with the keyword results by RRF. Typing never calls a provider.
 import { ERR, SiftError } from '../contract.js';
 import { groupOf } from '../core/filetypes.js';
@@ -98,6 +99,9 @@ export function createSearch(o) {
   const latest = new Map();     // `${method}:${channel}` -> seq
   let waiting = 0;
   let seq = 0;
+  const tooCold = new WeakSet();     // providers that used up their cold budget: a model that never loads holds one search
+
+  const isCold = (p) => { try { return typeof p.cold === 'function' && !tooCold.has(p) && p.cold() === true; } catch { return false; } };
 
   async function superseding(method, channel, fn, before = null) {
     const key = `${method}:${channel || 'main'}`;
@@ -159,11 +163,13 @@ export function createSearch(o) {
     const info = providerQuery(query, now(), shared);
     if (!info) return null;
     const S = (shared.constants && shared.constants.search) || {};
-    const ms = Math.max(1, Number(S.providerTimeoutMs ?? 600));
+    const warmMs = Math.max(1, Number(S.providerTimeoutMs ?? 600));
+    const coldMs = Math.max(warmMs, Number(S.providerColdMs ?? 5000));
     const lists = await Promise.all(active.map(async (p) => {
       const t0 = performance.now();
+      const cold = isCold(p);
       let timer = null;
-      const late = new Promise((r) => { timer = setTimeout(() => r(null), ms); });
+      const late = new Promise((r) => { timer = setTimeout(() => { if (cold) tooCold.add(p); r(null); }, cold ? coldMs : warmMs); });
       let items = null;
       try {
         items = await Promise.race([Promise.resolve().then(() => p.candidates(query, info)), late]);

@@ -95,6 +95,16 @@ test.describe('node: engine hooks', () => {
     await svc.search('rental contract', { mode: 'submit' });
     expect(Date.now() - t0).toBeLessThan(350);
     expect(seen[0]).toBeUndefined();
+    // a provider whose model still has to load gets providerColdMs, once
+    const cold = Object.assign(fakeProvider({ delay: 200, items: () => [{ id: lease, score: 1 }] }), { cold: () => true });
+    const w = searchWith(db, [cold], { constants: { providerTimeoutMs: 50, providerColdMs: 3000 } });
+    expect((await w.svc.search('rental contract', { mode: 'submit' })).extra.lists).toHaveLength(1);
+    const never = Object.assign(fakeProvider({ delay: 2000, items: () => [{ id: lease, score: 1 }] }), { cold: () => true });
+    const n = searchWith(db, [never], { constants: { providerTimeoutMs: 50, providerColdMs: 500 } });
+    await n.svc.search('rental contract', { mode: 'submit' });
+    const t1 = Date.now();
+    await n.svc.search('rental contract', { mode: 'submit' });
+    expect(Date.now() - t1).toBeLessThan(400);
     const bad = fakeProvider({ throws: true });
     const ok = fakeProvider({ name: 'visual', capabilities: { imageSearch: true }, items: () => [{ id: lease, score: 1 }] });
     const b = searchWith(db, [bad, ok]);

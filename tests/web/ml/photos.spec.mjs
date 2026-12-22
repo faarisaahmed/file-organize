@@ -9,14 +9,13 @@ import { setupSite, guardNetwork, collectErrors, openRealApp, fillOpfsFolder, wa
 
 const CLIP = 'tinyclip-39m';
 /**
- * [query, the photo it must find in the first three results, the reason kinds it may show]. Without kinds only the place
- * is checked: words like "a" and "on" also match stray text read from the photo, and core/search_flow then shows that
- * text as the reason instead of 'Looks like' (request in docs/progress/V2-W2-PHOTOS.md; add ['looks'] when it is done).
- * 'label' is a word that equals one of the photo's labels; the UI calls it "Looks like" too.
+ * [query, the photo it must find in the first three results]. It must be found by what it shows: 'looks', or 'label' for a
+ * word that equals one of the photo's labels. The UI calls both "Looks like".
  */
+const SHOWN = ['looks', 'label'];
 const LOOKS = [
-  ['dalmatian', 'photos/IMG_2201.jpg', ['looks']], ['tropical sunset', 'photos/IMG_2205.jpg', ['looks', 'label']],
-  ['snowy mountains', 'photos/IMG_2204.jpg', ['looks', 'label']], ['shop receipt', 'photos/IMG_2203.jpg', ['looks', 'label']],
+  ['dalmatian', 'photos/IMG_2201.jpg'], ['tropical sunset', 'photos/IMG_2205.jpg'],
+  ['snowy mountains', 'photos/IMG_2204.jpg'], ['shop receipt', 'photos/IMG_2203.jpg'],
   ['dog on a beach', 'photos/IMG_2201.jpg'], ['ginger cat on a garden path', 'photos/IMG_2202.jpg'],
   ['sunset with palm trees', 'photos/IMG_2205.jpg'], ['cup of coffee', 'photos/IMG_2206.jpg'],
 ];
@@ -52,14 +51,14 @@ test('without the helper nothing changes; with it photos are labelled and found 
   const clipRequests = () => net.all.filter((r) => r.url.includes(`/app/models/${CLIP}/`)).length;
   const idle = async () => { const s = await waitIdle(page, { timeoutMs: 9 * 60000, log }); expect(s.timedOut).toBeFalsy(); return s; };
   const findsAll = async (label) => {
-    for (const [q, file, kinds] of LOOKS) {
+    for (const [q, file] of LOOKS) {
       await expect.poll(async () => {
         const r = await runQuery(page, q, { mode: 'submit' });
         log(`${label} ${q}: ${r.hits.slice(0, 4).map((h) => `${h.relPath} (${h.reason ? h.reason.kind : '-'})`).join(' | ')} ${r.ms} ms`);
         const i = r.hits.findIndex((h) => h.relPath === file);
         if (i < 0 || i > 2) return `rank ${i + 1}`;
         const kind = r.hits[i].reason && r.hits[i].reason.kind;
-        return !kinds || kinds.includes(kind) ? 'found' : `reason ${kind}`;
+        return SHOWN.includes(kind) ? 'found' : `reason ${kind}`;
       }, { message: `${q} -> ${file}`, timeout: 30000 }).toBe('found');
     }
   };
@@ -97,6 +96,13 @@ test('without the helper nothing changes; with it photos are labelled and found 
     expect(vec.n).toBeGreaterThanOrEqual(10);
 
     await findsAll('first');
+    // "a" and "on" bring in no files
+    const beach = await runQuery(page, 'dog on a beach', { mode: 'submit' });
+    expect(beach.hits.filter((h) => h.reason && h.reason.kind === 'filename').map((h) => h.relPath)).not.toContain('dupes/a.pdf');
+    // shapes that OCR takes for letters never name a photo ("np cg y | , 4"): its labels do
+    const title = (await sql("SELECT smart_title AS t FROM files WHERE rel_path = 'photos/IMG_2201.jpg'"))[0].t;
+    log(`title of IMG_2201: ${title}`);
+    expect(title).toMatch(/\bdog\b/);
     for (const [q] of LOOKS) {
       expect(looks(await runQuery(page, q, { mode: 'typing', channel: 'typing' })), q).toEqual([]);
       expect(looks(await runQuery(page, `"${q}"`, { mode: 'submit' })), q).toEqual([]);
@@ -114,6 +120,10 @@ test('without the helper nothing changes; with it photos are labelled and found 
     await page.reload();
     await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready === true && globalThis.__sift.engine.info, null, { timeout: 60000 });
     await expect.poll(imageSearch, { timeout: 60000 }).toBe(true);
+    // the very first search waits for the text tower to load (search.providerColdMs): nobody has to search twice
+    const cold = await runQuery(page, 'dalmatian', { mode: 'submit' });
+    log(`first search after the restart: ${cold.ms} ms`);
+    expect(looks(cold)).toContain('photos/IMG_2201.jpg');
     await findsAll('restart');
     expect(await runs()).toEqual(before);
 
