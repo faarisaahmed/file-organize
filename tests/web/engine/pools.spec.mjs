@@ -71,6 +71,33 @@ test.describe('node: pools and counters', () => {
     expect([at(1), at(2), at(4), at(8), at(16), at(8, false)]).toEqual([1, 1, 3, 4, 4, 1]);
   });
 
+  test('a helper that becomes ready while its task runs does not leave the task blocked; a failing one does not loop', async () => {
+    let runs = 0;
+    let finish = null;
+    const embed = fakeStage('embed', { lane: 'embed', run: () => {
+      runs++;
+      if (runs === 1) return new Promise((r) => { finish = () => r({ blocked: 'needs_model:m' }); });
+      return runs === 2 ? { blocked: 'needs_model:m' } : {};
+    } });
+    const { db, repo, scheduler, file } = setup({ stages: [embed] });
+    const id = file('a.txt');
+    const row = () => db.get('SELECT state, error FROM tasks WHERE file_id = ?', [id]);
+    repo.enqueue(db, id, { embed: 1 });
+    scheduler.start();
+    await until(() => finish);
+    await scheduler.modelReady('other');
+    await scheduler.modelReady('m');                       // releases the blocked rows: this one is still running
+    finish();
+    await until(() => runs === 2 && row().state === 5);    // it ran again; blocked again with no new release: it waits
+    await sleep(150);
+    expect([runs, row()]).toEqual([2, { state: 5, error: 'needs_model:m' }]);
+    expect(scheduler.status().blockedByReason).toEqual({ 'needs_model:m': 1 });
+    await scheduler.modelReady('m');
+    await until(() => row().state === 2);
+    expect(runs).toBe(3);
+    scheduler.stop();
+  });
+
   // ---------------------------------------------------------------- counters
   /** The v1 full query of computeStatus, written out again here on purpose. */
   function countsByHand(db) {

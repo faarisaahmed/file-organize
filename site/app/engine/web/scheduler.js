@@ -233,6 +233,8 @@ export function createScheduler(o) {
   let retryLook = 0;                  // 0: look it up at the next tick
   const claimed = new Set();          // `${file_id}:${stage}` set to state 1 by a claim that has not resolved yet
   let lastSweep = Date.now();
+  let releases = 0;                   // modelReady() calls so far
+  const releasedAt = new Map();       // 'needs_model:<id>' -> the `releases` count of its last release
 
   // ------------------------------------------------------------------ state
   function loadPause() {
@@ -441,6 +443,7 @@ export function createScheduler(o) {
 
   async function run(lane, task, entry) {
     const stage = byName.get(task.stage);
+    const releasesAtStart = releases;
     let file;
     try { file = repo.fileRow(db, task.file_id); } catch { file = null; }
     let result;
@@ -474,7 +477,15 @@ export function createScheduler(o) {
     if (stopped) return;
     const t0 = Date.now();
     try {
-      const stored = writer.submit((d) => repo.applyResult(d, task.file_id, task.stage, result, { version: stage ? stage.version : null }));
+      const stored = writer.submit((d) => {
+        const outcome = repo.applyResult(d, task.file_id, task.stage, result, { version: stage ? stage.version : null });
+        // the helper became ready while this task ran: modelReady() has already released the blocked rows, so this one
+        // would wait for ever. Only a release since the start counts, so a stage that keeps saying "blocked" cannot loop.
+        if (outcome === 'blocked' && (releasedAt.get(String(result.blocked)) || 0) > releasesAtStart) {
+          d.run('UPDATE tasks SET state = 0, error = NULL WHERE file_id = ? AND stage = ? AND state = 5', [task.file_id, task.stage]);
+        }
+        return outcome;
+      });
       // the slot is free now: its next claim goes into the same transaction as this result. A stage that recover()
       // fails after a crash keeps its slot instead: a file that was read must not pile up in state 1 and be blamed.
       if (!CRASH_FAIL_STAGES.has(task.stage)) {
@@ -762,6 +773,7 @@ export function createScheduler(o) {
   }
 
   async function modelReady(id) {
+    releasedAt.set(`needs_model:${id}`, ++releases);
     await writer.submit((d) => d.run("UPDATE tasks SET state = 0, error = NULL, updated_at = ? WHERE state = 5 AND error = ?", [now(), `needs_model:${id}`]), { urgent: true });
     changed();
     wake(0);
