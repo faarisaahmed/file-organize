@@ -13,7 +13,7 @@
 .card-actions { display: flex; flex: none; gap: var(--s2); }
 .helpers-card .bar, .offer-card .bar { margin: var(--s1) 0; }
 
-.model-list { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.model-list { display: grid; gap: var(--s2); margin-bottom: 0; padding: 0; list-style: none; }
 .model-row {
   display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-l);
   background: var(--bg-raised); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow-1);

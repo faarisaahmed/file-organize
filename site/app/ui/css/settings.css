@@ -30,6 +30,7 @@
 .settings-group + .settings-group, .settings-panel > .tech-details { margin-top: var(--s5); }
 .settings-group > * { margin: 0; }
 .settings-group > * + * { margin-top: var(--s2); }
+.settings-group > .section-lede + .model-list { margin-top: var(--s3); }
 .section-lede, .set-note { max-width: 62ch; color: var(--text-2); font-size: var(--fs-small); }
 .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .settings-group > .row-actions { margin-top: var(--s3); }

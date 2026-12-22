@@ -3,7 +3,7 @@
 .shortcut-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--s5) var(--s6); }
 .shortcut-group .section-title, .tips .section-title { margin-bottom: var(--s2); }
 .shortcut-list, .tip-list { display: grid; margin: 0; align-items: center; font-size: var(--fs-small); }
-.shortcut-list { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: dense; }
+.shortcut-list { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: dense; column-gap: var(--s3); }
 .shortcut-list dt { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; min-height: 28px; white-space: pre; }
 .shortcut-list dd { grid-column: 1; margin: 0; color: var(--text); }
 .tip-list { grid-template-columns: max-content minmax(0, 1fr); gap: var(--s15) var(--s4); }

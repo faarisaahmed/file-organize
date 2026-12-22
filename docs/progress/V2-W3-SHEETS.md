@@ -18,6 +18,18 @@
 - `tests/web/ui/v2-sheets.spec.mjs` (pure and FakeEngine), updated `sheets-settings` and `sheets-states`.
 - `tests/e2e/shots/sheets.mjs`, set name `sheets`.
 
+## CI (Linux browser runs, fixtures of run 51102489659)
+- 51110963160 (79092ca): one failure in this package (6 px bar), fixed in 3429b0d.
+- 51113415266 (2518a0b), 51116249204 (030abd7): all specs of this package pass. The runs are red because of other
+  packages: speech, `v2-shell`, `v2-mac-caps`, and two web-e2e rows ("passport drawer", "is:unnamed type:photo").
+- The contrast specs attach a picture of each sheet, light and dark, to `playwright-report` (uploaded when web fails).
+  Reviewed there, with the runner's fonts.
+
+## Left
+- The last commit (spacing in Helpers and Shortcuts, Home card icon) has had no browser run.
+- Mac runners were full: unit-py, mac-e2e and the Mac screenshots had not started. To get the shots:
+  `gh workflow run ci.yml --ref main -f sets=sheets -f shots_only=true`.
+
 ## Requests for other owners
 - `css/welcome.css` uses the old token alias `--fs-pill` once (`.folder-badge`): use `--fs-micro`. The alias stays in
   `tokens.css` until then.

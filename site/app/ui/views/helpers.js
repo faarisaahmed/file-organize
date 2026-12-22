@@ -406,7 +406,8 @@ export function mount(ctx) {
     card.className = `helpers-card is-${st.mode}`;
     const b = st.bundle;
     const host = b.host === 'this site' ? 'this site' : `${b.host} (fixed, verified versions)`;
-    const icon = h('span', { class: ['card-icon', 'kind-tile', st.speech ? 'k-audio' : 'k-photo'], 'aria-hidden': 'true' }, dom.icon(st.speech ? 'waveform' : 'photo'));
+    const speech = st.model ? isSpeech(st.model) : st.speech;       // a download in progress or stopped shows its own icon
+    const icon = h('span', { class: ['card-icon', 'kind-tile', speech ? 'k-audio' : 'k-photo'], 'aria-hidden': 'true' }, dom.icon(speech ? 'waveform' : 'photo'));
     if (st.mode === 'offer') {
       put(card, icon, h('div', { class: 'card-main' },
         h('p', { class: 'card-title' }, cardText(st, av)),

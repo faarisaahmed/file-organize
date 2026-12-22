@@ -250,6 +250,8 @@ test('Settings › Helpers: a card per feature, built-in meaning, one Download f
   expect(await cards.evaluateAll((els) => els.map((e) => e.dataset.feature))).toEqual(['meaning', 'photos', 'speech', 'speech-multi', 'ocr']);
   const card = (id) => panel(page).locator(`.model-row[data-model="${id}"]`);
   await expect(card('potion-base-8M')).toContainText('Built in');
+  const lede = await panel(page).locator('.section-lede').boundingBox();
+  expect((await cards.first().boundingBox()).y - lede.y - lede.height).toBeGreaterThanOrEqual(8);
   await expect(card('potion-base-8M').locator('.model-state')).toHaveText('Ready');
   await expect(card('ppocr-v5')).toContainText('28 MB · from this site · Apache-2.0 licence');
   await card('moonshine-base').getByRole('button', { name: 'Download 89 MB' }).click();
@@ -339,6 +341,9 @@ test('shortcuts sheet: the palette, the sidebar, Quick Look and the file menu, i
     return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2);
   }));
   expect(Math.max(...dy)).toBeLessThan(3);
+  // and never touches its text
+  const gap = await s.locator('.shortcut-list').first().evaluate((dl) => Math.min(...[...dl.querySelectorAll('dt')].map((dt) => dt.getBoundingClientRect().left - dt.nextElementSibling.getBoundingClientRect().right)));
+  expect(gap).toBeGreaterThanOrEqual(8);
 });
 
 /** Text under 4.5:1 inside `sel`: [text, ratio]. Backgrounds are composited from the element up; disabled controls are exempt. */
