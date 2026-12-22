@@ -10026,8 +10026,6 @@
     "scope": null,
     "terms": [
      "harbour",
-     "on",
-     "a",
      "zebraquux"
     ],
     "tier": "closest",
@@ -11798,10 +11796,7 @@
     "q": "the ferry with a zebraquux",
     "scope": null,
     "terms": [
-     "the",
      "ferry",
-     "with",
-     "a",
      "zebraquux"
     ],
     "tier": "closest",

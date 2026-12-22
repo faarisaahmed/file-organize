@@ -468,7 +468,8 @@ def _closest(db: Any, pq: Any, opts: dict, now: float, sh: dict) -> tuple[list[s
     if ex["total"] <= 0 or not ex["ids"]:
         return missing, None, None
     ids = ex["ids"][:cap]
-    return missing, cq2, {"tier": "closest", "total": len(ids), "ids": ids,
+    skipped = {t.text.casefold() for t in terms if not any(t is x for x in telling)}
+    return missing, cq2, {"tier": "closest", "skipped": skipped, "total": len(ids), "ids": ids,
                           "scores": {i: ex["scores"].get(i, 0.0) for i in ids}, "names_hl": False, "full": True}
 
 # --------------------------------------------------------------------------- fusion with meaning / photo search
@@ -666,7 +667,8 @@ def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Option
     pending = _pending(db)
     return {"q": q, "total": total, "tier": ex["tier"], "hits": hits, "offset": offset, "limit": limit,
             "chips": [dict(c) for c in cq.chips], "scope": cq.scope, "warnings": list(cq.warnings),
-            "terms": list(cq.terms), "corrected": corrected, "didYouMean": did, "pending": pending,
+            "terms": [t for t in cq.terms if t.casefold() not in ex.get("skipped", ())],
+            "corrected": corrected, "didYouMean": did, "pending": pending,
             "missing": missing, "tookMs": round((time.perf_counter() - t0) * 1000.0, 1)}
 
 # --------------------------------------------------------------------------- facets

@@ -487,7 +487,8 @@ function closest(db, pq, opts, now, sh) {
   const ex = execute(db, cq2, { ...opts, sort: 'relevance', offset: 0, limit: cap }, now, sh, true);
   if (ex.total <= 0 || !ex.ids.length) return [missing, null, null];
   const ids = ex.ids.slice(0, cap);
-  return [missing, cq2, { tier: 'closest', total: ids.length, ids, scores: new Map(ids.map((i) => [i, ex.scores.get(i) ?? 0.0])), namesHl: false, full: true }];
+  const skipped = new Set(terms.filter((t) => !telling.includes(t)).map((t) => casefold(t.text)));
+  return [missing, cq2, { tier: 'closest', total: ids.length, ids, scores: new Map(ids.map((i) => [i, ex.scores.get(i) ?? 0.0])), namesHl: false, full: true, skipped }];
 }
 
 // --------------------------------------------------------------------------- fusion with meaning / photo search
@@ -676,7 +677,7 @@ export function runSearch(db, q, opts, now, shared, extra = null) {
   return {
     q, total, tier: ex.tier, hits, offset, limit,
     chips: cq.chips.map((c) => ({ ...c, span: [...c.span] })), scope: cq.scope, warnings: [...cq.warnings],
-    terms: [...cq.terms], corrected, didYouMean: did, pending: pend, missing,
+    terms: ex.skipped ? cq.terms.filter((t) => !ex.skipped.has(casefold(t))) : [...cq.terms], corrected, didYouMean: did, pending: pend, missing,
     tookMs: pyRound(nowMs() - t0, 1),
   };
 }

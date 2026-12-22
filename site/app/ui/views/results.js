@@ -485,7 +485,10 @@ export function mount(ctx) {
     closest.hidden = !(res && res.tier === 'closest' && res.total > 0);
     if (closest.hidden) return;
     const missing = (res.missing || []).filter(Boolean);
-    const words = (missing.length ? missing : plainWords(store.get('text'))).slice(0, 4);
+    const used = new Set((res.terms || []).map((t) => t.toLowerCase()));          // without "a", "on": the search left them out
+    const typed = plainWords(store.get('text'));
+    const telling = typed.filter((w) => used.has(w.toLowerCase()));
+    const words = (missing.length ? missing : telling.length ? telling : typed).slice(0, 4);
     closest.append(h('span', { class: 'res-closest-title' }, 'No file has all these words. Closest matches:'),
       h('span', { class: 'res-closest-words' }, words.map((w) =>
         h('button', { type: 'button', class: 'chip', 'data-suggest': 'remove-word', 'data-word': w, onclick: () => dropWord(w) }, icon('x'), `Remove ${w}`))));

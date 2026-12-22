@@ -98,6 +98,7 @@ test('without the helper nothing changes; with it photos are labelled and found 
     await findsAll('first');
     // "a" and "on" bring in no files
     const beach = await runQuery(page, 'dog on a beach', { mode: 'submit' });
+    expect(beach.terms).toEqual(['dog', 'beach']);
     expect(beach.hits.filter((h) => h.reason && h.reason.kind === 'filename').map((h) => h.relPath)).not.toContain('dupes/a.pdf');
     // shapes that OCR takes for letters never name a photo ("np cg y | , 4"): its labels do
     const title = (await sql("SELECT smart_title AS t FROM files WHERE rel_path = 'photos/IMG_2201.jpg'"))[0].t;
