@@ -92,7 +92,7 @@ The speech clips are tones, so 17 a minute is the cost of a clip without words. 
 - The first rescan (2.38 s, cold cache) is still slower than v1's 0.85 s on macOS; repeated ones are not.
 
 ## CI
-Every engine spec passed in each full `web` run; what failed in them are UI and photo specs of other packages.
+Every engine spec passed in each full `web` run on a Mac, and in the last Linux one; what failed in them are UI and photo specs of other packages.
 | Run | Commit | `web` | Failed | Failed first, passed on retry (engine) |
 | --- | --- | --- | --- | --- |
 | 50999791792 | ff23f9a | 458 passed, 2 failed, 4 flaky | v2-firstrun:578, v2-shell:353 | engine:639, lifecycle:107, pools "thumbnails appear", providers:1111 |
