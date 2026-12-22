@@ -42,6 +42,7 @@ import { createScheduler, poolSizes } from './scheduler.js';
 import { createFs } from './fs.js';
 import { createSearch } from './search.js';
 import { createRender } from './render.js';
+import { refreshTitles } from './retitle.js';
 import { createUserData, readSettings, storageEstimate, wipeWorkerSide } from './storage.js';
 import { createTabLock } from './tabs.js';
 import { derive, bestDate } from '../core/derive.js';
@@ -631,6 +632,7 @@ export function startLeader({ port }) {
       .then(() => { x.ok = true; }, () => { x.ok = false; })))
       .then(() => { lastCaps = JSON.stringify(engineCaps()); });
     if (!dbs.readonly) backfillStages().catch(() => {});
+    refreshTitles(ctx).catch(() => {});                       // titles stored by older rules, once, in the background
     let warmTries = 0;
     const warmLater = () => {
       const t = setTimeout(() => {

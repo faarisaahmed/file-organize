@@ -193,7 +193,7 @@ export function mount(ctx) {
       const x = h('button', { type: 'button', class: 'qpill-x', tabindex: '-1', 'aria-label': `Remove ${label}` }, icon('x'));
       const el = h('span', {
         class: ['qpill', p.natural && 'natural', p.negated && 'negated', p.key === 'scope' && 'scope', p.provisional && 'provisional', i === selectedPill && 'selected'],
-        role: 'listitem', title: p.natural ? 'Sift read this as a date' : (p.raw || label), 'data-raw': p.raw || '', 'data-key': p.key || '',
+        role: 'listitem', title: p.natural ? `Sift read “${p.raw}” as a filter. Remove it to search for the words.` : (p.raw || label), 'data-raw': p.raw || '', 'data-key': p.key || '',
       }, h('button', { type: 'button', class: 'qpill-label', tabindex: '-1', 'aria-haspopup': 'menu' }, label), x);
       el.querySelector('.qpill-label').addEventListener('click', (ev) => {
         ev.stopPropagation();

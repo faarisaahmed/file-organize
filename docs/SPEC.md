@@ -65,7 +65,7 @@ undoable.
 | "allow tons of file formats" | ~400 extensions detected; text from PDF, Office (docx/xlsx/pptx/doc/xls/ppt), OpenDocument, iWork, RTF, HTML, EPUB, email (eml/mbox), notebooks, archives (member names), data files, subtitles, fonts; metadata from images (EXIF incl. HEIC), audio tags, video tracks | spike formats | spike web-formats |
 | "recognize programming languages" | Language detection for ~590 programming languages from one shared `languages.json` (GitHub Linguist v9.8.2 + overrides); code symbols indexed and split (`parseInvoice` → parse invoice); `lang:` filter; syntax-highlighted preview | `sift_lang.py` | `lang.js` (identical output on 3,713 files) |
 | "be very easy to organize and use" | Automatic categories and smart titles, suggestion chips instead of syntax, one-click tag suggestions, selection bar, ⌘Z undo | yes | yes |
-| "so I don't need to give paragraph long titles to each file" | Smart titles shown in place of junk names (from embedded title, top OCR line, first spoken sentence, main code symbol, or a metadata title such as "Photo · 3 Mar 2024, 14:02 · iPhone 13" that is never empty for media); findable by content so names stop mattering; `is:unnamed` + previewed batch rename to `YYYY-MM-DD Title.ext` | yes | yes |
+| "so I don't need to give paragraph long titles to each file" | Smart titles shown in place of junk names (from embedded title, top OCR line, first spoken sentence, main code symbol, or a metadata title such as "Photo · 3 Mar 2024 · iPhone 13" that is never empty for media); findable by content so names stop mattering; `is:unnamed` + previewed batch rename to `YYYY-MM-DD Title.ext` | yes | yes |
 
 ### 1.2 Parity table (what differs, and why)
 
@@ -3243,7 +3243,7 @@ counting all but one per group.
      photo's shapes (`readable` in both ports; screenshot: the top-most such line);
   5. audio/video: first transcript sentence of ≥ 4 words (cut at 60 chars on a word boundary + `…`);
   6. labels: top 2 labels ≥ 0.6 joined (`"dog, beach"`);
-  7. **media metadata title (never None for image/audio/video)**: image `"Photo · 3 Mar 2024, 14:02 · iPhone 13"`
+  7. **media metadata title (never None for image/audio/video)**: image `"Photo · 3 Mar 2024 · iPhone 13"`
      (`"Screenshot · …"` for cats bit 1; camera part omitted when null), audio `"Recording · 2 min · 5 Jun 2024"`
      (`"Audio"` when not a recording), video `"Video · 0:41 · 2 Jun 2024"` — date = `best_date` in `tz`, English
      month abbreviations;
@@ -3649,7 +3649,7 @@ Fonts: first of `/System/Library/Fonts/Supplemental/Arial.ttf`, `/System/Library
 | `private/.env`, `private/id_ed25519` | text with an OpenSSH private-key header built at runtime by concatenation (`'-----BEGIN ' + 'OPENSSH PRIVATE KEY-----'`) and an obviously fake body, so no literal key block is committed to the public repo (secret scanning) | `PRIVATE KEY` must **not** match content; `name:id_ed25519` finds the name | — |
 | `links/key-link` → `../private/id_ed25519`, `links/loop` → `.` | symlinks (skipped where the filesystem has none) | never read; `name:key-link` finds a names-only row | — |
 | `net/clip.mp4`, `net/list.ffconcat`, `net/remote.svg`, `net/remote.pptx` | an HLS playlist renamed `.mp4`, an ffconcat file, an SVG and a pptx with external image links, all pointing at `http://127.0.0.1:<test port>/` (port substituted by the test) | used by `test_no_fetch.py` (G1): zero listener hits | — |
-| `misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg` | Pillow photo, no text, EXIF camera | `is:unnamed` | smart title "Photo · 3 Mar 2024, 10:11 · …" |
+| `misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg` | Pillow photo, no text, EXIF camera | `is:unnamed` | smart title "Photo · 3 Mar 2024 · …" |
 | `dupes/a.pdf`, `dupes/copy of a.pdf` | identical bytes | `is:duplicate` → both | — |
 | `misc/IMG_0001.JPG` vs `misc/img_0001.jpg` | case-variant names (only on case-sensitive temp dirs; else skipped) | organize conflict tests | — |
 

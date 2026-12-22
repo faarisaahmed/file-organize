@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { startServer, open, calls } from './sheets-util.mjs';
 import { helperCards, helperOffers, looksForeign, featureOf, downloadLabel, OFFER_TEXT_PHOTOS } from '../../../site/app/ui/views/helpers.js';
 import { stageRows } from '../../../site/app/ui/views/activity.js';
-import { renameEffect } from '../../../site/app/ui/views/settings.js';
+import { renameEffect, locationRows } from '../../../site/app/ui/views/settings.js';
 import { ICON_NAMES } from '../../../site/app/ui/dom.js';
 import * as fmt from '../../../site/app/ui/format.js';
 
@@ -67,6 +67,10 @@ test('pure: one card per feature, the segment finder folded into speech, legacy 
   expect(featureOf({ id: 'whisper-base', label: 'Speech recognition' })).toBe('speech');
   expect(featureOf({ id: 'tesseract-eng', label: 'Text in images' })).toBe('ocr');
   expect(helperCards(null)).toEqual([]);
+  // the engine sends a legacy model once more when it is not installed: no card, and no offer to download it
+  for (const state of ['absent', 'failed']) {
+    expect(helperCards([SPEECH({ state: 'ready' }), M('whisper-tiny.en', 'speech', 43, { role: 'legacy', state })]).map((c) => c.id)).toEqual(['moonshine-base']);
+  }
 });
 
 test('pure: a download button never says 0 bytes', () => {
@@ -117,6 +121,16 @@ test('pure: renaming onto another tag is a merge, a change of case is not', () =
   expect(renameEffect(tags, 'receipts', ' receipts ')).toBe('same');
   expect(renameEffect(tags, 'receipts', '')).toBe('same');
   expect(renameEffect(tags, 'receipts', 'invoices')).toBe('rename');
+});
+
+test('pure: where the data is, without "0 bytes" for what the browser only measures as a whole', () => {
+  const web = [{ label: 'Index, journal and thumbnails (this browser, OPFS /sift)', path: 'OPFS /sift/pool', bytes: 218e6 },
+    { label: 'App files and downloaded models (Cache Storage "sift-*")', path: 'Cache Storage sift-*', bytes: 0 }];
+  expect(locationRows(web, false)).toEqual([{ label: 'Index, journal and thumbnails', path: 'OPFS /sift/pool', bytes: 218e6 },
+    { label: 'App files and downloaded models', path: 'Cache Storage sift-*', bytes: null }]);
+  expect(locationRows([{ label: 'Index', path: '~/a', bytes: 5 }, { label: 'Logs', path: '~/b', bytes: 0 }], true).map((r) => r.bytes)).toEqual([5, 0]);
+  expect(locationRows([{ label: 'Sample library (this tab only, in memory)', path: 'Nothing is stored', bytes: 0 }], false)[0].bytes).toBe(0);
+  expect(locationRows(null, false)).toEqual([]);
 });
 
 test('pure: ICON_NAMES is exactly the sprite', () => {

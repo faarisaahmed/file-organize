@@ -657,10 +657,23 @@ SECRET_OCR = [
     [("Password1:", 0.05), ("hunter two blue", 0.2)], [("Wifi pass:", 0.05), ("hunter two blue", 0.2)],
     [("Passwords:", 0.05), ("kestrel nine red", 0.1), ("hunter two blue", 0.2)],
     [("Password", 0.05), ("kestrel nine red", 0.1), ("Thanks for staying here", 0.2)],
+    # the same secrets by other names
+    [("WPA key: hunter22", 0.1)], [("WPA2-PSK: hunter two blue", 0.1)], [("Network security key", 0.05), ("hunter two blue", 0.2)],
+    [("Security code 991", 0.1)], [("Door code: four eight two one", 0.1)], [("Contrase\u00f1a: hola123", 0.1)],
+    [("CONTRASE\u00d1A DEL WIFI: hola azul", 0.1)], [("Contrasen\u0303a hola123", 0.1)], [("WLAN-Kennwort: blaues Haus", 0.1)],
+    [("Mot de passe : maison bleue", 0.1)], [("Mots de passe", 0.05), ("maison bleue", 0.1), ("porte verte", 0.2)], [("Senha: casa azul", 0.1)],
+    [("\u5bc6\u7801\uff1ahunter22", 0.1)], [("4111 1111 1111 1111", 0.1)], [("Visa 4111-1111-1111-1111 exp 12/29", 0.1)],
+    [("4111111111111111 valid thru", 0.1)], [("5555 5555 5555 4444 12/29 Harbour Bank", 0.1)], [("6011.1111.1111.1117 Harbour Bank", 0.1)],
+    [("3056 930902 5904 Harbour Club", 0.1)], [("4222222222222 Harbour Bank", 0.1)], [("3782 822463 10005 Amex", 0.1)], [("Forgot password? 4111 1111 1111 1111", 0.1)],
     # no secret
     [("Boarding pass: Lisbon to Porto", 0.1)], [("Boarding pass 77 gate B", 0.1)], [("Pass 12 Fail: 3 tests", 0.1)], [("Mountain pass road closed", 0.1)],
     [("Passwordless login explained", 0.1)], [("Ibanez guitar catalogue", 0.1)], [("Pins and needles workshop", 0.1)],
-    [("Compass words of wisdom", 0.1)], [("Business card nominations", 0.1)]]
+    [("Compass words of wisdom", 0.1)], [("Business card nominations", 0.1)],
+    [("Security code review notes", 0.1)], [("Network key findings report", 0.1)], [("Encryption WPA2-PSK enabled", 0.1)],
+    # numbers that are no card: a wrong check digit, or a phone, order, tracking number or ISBN whose digits happen to fit
+    [("Harbour 4111111111111112 shipped", 0.1)], [("Harbour 4111 1111 1111 1112 shipped", 0.1)], [("Order 4111111111111111 shipped", 0.1)],
+    [("Tracking no: 4111 1111 1111 1111", 0.1)], [("Harbour +4222222222222 office", 0.1)], [("Tel 4222222222222 harbour", 0.1)],
+    [("Harbour 9783161484100 paperback", 0.1)], [("Harbour 978-3-16-148410-0 paperback", 0.1)], [("Harbour office 1709474520123 log", 0.1)], [("Desenhar uma casa", 0.1)], [("Call 0800 1234 5678 today", 0.1)]]
 SECRET_TEXT = [
     "The wifi password is lighthouse 4821", "Lighthouse is the wifi password today", "Password policy for all employees",
     "Password-protected zip files explained here", "My password: hunter two forever", "Password:\ncorrect horse battery staple",
@@ -670,7 +683,10 @@ SECRET_TEXT = [
     "Passwords: hunter2x99 and kestrel", "My WiFiPassword: hunter two blue", "WIFIPASSWORD hunter2x99 upstairs", "The password1: hunter two blue",
     "PINs: 4821 and 9921", "The wifi pass is hunter two", "Card num: 4111 1111 1111 1111", "Passwords:\nhunter\nkestrel nine red blue",
     "The password for the guest wifi is hunter two", "Password (guest): hunter two blue", "Passwords and how we store them",
-    "Boarding pass: Lisbon to Porto", "Spinning class: how to start"]
+    "Boarding pass: Lisbon to Porto", "Spinning class: how to start",
+    "The WPA key is hunter two blue", "My security code is 991 today", "La contrase\u00f1a es hola casa azul", "Das Kennwort lautet blaues Haus",
+    "Le mot de passe est maison bleue", "Network security key:\nhunter two blue seven", "Pay with 4111 1111 1111 1111 today",
+    "Security code review for the harbour app", "Our network key findings this year"]
 
 
 def gen_smarttitle() -> list:

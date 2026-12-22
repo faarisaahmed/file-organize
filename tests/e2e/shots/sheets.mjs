@@ -68,10 +68,17 @@ export async function run(t) {
 
   await t.step('banner', async () => {
     await show(page, null);
-    await page.evaluate(() => globalThis.__sift.engine.emit('storage', { usage: 900e6, quota: 1000e6, persisted: true }));
+    // the state a 'storage' event of the engine sets (the real engine has no way to send one from here)
+    const real = await page.evaluate(() => {
+      const { store } = globalThis.__sift;
+      const was = store.get('storage');
+      store.set({ storage: { usage: 900e6, quota: 1000e6, persisted: true } });
+      return was;
+    });
     await page.locator('.banner').waitFor({ timeout: 10000 });
     await page.waitForTimeout(500);
     await t.shoot('banner');
+    await page.evaluate((s) => globalThis.__sift.store.set({ storage: s }), real);
   });
 
   await t.step('phone', async () => {

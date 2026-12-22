@@ -141,6 +141,37 @@ test.describe('pills ↔ q (§3.2)', () => {
     expect(a.pills[0].provisional).toBeUndefined();
   });
 
+  test('a natural pill the engine no longer reports goes back into the text where it stood', () => {
+    const year = (span) => chip('date', '2023', 'in 2023', span, { natural: true });
+    const a = absorb([], 'harbour in 2023 ', { q: 'harbour in 2023 ', chips: [year([8, 15])] }, 'typing');
+    expect([a.pills.map((p) => p.raw), a.text]).toEqual([['in 2023'], 'harbour ']);
+    const text = 'harbour report.docx';
+    const q = composeQ(a.pills, text);
+    for (const mode of ['typing', 'submit']) {
+      const b = absorb(a.pills, text, { q, chips: [] }, mode);
+      expect([b.pills, b.text, b.changed]).toEqual([[], 'harbour in 2023 report.docx', true]);
+    }
+    // the space typed after a pill does not stay in front of the words
+    expect(absorb([year([0, 7])], ' report.docx', { q: 'in 2023  report.docx', chips: [] }, 'typing').text).toBe('in 2023 report.docx');
+    // confirmed in between, it still knows its place; two of them keep their order
+    const c = absorb(a.pills, 'harbour rep', { q: 'in 2023 harbour rep', chips: [year([0, 7])] }, 'typing');
+    expect(absorb(c.pills, text, { q, chips: [] }, 'typing').text).toBe('harbour in 2023 report.docx');
+    const two = [chip('type', 'pdf', 'pdfs', [0, 4], { natural: true }), year([5, 12])];
+    expect(absorb(two, 'report.docx ', { q: 'pdfs in 2023 report.docx ', chips: [] }, 'typing').text).toBe('pdfs in 2023 report.docx ');
+  });
+
+  test('a natural pill stays for a stale or failed result, while nothing follows it, and when it was picked or is key:value', () => {
+    const month = chip('date', 'march', 'from march', [0, 10], { natural: true });
+    expect(absorb([month], 'report.docx', { q: 'from march rep', chips: [] }, 'typing').changed).toBe(false);
+    expect(absorb([month], 'report.docx', { q: 'from march report.docx' }, 'typing').pills.length).toBe(1);
+    expect(absorb([month], 'report.docx', null, 'typing').pills.length).toBe(1);
+    expect(absorb([month], '', { q: 'from march', chips: [] }, 'typing').pills.length).toBe(1);   // its year may follow
+    const picked = absorb([provisionalPill('from march')], 'x', { q: 'from march x', chips: [month] }).pills;
+    expect(absorb(picked, 'report.docx', { q: 'from march report.docx', chips: [] }).pills.map((p) => p.raw)).toEqual(['from march']);
+    const typed = [chip('type', 'pdf', 'type:pdf', [0, 8])];
+    expect(absorb(typed, 'report.docx', { q: 'type:pdf report.docx', chips: [] }).pills.length).toBe(1);
+  });
+
   test('astral characters: spans are code points', () => {
     const text = '🎉 notes tag:x ';
     const res = { q: text, chips: [chip('tag', 'x', 'tag:x', [8, 13])] };

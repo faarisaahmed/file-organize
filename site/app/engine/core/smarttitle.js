@@ -45,6 +45,19 @@ const PASS_SET = /^ ?[0-9]{0,2} ?[:=\uff1a]/;
 const PASS_CODE = /^ [^ ]*[0-9][^ ]*$/;
 const PASS_OTHER = new RegExp('(?<![a-z0-9])(?:boarding|bus|day|season|ski|lift|gate|travel|train|rail|metro|tram|ferry|museum|city|park|parking'
   + '|press|hall|gym|festival|event|concert|weekend|weekly|monthly|annual|mountain|tests?|checks?)[ -]$', 'i');
+// the same secrets by other names, looked for when no word above gives a value: a password in other languages, a Wi-Fi key,
+// a security or door code (the last two only with a value or alone on their line), and a card number without any label
+const WORD_ABROAD = new RegExp(String.raw`contrase(?:[\u00f1\u00d1]|n\u0303?)as?(?![a-z])|kennw(?:o|[\u00f6\u00d6])rt(?:er)?|wachtwoord(?:en)?|mots? de passe|palavras?[ -]passe|(?<![a-z0-9])senhas?(?![a-z])`
+  + String.raw`|\u5bc6\u7801|\u5bc6\u78bc|\u30d1\u30b9\u30ef\u30fc\u30c9|\ube44\ubc00\ubc88\ud638`, 'i');
+const VALUE_ABROAD = /^(?: (?:es|son|is|ist|sind|lautet|est|sont|[\u00e9\u00c9]) [^ ]|(?: [^ :=\uff1a]+){1,5} ?[:=\uff1a] ?[^ ])/i;
+const WIFI_KEY = new RegExp(String.raw`(?<![a-z0-9])(?:wpa[23]?|wep|wi[ -]?fi|wlan|wireless|network|router)[ _-]?(?:psk |security |network )?keys?(?![a-z])`
+  + String.raw`|(?<![a-z0-9])wpa[23]?[ -]?psk(?= ?[:=\uff1a])`, 'i');
+const CODE = /(?<![a-z0-9])(?:security|access|entry|door|gate|alarm) ?codes?(?![a-z])/i;
+// 13 to 19 digits in the groups cards are printed in, or in one piece with the length of a card that starts so
+const CARD = new RegExp(String.raw`(?<![0-9+])(?:[2-6][0-9]{3}(?:[ .-][0-9]{4}){3}(?:[ .-]?[0-9]{1,3})?|3[0-9]{3}[ .-][0-9]{6}[ .-][0-9]{4,5}|4[0-9]{3}(?:[ .-][0-9]{3}){3}`
+  + String.raw`|4[0-9]{12}|3[068][0-9]{12}|3[47][0-9]{13}|[2-6][0-9]{15}|[4-6][0-9]{16,18})(?![0-9])`, 'g');
+const CARD_NOT = new RegExp(String.raw`(?<![a-z])(?:orders?|invoice|tracking|parcel|shipment|booking|ref|reference|serial|isbn|ean|imei|tel|telephone|phone|mobile|whatsapp|fax|call)`
+  + String.raw`(?: ?(?:no|nr|number|id))?[ .:=#\uff1a]*$`, 'i');
 const INDEX = /^ ?[0-9]{1,2}(?![0-9])/;
 const PIN_WORD = /^[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*$/i;
 const BARE_REST = new RegExp(`[^${PY_WS_BODY}.,:;=#*\\-\\u2013\\u2014\\uff1a]`, 'u');
@@ -155,8 +168,7 @@ function readable(s) {
 /** The first secret named in a line -> [label, rest of the line after the word, does the line hold its value?, is the word a
  * plural?], or null. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence),
  * 'card no' only the last two ways ('this card no longer works'), 'pass' as said at PASS_AFTER. */
-function secretLabel(text) {
-  text = text || '';
+function namedSecret(text) {
   for (const m of text.matchAll(SECRET)) {
     const w = m[1].toLowerCase().replace(/[ _-]/g, '');
     const before = text.slice(0, m.index);
@@ -174,6 +186,48 @@ function secretLabel(text) {
     return [w.startsWith('iban') ? 'Bank account (IBAN)' : 'Payment card', rest, given || digit, many];
   }
   return null;
+}
+
+/** The check digit of a card number. */
+function luhn(digits) {
+  let total = 0;
+  [...digits].reverse().forEach((c, i) => {
+    const n = Number(c) * (1 + (i % 2));
+    total += n > 9 ? n - 9 : n;
+  });
+  return total % 10 === 0;
+}
+
+/** Like namedSecret, for the names at WORD_ABROAD. A card number must have the right check digit and must not follow a word
+ * like 'order' or 'tel'. Digits after its 16 can be a date or a CVV ('4111 1111 1111 1111 12/29'). */
+function otherSecret(text) {
+  for (const m of text.matchAll(CARD)) {
+    const digits = m[0].replace(/[ .-]/g, '');
+    if ((luhn(digits) || (digits !== m[0] && luhn(digits.slice(0, 16)))) && !CARD_NOT.test(text.slice(0, m.index))) {
+      return ['Payment card', m[0], true, false];
+    }
+  }
+  for (const [rx, label] of [[WORD_ABROAD, 'Password'], [WIFI_KEY, 'Wi-Fi password'], [CODE, 'Security code']]) {
+    const m = rx.exec(text);
+    if (!m) continue;
+    const rest = text.slice(m.index + m[0].length);
+    const abroad = rx === WORD_ABROAD;
+    const given = SECRET_VALUE.test(rest) || (abroad && VALUE_ABROAD.test(rest));
+    if (abroad || given || bareLabel(rest)) {
+      const w = m[0].toLowerCase();
+      return [abroad && WIFI.test(text) ? 'Wi-Fi password' : label, rest, given, w.endsWith('s') || w.startsWith('mots')];
+    }
+  }
+  return null;
+}
+
+/** The secret a line names, one with its value first. */
+function secretLabel(text) {
+  text = text || '';
+  const got = namedSecret(text);
+  if (got && got[2]) return got;
+  const other = otherSecret(text);
+  return other && (other[2] || !got) ? other : got;
 }
 
 /** Nothing but an index ('Password 1') and punctuation after the word: its value is on the next line. */

@@ -83,6 +83,31 @@ test('names and idioms that only look like phrases stay plain words', async ({ p
   expect(app.errors).toEqual([]);
 });
 
+for (const q of ['in 2023 report.docx', 'harbour in 2023 report.docx', 'march madness', 'summer camp notes']) {
+  test(`"${q}" typed key by key ends as plain words`, async ({ page }) => {
+    const app = await boot(page);
+    await page.focus('#search-input');
+    // slow enough for a search, and with it a chip, at the space after a phrase
+    for (const word of q.split(/(?<= )/)) {
+      await page.keyboard.type(word, { delay: 30 });
+      if (word === '2023 ') await expect(labels(page)).toHaveText(['2023']);
+    }
+    await expect(page.locator('.qpill')).toHaveCount(0);
+    await expect(page.locator('#search-input')).toHaveValue(q);
+    expect(await page.evaluate(() => document.getElementById('search-input').selectionStart)).toBe(q.length);
+    await page.press('#search-input', 'Enter');
+    await expect.poll(() => lastQ(page)).toBe(q);
+    await expect(page.locator('.qpill')).toHaveCount(0);
+    expect(app.errors).toEqual([]);
+  });
+}
+
+test('the tooltip of a natural chip names the words that were read, also for types and sizes', async ({ page }) => {
+  await boot(page);
+  await search(page, 'big videos last summer');
+  await expect(page.locator('.qpill').first()).toHaveAttribute('title', /“big videos” as a filter/);
+});
+
 test('a month that is still being typed waits for its year before it becomes a chip', async ({ page }) => {
   const app = await boot(page);
   await page.focus('#search-input');

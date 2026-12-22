@@ -46,6 +46,24 @@ _PASS_SET = re.compile(r" ?[0-9]{0,2} ?[:=\uff1a]", re.A)
 _PASS_CODE = re.compile(r" [^ ]*[0-9][^ ]*", re.A)
 _PASS_OTHER = re.compile(r"(?<![a-z0-9])(?:boarding|bus|day|season|ski|lift|gate|travel|train|rail|metro|tram|ferry|museum|city|park|parking"
                          r"|press|hall|gym|festival|event|concert|weekend|weekly|monthly|annual|mountain|tests?|checks?)[ -]$", re.I | re.A)
+# the same secrets by other names, looked for when no word above gives a value: a password in other languages, a Wi-Fi key,
+# a security or door code (the last two only with a value or alone on their line), and a card number without any label
+_WORD_ABROAD = re.compile(
+    r"contrase(?:[\u00f1\u00d1]|n\u0303?)as?(?![a-z])|kennw(?:o|[\u00f6\u00d6])rt(?:er)?|wachtwoord(?:en)?|mots? de passe|palavras?[ -]passe|(?<![a-z0-9])senhas?(?![a-z])"
+    r"|\u5bc6\u7801|\u5bc6\u78bc|\u30d1\u30b9\u30ef\u30fc\u30c9|\ube44\ubc00\ubc88\ud638", re.I | re.A)
+_VALUE_ABROAD = re.compile(
+    r" (?:es|son|is|ist|sind|lautet|est|sont|[\u00e9\u00c9]) [^ ]|(?: [^ :=\uff1a]+){1,5} ?[:=\uff1a] ?[^ ]", re.I | re.A)
+_WIFI_KEY = re.compile(
+    r"(?<![a-z0-9])(?:wpa[23]?|wep|wi[ -]?fi|wlan|wireless|network|router)[ _-]?(?:psk |security |network )?keys?(?![a-z])"
+    r"|(?<![a-z0-9])wpa[23]?[ -]?psk(?= ?[:=\uff1a])", re.I | re.A)
+_CODE = re.compile(r"(?<![a-z0-9])(?:security|access|entry|door|gate|alarm) ?codes?(?![a-z])", re.I | re.A)
+# 13 to 19 digits in the groups cards are printed in, or in one piece with the length of a card that starts so
+_CARD = re.compile(
+    r"(?<![0-9+])(?:[2-6][0-9]{3}(?:[ .-][0-9]{4}){3}(?:[ .-]?[0-9]{1,3})?|3[0-9]{3}[ .-][0-9]{6}[ .-][0-9]{4,5}|4[0-9]{3}(?:[ .-][0-9]{3}){3}"
+    r"|4[0-9]{12}|3[068][0-9]{12}|3[47][0-9]{13}|[2-6][0-9]{15}|[4-6][0-9]{16,18})(?![0-9])", re.A)
+_CARD_NOT = re.compile(
+    r"(?<![a-z])(?:orders?|invoice|tracking|parcel|shipment|booking|ref|reference|serial|isbn|ean|imei|tel|telephone|phone|mobile|whatsapp|fax|call)"
+    r"(?: ?(?:no|nr|number|id))?[ .:=#\uff1a]*$", re.I | re.A)
 _INDEX = re.compile(r" ?[0-9]{1,2}(?![0-9])", re.A)
 _PIN_WORD = re.compile(r"[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*", re.I | re.A)
 
@@ -121,11 +139,10 @@ def _readable(s: str) -> bool:
             and any(len(t) >= 4 or any(ord(c) >= 0x370 for c in t) for t in good))
 
 
-def _secret_label(text: str) -> Optional[tuple[str, str, bool, bool]]:
+def _named_secret(text: str) -> Optional[tuple[str, str, bool, bool]]:
     """The first secret named in a line -> (label, rest of the line after the word, does the line hold its value?, is the
     word a plural?), or None. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a
     sentence), 'card no' only the last two ways ('this card no longer works'), 'pass' as said at _PASS_AFTER."""
-    text = text or ""
     for m in _SECRET.finditer(text):
         w = re.sub(r"[ _-]", "", m.group(1).lower())
         before = text[:m.start()]
@@ -149,6 +166,45 @@ def _secret_label(text: str) -> Optional[tuple[str, str, bool, bool]]:
             return "PIN code", rest, given or digit, many
         return ("Bank account (IBAN)" if w.startswith("iban") else "Payment card"), rest, given or digit, many
     return None
+
+
+def _luhn(digits: str) -> bool:
+    """The check digit of a card number."""
+    total = 0
+    for i, c in enumerate(reversed(digits)):
+        n = int(c) * (1 + i % 2)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
+
+
+def _other_secret(text: str) -> Optional[tuple[str, str, bool, bool]]:
+    """Like _named_secret, for the names at _WORD_ABROAD. A card number must have the right check digit and must not follow
+    a word like 'order' or 'tel'. Digits after its 16 can be a date or a CVV ('4111 1111 1111 1111 12/29')."""
+    for m in _CARD.finditer(text):
+        digits = re.sub(r"[ .-]", "", m.group(0))
+        if (_luhn(digits) or (digits != m.group(0) and _luhn(digits[:16]))) and not _CARD_NOT.search(text[:m.start()]):
+            return "Payment card", m.group(0), True, False
+    for rx, label in ((_WORD_ABROAD, "Password"), (_WIFI_KEY, "Wi-Fi password"), (_CODE, "Security code")):
+        m = rx.search(text)
+        if not m:
+            continue
+        rest = text[m.end():]
+        abroad = rx is _WORD_ABROAD
+        given = bool(_SECRET_VALUE.match(rest) or (abroad and _VALUE_ABROAD.match(rest)))
+        if abroad or given or _bare_label(rest):
+            w = m.group(0).lower()
+            return "Wi-Fi password" if abroad and _WIFI.search(text) else label, rest, given, w.endswith("s") or w.startswith("mots")
+    return None
+
+
+def _secret_label(text: str) -> Optional[tuple[str, str, bool, bool]]:
+    """The secret a line names, one with its value first."""
+    text = text or ""
+    got = _named_secret(text)
+    if got and got[2]:
+        return got
+    other = _other_secret(text)
+    return other if other and (other[2] or not got) else got
 
 
 def _bare_label(rest: str) -> bool:

@@ -43,6 +43,16 @@ export function renameEffect(tags, old, name) {
   return k !== String(old).toLowerCase() && (tags || []).some((t) => String(t.name).toLowerCase() === k) ? 'merge' : 'rename';
 }
 
+/**
+ * privacyReport().locations as rows: the label without the technical note the path repeats. A browser only knows the
+ * size of everything together, which is on the first row; the others then say so (bytes null) instead of "0 bytes". Pure.
+ */
+export function locationRows(list, isMac) {
+  const all = list || [];
+  const total = !isMac && all.length > 1 && all[0].bytes > 0 && all.slice(1).every((l) => !l.bytes);
+  return all.map((l, i) => ({ label: String(l.label).replace(/\s*\([^)]*\)$/, ''), path: l.path, bytes: total && i ? null : l.bytes }));
+}
+
 /** New OCR language list after ticking/unticking a CJK language: ticking puts it first (§3.8 Reading). */
 export function ocrLanguagesWith(list, code, on) {
   const rest = (list || []).filter((c) => c !== code);
@@ -397,7 +407,7 @@ export function mount(ctx) {
           const rep = await engine.privacyReport();
           if (!alive) return;
           dom.clear(locs);
-          for (const l of rep.locations || []) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, F.bytes(l.bytes))));
+          for (const l of locationRows(rep.locations, isMac)) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
           renderTech(tech, rep);
         } catch (e) { if (alive && !quiet(e)) { dom.clear(locs); put(locs, h('li', { class: 'is-error' }, errorText(e))); } }
       })();

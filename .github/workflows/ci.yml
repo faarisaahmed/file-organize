@@ -29,8 +29,8 @@
 #              gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>
 #              (when no Mac is free: web, web-e2e and network-audit then need none. The id is a run that made the same
 #              fixtures, at most 3 days old. Not a full replacement for a Mac run: unit-py and mac-e2e still need one.)
-#              gh workflow run ci.yml --ref main -f shots_only=false -f mac_runner=macos-26 (unit-py and mac-e2e on another
-#              Apple silicon image when no macos-15 runner is free; the pinned packages have no Intel build)
+#              gh workflow run ci.yml --ref main -f shots_only=false -f mac_runner=macos-15-intel (or macos-26: unit-py
+#              and mac-e2e on another Mac when no macos-15 runner is free; on Intel pywhispercpp is built from its pinned source)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -71,9 +71,9 @@ on:
         options: [macos-15, macos-15-intel, ubuntu-24.04]
         default: macos-15
       mac_runner:
-        description: "Machine for unit-py and mac-e2e (Apple silicon only)"
+        description: "Machine for unit-py and mac-e2e (another one when no Apple silicon runner is free)"
         type: choice
-        options: [macos-15, macos-26]
+        options: [macos-15, macos-15-intel, macos-26]
         default: macos-15
       fixtures_run:
         description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
@@ -136,7 +136,7 @@ jobs:
       - name: Install pinned dependencies
         run: |
           python -m venv .venv
-          .venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
+          .venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools${{ inputs.mac_runner == 'macos-15-intel' && ',pywhispercpp' || '' }} -r requirements.lock.txt
           .venv/bin/pip install -r requirements-dev.txt
       - name: pytest (not slow)
         run: .venv/bin/python -m pytest tests/py tests/audit -m "not slow" -q -p no:cacheprovider
@@ -458,7 +458,7 @@ jobs:
       - name: Install pinned dependencies and ffmpeg
         run: |
           python -m venv .venv
-          .venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
+          .venv/bin/pip install --require-hashes --only-binary :all: --no-binary proxy_tools${{ inputs.mac_runner == 'macos-15-intel' && ',pywhispercpp' || '' }} -r requirements.lock.txt
           .venv/bin/pip install -r requirements-dev.txt
           command -v ffmpeg || brew install ffmpeg
       - name: Fixtures

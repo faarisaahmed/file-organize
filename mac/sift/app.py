@@ -305,6 +305,7 @@ def _startup(state: AppState, port: int) -> None:
                 svc.start()
             except Exception as e:  # noqa: BLE001
                 _LOG.error("start %s failed: %s", name, log.exc_summary(e))
+    importlib.import_module("sift.pipeline.retitle").start(state)  # titles stored by older rules, once, in the background
 
 
 def _shutdown(state: AppState, reason: str) -> None:
