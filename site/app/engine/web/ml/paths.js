@@ -8,6 +8,8 @@ export const ORT_MJS_URL = VENDOR_URL + 'transformers/ort-wasm-simd-threaded.mjs
 export const ORT_WASM_URL = VENDOR_URL + 'transformers/ort-wasm-simd-threaded.wasm';
 export const MEDIABUNNY_URL = VENDOR_URL + 'mediabunny.min.mjs';
 export const CATALOG_URL = APP_BASE_URL + 'shared/models-web.json';
+/** The label vocabulary (canonical ids and the zero-shot prompts of the photo labels). */
+export const LABELS_URL = APP_BASE_URL + 'shared/labels.json';
 export const VENDOR_MANIFEST_URL = VENDOR_URL + 'manifest.json';
 /** The Cache Storage bucket the service worker serves models from (§10.6). */
 export const MODELS_CACHE = 'sift-models-v1';

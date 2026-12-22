@@ -1,7 +1,7 @@
 // The browser model catalogue: site/app/shared/models-web.json (docs/SPEC.md §6.10.5, docs/V2-PLAN.md §7.7). Owner: P09;
 // v2: W1-ENGINE.
 // `base` (+ `src`) is where CI fetches a file at build time; at runtime every file is served by this site under
-// models/<id>/<name>. Entries with "publish": false (MobileCLIP until §16.3 Q1 is answered) are hidden unless the
+// models/<id>/<name>. Entries with "publish": false (none today) are hidden unless the
 // model is installed or this server actually serves it (a local build).
 // v2 fields: `feature` (the user-facing feature: speech | speech-multi | photos | ocr | meaning), `auto` (installed in
 // the background after the first folder, like Tesseract's language data), optional `role` (primary | optional |

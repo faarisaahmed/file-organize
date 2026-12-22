@@ -1,5 +1,5 @@
 // P09 unit tests (node --test tests/web/ml/): pure parts of the browser ML package (docs/SPEC.md §6.7, §7.1,
-// §10.7): constants mirror, doc/segment builders, the Whisper window loop, the MobileCLIP table + ranking, the
+// §10.7): constants mirror, doc/segment builders, the Whisper window loop, the
 // video gate, stage applies/priority/timeouts/results against fakes, handlers/models.js, and the model store
 // (hashing, refusal, re-verification, cancel, quota, probe) against an in-memory fetch + Cache Storage.
 import { test } from 'node:test';
@@ -160,31 +160,6 @@ test('createTranscriber: a window never starts with a long quiet stretch (Whispe
   assert.equal(leadingQuiet(lecture.subarray(0, SR)), 0);
 });
 
-// ------------------------------------------------------------------ MobileCLIP table
-test('clip.js: labels.json table decodes (512-d int16, unit rows) and rank() sums prompts per label', async () => {
-  const { decodeTable, rank } = await mod('engine/web/ml/clip.js');
-  const p = path.join(APP, 'models/mobileclip-s0/labels.json');
-  const cat = json('shared/models-web.json').models.find((m) => m.id === 'mobileclip-s0');
-  const pinned = cat.files.find((f) => f.name === 'labels.json');
-  if (existsSync(p)) {
-    const buf = readFileSync(p);
-    assert.equal(createHash('sha256').update(buf).digest('hex'), pinned.sha256);
-    const t = decodeTable(JSON.parse(buf));
-    const prompts = Object.keys(json('shared/labels.json').mobileclip);
-    assert.equal(t.labels.length, prompts.length);
-    assert.equal(t.dim, 512);
-    for (const k of [0, 50, t.labels.length - 1]) {
-      let s = 0;
-      for (let i = 0; i < 512; i++) s += t.emb[k * 512 + i] ** 2;
-      assert.ok(Math.abs(s - 1) < 1e-4);
-    }
-  }
-  const r = rank([0.30, 0.29, 0.10], ['people', 'people', 'dog'], 8);
-  assert.equal(r[0].label, 'people');
-  assert.ok(r[0].confidence > 0.99);
-  assert.equal(r.length, 2);
-});
-
 // ------------------------------------------------------------------ video gate
 test('frames.js: poster times skip a blank lead-in (1 s, 10 %, 25 %, 50 %, 75 %); blank = one colour', async () => {
   const { posterTimes, isBlankSignature, SW, SH } = await mod('engine/web/ml/frames.js');
@@ -278,9 +253,10 @@ test('ocr/labels stages: an image that cannot be decoded is E_CORRUPT (damaged),
   }
 });
 
-test('labels stage: needs mobileclip-s0, keeps canonical labels >= 0.3, max 8, source mobileclip', async () => {
+test('labels stage: needs tinyclip-39m, keeps canonical labels >= 0.3, max 8', async () => {
   const { stage, keepLabels } = await mod('engine/web/stages/labels.js');
-  assert.equal(stage.needsModel, 'mobileclip-s0');
+  assert.equal(stage.needsModel, 'tinyclip-39m');
+  assert.deepEqual(stage.models, [{ id: 'tinyclip-39m', role: 'primary' }]);
   assert.equal(stage.lane, 'ml');
   assert.equal(stage.priorityFor(row({ kind: 'image' })), 3);
   assert.equal(stage.applies(row({ kind: 'image', ext: 'heic' })), true);
@@ -292,7 +268,7 @@ test('labels stage: needs mobileclip-s0, keeps canonical labels >= 0.3, max 8, s
   assert.ok(k.every((l) => l.confidence >= 0.3));
   const ctx = { getFile: async () => ({}), extract: { decodeImage: async () => ({ width: 300, height: 300, close() {} }) },
     ml: { labels: async () => { const e = new Error('x'); e.code = 'E_UNSUPPORTED'; throw e; } } };
-  assert.deepEqual(await stage.run(row({ kind: 'image' }), ctx), { blocked: 'needs_model:mobileclip-s0' });
+  assert.deepEqual(await stage.run(row({ kind: 'image' }), ctx), { blocked: 'needs_model:tinyclip-39m' });
 });
 
 test('speech stage: applies to audio and video with audio and no subtitles, <= 2 h unless forced', async () => {
@@ -498,9 +474,9 @@ test('catalog: models-web.json parses, every file pinned (sha256 + bytes), commi
   const doc = json('shared/models-web.json');
   const cat = parseCatalog(doc);
   assert.deepEqual(cat.map((m) => m.id), ['potion-base-8M', 'tinyclip-39m', 'moonshine-base', 'silero-vad', 'ppocr-v5',
-    'whisper-tiny.en', 'whisper-base', 'mobileclip-s0']);
+    'whisper-tiny.en', 'whisper-base']);
   for (const m of cat) assert.equal(m.complete, true, m.id);
-  assert.equal(cat.find((m) => m.id === 'mobileclip-s0').publish, false);
+  for (const m of cat) assert.equal(m.publish, true, m.id);
   const text = JSON.stringify(doc);
   assert.ok(!/resolve\/main/.test(text), 'model URLs must be pinned to a commit');
 });
@@ -624,7 +600,7 @@ async function fakeWorkers(handlers) {
   return { spawnWorker, st };
 }
 
-async function readyMlClient(spawnWorker, ids) {
+async function readyMlClient(spawnWorker, ids, extra = {}) {
   const { createMlClient } = await mod('engine/web/ml/client.js');
   const bodies = new Map(ids.map((id) => [id, Buffer.from(`model ${id}`)]));
   const catalog = ids.map((id) => fixtureModel(id, [['model.bin', bodies.get(id)]]));
@@ -636,6 +612,7 @@ async function readyMlClient(spawnWorker, ids) {
     return id ? new Response(bodies.get(id)) : new Response('', { status: 200 });
   };
   const ml = createMlClient({ spawnWorker, fetch, caches: memCaches(), base: BASE, catalog, webkit: false, idleMs: 0, ocrWorkers: 1,
+    labelsDoc: { mobileclip: { 'a chart': 'chart', 'a dog': 'dog' } }, ...extra,
     storage: { estimate: async () => ({ quota: 1e12, usage: 0 }) } });
   await ml.ready();
   await ml.downloadModels(ids);
@@ -647,7 +624,7 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   const { createMlClient } = await mod('engine/web/ml/client.js');
   const ml = createMlClient({ spawnWorker: () => { throw new Error('no workers in this test'); }, catalog: [], webkit: false,
     fetch: async () => new Response('{}'), caches: memCaches(), base: BASE, idleMs: 0 });
-  const methods = ['ocr', 'labels', 'transcribe', 'videoText', 'frameAt', 'posterFrame', 'listModels', 'downloadModels', 'cancelDownload',
+  const methods = ['ocr', 'labels', 'embedText', 'labelTable', 'transcribe', 'videoText', 'frameAt', 'posterFrame', 'listModels', 'downloadModels', 'cancelDownload',
     'removeModel', 'isReady', 'on', 'close'];
   for (const m of methods) assert.equal(typeof ml[m], 'function', `MlClient.${m}`);
   await ml.ready();
@@ -657,7 +634,8 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   assert.equal(typeof off, 'function');
   assert.throws(() => ml.on('nope', () => {}), (e) => e.code === 'E_BAD_REQUEST');
   // labels / transcribe without the model: E_UNSUPPORTED with details.model (the stages turn it into needs_model)
-  await assert.rejects(ml.labels({ width: 1, height: 1 }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'mobileclip-s0');
+  await assert.rejects(ml.labels({ width: 1, height: 1 }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'tinyclip-39m');
+  await assert.rejects(ml.embedText(['a dog']), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'tinyclip-39m');
   await assert.rejects(ml.transcribe(new Blob(['x']), { name: 'a.m4a' }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'whisper-tiny.en');
   await assert.rejects(ml.ocr(null), (e) => e.code === 'E_BAD_REQUEST');
   assert.equal(await ml.frameAt(new Blob(['x']), {}, 0, 320), null);           // never rejects
@@ -665,7 +643,7 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   ml.close();
 });
 
-// §14.1 "only one model-heavy lane at a time", runnable without MobileCLIP or Whisper: fake speech/ml workers behind
+// §14.1 "only one model-heavy lane at a time", runnable without TinyCLIP or Whisper: fake speech/ml workers behind
 // the real MlClient and model store. (labels.spec.mjs keeps the real-model checks, which need both models cached.)
 test('MlClient: only one model-heavy worker (speech, ml) is alive at a time; jobs interleave without overlap', async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -674,9 +652,10 @@ test('MlClient: only one model-heavy worker (speech, ml) is alive at a time; job
   const { spawnWorker, st } = await fakeWorkers((name) => ({
     load: async ([id]) => ({ model: id }),
     transcribeFile: async () => { enter('speech'); await sleep(15); running.speech--; return { segments: [{ start: 0, end: 1, text: 'the passport' }], text: 'the passport', language: 'en' }; },
-    labels: async () => { enter('ml'); await sleep(15); running.ml--; return [{ label: 'chart', confidence: 0.9 }]; },
+    labels: async () => { enter('ml'); await sleep(15); running.ml--; return { labels: [{ label: 'chart', confidence: 0.9 }], embedding: new Float32Array(512) }; },
+    embed: async ([texts]) => ({ dim: 512, vecs: new Float32Array(texts.length * 512).map((_, i) => (i % 512 ? 0 : 1)) }),
   }));
-  const ml = await readyMlClient(spawnWorker, ['whisper-tiny.en', 'mobileclip-s0']);
+  const ml = await readyMlClient(spawnWorker, ['whisper-tiny.en', 'tinyclip-39m']);
   const audio = new Blob(['audio']);
   const pic = { width: 8, height: 8 };
   const out = await Promise.all([
@@ -684,7 +663,9 @@ test('MlClient: only one model-heavy worker (speech, ml) is alive at a time; job
     ml.transcribe(audio, { name: 'a.webm', duration: 4000 }), ml.labels(pic),
   ]);
   assert.equal(out[0].text, 'the passport');
-  assert.equal(out[1][0].label, 'chart');
+  assert.equal(out[1].labels[0].label, 'chart');
+  assert.equal(out[1].model, 'tinyclip-39m@3db5c5bb');
+  assert.equal(st.spawned.filter((n) => n === 'clip-text').length, 1);      // light: one worker, beside either
   assert.equal(running.overlap, 0);
   assert.equal(st.heavyPeak, 1);                                           // never two heavy workers alive together
   assert.equal(ml._debug().heavyPeak, 1);

@@ -1,8 +1,13 @@
 // MlClient: runs in the leader; owns the ocr, ml, speech and video workers (docs/SPEC.md §6.7, §7.3, §7.5, §10.2,
-// §10.7). Owner: P09.
+// §10.7). Owner: P09; v2: W2-PHOTOS (photo labels and photo search with TinyCLIP).
 //
 //   ocr(image, {lang:'eng'})            tesseract pool in this worker (1 tesseract worker, 2 when >= 8 cores)
-//   labels(image)                       ml worker (MobileCLIP-S0 fp16); E_UNSUPPORTED unless the model is ready
+//   labels(image)                       ml worker (TinyCLIP-39M vision tower, int8): {labels, embedding, model};
+//                                       E_UNSUPPORTED unless the model is ready
+//   embedText(texts)                    clip-text worker (TinyCLIP text tower): one unit vector per text
+//   labelTable()                        the prompts of shared/labels.json embedded once by the text tower, kept in
+//                                       memory and in IndexedDB (`sift`/`backup`, so a wipe removes it; key: model id +
+//                                       revision + prompts)
 //   transcribe(file, info, {signal})    speech worker (whisper-tiny.en, or whisper-base when installed). Audio up to
 //                                       limits.webAudioMaxSec (by metadata) is decoded by Web Audio in the page
 //                                       (host.call('decodeAudio')); longer audio, or what Web Audio refuses, is
@@ -15,23 +20,43 @@
 //   listModels / downloadModels / cancelDownload / removeModel / isReady / on('modelReady'|'models')
 // Memory (§7.5): only one model-heavy worker (speech, ml) is alive at a time: entering one waits for the other to
 // finish and terminates it. Speech and ml workers end after web.speechIdleKillSec idle; a cancelled transcription
-// terminates its worker at once (the model reloads from the cache in ~1-2 s). Before a worker loads a model, the
+// terminates its worker at once (the model reloads from the cache in ~1-2 s). The clip-text worker is light
+// (docs/V2-PLAN.md §5.4): it stays loaded next to either, once something asked for it. Before a worker loads a model, the
 // model's cached files are re-hashed (§10.7, §10.9).
 //
 // Options besides the §6.7 ones (all optional; used by tests): includeUnpublished, idleMs, ocrWorkers, catalog,
-// fetch, caches, storage, base, webkit.
+// fetch, caches, storage, base, webkit, tableCache ({get, put, clear}), labelsDoc.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { createRpc } from '../../rpc.js';
 import { createModelStore } from './models.js';
 import { createOcrPool } from './ocr.js';
 import { isWebKit, webkitUnsafe } from './audio.js';
 import { K } from './limits.js';
+import { LABELS_URL } from './paths.js';
+import { CLIP_MODEL, CLIP_TAG, DIM, promptRows, promptText, tableKey, TABLE_PREFIX, validTable } from './clip.js';
+import { idbDelete, idbGet, idbKeys, idbPut } from '../fs.js';
 
 const SPEECH_MODELS = ['whisper-base', 'whisper-tiny.en'];   // preference order when both are installed
-const LABELS_MODEL = 'mobileclip-s0';
+const TABLE_BATCH = 16;            // prompts per call, so a query can slip in between two batches
 const VIDEO_IDLE_MS = 120000;
 
 const extOf = (name) => { const s = String(name || ''); const i = s.lastIndexOf('.'); return i > 0 ? s.slice(i + 1).toLowerCase() : ''; };
+
+/** The label table in IndexedDB. Every failure (private window, no IndexedDB) just means it is made again. */
+function idbTableCache() {
+  const STORE = 'backup';
+  const mine = async () => (await idbKeys(STORE)).filter((k) => typeof k === 'string' && k.startsWith(TABLE_PREFIX));
+  return {
+    async get(key) { try { return (await idbGet(STORE, key)) || null; } catch { return null; } },
+    async put(key, table) {
+      try {
+        for (const k of await mine()) if (k !== key) await idbDelete(STORE, k);      // another revision's table
+        await idbPut(STORE, key, table);
+      } catch { /* not kept */ }
+    },
+    async clear() { try { for (const k of await mine()) await idbDelete(STORE, k); } catch { /* none */ } },
+  };
+}
 
 /**
  * @param {{spawnWorker:Function, host?:{call:Function}, modelUrl?:Function, settings?:object}} opts
@@ -90,6 +115,7 @@ export function createMlClient(opts = {}) {
 
   const speech = makeLane('speech', './speech-worker.js', { idle: idleMs, heavy: true });
   const ml = makeLane('ml', './labels-worker.js', { idle: idleMs, heavy: true });
+  const clipText = makeLane('clip-text', './clip-text-worker.js', { idle: 0 });
   const video = makeLane('video', './video-worker.js', {
     idle: Math.min(idleMs, VIDEO_IDLE_MS),
     handlers: { ocr: async ([bitmap], meta) => ocrPool.recognize(bitmap, { signal: meta.signal }).finally(() => { try { bitmap.close(); } catch { /* closed */ } }) },
@@ -115,18 +141,74 @@ export function createMlClient(opts = {}) {
     if (heavyCount <= 0) { heavyCount = 0; heavyOwner = null; for (const r of heavyWaiters.splice(0)) r(); }
   }
 
-  async function ensureModel(lane, id) {
+  async function ensureModel(lane, id, extra = []) {
     if (!store.isReady(id)) throw new SiftError(ERR.UNSUPPORTED, `${id} is not installed`, { model: id });
     if (lane.worker && lane.loaded === id) return;
     if (!(await store.verify(id))) throw new SiftError(ERR.UNSUPPORTED, `${id} is not ready (it failed verification, or its runtime is missing)`, { model: id });
-    await lane.call('load', [id]);
+    await lane.call('load', [id, ...extra]);
     lane.loaded = id;
   }
 
   store.onRemoved((id) => {
     if (speech.loaded === id) speech.kill();
     if (ml.loaded === id) ml.kill();
+    if (id === CLIP_MODEL) {
+      clipText.kill();
+      tableMemo = null;
+      tableCache.clear();
+    }
   });
+
+  // ------------------------------------------------------------------ photo search: text tower and label table
+  const tableCache = opts.tableCache || idbTableCache();
+  let tableMemo = null;
+  let tablesMade = 0;
+  let textLoading = null;            // concurrent callers share one verification + load
+
+  async function embedText(texts, o = {}) {
+    await store.ready;
+    if (!store.isReady(CLIP_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo search helper is not installed.', { model: CLIP_MODEL });
+    try {
+      if (!clipText.worker || clipText.loaded !== CLIP_MODEL) {
+        textLoading = textLoading || ensureModel(clipText, CLIP_MODEL).finally(() => { textLoading = null; });
+        await textLoading;
+      }
+      const { dim, vecs } = await clipText.call('embed', [texts], { signal: o.signal });
+      return texts.map((_, i) => vecs.subarray(i * dim, (i + 1) * dim));
+    } catch (e) { throw toSiftError(e); }
+  }
+
+  async function makeTable() {
+    let doc = opts.labelsDoc;
+    if (!doc) {
+      const url = opts.base ? new URL('shared/labels.json', opts.base).href : LABELS_URL;
+      const res = await (opts.fetch || globalThis.fetch)(url, { credentials: 'omit' });
+      if (!res.ok) throw new SiftError(ERR.INTERNAL, `labels.json: HTTP ${res.status}`);
+      doc = await res.json();
+    }
+    const rows = promptRows(doc);
+    const key = tableKey(rows);
+    const kept = await tableCache.get(key);
+    if (validTable(kept, rows)) return kept;
+    const emb = new Float32Array(rows.length * DIM);
+    for (let i = 0; i < rows.length; i += TABLE_BATCH) {
+      const vecs = await embedText(rows.slice(i, i + TABLE_BATCH).map((x) => promptText(x.prompt)));
+      vecs.forEach((v, j) => emb.set(v, (i + j) * DIM));
+    }
+    tablesMade++;
+    const table = { model: CLIP_TAG, dim: DIM, labels: rows.map((x) => x.label), emb };
+    await tableCache.put(key, table);
+    return table;
+  }
+
+  function labelTable() {
+    if (!tableMemo) {
+      const p = makeTable();
+      tableMemo = p;
+      p.catch(() => { if (tableMemo === p) tableMemo = null; });
+    }
+    return tableMemo;
+  }
 
   function speechModel() {
     for (const id of SPEECH_MODELS) if (store.isReady(id)) return id;
@@ -152,15 +234,20 @@ export function createMlClient(opts = {}) {
 
     async labels(image, o = {}) {
       await store.ready;
-      if (!store.isReady(LABELS_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo labels helper is not installed.', { model: LABELS_MODEL });
+      if (!store.isReady(CLIP_MODEL)) throw new SiftError(ERR.UNSUPPORTED, 'The photo search helper is not installed.', { model: CLIP_MODEL });
+      const table = await labelTable();                 // light: may run while speech holds the heavy slot
       await enterHeavy(ml);
       try {
         return await withAbort(ml, o.signal, async () => {
-          await ensureModel(ml, LABELS_MODEL);
-          return ml.call('labels', [image, { top: K.labels.maxPerFile }], { transfer: image && typeof image.close === 'function' ? [image] : [], signal: o.signal });
+          await ensureModel(ml, CLIP_MODEL, [table]);
+          const r = await ml.call('labels', [image, { top: K.labels.maxPerFile }], { transfer: image && typeof image.close === 'function' ? [image] : [], signal: o.signal });
+          return { ...r, model: CLIP_TAG };
         });
       } finally { exitHeavy(); }
     },
+
+    embedText,
+    labelTable,
 
     async transcribe(file, info = {}, o = {}) {
       await store.ready;
@@ -236,13 +323,14 @@ export function createMlClient(opts = {}) {
       return {
         speech: { alive: Boolean(speech.worker), loaded: speech.loaded, spawned: speech.spawned },
         ml: { alive: Boolean(ml.worker), loaded: ml.loaded, spawned: ml.spawned },
+        clipText: { alive: Boolean(clipText.worker), loaded: clipText.loaded, spawned: clipText.spawned }, tablesMade,
         video: { alive: Boolean(video.worker), spawned: video.spawned },
         ocr: ocrPool.stats(), heavyPeak,
       };
     },
     close() {
       closed = true;
-      for (const l of [speech, ml, video]) l.kill();
+      for (const l of [speech, ml, clipText, video]) l.kill();
       ocrPool.close();
       store.close();
       for (const r of heavyWaiters.splice(0)) r();
