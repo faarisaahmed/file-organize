@@ -1,0 +1,57 @@
+# The browser app on real Windows (docs/progress/V2-WINDOWS.md). Owner: WINDOWS.
+#
+#   prepare    Linux: vendored libraries and the model cache (pinned SHA-256), as artifacts
+#   fixtures   the fixture library: made on a Mac (its `say` voice), or taken from an earlier run (`fixtures_run`)
+#   unit       node --test and the Python tests of the shared core, on Windows
+#   web        Playwright specs on Windows, in Chromium and in the installed Microsoft Edge; uploads `windows-screens-*`
+#   web-e2e    tests/e2e/web-e2e.mjs on Windows, in Chromium and in the installed Microsoft Edge
+#
+# Not part of a push: by hand, and once a week.
+#   gh workflow run windows.yml --ref main [-f fixtures_run=<run id>] [-f only=facts|web|e2e|unit]
+# Actions are pinned by commit SHA (docs/SPEC.md §13.5). Nothing here deploys.
+name: Windows
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      fixtures_run:
+        description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
+        type: string
+        default: ""
+      only:
+        description: "Run only this part"
+        type: choice
+        options: [all, facts, unit, web, e2e]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.run_id }}
+
+env:
+  FORCE_COLOR: "0"
+
+jobs:
+  facts:
+    if: inputs.only == 'facts'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, msedge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npx playwright test -c tests/windows/playwright.config.mjs tests/windows/facts.spec.mjs --retries 0
+        env:
+          SIFT_PW_CHANNEL: ${{ matrix.browser == 'msedge' && 'msedge' || '' }}

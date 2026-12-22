@@ -1,0 +1,125 @@
+// What the browser really does with Windows folders, measured on a real Windows disk. Owner: WINDOWS.
+import { test, expect, chromium } from 'playwright/test';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { FULL, dropFolder, isWin, plainPage, powershell, tempDir } from './_win.mjs';
+
+test.skip(!isWin, 'needs a real Windows disk');
+test.describe.configure({ mode: 'serial' });
+
+let tmp;
+test.beforeAll(() => { tmp = tempDir('sift-facts-'); });
+test.afterAll(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
+
+const list = (page) => page.evaluate(async () => {
+  const walk = async (dir, prefix) => {
+    const out = {};
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') { out[prefix + name + '/'] = 'dir'; try { Object.assign(out, await walk(h, prefix + name + '/')); } catch (e) { out[prefix + name + '/'] = `dir ${e.name}: ${e.message}`; } continue; }
+      const r = {};
+      try { const f = await h.getFile(); r.size = f.size; try { r.read = (await f.text()).length; } catch (e) { r.read = `${e.name}: ${e.message}`; } } catch (e) { r.getFile = `${e.name}: ${e.message}`; }
+      out[prefix + name] = r;
+    }
+    return out;
+  };
+  return walk(window.__dropped, '');
+});
+
+test('which folders the browser hands out', async () => {
+  const home = os.homedir();
+  const docs = path.join(home, 'Documents', 'Sift facts');
+  fs.mkdirSync(docs, { recursive: true });
+  for (const n of ['Downloads', 'Desktop', 'Pictures', 'Music', 'Videos', 'OneDrive']) fs.mkdirSync(path.join(home, n), { recursive: true });
+  const env = await plainPage(path.join(tmp, 'p1'));
+  try {
+    const out = {};
+    const dirs = [tmp, home, ...['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'OneDrive', 'AppData', 'AppData\\Roaming', 'AppData\\Local', 'AppData\\Local\\Temp'].map((n) => path.join(home, n)),
+      docs, 'C:\\', 'D:\\', 'C:\\Users', 'C:\\Users\\Public', 'C:\\Windows', 'C:\\Windows\\Fonts', 'C:\\Program Files', 'C:\\Program Files (x86)', 'C:\\ProgramData', 'C:\\Program Files\\Common Files'];
+    for (const d of dirs) {
+      const page = await env.context.newPage();
+      await page.goto(env.url);
+      out[d.replace(home, '~')] = (await dropFolder(page, d, 3000)) ? `allowed as ${JSON.stringify(await page.evaluate(() => window.__dropped.name))}` : 'refused';
+      await page.close().catch(() => {});
+    }
+    console.log(`FACT folders (${FULL} ${env.context.browser()?.version() || ''}): ${JSON.stringify(out, null, 1)}`);
+  } finally { await env.close(); fs.rmSync(docs, { recursive: true, force: true }); }
+});
+
+test('what a Windows folder looks like to the page', async () => {
+  const dir = path.join(tmp, 'Listing');
+  fs.mkdirSync(path.join(dir, '$RECYCLE.BIN'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'System Volume Information'));
+  fs.mkdirSync(path.join(dir, 'AppData'));
+  for (const n of ['plain.txt', 'desktop.ini', 'Thumbs.db', '~$letter.docx', 'app.lnk', 'site.url', 'x.scf', 'x.local', '$RECYCLE.BIN\\$RABC.txt', 'AppData\\a.txt', 'locked.txt', 'pagefile.sys', 'NTUSER.DAT']) fs.writeFileSync(path.join(dir, n), 'x');
+  for (const n of ['CON', 'nul.txt', 'dot.', 'space ']) { try { fs.writeFileSync(`\\\\?\\${path.join(dir, 'plain.txt').slice(0, -9)}${n}`, 'x'); } catch (e) { console.log(`cannot make ${JSON.stringify(n)}: ${e.message}`); } }
+  fs.symlinkSync(path.join(dir, 'AppData'), path.join(dir, 'junction'), 'junction');
+  fs.symlinkSync(dir, path.join(dir, 'loop'), 'junction');
+  console.log(`node sees: ${JSON.stringify(fs.readdirSync(dir))}`);
+  const lock = spawn('pwsh', ['-NoProfile', '-Command', `$f=[IO.File]::Open('${path.join(dir, 'locked.txt')}','Open','ReadWrite','None'); 'locked'; Start-Sleep 120`]);
+  await new Promise((r) => lock.stdout.once('data', r));
+  const env = await plainPage(path.join(tmp, 'p2'));
+  try {
+    const page = await env.context.newPage();
+    await page.goto(env.url);
+    expect(await dropFolder(page, dir)).toBe(true);
+    const got = await Promise.race([list(page), new Promise((r) => setTimeout(() => r('listing did not end in 30 s'), 30000))]);
+    console.log(`FACT listing (${FULL}): ${JSON.stringify(got, null, 1)}`);
+  } finally { lock.kill(); await env.close(); }
+});
+
+test('online-only files', async () => {
+  const dir = path.join(tmp, 'OneDrive');
+  const made = powershell('cloud-placeholders.ps1', ['create', dir]);
+  console.log(`placeholders: ${JSON.stringify(made)}`);
+  const env = await plainPage(path.join(tmp, 'p3'));
+  try {
+    const page = await env.context.newPage();
+    await page.goto(env.url);
+    console.log(`dropped: ${await dropFolder(page, dir)}`);
+    console.log(`FACT online-only (${FULL}): ${JSON.stringify(await list(page), null, 1)}`);
+  } finally { await env.close(); console.log(JSON.stringify(powershell('cloud-placeholders.ps1', ['remove', dir]))); }
+});
+
+test('names, moves and long paths when writing', async () => {
+  const dir = path.join(tmp, 'Write');
+  fs.mkdirSync(dir);
+  for (const n of ['a.txt', 'b.txt', 'c.txt', 'locked.txt', 'Case.txt', 'open.txt']) fs.writeFileSync(path.join(dir, n), n);
+  const lock = spawn('pwsh', ['-NoProfile', '-Command', `$f=[IO.File]::Open('${path.join(dir, 'locked.txt')}','Open','ReadWrite','None'); $g=[IO.File]::Open('${path.join(dir, 'open.txt')}','Open','ReadWrite','Read'); 'locked'; Start-Sleep 120`]);
+  await new Promise((r) => lock.stdout.once('data', r));
+  const srv = await plainPage(path.join(tmp, 'p4'));                  // only its page address is used
+  const browser = await chromium.launch({ args: ['--enable-experimental-web-platform-features'] });
+  try {
+    const page = await browser.newPage();
+    await page.goto(srv.url);
+    expect(await dropFolder(page, dir)).toBe(true);
+    const got = await page.evaluate(async () => {
+      const root = window.__dropped;
+      const out = { grant: await root.requestPermission({ mode: 'readwrite' }) };
+      const t = async (k, fn) => { try { out[k] = (await fn()) ?? 'ok'; } catch (e) { out[k] = `${e.name}: ${e.message}`; } };
+      for (const n of ['CON', 'con.txt', 'COM1.log', 'NUL.tar.gz', 'COM0', 'CONIN$', 'aux .txt', 'dot.', 'dots..', 'space ', 'a?b.txt', 'a*b', 'a<b', 'a>b', 'a|b', 'a"b', 'a:b', 'a\\b', 'tab\tx', 'x.lnk', 'x.url', 'x.scf', 'x.local', 'desktop.ini', 'thumbs.db', ' lead', '.dot', 'com¹', 'x.{645FF040-5081-101B-9F08-00AA002F954E}', 'FILE~1', 'x.exe', 'x.ps1', 'n'.repeat(255)]) {
+        await t(`file ${n.slice(0, 40)}`, async () => { await root.getFileHandle(n, { create: true }); });
+        await t(`dir ${n.slice(0, 40)}`, async () => { await root.getDirectoryHandle(`d${n}`.startsWith('d ') ? n : n, { create: true }); });
+      }
+      const mv = async (n, to, d) => { const h = await root.getFileHandle(n); return d ? h.move(d, to) : h.move(to); };
+      await t('move to CON.txt', () => mv('a.txt', 'CON.txt'));
+      await t('move to dot.', () => mv('a.txt', 'a2.'));
+      await t('move over existing', () => mv('a.txt', 'b.txt'));
+      await t('move locked', () => mv('locked.txt', 'locked2.txt'));
+      await t('move open elsewhere (shared read)', () => mv('open.txt', 'open2.txt'));
+      await t('case-only', () => mv('Case.txt', 'case.TXT'));
+      await t('exists other case', async () => (await root.getFileHandle('C.TXT')).name);
+      await t('to .exe', () => mv('c.txt', 'c.exe'));
+      let d = root; let n = 0;
+      await t('deep folders', async () => { for (n = 0; n < 12; n++) d = await d.getDirectoryHandle('d'.repeat(30), { create: true }); return `made ${n}`; });
+      out.depth = n;
+      await t('file in the deepest folder', async () => { await d.getFileHandle('x'.repeat(60) + '.txt', { create: true }); });
+      const names = []; for await (const k of root.keys()) names.push(k);
+      out.names = names;
+      return out;
+    });
+    console.log(`FACT writing (${browser.version()}): ${JSON.stringify(got, null, 1)}`);
+    console.log(`on disk: ${JSON.stringify(fs.readdirSync(dir))}; dir length ${dir.length}`);
+  } finally { lock.kill(); await browser.close(); await srv.close(); }
+});
