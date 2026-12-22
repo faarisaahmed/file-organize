@@ -8,7 +8,7 @@ Brief: docs/V2-PLAN.md §5.1 (ppocr-v5), §5.3, §5.4, §11.4 W3-OCR.
   screenshots keep readable text), small pictures enlarged, a doubtful line is also read the other way up, reading order follows the
   text on a turned page, and words of a large heading are joined into one line. Output has the shape of `ocr.js` `linesOf()`.
 - `ml/ppocr-worker.js`: det, cls and rec on the vendored ORT JS API and the app's one ORT wasm.
-- `ml/client.js` (amendment of 2026-12-22): heavy lane `ppocr` and `photoText(image, {signal})`. One picture at a time. It keeps the
+- `ml/client.js` (amendment of 2026-12-22): heavy lane `ppocr` and `photoText(image, {signal, onStart})`. One picture at a time. It keeps the
   heavy slot for turns of up to 20 s and through gaps of 1 s, then lets speech or labels go first. Only then does the model change.
 - `stages/ocr.js`: declares `ppocr-v5` as optional. Images go to PP-OCR while it is installed; scanned pages and video frames stay
   with Tesseract. If PP-OCR fails on an image, Tesseract reads it. If it gets no turn within 40 s (a long recording holds the slot),
@@ -19,8 +19,7 @@ Brief: docs/V2-PLAN.md §5.1 (ppocr-v5), §5.3, §5.4, §11.4 W3-OCR.
   (`{"tried": n}`, n = install number in the setting `ocr.photoHelper`), so it is tried once per install, also after a reload.
   `leader.js` needed no change: its `modelReady` and `modelsOffered` calls are enough. 25,000 photos: 0.1 to 0.3 s once, in the worker.
 - Tests: `tests/web/ml/ppocr.spec.mjs` (15 tests need no browser: `npx playwright test tests/web/ml/ppocr.spec.mjs -g
-  "ppocr.js|ocr stage with|MlClient.photoText"`; 5 run the real
-  models in CI: recall and boxes, together with real speech, and the whole engine: index, install, find by search).
+  "ppocr.js|ocr stage with|MlClient.photoText"`; 5 run the real models in CI).
   `tests/web/engine/read-again.spec.mjs`: 8 tests of the rules for reading again, no browser.
 
 ## Good to know
@@ -31,6 +30,10 @@ Brief: docs/V2-PLAN.md §5.1 (ppocr-v5), §5.3, §5.4, §11.4 W3-OCR.
 None.
 
 ## CI
+- Run 51124349100 (0abf50d, browser jobs on Linux, fixtures of run 51118489946): web, web-e2e, network-audit, build, lint and unit-js
+  green. All ppocr, ocr and read-again specs passed at the first try, among them real PP-OCR beside real speech (never more than one
+  loaded) and the whole engine: an upside-down picture read by Tesseract, helper installed, then found by its text. web-e2e ran
+  without the helper; its OCR rows are unchanged. Its Mac jobs (unit-py, mac-e2e, screenshots) were still queued; no Mac code changed.
 - Run 51110479381 (e6c0f00, Linux runner for the browser specs): web, web-e2e, network-audit, build, lint and unit-js green. Its Mac jobs
   (unit-py, mac-e2e, screenshots) were still queued and were cancelled; no Mac code changed here.
 - Recall on the pictures drawn by the spec, Tesseract -> PP-OCR: upright 1.00 -> 1.00, rotated 90/180/270 0.03/0.00/0.09 -> 1.00,
