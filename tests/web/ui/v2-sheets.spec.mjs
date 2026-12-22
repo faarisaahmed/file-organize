@@ -96,6 +96,7 @@ test('pure: offers need a listed helper that is not installed, enough files, and
   expect(ids([OCR({ bytes: 0, downloadBytes: 0 })], p)).toEqual([]);
   expect(ids([POTION(), CLIP()], p)).toEqual([]);
   expect(ids([M('whisper-base', null, 148, { label: 'Speech recognition' })], p)).toEqual([]);   // the Mac's only speech helper
+  expect(ids([MULTI({ role: 'primary' })], p)).toEqual([]);                      // the same on a v2 Mac
 });
 
 test('pure: which transcripts look like another language', () => {

@@ -257,7 +257,8 @@ export function helperOffers(models, probe, dismissed = []) {
       text: `You have ${local(p.textPhotos)} screenshots and photos with text. This helper also reads small, turned and faint text.` });
   }
   const multi = find('speech-multi');
-  if (multi && !dismissed.includes('speech-multi') && (p.foreign || 0) > 0 && p.foreign * 2 >= (p.heard || 0)) {
+  // where it is the engine's main speech helper (the Mac), it is no extra to offer
+  if (multi && multi.role !== 'primary' && !dismissed.includes('speech-multi') && (p.foreign || 0) > 0 && p.foreign * 2 >= (p.heard || 0)) {
     out.push({ id: 'speech-multi', icon: 'waveform', tint: 'k-video', model: multi, title: 'Speech in other languages',
       text: `${plural(p.foreign, 'recording')} may not be in English. This helper understands many languages.` });
   }
