@@ -30,9 +30,13 @@ on:
         options: [macos-15, macos-15-intel]
         default: macos-15
       web_linux:
-        description: "Also run the UI and engine browser specs on Linux (no fixtures needed; when no macOS runner is free)"
+        description: "Also run the browser specs on Linux (all but lifecycle.spec; when no macOS runner is free)"
         type: boolean
         default: false
+      fixtures_run:
+        description: "Take the fixtures of this earlier run (its id) instead of making them on a Mac"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -139,21 +143,31 @@ jobs:
   fixtures:
     # macOS: the speech fixtures are spoken by `say` (the voice the speech rows of the e2e tests were tuned with;
     # espeak-ng's voice is not transcribed reliably by whisper-tiny.en)
-    runs-on: ${{ inputs.web_runner || 'macos-15' }}
+    runs-on: ${{ inputs.fixtures_run && 'ubuntu-24.04' || inputs.web_runner || 'macos-15' }}
+    permissions: { contents: read, actions: read }
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
+      - if: inputs.fixtures_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}
+          run-id: ${{ inputs.fixtures_run }}
+          github-token: ${{ github.token }}
       - name: Fixtures (tools/make_fixtures.py with ffmpeg + say)
+        if: ${{ !inputs.fixtures_run }}
         run: |
           command -v ffmpeg || brew install ffmpeg
           grep -E '^(pillow|pillow_heif|mutagen)==' requirements.txt > "$RUNNER_TEMP/fixture-req.txt"
           python -m pip install -q -r "$RUNNER_TEMP/fixture-req.txt"
           python tools/make_fixtures.py
           python -c "import json; m = json.load(open('tests/_generated/fixtures/manifest.json')); print('skipped:', m.get('skipped'))"
-      - run: COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$RUNNER_TEMP/fixtures.tgz" -C tests/_generated fixtures
+      - if: ${{ !inputs.fixtures_run }}
+        run: COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$RUNNER_TEMP/fixtures.tgz" -C tests/_generated fixtures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fixtures
@@ -205,6 +219,7 @@ jobs:
 
   web-linux:
     # Dispatch only (-f web_linux=true). lifecycle.spec stays out: see the note on Linux at `web`.
+    needs: fixtures
     if: github.event_name == 'workflow_dispatch' && inputs.web_linux
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -217,7 +232,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node tools/vendor.mjs
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/web/ui/ tests/web/p00-smoke.spec.mjs tests/web/engine/engine.spec.mjs tests/web/engine/scan.spec.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/fixtures
+      - run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
+      - run: npx playwright test $(find tests/web -name '*.spec.mjs' ! -name lifecycle.spec.mjs | sort)
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

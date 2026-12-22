@@ -18,7 +18,7 @@ The answer to 'many_ignored' is for that question only: files that vanished mean
 
 ## CI
 
-- `-f web_linux=true` (dispatch) runs the UI and engine browser specs on Linux, without the fixtures job: made because
+- `-f web_linux=true` (dispatch) runs the browser specs on Linux (all but lifecycle.spec), `-f fixtures_run=<run id>` takes the fixtures of an earlier run: made because
   the macOS runners were not available for hours ("not acquired by Runner", capacity). Run 51099977648: 176 specs ok
   (one needed its retry: the runner's browser died at launch). The specs and their pictures found three things, fixed:
   the sheet asked the engine twice when it opened, "Include" on a folder the user had skipped left the row without
