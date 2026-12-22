@@ -19,6 +19,8 @@ const base = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
 const parent = (p) => { const s = String(p || '').split('/').filter(Boolean); s.pop(); return s.pop() || ''; };
 
 function trashWord(caps) { return caps && caps.siftTrash && !caps.systemTrash ? 'the Sift Trash folder' : 'Trash'; }
+/** The same on a button, where there is less room. */
+const trashShort = (caps) => trashWord(caps).replace(/^the (Sift Trash) folder$/, '$1');
 
 /** Primary button label for a plan (§3.7: "naming the action and count"). */
 export function primaryLabel(plan, caps) {
@@ -27,8 +29,8 @@ export function primaryLabel(plan, caps) {
   switch (plan.op) {
     case 'rename': return `Rename ${plural(n, 'file')}`;
     case 'move': return `Move ${plural(n, 'file')}`;
-    case 'trash': return `Move ${plural(n, 'file')} to ${trashWord(caps)}`;
-    case 'dedupe': return `Move ${plural(n, 'duplicate')} to ${trashWord(caps)}`;
+    case 'trash': return `Move ${plural(n, 'file')} to ${trashShort(caps)}`;
+    case 'dedupe': return `Move ${plural(n, 'duplicate')} to ${trashShort(caps)}`;
     case 'undo': return `Undo ${plural(n, 'change')}`;
     default: return `Apply ${plural(n, 'change')}`;
   }
@@ -330,7 +332,7 @@ export function mount(ctx) {
         opt('oldest', 'Keep the oldest', 'The first copy usually has the original name and date.', true),
         opt('newest', 'Keep the newest', 'Useful when later copies were edited.', false),
         opt('notDownloads', 'Keep the one not in Downloads', 'Copies in Downloads go to the Trash first.', false));
-      put(frame.body, h('p', { class: 'sheet-lede' }, 'Sift keeps one file of each group of identical files and moves the others to the Trash. Tags and stars move onto the file that stays.'), group, status);
+      put(frame.body, h('p', { class: 'sheet-lede' }, `Sift keeps one file of each group of identical files and moves the others to ${trashWord(caps())}. Tags and stars move onto the file that stays.`), group, status);
       // The choice is planned right away, so the button can say how much it frees; Preview then shows that very plan.
       const plans = new Map();                 // strategy -> plan
       const chosen = () => (group.querySelector('input:checked') || {}).value || 'oldest';

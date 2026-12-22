@@ -70,6 +70,7 @@ test('what the toast says after an undo and a redo; a redo of a Trash batch take
   expect(trashedIds(plan('trash'), b)).toEqual([1, 2]);
   expect(trashedIds(plan('restore'), b)).toEqual([]);
   expect(primaryLabel({ op: 'dedupe', totals: { count: 1 } }, {})).toBe('Move 1 duplicate to Trash');
+  expect(primaryLabel({ op: 'dedupe', totals: { count: 1 } }, { siftTrash: true })).toBe('Move 1 duplicate to Sift Trash');
 });
 
 test('the toast counts files left alone once, whether or not the batch counts what the plan skipped', () => {
@@ -128,6 +129,20 @@ test('capsule: the last row can be scrolled above it, and a row picked under it 
     const r = document.getElementById(`hit-${id}`).getBoundingClientRect();
     return r.bottom <= document.querySelector('#view-selection').getBoundingClientRect().top;
   }, last)).toBe(true);
+});
+
+test('capsule: its popovers open clear of it', async ({ page }) => {
+  await boot(page);
+  await search(page, 'type:photos');
+  await select(page, [1, 2]);
+  for (const act of ['tag', 'trash']) {
+    await page.locator(`.selbar [data-act="${act}"]`).click();
+    const pop = page.locator('.popover');
+    await expect(pop).toBeVisible();
+    // the entrance animation scales the box, so wait for it to settle
+    await expect.poll(async () => { const [b, c] = [await pop.boundingBox(), await capsule(page).boundingBox()]; return Math.round(c.y - (b.y + b.height)); }).toBe(8);
+    await page.evaluate(() => __sift.store.set({ popover: null }));
+  }
 });
 
 test('capsule: icons with names below 600 px', async ({ page }) => {

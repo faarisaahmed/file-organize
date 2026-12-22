@@ -923,6 +923,19 @@ def gen_derive() -> list:
         res.append({"file": rec, "doc": rec_docs, "segments": {"ocr": segs}, "labels": [], "tz": TZ,
                     "out": norm(derive.derive(copy.deepcopy(rec), copy.deepcopy(rec_docs), {"ocr": copy.deepcopy(segs)},
                                               [], SH, TZ))})
+    # titles stored in the file: one that gives a secret away stays out of doc_title, every other one stays in
+    secret, plain = "lighthouse4821", ("Password policy for employees", "Lease agreement")
+    for name, ext, kind, title in (("handout.pdf", "pdf", "pdf", f"WiFi Password: {secret}"),
+                                   ("Untitled 3.docx", "docx", "document", f"  Passwords:  {secret} "),
+                                   ("page.html", "html", "document", f"The wifi password is {secret}"),
+                                   ("track01.mp3", "mp3", "audio", f"WPA key: {secret}"),
+                                   ("policy.pdf", "pdf", "pdf", plain[0]), ("scan0007.pdf", "pdf", "pdf", plain[1])):
+        f = {"name": name, "ext": ext, "kind": kind, "mtime": 1700000000.0, "embedded_title": title}
+        d = {"content": "", "ocr": "", "transcript": ""}
+        out = norm(derive.derive(copy.deepcopy(f), copy.deepcopy(d), {}, [], SH, TZ))
+        assert secret not in f"{out['doc_title']} {out['smart_title']}", name
+        assert title not in plain or title in out["doc_title"], name
+        res.append({"file": f, "doc": d, "segments": {}, "labels": [], "tz": TZ, "out": out})
     return res
 
 

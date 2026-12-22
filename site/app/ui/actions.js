@@ -23,7 +23,14 @@ function ids(list) {
 
 function rectOf(anchorEl) {
   if (!anchorEl) return null;
-  if (typeof anchorEl.getBoundingClientRect === 'function') return anchorEl.getBoundingClientRect();
+  if (typeof anchorEl.getBoundingClientRect === 'function') {
+    const r = anchorEl.getBoundingClientRect();
+    // a button of the capsule: centred on the button, but clear of the whole capsule
+    const bar = anchorEl.closest && anchorEl.closest('.selbar');
+    if (!bar) return r;
+    const b = bar.getBoundingClientRect();
+    return { left: r.left, right: r.right, width: r.width, top: b.top, bottom: b.bottom, height: b.height };
+  }
   if (Number.isFinite(anchorEl.left)) return anchorEl;
   return null;
 }
