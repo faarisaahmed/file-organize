@@ -147,6 +147,27 @@ test('code tiles show their first lines with the language badge; pictures ask fo
   expect(app.errors).toEqual([]);
 });
 
+test('tall pictures are cropped around their middle, in tiles and in rows', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => {
+    __siftFake.thumbnailUrl = async () => {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const g = c.getContext('2d');
+      for (let y = 0; y < 512; y += 8) { g.fillStyle = `hsl(${y}, 90%, 50%)`; g.fillRect(0, y, 256, 8); }       // colourful edges: cover
+      return URL.createObjectURL(await new Promise((r) => c.toBlob(r)));
+    };
+  });
+  await search(page, 'type:photos');
+  for (const [name, item] of [['grid', '.tile'], ['list', '.hit-row']]) {
+    await setLayout(page, name);
+    const box = page.locator(`#results-list ${item}[data-id="3"] .thumb.has-img`);
+    await expect(box).toBeVisible();
+    expect(await box.evaluate((el) => { const i = el.querySelector('img'); return [i.offsetTop, i.offsetHeight - el.clientHeight, i.offsetWidth - el.clientWidth]; })).toEqual([0, 0, 0]);
+  }
+  expect(app.errors).toEqual([]);
+});
+
 test('grid keys: arrows move by tile and by row, up from the first row returns to the field', async ({ page }) => {
   const app = await boot(page);
   await page.evaluate(() => {

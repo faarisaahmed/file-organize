@@ -16,6 +16,7 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
   on the shorter one (a 96 px rendition of a 4:3 photo has 72, of a 16:9 poster 54).
 - A match on part of a symbol ("parse" in `parseManifestHs`) has no line from the engines: `findCodeLine` looks it up in
   the text (an identifier that holds the word, else a whole word, else any occurrence).
+- Pictures that are not 4:3 are cropped around their middle (the thumb box had an auto row that grew with the picture).
 - `.numbers` files have a NUM badge.
 
 ## Decisions
@@ -32,6 +33,9 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - Screenshots `sets=results`: 50982996128 (first look; fixed after it: star/menu over the date on two-line rows, tint
   of tiles without a picture, reason text on narrow tiles, badge contrast, `.env` tile) and 50997192190 (30 pictures,
   no failed step, console error or external request; fixes confirmed).
+- 51009239009 (2575e68, `sets=results`, 34 pictures, no failed step, console error or external request): at DPR 2 every
+  picture has more pixels than it covers (0.34-0.71 of its own size in tiles, rows and pages) except two fixtures whose
+  originals are 64x64 and 320x240 (`sharpGrid`, `sharpList`, `sharpDocuments` in report.json).
 
 ## Contracts for others
 - Sort menu entries: exported `SORTS` in results.js (`{id, label, words}`); W3-QUERY appends to it.
@@ -40,6 +44,6 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 ## Requests
 - 512 px thumbnails on the Mac: `engine/mac/http-engine.js` and `mac/sift/server/media.py` know 96/256/1024 only, so
   tiles get 256 px there and are soft at DPR 2 (W3-MAC). The browser engine has 512.
-- Not looked at yet: tiles at DPR 2 (the screenshot set runs at scale 1) and the Mac app itself.
+- Not looked at yet: the Mac app itself.
 - `tests/web/lib.mjs` FakeEngine has no `closest`, `missing`, `meaning`; the spec patches them in the page.
 - `tests/e2e/shots/legacy-ux.mjs` clicks `.res-save`; it moved into the ⋯ menu ("Save search").
