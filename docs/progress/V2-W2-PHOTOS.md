@@ -50,3 +50,14 @@ Pictures: public-domain photos, 12 receipts, 10 forms, 14 screenshots, 200 capti
 - `tests/web/ml/models.spec.mjs` 'bundle' test (skipped in CI, no whisper there) expects only whisper-tiny.en to be served.
 
 ## CI
+- Run 50982927837 (4bc7474): web-e2e, mac-e2e, unit-py, unit-js, build, network-audit, screenshots (`sets=photos`, looked at) green.
+- Run 50991283773 (1739c4d): labels.spec and photos.spec pass on the first try. The web job is still red for two UI specs that are not
+  part of this work: v2-preview.spec:266 (Quick Look) and v2-shell.spec:353 (inspector pane).
+- The run of 36f1bd3 had web-e2e red because of this work (IMG_5520.heic labelled `screenshot`); fixed in 34518f6.
+
+## Open
+- "Looks like" as the reason for queries with "a"/"on" (see the W1-CORE request); the specs check only the place there.
+- After a restart the first photo search can come back without photos (about 0.7 s, twice in the CI log) while the text tower loads
+  and the provider's deadline passes; repeating the search finds them.
+- Files changed outside the brief, because they named MobileCLIP: `ml/catalog.js` (comment), `tests/web/ml/{units.test,_setup}.mjs`,
+  `tests/web/e2e/setup.mjs`, `LICENSES/models/mobileclip-s0.txt` (deleted).
