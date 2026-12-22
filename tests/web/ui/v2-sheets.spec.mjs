@@ -366,29 +366,35 @@ const lowContrast = (page, sel) => page.evaluate((s) => {
 }, sel);
 
 for (const theme of ['light', 'dark']) {
-  test(`contrast (${theme}): every sheet of this package, a banner and the sidebar stay at 4.5:1 or better`, async ({ page }) => {
+  test(`contrast (${theme}): every sheet of this package, a banner and the sidebar stay at 4.5:1 or better`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     const app = await boot(page, { models: [POTION(), CLIP({ state: 'failed', error: 'E_DOWNLOAD', received: 4e6 }), SPEECH(), OCR()] });
     const low = {};
+    // the same states as pictures in the CI report (the Mac set `sheets` is the one to judge the looks by)
+    const pic = async (name) => info.attach(`${theme}-${name}.png`, { body: await page.screenshot(), contentType: 'image/png' });
     for (const s of ['sources', 'search', 'tags', 'helpers', 'reading', 'privacy', 'history', 'about']) {
       await openSettings(page, s);
       await expect(page.locator(`#settings-tab-${s}`)).toHaveAttribute('aria-selected', 'true');
       await page.waitForTimeout(150);
       low[s] = await lowContrast(page, '.settings-sheet');
+      await pic(`settings-${s}`);
     }
     await openSettings(page, 'privacy');
     await panel(page).getByRole('button', { name: 'Delete all Sift data…' }).click();
     await page.getByRole('alertdialog').getByRole('textbox').fill('DELETE');
     low.confirm = await lowContrast(page, '.confirm-box');
+    await pic('confirm');
     await page.keyboard.press('Escape');
     for (const sheet of ['activity', 'helpers', 'shortcuts']) {
       await page.evaluate((n) => __sift.store.set({ sheet: n, sheetArgs: {} }), sheet);
       await page.waitForTimeout(150);
       low[sheet] = await lowContrast(page, `.${sheet}-sheet`);
+      await pic(sheet);
     }
     await page.evaluate(() => { __sift.store.set({ sheet: null }); __sift.engine.emit('storage', { usage: 900e6, quota: 1000e6, persisted: true }); });
     await expect(page.locator('.banner')).toBeVisible();
     low.banner = await lowContrast(page, '.banner');
+    await pic('banner');
     low.sidebar = await lowContrast(page, '#view-sidebar');
     expect(Object.fromEntries(Object.entries(low).filter(([, v]) => v.length))).toEqual({});
     expect(app.errors).toEqual([]);
