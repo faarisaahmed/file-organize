@@ -975,6 +975,9 @@ for the build, review and continue rounds alike:
 | W3-SPEECH | `engine/web/ml/client.js` | `SPEECH_MODELS`, the choice of speech model and `transcribe()` |
 | W3-SPEECH | `engine/web/leader.js` | `MODEL_SUBSTITUTES` |
 | W3-SPEECH | `tests/web/ml/units.test.mjs`, `tests/web/engine/core-fixes.spec.mjs`, `tests/audit/network-audit.mjs`, `tests/e2e/perf.mjs` | the speech model ids they pin or download |
+| W3-QUERY | core `search_flow` (both ports) | ordering in `_execute`: a sort other than `relevance` is not rescored |
+| W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
+| W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
 
 - **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
   `git log -- site/app/engine/web/ml/client.js` shows W3-OCR's commit and `git status` shows the file clean. If W3-OCR's build
@@ -982,6 +985,12 @@ for the build, review and continue rounds alike:
 - W3-SPEECH lands the switch-over (stage roles, bundle flags, substitutes, ids in tests and e2e) as ONE commit, so main never offers a
   model it cannot use. Anyone who already has a Whisper helper keeps working speech with no new download.
 - `network-audit.mjs`: swap the ids only. Do not loosen a check.
+- W3-QUERY: `largest` and `name` land in both engines and the UI in ONE commit, with the menu entries shown in that same commit, so there is
+  never a dead or failing entry. An unknown sort value is still rejected with E_BAD_REQUEST. Both ports stay identical (vectors), and
+  each engine has a test that Largest first really orders by size, over more than one page of results.
+- `mac/sift/search/service.py` belongs to W3-MAC: W3-QUERY changes only the sort check, when `git status` shows the file clean, and
+  commits it at once. W3-MAC keeps that change.
+- `demo-engine.js` belongs to W3-SHOWCASE (runs later): it must accept the two new sort values as well.
 
 `*` = new file. Paths under `ui/` and `engine/` are under `site/app/`.
 
