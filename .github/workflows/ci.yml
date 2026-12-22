@@ -26,7 +26,7 @@
 #              (-f perf_runner=ubuntu-24.04 or macos-15-intel when no macos-15 runner is free: compare a pair from one kind only)
 #              gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>
 #              (when no Mac is free: web, web-e2e and network-audit then need none. The id is a run that made the same
-#              fixtures, at most 3 days old. On Linux the renderer-crash tests of lifecycle.spec can fail, see `web`.)
+#              fixtures, at most 3 days old. Not a full replacement for a Mac run: unit-py and mac-e2e still need one.)
 # With shots_only (the default) a dispatch runs only fixtures + screenshots. Dispatches get their own concurrency group
 # (the run id), so a push to main never cancels them; pushes still cancel older pushes of the same ref.
 #
@@ -220,7 +220,8 @@ jobs:
 
   web:
     # macOS like the developers' machines: on Linux the Chromium headless shell does not report a renderer killed by
-    # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs)
+    # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs). A Linux run (web_runner) therefore
+    # takes the two crash tests out of the headless shell and runs that whole spec in Google Chrome.
     needs: fixtures
     if: github.event_name != 'workflow_dispatch' || !inputs.shots_only
     runs-on: ${{ inputs.web_runner || 'macos-15' }}
@@ -250,7 +251,17 @@ jobs:
           DEBUG: pw:browser
         run: |
           set -o pipefail
-          npx playwright test tests/web 2>&1 | grep -v ':INFO:CONSOLE:'
+          skip=()
+          if [ "$RUNNER_OS" = Linux ]; then skip=(--grep-invert 'a renderer crash during OCR|a crash after a normal close'); fi
+          npx playwright test tests/web ${skip[@]+"${skip[@]}"} 2>&1 | grep -v ':INFO:CONSOLE:'
+      - name: Tab lifecycle and crash accounting (Google Chrome)
+        if: runner.os == 'Linux' && !cancelled()
+        env:
+          SIFT_PW_CHANNEL: chrome
+          PLAYWRIGHT_HTML_OUTPUT_DIR: test-results/lifecycle-chrome-report
+        run: |
+          npx playwright install --with-deps chrome
+          npx playwright test tests/web/engine/lifecycle.spec.mjs --output test-results/lifecycle-chrome
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
