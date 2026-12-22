@@ -65,6 +65,16 @@ test('query.json: parse + compile, byte-for-byte', () => {
   }
 });
 
+test('search.json: Largest first is ordered by size over three pages (the engine itself runs them in search_flow.test.mjs)', () => {
+  for (const q of ['invoice', 'type:photos', '']) {
+    const pages = vectors('search.json').filter((e) => e.q === q && e.opts.sort === 'largest').sort((a, b) => a.opts.offset - b.opts.offset);
+    assert.equal(pages.length, 3, q);
+    const hits = pages.flatMap((e) => e.out.hits);
+    assert.ok(hits.length > 24 && new Set(hits.map((h) => h.id)).size === hits.length, q);
+    for (let i = 1; i < hits.length; i++) assert.ok(hits[i - 1].size >= hits[i].size, `${q} #${i}`);
+  }
+});
+
 test('dates.json: parsePeriod', () => {
   const es = vectors('dates.json');
   assert.ok(es.length >= 80);

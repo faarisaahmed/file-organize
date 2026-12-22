@@ -1,6 +1,6 @@
 # W3-QUERY: natural phrases, sort by size and name, titles without secrets
 
-Status: phrases and titles done in both ports. Sort: core plans and vectors done, the switch-over (engines + UI, one commit) is next.
+Status: done in both ports. Phrases and titles: 10021ba. Sort by size and name (engines, settings, menu): the commit after it.
 
 ## Done
 - **Phrases** (`core/dates`, `core/query`): `in/from/since <month>`, `this/last <season>`, `<season> 2023`, `N days|weeks|months|years ago`,
@@ -19,12 +19,17 @@ Status: phrases and titles done in both ports. Sort: core plans and vectors done
   they give the value away ("Password policy for employees" is kept). Photo titles have the day only; suggested file names keep the time.
 - Vectors: `NATURAL` and `NOT_NATURAL` lists in `tools/gen_vectors.py`. 40,000 random phrases and titles agree between the ports.
 
-## Left
-- Sort switch-over in one commit: settings validators, contract, `search_flow`, both search services, `_search.js`, `topbar.js`, menu.
+- **Sort**: `largest` (size, then newest id) and `name` (file name, ASCII case ignored) in `core/plan` `ORDERS`; `search_flow` rescores only
+  relevance; both search services, the `ui.sort` validators and the UI take the four values of `contract.js` `SORT_VALUES` and refuse
+  others with E_BAD_REQUEST. Menu: Relevance, Newest, Largest first, Name. Vectors run three pages of each in both engines
+  (`search.json`), `test_vectors.py` walks every page. Closest matches (no file has all words) stay best first in every sort, as before.
+
+## CI
+- Run 51113741641 (d6777dd, holds 10021ba): all six `v2-query` phrase tests pass on Linux Chromium, unit-js, lint, build and network-audit pass.
+  Its red tests are other packages' (`v2-shell` context menu, `speech` whisper-tiny.en download, web-e2e "passport drawer"), except the
+  web-e2e title row below. The row now expects `Photo · 3 Mar 2024 · `. No Mac runner was free: unit-py and mac-e2e did not run there.
 
 ## For others
-- **W3-SPEECH** (`tests/e2e/web-e2e.mjs` line 62): the WhatsApp photo's title is now `Photo · 3 Mar 2024 · ...`; the row still expects
-  `Photo · 3 Mar 2024, 10:11 · `. web-e2e fails on that row until it is changed.
 - **Titles already stored** in an index keep the old text (a password may be in one) until the file is derived again; nothing forces that
   after an update. Needs a one-time re-derive in both engines (writer/migration owners).
 - `ui/views/topbar.js`: the tooltip of a natural chip says "Sift read this as a date"; it can now be a type or a size.

@@ -24,6 +24,7 @@ DEEP_STAGES = "('ocr', 'speech', 'video', 'labels')"
 ORDER_NEWEST = "f.best_date DESC, f.id DESC"
 # sort values that do not rank by the words (docs/V2-PLAN.md W3-QUERY): 'name' is the file name, as Finder sorts it
 ORDERS = {"newest": ORDER_NEWEST, "largest": "f.size DESC, f.id DESC", "name": "f.name COLLATE NOCASE, f.id"}
+SORTS = ("relevance", *ORDERS)          # every value search() takes (contract.js SORT_VALUES)
 
 
 def waiting_sql(t: str = "") -> str:

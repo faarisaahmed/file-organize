@@ -376,6 +376,39 @@ def test_search(corpus_db, shared):
         assert norm(r) == e["out"], (e["q"], e["opts"])
 
 
+def test_largest_and_name_order_every_page(corpus_db, shared):
+    """Largest first and Name order the whole result, page after page, for words, filters and names-only queries."""
+    keys = {"largest": lambda h: (-h["size"], -h["id"]), "name": lambda h: (h["name"].lower() if h["name"].isascii() else h["name"], h["id"])}
+    for q, mode in (("invoice", "submit"), ("type:pdf", "submit"), ("", "submit"), ("sc", "typing")):
+        for sort, key in keys.items():
+            hits, offset = [], 0
+            while True:
+                r = search_flow.run_search(corpus_db, q, {"mode": mode, "sort": sort, "offset": offset, "limit": 9}, NOW, shared)
+                hits += r["hits"]
+                offset += 9
+                if offset >= min(r["total"], 120):
+                    break
+            assert len(hits) > 18 and len({h["id"] for h in hits}) == len(hits), (q, sort)
+            shown = [h for h in hits if sort == "largest" or h["name"].isascii()]
+            assert [h["id"] for h in shown] == [h["id"] for h in sorted(shown, key=key)], (q, sort)
+
+
+def test_the_search_service_and_the_setting_take_the_four_sorts_only():
+    from sift import settings
+    from sift.errors import E_BAD_REQUEST, SiftError
+    from sift.search.service import SearchService
+    assert plan.SORTS == ("relevance", "newest", "largest", "name")
+    svc = object.__new__(SearchService)
+    for bad in ("size", "Largest", "", 3, ["name"]):
+        with pytest.raises(SiftError) as e:
+            svc.search("invoice", {"sort": bad})
+        assert e.value.code == E_BAD_REQUEST, bad
+        with pytest.raises(SiftError):
+            settings.validate({"ui.sort": bad})
+    for s in plan.SORTS:
+        assert settings.validate({"ui.sort": s}) == {"ui.sort": s}
+
+
 def test_facets(corpus_db, shared):
     for e in load("facets.json"):
         assert norm(search_flow.run_facets(corpus_db, e["q"], NOW, shared)) == e["out"], e["q"]

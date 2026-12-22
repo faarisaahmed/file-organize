@@ -59,8 +59,8 @@ const EXTRA = [
   { file: 'code/kestrel.ts', query: 'lang:typescript kestrel', expect: { reasonKind: 'code' } },
   // documents
   { file: 'docs/page.html', query: 'ferry timetable change', expect: { reasonKind: 'text' } },
-  // §14.3: the unnamed WhatsApp photo gets the smart title "Photo · 3 Mar 2024, 10:11 · …" (EXIF date and camera)
-  { file: 'misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg', query: 'is:unnamed type:photo', expect: { reasonKind: null, smartTitle: 'Photo · 3 Mar 2024, 10:11 · ' } },
+  // §14.3: the unnamed WhatsApp photo gets the smart title "Photo · 3 Mar 2024 · …" (EXIF date and camera)
+  { file: 'misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg', query: 'is:unnamed type:photo', expect: { reasonKind: null, smartTitle: 'Photo · 3 Mar 2024 · ' } },
 ];
 
 const SKIPPED = [];

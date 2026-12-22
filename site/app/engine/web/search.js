@@ -13,7 +13,7 @@
 // nothing. While a provider says it is cold() (its model still has to load: the first search of a session) it gets
 // search.providerColdMs once, so that search does not come back without photos. The lists go to core/search_flow as `extra = {lists: [{kind: 'meaning'|'looks', items}]}` (the 6th argument
 // of runSearch), which fuses them with the keyword results by RRF. Typing never calls a provider.
-import { ERR, SiftError } from '../contract.js';
+import { ERR, SORT_VALUES, SiftError } from '../contract.js';
 import { groupOf } from '../core/filetypes.js';
 import { cps, collapseWs } from '../core/identifiers.js';
 import { compileQuery, parse } from '../core/query.js';
@@ -134,7 +134,7 @@ export function createSearch(o) {
     const query = checkQ(q);
     const op = { ...(opts || {}) };
     if (op.mode && !['typing', 'submit'].includes(op.mode)) throw new SiftError(ERR.BAD_REQUEST, 'mode is typing or submit');
-    if (op.sort && !['relevance', 'newest'].includes(op.sort)) throw new SiftError(ERR.BAD_REQUEST, 'sort is relevance or newest');
+    if (op.sort && !SORT_VALUES.includes(op.sort)) throw new SiftError(ERR.BAD_REQUEST, `sort is one of ${SORT_VALUES.join(', ')}`);
     // like the Mac (search/service.py _num_opt): any finite number, truncated; core/search_flow clamps it
     // (limit 1-200, offset >= 0, offset + limit <= the rank cap). Booleans, strings and NaN are refused.
     for (const k of ['offset', 'limit']) {

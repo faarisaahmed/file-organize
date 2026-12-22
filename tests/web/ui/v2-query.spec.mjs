@@ -91,3 +91,29 @@ test('a month that is still being typed waits for its year before it becomes a c
   await expect(page.locator('#search-input')).toHaveValue('');
   expect(app.errors).toEqual([]);
 });
+
+test('sort menu: Largest first and Name search with their sort, are kept, and also order filter-only results', async ({ page }) => {
+  const app = await boot(page);
+  await search(page, 'type:photos');
+  const sort = page.locator('#results-tools .res-sort');
+  const lastSort = () => page.evaluate(() => window.__q.at(-1)[1].sort);
+  const setting = () => page.evaluate(async () => (await __siftFake.getSettings())['ui.sort']);
+  const sizes = () => page.evaluate(() => __sift.store.get('result').hits.map((h) => h.size));
+  const names = () => page.evaluate(() => __sift.store.get('result').hits.map((h) => h.name.toLowerCase()));
+  await expect(sort).toHaveText('Newest');
+  for (const [label, id, read, order] of [['Largest first', 'largest', sizes, (a, b) => b - a], ['Name', 'name', names, (a, b) => (a < b ? -1 : a > b ? 1 : 0)]]) {
+    await sort.click();
+    await page.locator('.cm-menu').getByRole('menuitemradio', { name: label, exact: true }).click();
+    await expect(sort).toHaveText(label);
+    await expect.poll(lastSort).toBe(id);
+    await expect.poll(setting).toBe(id);
+    await expect.poll(async () => { const v = await read(); return v.length > 2 && JSON.stringify(v) === JSON.stringify([...v].sort(order)); }).toBe(true);
+    await sort.click();
+    await expect(page.locator('.cm-menu').getByRole('menuitemradio', { name: label, exact: true })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+  }
+  // the next search keeps the order
+  await search(page, 'harbour');
+  await expect.poll(lastSort).toBe('name');
+  expect(app.errors).toEqual([]);
+});

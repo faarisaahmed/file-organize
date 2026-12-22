@@ -168,7 +168,7 @@ def test_settings_rpcs(api):
     assert ev and ev[0] == "settings" and ev[1]["ui.sort"] == "newest"
     sub.close()
     assert api.q("SELECT value FROM settings WHERE key = 'ui.sort'")[0]["value"] == '"newest"'
-    for bad in ({"import.pending": []}, {"schema.fts_tokenizer_version": 2}, {"nope": 1}, {"ui.sort": "name"},
+    for bad in ({"import.pending": []}, {"schema.fts_tokenizer_version": 2}, {"nope": 1}, {"ui.sort": "sideways"},
                 {"history.keepDays": "90"}):
         assert _err(api.call, "setSettings", bad) == E_BAD_REQUEST
     assert _err(api.call, "setSettings", ["ui.sort"]) == E_BAD_REQUEST

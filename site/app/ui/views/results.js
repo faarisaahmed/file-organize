@@ -42,10 +42,12 @@ const SKELETON_MS = 150;
 const THUMB_ROW = 256;
 const THUMB_TILE = 512;                  // engines clamp to the nearest size they have
 
-/** Sort menu entries (W3-QUERY adds Largest and Name). `words`: needs free-text words to mean anything. */
+/** Sort menu entries (contract SORT_VALUES). `words`: needs free-text words to mean anything. */
 export const SORTS = [
   { id: 'relevance', label: 'Relevance', words: true },
   { id: 'newest', label: 'Newest' },
+  { id: 'largest', label: 'Largest first' },
+  { id: 'name', label: 'Name' },
 ];
 
 /**
@@ -433,7 +435,7 @@ export function mount(ctx) {
     return /(^|\s)is:duplicate(\s|$)/.test(store.get('q') || '');
   }
 
-  /** The sort in effect: filter-only searches are always newest first. */
+  /** The sort in effect: without a word there is nothing to rank, so relevance is newest first. */
   function currentSort(res) {
     const words = Boolean(res && res.terms && res.terms.length);
     const s = store.get('sort') || 'relevance';

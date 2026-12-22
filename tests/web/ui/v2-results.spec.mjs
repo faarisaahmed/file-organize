@@ -388,7 +388,7 @@ test('results tools: count, sort menu, list/grid, more; hidden on Home and for n
   await expect(sort).toHaveText('Relevance');
   await sort.click();
   const menu = page.locator('.cm-menu');
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['Relevance', 'Newest']);
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['Relevance', 'Newest', 'Largest first', 'Name']);
   await expect(menu.getByRole('menuitemradio', { name: 'Relevance' })).toHaveAttribute('aria-checked', 'true');
   // the menu hangs off its button, inside the window
   const [mb, sb] = [await menu.boundingBox(), await sort.boundingBox()];

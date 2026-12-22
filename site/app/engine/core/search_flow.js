@@ -279,7 +279,7 @@ function execute(db, cq, opts, now, shared, full = false) {
   if ((typing && cq.namesPrefix) || (!cq.match && (cq.namesMatch || cq.namesPrefix))) {
     const total = int(all(db, plan.planNames(cq, { count: true }))[0].n);
     db.check();
-    const ids = limit ? all(db, plan.planNames(cq, { limit, offset })).map((r) => int(r.id)) : [];
+    const ids = limit ? all(db, plan.planNames(cq, { limit, offset, sort })).map((r) => int(r.id)) : [];
     return { tier: 'names', total, ids, scores: new Map(), namesHl: true, full: false };
   }
   let total = int(all(db, plan.planCount(cq))[0].n);
@@ -290,7 +290,7 @@ function execute(db, cq, opts, now, shared, full = false) {
   let scores = new Map();
   let ids;
   let isFull = false;
-  if (cq.match && tier === 'ranked' && sort !== 'newest') {
+  if (cq.match && tier === 'ranked' && !Object.hasOwn(plan.ORDERS, sort)) {
     const ranked = rescore(rows, cq, now, shared);
     const page = full ? ranked : ranked.slice(offset, offset + limit);
     isFull = full;

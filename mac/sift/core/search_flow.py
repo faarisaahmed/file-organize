@@ -260,7 +260,7 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict, full: bool 
     if (typing and cq.names_prefix) or (not cq.match and (cq.names_match or cq.names_prefix)):
         total = int(_all(db, _plan.plan_names(cq, {"count": True}))[0]["n"])
         db.check()
-        ids = [int(r["id"]) for r in _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset}))] if limit else []
+        ids = [int(r["id"]) for r in _all(db, _plan.plan_names(cq, {"limit": limit, "offset": offset, "sort": sort}))] if limit else []
         return {"tier": "names", "total": total, "ids": ids, "scores": {}, "names_hl": True, "full": False}
     total = int(_all(db, _plan.plan_count(cq))[0]["n"])
     db.check()
@@ -271,7 +271,7 @@ def _execute(db: Any, cq: Any, opts: dict, now: float, shared: dict, full: bool 
     rows = db.all(sql, params)
     scores: dict[int, float] = {}
     is_full = False
-    if cq.match and tier == "ranked" and sort != "newest":
+    if cq.match and tier == "ranked" and sort not in _plan.ORDERS:
         ranked = _rank.rescore(rows, cq, now, shared)
         page = ranked if full else ranked[offset:offset + limit]
         is_full = full
@@ -612,7 +612,7 @@ def _apply_extra_reasons(db: Any, hits: list[dict], fz: dict, cq: Any, q: str, s
 
 def run_search(db: Any, q: str, opts: Optional[dict], now: float, shared: Optional[dict] = None,
                extra: Optional[dict] = None) -> dict:
-    """opts: {mode, sort, offset, limit, noCorrect, home, noClosest}. extra (v2): candidate lists of the meaning /
+    """opts: {mode, sort: relevance|newest|largest|name, offset, limit, noCorrect, home, noClosest}. extra (v2): candidate lists of the meaning /
     photo providers, fused for sort relevance when the tier is ranked or the strict total is 0."""
     sh = _shared.get(shared)
     opts = dict(opts or {})

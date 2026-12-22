@@ -82,7 +82,7 @@ def test_page_limits_are_clamped(api):
 
 
 @pytest.mark.parametrize("args", [
-    [5], ["x", "notadict"], ["x", {"bogus": 1}], ["x", {"mode": "fast"}], ["x", {"sort": "name"}],
+    [5], ["x", "notadict"], ["x", {"bogus": 1}], ["x", {"mode": "fast"}], ["x", {"sort": "sideways"}],
     ["x", {"limit": True}], ["x", {"limit": "10"}], ["x", {"offset": "5"}], ["x", {"channel": ""}],
     ["x" * 3000],
 ])

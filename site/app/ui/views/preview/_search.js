@@ -14,7 +14,7 @@
 // result.typing (v2): true while the text is still being typed or has fewer than 3 characters. Views show "Keep
 // typing", never "Nothing contains", for such a result.
 
-import { ERR } from '../../../engine/contract.js';
+import { ERR, SORT_VALUES, savedSort } from '../../../engine/contract.js';
 import {
   composeQ, absorb, removePill, replacePill, provisionalPill, setScope, plainWords, isShortText, isSameTyping, normQuery,
   addRecent,
@@ -45,7 +45,7 @@ const isId = (v) => Number.isInteger(v) && v > 0;
 export function cleanEntry(x) {
   if (!x || typeof x !== 'object' || typeof x.q !== 'string') return null;
   return {
-    n: Number.isInteger(x.n) && x.n >= 0 ? x.n : 0, q: x.q.slice(0, 2000), sort: typeof x.sort === 'string' && x.sort ? x.sort : 'relevance',
+    n: Number.isInteger(x.n) && x.n >= 0 ? x.n : 0, q: x.q.slice(0, 2000), sort: savedSort(x.sort),
     layout: x.layout === 'grid' ? 'grid' : 'list', previewId: isId(x.previewId) ? x.previewId : null, ...(x.all && !x.q.trim() ? { all: true } : {}),
   };
 }
@@ -166,7 +166,7 @@ function createController(ctx) {
     if (!recorded()) writeState('replace');
     const e = cur();
     // Recents is always newest first; the next search goes back to the user's own order
-    if (e.all && !entry.all) store.set({ sort: (store.get('settings') || {})['ui.sort'] === 'newest' ? 'newest' : 'relevance' });
+    if (e.all && !entry.all) store.set({ sort: savedSort((store.get('settings') || {})['ui.sort']) });
     const next = { sort: sortFor(), layout: 'list', previewId: null, ...entry };
     if ((typed || field) && e.typed && isSameTyping(e.q, next.q)) {
       nav.list[nav.i] = { n: e.n, ...next, typed };
@@ -531,9 +531,9 @@ function createController(ctx) {
       return submit();
     },
 
-    /** Relevance | Newest (§3.5); persisted as ui.sort. */
+    /** One of SORT_VALUES (§3.5); persisted as ui.sort. */
     setSort(sort) {
-      if (sort !== 'relevance' && sort !== 'newest') return null;
+      if (!SORT_VALUES.includes(sort)) return null;
       store.set({ sort });
       patchEntry({ sort });
       Promise.resolve().then(() => engine.setSettings({ 'ui.sort': sort })).catch(() => {});

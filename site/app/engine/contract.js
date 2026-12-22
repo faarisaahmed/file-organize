@@ -4,7 +4,17 @@
 // Shapes (JSDoc typedefs, §6.1). "?" = key may be absent; null only where written.
 
 /** @typedef {number} FileId */
-/** @typedef {{key:string, value:string, label:string, raw:string, span:[number,number], natural:boolean, negated:boolean}} Chip */
+/** Sort orders of search() and the ui.sort setting (v2: 'largest', 'name'). Without a free-text word 'relevance' is newest
+ *  first. 'name' is the file name, case ignored. */
+export const SORT_VALUES = Object.freeze(['relevance', 'newest', 'largest', 'name']);
+/** A stored sort order, or relevance when it is none of them. */
+export const savedSort = (v) => (SORT_VALUES.includes(v) ? v : 'relevance');
+/** @typedef {'relevance'|'newest'|'largest'|'name'} SortValue */
+/** @typedef {{mode?:'typing'|'submit', sort?:SortValue, offset?:number, limit?:number, channel?:string,
+ *   noCorrect?:boolean}} SearchOptions */
+/** @typedef {{key:string, value:string, label:string, raw:string, span:[number,number], natural:boolean, negated:boolean}} Chip
+ *  natural: read from plain words ('pdfs', 'from march', 'big videos', 'older than 6 months'); raw is the whole phrase, and
+ *  the same phrase in quotes is plain text. */
 /** @typedef {'filename'|'title'|'tag'|'label'|'folder'|'code'|'page'|'text'|'meta'|'photo_text'|'screenshot_text'|'scan_page'|'video_text'|'speech'|'meaning'|'looks'} ReasonKind
  *  'meaning' (v2): similar meaning (embedding chunk; col = the chunk column, charStart = chunk start);
  *  'looks' (v2): looks like the query (photo search; col 'image', snippetHtml = the escaped query text). */

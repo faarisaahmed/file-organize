@@ -495,8 +495,8 @@ class SearchService:
         q, opts = _check_q(q), _check_opts(opts, ("mode", "sort", "offset", "limit", "channel", "noCorrect"))
         if opts.get("mode") not in (None, "typing", "submit"):
             raise SiftError(E_BAD_REQUEST, "mode must be 'typing' or 'submit'")
-        if opts.get("sort") not in (None, "relevance", "newest"):
-            raise SiftError(E_BAD_REQUEST, "sort must be 'relevance' or 'newest'")
+        if opts.get("sort") not in (None, *_plan.SORTS):
+            raise SiftError(E_BAD_REQUEST, "sort must be one of " + ", ".join(_plan.SORTS))
         # hard limits (§8.10: limit <= 200, offset + limit <= 1000) are applied by search_flow's clamp, exactly as in
         # the browser engine; here only the types are checked
         offset = _num_opt(opts, "offset", 0)

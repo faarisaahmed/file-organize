@@ -5,6 +5,7 @@
 // Esc inside the field is the input's own keydown (§3.10); while the palette is open suggest.js gets the keys first.
 // Text that starts with '>' is a command for the palette, never a search.
 
+import { savedSort } from '../../engine/contract.js';
 import { controller } from './preview/_search.js';
 import { SCOPES } from './preview/_query.js';
 import { place, menu, filetypes, constants, act } from './preview/_common.js';
@@ -133,7 +134,7 @@ export function mount(ctx) {
   const root = dom.slot('topbar');
   const ctl = controller(ctx);
   const kind = (engine.info && engine.info.engine) || 'mac';
-  store.set({ sort: (store.get('settings') || {})['ui.sort'] === 'newest' ? 'newest' : 'relevance' });
+  store.set({ sort: savedSort((store.get('settings') || {})['ui.sort']) });
 
   filetypes().then((ft) => { if (ft) ctl.setTypeAliases(ft.typeAliases || {}); });
   constants().then((c) => {

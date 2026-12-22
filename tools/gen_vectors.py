@@ -1300,6 +1300,16 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
                      ("lighth", {}), ("timet", {}), ("kestr", {}), ("harb", {"limit": 50}), ("harb ferr", {}), ("pelic", {"mode": "typing"})]:
         o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra}
         search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    # v2 (W3-QUERY): sort by size and name over three pages (words, a filter, everything, names only), natural phrases
+    for q, extra in [("invoice", {}), ("type:photos", {}), ("", {}), ("sc", {"mode": "typing"}), ("harbour ferry zebraquux", {})]:
+        for sort in ("largest", "name"):
+            for offset in (0, 12, 24):
+                o = {"mode": "submit", "sort": sort, "offset": offset, "limit": 12, **extra}
+                search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    for q in ["pdfs last year", "big videos", "huge files", "large pdfs invoice", "screenshots older than 6 months", "python files parse",
+              "in 2023", "since last summer harbour"]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 5}
+        search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     facets = []
     for q in queries[:60:1][:45]:
         facets.append({"q": q, "out": norm(search_flow.run_facets(db, q, NOW, SH))})
