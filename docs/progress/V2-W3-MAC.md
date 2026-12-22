@@ -47,12 +47,12 @@
 - Owner of contract.js: the comment on EVENTS says the Mac never sends `capabilities`; it does.
 
 ## CI
-- Runs 51173902925 (macos-26) and 51173909598 (macos-15), 96011cd, unit-py and mac-e2e on Apple silicon: lint, unit-js and build green, the
-  Mac jobs were still waiting for a runner when this was written.
-- Run 51170256758 (temporary branch, window test only; macos-15 on Apple silicon and Intel): green with the setting on and off. Change of the
-  sidebar between orange and blue: 25 (light) and 45 (dark) of 255; content and small-window corners: 0.
-- Run 51168878056 (temporary branch, macos-26, setting off): the light sidebar takes the colour (221,215,196 over orange, 196,220,221 over
-  blue) and no desktop shows at the corners. The dark pictures there have a crash dialog of the probe in front.
+- Run 51173902925 (96011cd, macos-26, Apple silicon; the code of the third round): all green. unit-py 1509 passed, 43 skipped. mac-e2e 104
+  passed, 1 skipped; the real-model Python/JavaScript checks 3 passed; the window test passed with "Reduce transparency" on and off.
+  Change between the orange and the blue window, of 255: sidebar 25 (light) and 45 (dark); content and small-window corners 0.
+  Pictures looked at: tinted sidebar, no desktop at the corners.
+- Run 51170256758 (temporary branch, since deleted; window test only, macos-15, Apple silicon and Intel): green, the same numbers. The old
+  window.py passes there as well: the corner glitch was seen on macOS 26 only, and the test has not been run against the old code on 26.
 - Run 51141804568 (692162d, macos-26, Apple silicon): mac-e2e green: 104 passed, 1 skipped, and the window test. Its pictures showed the two
   findings of the third round.
 - Run 51134883319 (3dffe6d, macos-15, Apple silicon): unit-py green, 1486 passed, 43 skipped.
