@@ -36,6 +36,8 @@
   second; in the first one test of `ml/speech.spec` failed twice ("only whisper-tiny.en … nothing is fetched"). It runs in
   the engine harness, without this UI, and passes on the same commit in the other run. mac-e2e (51141804568) and unit-py (51141896565)
   green on 692162d.
+- 51176984494 (e5f4cbe, the last code commit): every spec of this package passes; web-e2e, network-audit, unit-js, build and
+  lint green. `web` is red only from the same `ml/speech.spec` test. Its Mac jobs and pictures were still queued.
 
 ## Screenshots looked at
 51116887966 (3d34269, sets=all, macOS, real engine): 29 pictures of this set. Activity while indexing and idle, all eight
