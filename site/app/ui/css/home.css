@@ -57,6 +57,10 @@
 .home-try-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); font-weight: var(--fw-semibold); }
 .home-try-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: var(--fs-meta); }
 
+/* The Helpers card sits above Home and leaves when its download ends: during the first index it would move the page
+   under the reader, and the first-run card says the same. It is back (offer, failure) once everything is read. */
+.helpers-card:has(~ .view-home .home-first[data-phase="indexing"]) { display: none; }
+
 /* ---------------------------------------------------------------- 2 story shelves: fixed height, scroll sideways */
 .shelf-row {
   display: flex; gap: var(--s3); min-height: 148px; margin: 0 -6px; padding: 6px 24px 6px 6px; overflow-x: auto; overflow-y: hidden;

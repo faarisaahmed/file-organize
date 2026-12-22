@@ -11,7 +11,8 @@
 import { applyCapabilities } from '../../engine/contract.js';
 import { controller } from './preview/_search.js';
 import { thumbBox, fillThumb, act, openFile, invalidateThumbnails, menu, reasonIcon } from './preview/_common.js';
-import { refreshHome, queueIdle, isScanning, firstRunStages, firstRunCounts, examplesVisible, searchCount, EXAMPLE_SEARCHES } from '../homedata.js';
+import { seek } from './preview/_media.js';
+import { refreshHome, homeReadAt, queueIdle, isScanning, modelsMoving, firstRunStages, firstRunCounts, examplesVisible, searchCount, EXAMPLE_SEARCHES } from '../homedata.js';
 import { addSources, addedText, sourcesFromInput } from './welcome.js';
 
 export const KEYS = [];
@@ -26,6 +27,8 @@ const DAY = 86400;
 const CARDS_MAX = 12;
 const STORY_WAIT_MS = 5000;          // while files are being read, the story shelves are looked up at most this often
 const HINT_MS = 6000;
+const HOME_WAIT_MS = 6000;           // after the folders are listed: the longest wait for a Home read that knows all files
+const PLAY_WAIT_MS = 10000;          // "Things you said": how long a card waits for the preview's player
 
 /** Icon for a type or collection: by id, else by its query (`is:screenshot` → photo). */
 export function shelfIcon(shelf) {
@@ -45,18 +48,36 @@ export function showExamples(home, settings, nowSec = Date.now() / 1000) {
   return nowSec - first < 7 * DAY;
 }
 
-const SECRET = /pass(word|code|phrase)|\bpin\b|\biban\b|card number|\bcvv\b|secret|\btoken\b/i;
+const SECRET = /pass(?:word|code|phrase)s?|\bpin\b|\biban\b|card number|\bcvv\b|\bsecrets?\b|\btoken\b/i;
 /**
- * The caption of a picture: its first line that reads like words. A line that carries a secret (a password, a card
- * number) shows its label only: Home is on screen when other people look too.
+ * A line without the secret it carries: Home is on screen when other people look too, so its captions show only the
+ * label of a password, a PIN or a card number ("WiFi Password"). A few plain words before the label stay; anything
+ * else in front of it could be the secret itself and goes too.
  */
+export function maskSecret(text) {
+  const s = String(text || '');
+  const m = SECRET.exec(s);
+  if (!m) return s;
+  const before = s.slice(0, m.index);
+  if (!/\d/.test(before) && before.trim().split(/\s+/).length <= 3) return before + m[0];
+  return m[0].replace(/^./, (c) => c.toUpperCase());
+}
+/** The same for a file name: "WiFi Password lighthouse4821.png" → "WiFi Password….png". */
+export function maskName(name) {
+  const s = String(name || '');
+  const ext = (/\.[A-Za-z0-9]{1,8}$/.exec(s) || [''])[0];
+  const stem = ext ? s.slice(0, -ext.length) : s;
+  const label = maskSecret(stem);
+  return label === stem ? s : `${label}…${ext}`;
+}
+
+/** The caption of a picture: its first line that reads like words, without secrets (nor a value under its label). */
 export function captionLine(text) {
-  const lines = String(text || '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const lines = String(text || '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    .filter((l, i, all) => { const m = i ? SECRET.exec(all[i - 1]) : null; return !m || /[\p{L}\p{N}]/u.test(all[i - 1].slice(m.index + m[0].length)); });
   const letters = (l) => (l.match(/\p{L}/gu) || []).length;
   const best = lines.find((l) => letters(l) >= 6 && /\s/.test(l)) || lines.find((l) => letters(l) >= 3) || '';
-  if (!SECRET.test(best)) return best.slice(0, 120);
-  const cut = best.search(/[:=]/);
-  return cut > 0 ? best.slice(0, cut).trim() : (SECRET.exec(best) || [''])[0].replace(/^./, (c) => c.toUpperCase());
+  return maskSecret(best).slice(0, 120);
 }
 
 /** The first sentence of a transcript, at most ~90 characters. */
@@ -77,6 +98,22 @@ export function visibleShelves(order, shown, has, busy) {
   const out = new Set(order.filter((id) => shown.has(id)));
   order.forEach((id, i) => { if (!out.has(id) && has(id) && !order.slice(i + 1).some((x) => shown.has(x))) out.add(id); });
   return out;
+}
+
+/**
+ * The shelves the first index will fill, decided together once every folder is listed (a shelf decided later could
+ * only push the ones below it down). null = too early: text in pictures has not been queued yet.
+ * @param {object} home @param {{id:string, state:string}[]} stages firstRunStages()
+ */
+export function comingShelves(home, stages) {
+  const state = (id) => (stages.find((s) => s.id === id) || {}).state;
+  const reads = (id) => ['run', 'helper', 'done'].includes(state(id));
+  if (state('ocr') === 'wait') return null;
+  return {
+    names: Boolean(home && home.unnamed && home.unnamed.files > 0),
+    shots: reads('ocr') && ((home && home.shelves) || []).some((s) => s.query === 'is:screenshot' && s.count > 0),
+    said: reads('speech'),
+  };
 }
 
 /** Card order of a shelf: the given order when idle; while busy the cards already there first, new ones after them. */
@@ -145,7 +182,7 @@ export function mount(ctx) {
     const lower = h('div', { class: 'hf-lower' }, bars, hint, tries);
     const el = h('section', { class: 'home-first card cont', hidden: true },
       h('header', { class: 'hf-head' }, check, mark, h('div', { class: 'hf-heads' }, heading, lede), close), stats, lower);
-    const counters = new Map([['files', 'file'], ['photos', 'photo with text'], ['recordings', 'recording'], ['languages', 'language']].map(([id, one]) => {
+    const counters = new Map([['files', 'file'], ['photos', 'photo with text'], ['audio', 'audio file'], ['languages', 'language']].map(([id, one]) => {
       const n = h('dd', { class: 'hf-n tabular' }, '0');
       const label = h('dt', null, '');
       stats.appendChild(h('div', { class: 'hf-stat', 'data-stat': id }, label, n));
@@ -241,7 +278,7 @@ export function mount(ctx) {
       el.setAttribute('aria-label', m === 'indexing' ? 'First look at your files' : 'Try searching');
       const paused = m === 'indexing' && (store.get('queue') || {}).paused;
       setText(heading, m === 'indexing' ? (paused ? 'Paused' : `Sift is reading ${name}`) : m === 'done' ? 'All set' : 'Try searching');
-      setText(lede, m === 'indexing' ? 'You can search already. More turns up as it reads.'
+      setText(lede, m === 'indexing' ? (modelsMoving(store.get('models')) ? 'You can search already. Helpers are downloading in the background.' : 'You can search already. More turns up as it reads.')
         : m === 'done' ? (examples ? 'Everything here is searchable. Try one of these, from your own files.' : 'Everything here is searchable. Type a word you remember from a file.')
           : 'Examples from your own files');
       stats.hidden = m === 'try';
@@ -294,6 +331,9 @@ export function mount(ctx) {
   let storyAt = 0;
   let storyTimer = null;
   let storyBusy = false;
+  let settledAt = 0;                                    // first index: when every folder was listed (0 = not yet)
+  let undecided = false;                                // first index: which shelves will come is not known yet
+  let stopPlay = null;                                  // a card waits for the preview's player
   const captions = new Map();                           // 'col:id:mtime' → Promise<{text, t}>
 
   function makeShelf(id, title) {
@@ -346,10 +386,37 @@ export function mount(ctx) {
       kids.push(h('span', { class: 'hc-title' }, it.title), it.sub ? h('span', { class: 'hc-sub' }, it.sub) : null);
     }
     const el = h('button', { type: 'button', class: 'hcard', 'data-id': String(hit.id), title: hit.name,
-      'aria-label': it.old ? `${it.old}, suggested name ${it.title}` : [it.title, it.sub].filter(Boolean).join(', ') }, kids);
-    el.addEventListener('click', () => preview(hit.id));
-    el.addEventListener('dblclick', () => { openFile(ctx, hit.id, hit).catch(() => {}); });
+      'aria-label': it.old ? `${it.old}, suggested name ${it.title}` : (shelf === 'said' ? `Play from ${fmt.duration(it.t || 0)}: ` : '') + [it.title, it.sub].filter(Boolean).join(', ') }, kids);
+    el.addEventListener('click', () => (shelf === 'said' ? playFrom(hit.id, it.t || 0) : preview(hit.id)));
+    el.addEventListener('dblclick', () => {
+      if (shelf === 'said') pausePreview();                       // it opens in its own app: not twice
+      openFile(ctx, hit.id, hit).catch(() => {});
+    });
     return h('div', { role: 'listitem', class: 'hc-item' }, el);
+  }
+
+  const previewMedia = () => { const pane = dom.slot('preview'); return pane ? [...pane.querySelectorAll('audio, video')] : []; };
+  /** Show the preview and start it at `t`, where the quoted sentence is said, as soon as its player is there. */
+  function playFrom(id, t) {
+    if (stopPlay) stopPlay();
+    const old = store.get('previewId') === id ? [] : previewMedia();        // the player of the file shown before
+    preview(id);
+    const pane = dom.slot('preview');
+    if (!pane) return;
+    const attempt = () => {
+      const m = store.get('previewId') === id ? previewMedia().find((x) => !old.includes(x)) : null;
+      if (m || store.get('previewId') !== id) stopPlay();
+      if (m) seek(m, t, true);
+    };
+    const seen = new MutationObserver(attempt);
+    const timer = setTimeout(() => stopPlay && stopPlay(), PLAY_WAIT_MS);
+    stopPlay = () => { seen.disconnect(); clearTimeout(timer); stopPlay = null; };
+    seen.observe(pane, { childList: true, subtree: true });
+    attempt();
+  }
+  function pausePreview() {
+    if (stopPlay) stopPlay();
+    for (const m of previewMedia()) m.pause();
   }
 
   /** A little deterministic waveform for recordings (they have no picture). */
@@ -366,7 +433,7 @@ export function mount(ctx) {
   }
 
   const addedItems = (home) => ((home && home.added && home.added.length ? home.added : (home && home.recent) || [])).slice(0, CARDS_MAX)
-    .map((hit) => ({ id: hit.id, hit, title: hit.junkName && hit.smartTitle ? hit.smartTitle : hit.name, sub: fmt.relDate(hit.date) }));
+    .map((hit) => ({ id: hit.id, hit, title: hit.junkName && hit.smartTitle ? maskSecret(hit.smartTitle) : hit.name, sub: fmt.relDate(hit.date) }));
 
   function renderShelves() {
     const home = store.get('home');
@@ -374,14 +441,17 @@ export function mount(ctx) {
     const isBusy = busy();
     const firstIndex = (store.get('firstRun') || {}).phase === 'indexing';
     const items = { added: addedItems(home), ...story };
-    // during the first index a shelf that will have something is shown at once with placeholder cards
-    const stages = new Map(firstRunStages(store.get('queue'), store.get('roots'), store.get('models'), store.get('home')).map((s) => [s.id, s]));
-    const settled = firstIndex && !isScanning(store.get('queue'), store.get('roots'));
-    const coming = { added: firstIndex, names: settled && home.unnamed && home.unnamed.files > 0,
-      shots: settled && stages.get('ocr').total > 0 && (home.shelves || []).some((s) => s.query === 'is:screenshot' && s.count > 0),
-      said: settled && ['run', 'helper', 'done'].includes(stages.get('speech').state) };
-    const ready = (id) => id === 'added' || storyLoaded;
-    shownShelves = visibleShelves(ORDER, shownShelves, (id) => ready(id) && (items[id].length > 0 || Boolean(coming[id])), isBusy);
+    // during the first index the shelves that will have something are shown together, with placeholder cards
+    if (!firstIndex || isScanning(store.get('queue'), store.get('roots'))) settledAt = 0;
+    else if (!settledAt) settledAt = Date.now();
+    const knowsAll = settledAt && (homeReadAt() >= settledAt || Date.now() - settledAt > HOME_WAIT_MS);
+    const coming = knowsAll ? comingShelves(home, firstRunStages(store.get('queue'), store.get('roots'), store.get('models'), home)) : null;
+    undecided = firstIndex && isBusy && !coming;
+    const has = (id) => {
+      if (id === 'added') return items.added.length > 0 || firstIndex;
+      return storyLoaded && !undecided && (items[id].length > 0 || Boolean(coming && coming[id]));
+    };
+    shownShelves = visibleShelves(ORDER, shownShelves, has, isBusy);
     for (const id of ORDER) {
       const s = shelves.get(id);
       const on = shownShelves.has(id);
@@ -446,12 +516,12 @@ export function mount(ctx) {
       if (titled.length) {
         const sugg = await engine.suggestNames(titled.map((x) => x.id)).catch(() => []);
         const to = new Map((sugg || []).filter((s) => s && s.suggested && s.suggested !== s.current).map((s) => [s.id, s.suggested]));
-        names = titled.filter((x) => to.has(x.id)).map((hit) => ({ id: hit.id, hit, old: hit.name, title: to.get(hit.id) }));
+        names = titled.filter((x) => to.has(x.id)).map((hit) => ({ id: hit.id, hit, old: hit.name, title: maskName(to.get(hit.id)) }));
       }
       const withText = async (list, col, make) => (await Promise.all(list.filter((x) => x.status === 'ok').map(async (hit) => make(hit, await caption(hit, col))))).filter(Boolean);
       const [a, b] = await Promise.all([
         withText(shots, 'ocr', (hit, c) => { const line = captionLine(c.text); return line ? { id: hit.id, hit, title: line, sub: fmt.relDate(hit.date) } : null; }),
-        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: line, sub: hit.junkName && hit.smartTitle ? fmt.relDate(hit.date) : hit.name, t: c.t } : null; }),
+        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: maskSecret(line), sub: hit.junkName && hit.smartTitle ? fmt.relDate(hit.date) : hit.name, t: c.t } : null; }),
       ]);
       story = { names, shots: a, said: b };
       storyLoaded = true;
@@ -673,7 +743,7 @@ export function mount(ctx) {
     store.on('result', onView),
     store.on('home', () => { render(); loadStories(); }),
     store.on('firstRun', () => { render(); }),
-    store.on('queue', () => { if (visible()) { first.render(); if (!busy()) { renderShelves(); loadStories(); } } }),
+    store.on('queue', () => { if (visible()) { first.render(); if (!busy()) { renderShelves(); loadStories(); } else if (undecided) renderShelves(); } }),
     store.on('models', () => { if (visible()) first.render(); }),
     store.on('libraryTick', (t) => {
       if (!t || !t.ids) return;
@@ -705,5 +775,5 @@ export function mount(ctx) {
     return svg;
   }
 
-  return () => { offs.forEach((f) => f()); clearTimeout(showTimer); clearTimeout(storyTimer); first.stop(); if (root) dom.clear(root); };
+  return () => { offs.forEach((f) => f()); clearTimeout(showTimer); clearTimeout(storyTimer); if (stopPlay) stopPlay(); first.stop(); if (root) dom.clear(root); };
 }

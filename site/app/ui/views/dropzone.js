@@ -60,7 +60,7 @@ export function mount(ctx) {
       if (sources && sources.length) {
         const said = addedText(await addSources(engine, sources));
         if (said) act(ctx, 'toast', said);
-      }
+      } else act(ctx, 'toast', mac() ? 'Drop a folder to add it. Sift adds whole folders, not single files.' : 'Nothing to add there. Drop a folder to add it.');
     } catch (e) {
       if (!(e && (e.code === 'E_CANCELLED' || e.name === 'AbortError'))) act(ctx, 'toast', `Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
     }

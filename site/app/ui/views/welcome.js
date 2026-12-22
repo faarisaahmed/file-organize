@@ -424,7 +424,7 @@ export function mount(ctx) {
       busy = true;
       try {
         const sources = isMac ? await engine.droppedPaths() : await sourcesFromDrop(ev.dataTransfer, caps);
-        if (!sources || !sources.length) { busy = false; return; }
+        if (!sources || !sources.length) { if (alive) setStatus('Drop a folder to add it.'); busy = false; return; }
         if (isMac) {
           for (const s of sources) addExtra(s, true);
           setStatus('Adding the dropped folders…');

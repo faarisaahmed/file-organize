@@ -3,7 +3,7 @@
 // folders) and the window-wide folder drop, on the FakeEngine. The folder step itself: sheets-welcome.spec.mjs.
 import { test, expect } from 'playwright/test';
 import { startServer, open, calls } from './sheets-util.mjs';
-import { visibleShelves, stableOrder, captionLine, firstSentence } from '../../../site/app/ui/views/home.js';
+import { visibleShelves, stableOrder, comingShelves, captionLine, maskSecret, maskName, firstSentence } from '../../../site/app/ui/views/home.js';
 import { examplesVisible, queueIdle, firstRunStages, firstRunCounts } from '../../../site/app/ui/homedata.js';
 import { featureChoices, downloadLine, helpersDefaultOn } from '../../../site/app/ui/views/welcome.js';
 
@@ -67,9 +67,26 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   expect(stableOrder([3, 1], [9, 1, 2, 3], true)).toEqual([3, 1, 9, 2]);
   expect(stableOrder([3, 1], [9, 1, 2, 3], false)).toEqual([9, 1, 2, 3]);
   expect(captionLine('9:41\nWiFi Password: lighthouse4821\nNetwork')).toBe('WiFi Password');
+  expect(captionLine('Password\nlighthouse 4821 blue\nNetwork name')).toBe('Network name');                         // a value on its own line is skipped
+  expect(maskSecret('Screenshot: WiFi Password: lighthouse4821')).toBe('Screenshot: WiFi Password');
+  expect(maskSecret('The PIN is 4821')).toBe('The PIN');
+  expect(maskSecret('hunter2 is my password')).toBe('Password');
+  expect(maskSecret('correct horse battery staple is the passphrase')).toBe('Passphrase');
+  expect(maskSecret('Secretary of the club, pinned notes')).toBe('Secretary of the club, pinned notes');
+  expect(maskName('Screenshot WiFi Password lighthouse4821.png')).toBe('Screenshot WiFi Password….png');
+  expect(maskName('Reset password.pdf')).toBe('Reset password.pdf');
+  expect(maskName('Dog on the beach, Aug 21, 2026.jpg')).toBe('Dog on the beach, Aug 21, 2026.jpg');
   expect(captionLine('  \n12\nQuota exceeded for project')).toBe('Quota exceeded for project');
   expect(firstSentence('The passport is in the blue drawer. Then more.')).toBe('The passport is in the blue drawer.');
   expect(firstSentence('word '.repeat(60)).length).toBeLessThanOrEqual(90);
+
+  // the shelves of the first index are decided together, and not before text in pictures is queued
+  const lib = { unnamed: { files: 3 }, shelves: [{ query: 'is:screenshot', count: 2 }] };
+  const st = (ocr, speech) => [{ id: 'ocr', state: ocr }, { id: 'speech', state: speech }];
+  expect(comingShelves(lib, st('wait', 'helper'))).toBe(null);
+  expect(comingShelves(lib, st('run', 'helper'))).toEqual({ names: true, shots: true, said: true });
+  expect(comingShelves({ unnamed: { files: 0 }, shelves: [] }, st('done', 'off'))).toEqual({ names: false, shots: false, said: false });
+  expect(comingShelves(lib, st('off', 'run'))).toEqual({ names: true, shots: false, said: true });
 
   const roots = [{ id: 1, state: 'ok', lastScanAt: 5 }];
   expect(queueIdle(IDLE, roots, [])).toBe(true);
@@ -84,7 +101,7 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   expect(firstRunStages(queue(), roots, []).map((s) => s.state)).toEqual(['none', 'none', 'none', 'none']);
   expect(firstRunStages(queue({ ocr: lane(3, 1, 4) }), roots, [])[1].frac).toBe(0.5);
   expect(firstRunCounts(queue({}, { scanning: [{ rootId: 1, found: 900 }] }), { kinds: [{ value: 'audio', count: 3 }], langs: [{ count: 1 }, { count: 0 }] }))
-    .toEqual({ files: 900, photos: 5, recordings: 3, languages: 1 });
+    .toEqual({ files: 900, photos: 5, audio: 3, languages: 1 });
 
   const h = { examples: [{ kind: 'code', label: 'l', query: 'q' }] };
   expect(examplesVisible(h, { 'ui.firstRunAt': null }, 0)).toBe(true);                                             // B1
@@ -205,6 +222,7 @@ test('Home: the first-run card counts up from the queue and becomes All set with
   await emit(page, 'queue', queue({ text: lane(0, 0, 20), ocr: lane(3, 1, 4), speech: lane(0, 0, 0, 2) }, { coverage: { files: 1240, text: 20, ocr: 1, speech: 2, video: 1, labels: 4 } }));
   await expect(c.locator('[data-stat="files"]')).toContainText('1,240');
   await expect(c.locator('[data-stat="files"] dt')).toHaveText('files');
+  await expect(c.locator('[data-stat="audio"]')).toContainText('audio files2');                                  // music is not a "recording"
   await expect(c.locator('[data-stat="photos"] dt')).toHaveText('photo with text');                              // one: singular
   await expect(c.locator('[data-stat="languages"] dd')).toHaveText('2');
   await expect(c.locator('li[data-stage="text"]')).toHaveClass(/is-done/);
@@ -251,6 +269,9 @@ test('Home shelves: fixed order, 120 × 90 pictures, captions without secrets, a
   await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('s')).toHaveText('IMG_4821.JPG');
   await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('.hc-title')).toContainText('Dog on the beach');
   await expect(shelf('shots').locator('.hc-title')).toHaveText(['WiFi Password']);
+  // the same screenshot in the other shelves: a label, never the password (text, tooltip and screen-reader name)
+  await expect(names.filter({ hasText: 'WiFi Password….png' })).toHaveCount(1);
+  expect(await page.locator('.home-shelf').evaluateAll((els) => els.filter((e) => /lighthouse4821/.test(e.outerHTML)).map((e) => e.dataset.shelf))).toEqual([]);
   await expect(shelf('said').locator('.hc-title').filter({ hasText: 'The passport is in the blue drawer' })).toHaveCount(1);
   // opening one shows its preview
   await shelf('added').locator('.hcard').first().click();
@@ -285,6 +306,65 @@ test('Home shelves never move while files are being read', async ({ page }) => {
   await expect.poll(async () => (await ids()).at(-1)).toBe('24');
   expect((await ids()).slice(0, before.length)).toEqual(before);
   expect((await said.boundingBox()).y).toBe(y);
+});
+
+test('the first index: a helper download that ends in the middle moves nothing, and the shelves come together', async ({ page }) => {
+  // no story shelf before the first index: the look-ups fail until the folder is listed
+  await open(page, srv, { kind: 'web', models: MODELS, queue: queue({ text: lane(5, 1, 4) }), fail: { search: 'E_NOT_IMPLEMENTED' } });
+  await v2Home(page);
+  await scanned(page);
+  await emit(page, 'models', { ...MODELS[0], state: 'downloading', received: 1e6 });
+  await expect(page.locator('.helpers-card')).toBeVisible();                                                       // a later session: it has its place
+  // speech waits for its helper, text in pictures is not queued yet: too early to say which shelves will come
+  await page.evaluate(() => { __siftFake.opts.fail = {}; __sift.store.set({ firstRun: { phase: 'indexing', at: Date.now() } }); });
+  await emit(page, 'queue', queue({ text: lane(5, 1, 4), speech: lane(0, 0, 0, 2) }));
+  await expect(card(page)).toHaveAttribute('data-phase', 'indexing');
+  await expect(page.locator('.helpers-card')).toBeHidden();
+  await expect(card(page)).toContainText('Helpers are downloading in the background');
+  const top = (await card(page).boundingBox()).y;
+  await page.evaluate(async () => {
+    __sift.store.set({ libraryTick: { n: 99 } });
+    await (await import(new URL('ui/homedata.js', document.baseURI).href)).refreshHome({ now: true });
+  });
+  await emit(page, 'queue', queue({ text: lane(4, 1, 5), speech: lane(0, 0, 0, 2) }));
+  await expect.poll(async () => (await args(page, 'suggestNames')).length).toBeGreaterThan(0);                     // the cards are known…
+  await page.waitForTimeout(300);                                                                                  // …and still held back
+  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added']);
+  await emit(page, 'queue', queue({ text: lane(4, 1, 5), ocr: lane(5, 1, 0), speech: lane(0, 0, 0, 2) }));
+  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Names Sift fixed', 'Screenshots with text', 'Things you said']);
+  const ys = () => page.locator('.home-shelf:visible, .home-first').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+  const before = await ys();
+  // the download ends while files are still being read
+  await emit(page, 'models', { ...MODELS[0], state: 'ready', downloadBytes: 0 });
+  await emit(page, 'queue', queue({ text: lane(1, 1, 8), ocr: lane(2, 1, 3), speech: lane(1, 1, 0) }));
+  await expect(card(page)).toContainText('More turns up as it reads');
+  expect((await card(page).boundingBox()).y).toBe(top);
+  expect(await ys()).toEqual(before);
+});
+
+test('Things you said: a card opens the preview and plays from where it is said', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', queue: IDLE });
+  await v2Home(page);
+  // a silent 10 s WAV for every recording and video (blob: is allowed by media-src)
+  await page.evaluate(() => {
+    const n = 80000;
+    const v = new DataView(new ArrayBuffer(44 + n * 2));
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    const url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+    __siftFake.mediaUrl = async () => url;
+  });
+  const said = page.locator('.home-shelf[data-shelf="said"]');
+  const media = () => page.evaluate(() => [...document.querySelectorAll('#view-preview audio, #view-preview video')].map((m) => ({ on: !m.paused, t: m.currentTime })));
+  await said.getByRole('button', { name: /^Play from .*passport is in the blue drawer/ }).click();
+  await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).toBe(9);
+  await expect.poll(async () => { const [m] = await media(); return Boolean(m && m.on && m.t >= 0.4); }).toBe(true);
+  // another card: the first player stops, the new one starts at its own time (2 s)
+  await said.getByRole('button', { name: /deploy the staging server/ }).click();
+  await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).toBe(11);
+  await expect.poll(async () => { const l = await media(); return l.filter((m) => m.on).length === 1 && l.some((m) => m.on && m.t >= 2); }).toBe(true);
+  expect(app.errors).toEqual([]);
 });
 
 // ------------------------------------------------------------------------------------------------ browse, saved, tags, tidy up, folders
@@ -390,6 +470,15 @@ test('dropping on Home shows the overlay and adds the folder; dragged text does 
   await drag(page, 'drop', { selector: '.sheet' });
   expect((await args(page, 'addRoot')).length).toBe(1);
   expect(app.errors).toEqual([]);
+});
+
+test('Mac: dropping only loose files says what to drop instead', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', queue: IDLE });
+  await page.evaluate(() => { __siftFake.droppedPaths = async () => []; });
+  await drag(page, 'dragover');
+  await drag(page, 'drop');
+  await expect(page.locator('.toast').last()).toContainText('Drop a folder to add it');
+  expect(await args(page, 'addRoot')).toEqual([]);
 });
 
 test('Mac: a drop on the window asks the shell for the paths', async ({ page }) => {
