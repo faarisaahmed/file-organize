@@ -19,9 +19,9 @@ import { displayName } from './lang.js';
 import * as plan from './plan.js';
 import { parse, compileQuery, build, ParsedQuery, CATEGORY_LABELS, IS_SQL } from './query.js';
 import { rescore } from './rank.js';
-import { markerOffsets, locate, box as segBox } from './segments.js';
+import { markerOffsets, locate, box as segBox, cpPrev } from './segments.js';
 import { escapeMarked, trimSnippet, makeReason, moreReasons, marksOf, reasonKind, windowAt, extendMarks, firstMarkedToken,
-  stripMarkers } from './snippet.js';
+  markedCols, stripMarkers } from './snippet.js';
 import { cpLength, cpSlice } from './cp.js';
 import { casefold, collapseWs, pySplit, pyRound, cps, PY_W_BODY } from './identifiers.js';
 
@@ -57,6 +57,10 @@ const EXAMPLE_LABELS = {
 const ALPHA = /^[\p{L}\p{Nl}\p{No}]+$/u;
 export const EXTRA_KINDS = Object.freeze(['meaning', 'looks']);
 const NAME_COLS = ['tags', 'title', 'path'];   // fts_names columns after `name`, for names-merge reasons
+
+const LONG_TEXT = 16000;             // characters: a longer text is highlighted only up to its first match, which is looked
+const FIRST_CHARS = [6000, 64000];   // for in its first 6,000 characters, then its first 64,000, then all of it
+const FIRST_SPARE = 1500;            // a match this close to where such a part ends may go on after it: look further
 
 const int = (v) => Math.trunc(Number(v));
 const truthy = (v) => !(v === null || v === undefined || v === 0 || v === false || v === '');
@@ -168,7 +172,66 @@ function hit(row, shared, reason = null, more = 0, score = 0.0) {
   };
 }
 
-function decorate(db, cq, ids, scores, shared, namesHl) {
+/** The part of a whole highlighted text that the reason needs: the first mark and the window around it (all that
+ * makeReason looks at), and the text before that part. The text may be a book, and makeReason goes through what it gets
+ * character by character. */
+function nearFirst(marked, maxCp) {
+  const i = marked.indexOf(OPEN);
+  let a = i;                                        // one more than the window: it still sees that the text goes on
+  for (let k = Math.floor(maxCp / 3) + 1; k > 0 && a > 0; k--) a = cpPrev(marked, a);
+  const b = i + 2 * (maxCp + 41);                   // UTF-16 units: at least that many code points
+  return [marked.slice(a, Math.max(b, marked.indexOf(CLOSE, i) + 1)), marked.slice(0, a)];
+}
+
+function countLines(s) {
+  let n = 0;
+  for (let i = s.indexOf('\n'); i >= 0; i = s.indexOf('\n', i + 1)) n++;
+  return n;
+}
+
+/** {text column: FTS expression of every word or phrase that is marked in it}, or null when that is not simply all of
+ * them (NEAR, brackets inside brackets): what highlight() marks then depends on the rest of the text. */
+function markExprs(pq) {
+  const tree = pq.tree;
+  if (!tree) return null;
+  const terms = [];
+  for (const n of tree.type === 'and' ? tree.children : [tree]) {
+    const inner = n.type === 'not' ? n.child : n;
+    const kids = inner.type === 'or' ? inner.children : [inner];
+    if (kids.every((k) => k.type === 'term' && (k.near === null || k.near === undefined))) {
+      if (inner === n) terms.push(...kids);         // a file with a negated word is not in the result
+    } else if (inner.type !== 'filter') return null;
+  }
+  const out = {};
+  for (const c of TEXT_COLS) {
+    const own = terms.filter((t) => !t.columns || !t.columns.length || t.columns.includes(c)).map((t) => termExpr({ ...t, columns: null }));
+    if (own.length && own.every(Boolean)) out[c] = own.join(' OR ');
+  }
+  return out;
+}
+
+/** Map id -> highlighted text, whole or its start, of long texts: enough for the reason, which shows the first match. */
+function firstMarks(db, cq, ids, col, expr, maxCp) {
+  const out = new Map();
+  let rest = [...ids];
+  for (const chars of expr ? FIRST_CHARS : []) {
+    if (!rest.length) break;
+    db.check();
+    let rows = [];
+    for (const [sql, params] of plan.planFirstMarks(rest, col, expr, chars)) rows = db.all(sql, params);
+    for (const r of rows) {
+      if (cpLength(r.hl.slice(0, r.hl.indexOf(OPEN))) + maxCp + 41 + FIRST_SPARE <= chars) out.set(int(r.id), r.hl);
+    }
+    rest = rest.filter((i) => !out.has(i));
+  }
+  if (rest.length) {
+    db.check();
+    for (const r of all(db, plan.planHighlight(cq, rest, col))) out.set(int(r.id), r.hl);
+  }
+  return out;
+}
+
+function decorate(db, cq, ids, scores, shared, namesHl, pq = null) {
   if (!ids.length) return [];
   db.check();
   const segCols = new Map();
@@ -181,7 +244,8 @@ function decorate(db, cq, ids, scores, shared, namesHl) {
     db.check();
   }
   const rows = new Map();
-  for (const r of all(db, plan.planDecorate(cq, ids, segCols, shared))) rows.set(int(r.id), r);
+  const exprs = pq && cq.match ? markExprs(pq) : null;
+  for (const r of all(db, plan.planDecorate(cq, ids, segCols, shared, exprs ? LONG_TEXT : 0))) rows.set(int(r.id), r);
   const missing = ids.filter((i) => !rows.has(i));
   const plain = new Map();
   if (missing.length) {
@@ -195,30 +259,68 @@ function decorate(db, cq, ids, scores, shared, namesHl) {
     if (!tags.has(k)) tags.set(k, []);
     tags.get(k).push(r.name);
   }
-  // segments needed for located reasons
-  const needCols = new Set();
-  const needIds = [];
+  // what the reasons are made of: the marked columns, and the place of the first mark of a text with segments
+  const maxCp = int(C(shared, 'search.snippetMaxChars', 240));
+  const srows = new Map();
+  const texts = new Map();                          // column -> Map id -> highlighted text, for texts with segments
+  const at = [];
+  const symIds = [];
   for (const [i, r] of rows) {
-    let want = false;
-    for (const c of TEXT_COLS) {
-      if ((r['full_' + c] || '').includes(OPEN)) { needCols.add(c); want = true; }
+    const hl = {};
+    const full = new Set();
+    for (const c of plan.FTS_COLUMNS) {
+      let v = TEXT_COLS.includes(c) ? r['full_' + c] : null;
+      if (v !== null && v !== undefined && v.includes(OPEN)) {
+        hl[c] = v;
+        full.add(c);
+        continue;
+      }
+      v = r['hl_' + c];
+      if (v && v.includes(OPEN)) hl[c] = v;
     }
-    if ((r.hl_symbols || '').includes(OPEN)) { needCols.add('symbol'); want = true; }
-    if (want) needIds.push(i);
+    if ('name' in hl) {
+      const m = markName(r.name, hl.name);
+      if (m !== null) hl.name = m;
+      else delete hl.name;
+    }
+    const srow = {
+      id: i, kind: r.kind, ext: r.ext ?? null, cats: r.cats ?? null, folder: r.folder ?? null,
+      rel_path: r.rel_path ?? null, tags: tags.get(i) || [], hl, full, segments: {},
+    };
+    srows.set(i, srow);
+    const col = markedCols(srow, shared)[0];        // the column makeReason will take
+    if (full.has(col)) {
+      if (!texts.has(col)) texts.set(col, new Map());
+      texts.get(col).set(i, hl[col]);
+    } else if (col === 'symbols') symIds.push(i);
   }
-  const segs = new Map();
-  if (needIds.length && needCols.size) {
+  const cut = new Map();                            // id -> [characters before the kept part, lines before it]
+  for (const [col, own] of texts) {
+    const long = [...own].filter(([, v]) => v === OPEN).map(([i]) => i);
+    if (long.length) for (const [i, v] of firstMarks(db, cq, long, col, exprs[col], maxCp)) own.set(i, v);
+    for (const [i, v] of own) {
+      const [part, before] = nearFirst(v, maxCp);
+      const code = col === 'content' && rows.get(i).kind === 'code';   // located by its line, not by a segment
+      const skipped = code ? 0 : cpLength(before);
+      cut.set(i, [skipped, code ? countLines(before) : 0]);
+      if (!code) at.push([i, col, skipped + cpLength(part.slice(0, part.indexOf(OPEN)))]);
+      srows.get(i).hl[col] = part;
+    }
+  }
+  if (at.length) {
     db.check();
-    const sortedIds = [...needIds].sort((a, b) => a - b);
-    const sortedCols = [...needCols].sort();
-    for (const s of all(db, plan.planSegments(sortedIds, sortedCols))) {
-      const k = int(s.file_id);
-      if (!segs.has(k)) segs.set(k, {});
-      const m = segs.get(k);
-      (m[s.col] ||= []).push(s);
+    for (const s of all(db, plan.planSegmentsAt(at))) {
+      const i = int(s.file_id);
+      srows.get(i).segments[s.col] = [{ ...s, char_start: int(s.char_start) - cut.get(i)[0] }];
     }
   }
-  let nhl = new Map();
+  if (symIds.length) {
+    db.check();
+    for (const s of all(db, plan.planSegments([...symIds].sort((a, b) => a - b), ['symbol']))) {
+      (srows.get(int(s.file_id)).segments.symbol ||= []).push(s);
+    }
+  }
+  const nhl = new Map();
   const wantNames = !namesHl ? ids.filter((i) => !rows.has(i)) : [...ids];
   if (cq.namesMatch && wantNames.length) {
     db.check();
@@ -228,29 +330,9 @@ function decorate(db, cq, ids, scores, shared, namesHl) {
   for (const i of ids) {
     if (rows.has(i)) {
       const r = rows.get(i);
-      const hl = {};
-      const full = new Set();
-      for (const c of plan.FTS_COLUMNS) {
-        let v = TEXT_COLS.includes(c) ? r['full_' + c] : null;
-        if (v !== null && v !== undefined && v.includes(OPEN)) {
-          hl[c] = v;
-          full.add(c);
-          continue;
-        }
-        v = r['hl_' + c];
-        if (v && v.includes(OPEN)) hl[c] = v;
-      }
-      if ('name' in hl) {
-        const m = markName(r.name, hl.name);
-        if (m !== null) hl.name = m;
-        else delete hl.name;
-      }
-      const srow = {
-        id: i, kind: r.kind, ext: r.ext ?? null, cats: r.cats ?? null, folder: r.folder ?? null,
-        rel_path: r.rel_path ?? null, tags: tags.get(i) || [], hl, full, segments: segs.get(i) || {},
-      };
-      let reason = makeReason(srow, cq, shared);
-      const more = moreReasons(srow, shared);
+      let reason = makeReason(srows.get(i), cq, shared);
+      if (reason !== null && cut.has(i) && 'line' in reason) reason.line += cut.get(i)[1];
+      const more = moreReasons(srows.get(i), shared);
       if (reason === null && nhl.has(i)) reason = namesReason(r.name, nhl.get(i), tags.get(i) || [], r.folder || '', shared);
       out.push(hit(r, shared, reason, more, scores.get(i) ?? 0.0));
     } else if (plain.has(i)) {
@@ -277,16 +359,20 @@ function execute(db, cq, opts, now, shared, full = false) {
   const typing = opts.mode === 'typing';
   const sort = opts.sort || 'relevance';
   if ((typing && cq.namesPrefix) || (!cq.match && (cq.namesMatch || cq.namesPrefix))) {
-    const total = int(all(db, plan.planNames(cq, { count: true }))[0].n);
-    db.check();
-    const ids = limit ? all(db, plan.planNames(cq, { limit, offset, sort })).map((r) => int(r.id)) : [];
-    return { tier: 'names', total, ids, scores: new Map(), namesHl: true, full: false };
+    // the page and the total come from one pass over the names; without a row nothing says the total
+    const rows = limit ? all(db, plan.planNames(cq, { limit, offset, sort, total: true })) : [];
+    let total = rows.length ? int(rows[0].n) : 0;
+    if (!rows.length && (offset || !limit)) {
+      db.check();
+      total = int(all(db, plan.planNames(cq, { count: true }))[0].n);
+    }
+    return { tier: 'names', total, ids: rows.map((r) => int(r.id)), scores: new Map(), namesHl: true, full: false };
   }
   let total = int(all(db, plan.planCount(cq))[0].n);
   db.check();
   if (limit === 0) return { tier: plan.tierFor(total, shared), total, ids: [], scores: new Map(), namesHl: false, full: false };
   const [sql, params, tier] = plan.planPage(cq, total, { limit, offset, sort }, shared);
-  const rows = db.all(sql, params);
+  const rows = total ? db.all(sql, params) : [];
   let scores = new Map();
   let ids;
   let isFull = false;
@@ -488,7 +574,7 @@ function closest(db, pq, opts, now, sh) {
   if (ex.total <= 0 || !ex.ids.length) return [missing, null, null];
   const ids = ex.ids.slice(0, cap);
   const skipped = new Set(terms.filter((t) => !telling.includes(t)).map((t) => casefold(t.text)));
-  return [missing, cq2, { tier: 'closest', total: ids.length, ids, scores: new Map(ids.map((i) => [i, ex.scores.get(i) ?? 0.0])), namesHl: false, full: true, skipped }];
+  return [missing, cq2, { tier: 'closest', pq: pq2, total: ids.length, ids, scores: new Map(ids.map((i) => [i, ex.scores.get(i) ?? 0.0])), namesHl: false, full: true, skipped }];
 }
 
 // --------------------------------------------------------------------------- fusion with meaning / photo search
@@ -657,19 +743,19 @@ export function runSearch(db, q, opts, now, shared, extra = null) {
     } else {
       let ccq, cex;
       [missing, ccq, cex] = closest(db, pq, opts, now, sh);
-      if (cex !== null) { cq = ccq; ex = cex; }
+      if (cex !== null) { pq = cex.pq; cq = ccq; ex = cex; }
     }
   }
   const [limit, offset] = clamp(opts, sh);
   const fz = lists.length && ex.full ? fuseLists(db, cq, ex, lists, sh) : null;
   let hits, total;
   if (fz !== null) {
-    hits = decorate(db, cq, fz.ids.slice(offset, offset + limit), fz.scores, sh, false);
+    hits = decorate(db, cq, fz.ids.slice(offset, offset + limit), fz.scores, sh, false, pq);
     applyExtraReasons(db, hits, fz, cq, q, sh);
     total = ex.total + fz.added;
   } else {
     const ids = ex.full ? ex.ids.slice(offset, offset + limit) : ex.ids;
-    hits = decorate(db, cq, ids, ex.scores, sh, ex.namesHl);
+    hits = decorate(db, cq, ids, ex.scores, sh, ex.namesHl, pq);
     total = ex.total;
   }
   db.check();
@@ -713,40 +799,33 @@ export function runFacets(db, q, now, shared, opts = null) {
   const order = Object.keys(groups);
   for (const [name, sql, params] of plan.planFacets(cq, now, sh, kindsOnly)) {
     db.check();
-    const rows = db.all(sql, params);
-    if (name === 'kinds') {
-      const agg = new Map();
-      for (const r of rows) {
-        const g = groupOf(r.value, sh);
-        agg.set(g, (agg.get(g) || 0) + int(r.n));
-      }
-      res.kinds = [...agg.entries()].sort((a, b) => (b[1] - a[1]) || (order.indexOf(a[0]) - order.indexOf(b[0])))
-        .map(([g, n]) => ({ value: g, label: groups[g].label, count: n, raw: 'type:' + g }));
-    } else if (name === 'dates') {
-      const got = {};
-      for (const r of rows) got[r.value] = int(r.n);
-      for (const [key, label, raw] of DATE_FACETS) {
-        if (got[key]) res.dates.push({ value: key, label, count: got[key], raw });
-      }
-      if (got.older) {
-        const year = ymd(bucketStarts(now).year).slice(0, 4);
-        res.dates.push({ value: 'older', label: 'Older', count: got.older, raw: 'before:' + year });
-      }
-    } else if (name === 'folders') {
-      for (const r of rows) {
-        const [label, raw] = folderRaw(r.value);
-        res.folders.push({ value: r.value, label, count: int(r.n), raw });
-      }
-    } else if (name === 'langs') {
-      res.langs = rows.map((r) => ({ value: r.value, label: displayName(sh.languages, r.value) || r.value, count: int(r.n), raw: 'lang:' + r.value }));
-    } else if (name === 'tags') {
-      res.tags = rows.map((r) => ({ value: r.value, label: r.value, count: int(r.n), raw: 'tag:"' + r.value + '"' }));
-    } else if (name === 'cats') {
-      const r = rows.length ? rows[0] : {};
-      for (const cat of CAT_ORDER) {
-        const n = int(r[`c${BITS[cat]}`] || 0);
-        if (n) res.cats.push({ value: cat, label: CATEGORY_LABELS[cat], count: n, raw: 'is:' + cat });
-      }
+    const got = { kinds: [], dates: [], folders: [], langs: [], tags: [], cats: [] };
+    for (const r of db.all(sql, params)) got[name === 'all' ? r.facet : name].push(r);
+    const agg = new Map();
+    for (const r of got.kinds) {
+      const g = groupOf(r.value, sh);
+      agg.set(g, (agg.get(g) || 0) + int(r.n));
+    }
+    res.kinds = [...agg.entries()].sort((a, b) => (b[1] - a[1]) || (order.indexOf(a[0]) - order.indexOf(b[0])))
+      .map(([g, n]) => ({ value: g, label: groups[g].label, count: n, raw: 'type:' + g }));
+    const dates = {};
+    for (const r of got.dates) dates[r.value] = int(r.n);
+    for (const [key, label, raw] of DATE_FACETS) {
+      if (dates[key]) res.dates.push({ value: key, label, count: dates[key], raw });
+    }
+    if (dates.older) {
+      const year = ymd(bucketStarts(now).year).slice(0, 4);
+      res.dates.push({ value: 'older', label: 'Older', count: dates.older, raw: 'before:' + year });
+    }
+    for (const r of got.folders) {
+      const [label, raw] = folderRaw(r.value);
+      res.folders.push({ value: r.value, label, count: int(r.n), raw });
+    }
+    res.langs = got.langs.map((r) => ({ value: r.value, label: displayName(sh.languages, r.value) || r.value, count: int(r.n), raw: 'lang:' + r.value }));
+    res.tags = got.tags.map((r) => ({ value: r.value, label: r.value, count: int(r.n), raw: 'tag:"' + r.value + '"' }));
+    for (const cat of CAT_ORDER) {
+      const n = got.cats.reduce((sum, r) => sum + (int(r.value) & BITS[cat] ? int(r.n) : 0), 0);
+      if (n) res.cats.push({ value: cat, label: CATEGORY_LABELS[cat], count: n, raw: 'is:' + cat });
     }
   }
   for (const chip of cq.chips) {

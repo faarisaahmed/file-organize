@@ -20,11 +20,11 @@
 // Test builds can pause at `fault(seq, phase)` (phases before_intent | after_intent | after_op | after_done, as on the
 // Mac, §14.5, plus at_temp: inside a two-step move, with the file at its temp name) to close the page between steps.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
-import { nameKey, resolveConflict } from '../../core/naming.js';
+import { nameKey, resolveConflict, shortenName } from '../../core/naming.js';
 import { hashBlob } from '../stages/hash.js';
 import { ulid } from './journal.js';
 import { splitRel, joinRel, statAt, fileAt, listKeysAt, sameIdentity, moveNoOverwrite, tempName, trashRel, journalRel,
-  writeJson } from './fsa-ops.js';
+  writeJson, isOpenElsewhere, TRASH_DIR, MIN_NAME_ROOM } from './fsa-ops.js';
 
 const MAX_SUFFIX = 99;
 const EMIT_MS = 250;
@@ -86,6 +86,8 @@ async function runOps(env, plan, batchId, root, handle, run) {
     if (fault) await fault(seq, phase, { batchId, op: () => journal.ops(batchId).find((x) => x.seq === seq) || null });
   };
   const overwrites = await env.overwrites(plan.rootId);
+  // Windows: the longest relative path the browser can use in this folder, measured now that Sift may write
+  const limit = env.pathLimit ? await env.pathLimit(plan.rootId, { measure: true }) : Infinity;
   const keys = new Map();                              // folder key -> Set of name keys (this batch's view)
   const keysOf = async (folder) => {
     const k = nameKey(folder);
@@ -97,6 +99,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
   let stop = null;
   let doneN = 0;
   let failedN = 0;
+  let openN = 0;                                       // of those: open in another program (Windows)
   let lastEmit = 0;
   let lastJson = Date.now();
   const progress = (force = false) => {
@@ -151,8 +154,18 @@ async function runOps(env, plan, batchId, root, handle, run) {
     // b. the exact final name, journaled before the move
     let folder;
     let want;
-    if (o.kind === 'trash') [folder, want] = splitRel(trashRel(batchId, o.src));
-    else [folder, want] = splitRel(o.dst);
+    if (o.kind === 'trash') {
+      [folder, want] = splitRel(trashRel(batchId, o.src));
+      if (folder.length + 1 + Math.max(want.length, MIN_NAME_ROOM) > limit) {
+        // the file's folders inside `_Sift Trash/<batch>` make its path too long: straight into the batch folder (undo
+        // goes by the journal's paths, not by the place in the trash)
+        folder = joinRel(TRASH_DIR, batchId);
+        want = shortenName(want, limit - folder.length - 1) || want;
+      }
+    } else [folder, want] = splitRel(o.dst);
+    if (folder.length + 1 + Math.max(want.length, MIN_NAME_ROOM) > limit) {
+      throw new SiftError(ERR.BAD_REQUEST, 'The path would be too long for Windows', { reason: 'path_too_long' });
+    }
     let name = want;
     const taken = await keysOf(folder);
     let tries = 0;
@@ -163,7 +176,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
     const twoStep = overwrites !== false || o.caseOnly || o.fromTemp;
     // a file finishing from its temp name keeps that temp name (recovery looks for it in the source, temp and
     // destination folders, so it is never at a name the journal does not know)
-    const temp = o.fromTemp ? splitRel(o.src)[1] : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`) : null;
+    const temp = o.fromTemp ? splitRel(o.src)[1] : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`, limit - folder.length - 1) : null;
     const tempRel = temp ? joinRel(folder, temp) : null;
     let resultNow = joinRel(folder, name);
     journal.setIntent(batchId, o.seq, resultNow, tempRel);
@@ -196,6 +209,15 @@ async function runOps(env, plan, batchId, root, handle, run) {
       throw se;
     }
     const resultRel = joinRel(folder, res.name);
+    if (o.pre && o.pre.keep && !(await keptStillThere(env, handle, plan.rootId, o.pre.keep))) {
+      // "Two copies" that were one file seen through a linked folder (Windows junctions look like plain folders): moving
+      // it took the kept file away as well. Put it back, never over an entry.
+      journal.setDone(batchId, o.seq, resultRel, await postStat(handle, resultRel, o.pre));
+      const [backTo, backName] = splitRel(o.src);
+      await moveNoOverwrite(handle, resultRel, backTo, backName, { overwrites: overwrites !== false });
+      journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED);
+      return 'skipped';
+    }
     taken.add(nameKey(res.name));
     await hit(o.seq, 'after_op');
     // d. what Sift left at result_path (undo checks it). The move already happened: a failed stat must not fail the
@@ -227,6 +249,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
         journal.setOpState(batchId, o.seq, 'intent', 'at_temp');
       } else journal.setOpState(batchId, o.seq, 'failed', se.code);
       failedN++;
+      if (isOpenElsewhere(se)) openN++;
       if (se.code === ERR.PERMISSION || se.code === ERR.UNSUPPORTED || se.code === ERR.NO_SPACE) stop = se;
     }
     if (Date.now() - lastEmit >= EMIT_MS) journal.recount(batchId);
@@ -236,7 +259,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
       try { await writeJson(handle, journalRel(batchId), journal.exportDoc(batchId, root.name)); } catch { /* next time */ }
     }
   }
-  return finishBatch(env, plan, batchId, root, handle, { needRescan });
+  return finishBatch(env, plan, batchId, root, handle, { needRescan, openElsewhere: openN });
 }
 
 /**
@@ -255,7 +278,7 @@ export async function postStat(handle, rel, pre) {
 }
 
 /** Batch end: state, undo bookkeeping, journal file, final event, rescan when rows were missing. */
-export async function finishBatch(env, plan, batchId, root, handle, { needRescan = false } = {}) {
+export async function finishBatch(env, plan, batchId, root, handle, { needRescan = false, openElsewhere = 0 } = {}) {
   const { journal } = env;
   const ops = journal.ops(batchId);
   const counts = journal.recount(batchId);
@@ -274,7 +297,7 @@ export async function finishBatch(env, plan, batchId, root, handle, { needRescan
   for (const id of [batchId, ...extra]) {
     try { await writeJson(handle, journalRel(id), journal.exportDoc(id, root.name)); } catch { /* best effort */ }
   }
-  env.emit('batch', { batchId, state, done: doneN, total: ops.length, failed: counts.failed });
+  env.emit('batch', { batchId, state, done: doneN, total: ops.length, failed: counts.failed, ...(openElsewhere ? { openElsewhere } : {}) });
   if (needRescan && env.rescan) { try { await env.rescan(plan.rootId); } catch { /* best effort */ } }
   return { batchId, state, counts, interrupted };
 }
@@ -308,6 +331,16 @@ export function keptLocation(db, keep) {
   }
   if (keep.rootId != null && keep.rel) return { rootId: keep.rootId, rel: keep.rel };
   return null;
+}
+
+/** Is the kept file of a dedupe op (still) at its place? A place Sift cannot look at counts as yes. */
+async function keptStillThere(env, handle, rootId, keep) {
+  try {
+    const loc = keptLocation(env.db, keep);
+    if (!loc) return true;
+    const kh = loc.rootId === rootId ? handle : await env.roots.handle(loc.rootId);
+    return !kh || Boolean(await statAt(kh, loc.rel));
+  } catch { return true; }
 }
 
 /**

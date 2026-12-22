@@ -17,6 +17,7 @@ import { ERR, SORT_VALUES, SiftError } from '../contract.js';
 import { groupOf } from '../core/filetypes.js';
 import { cps, collapseWs } from '../core/identifiers.js';
 import { compileQuery, parse } from '../core/query.js';
+import { planCount, planFacets, planNames, planPage, planPending } from '../core/plan.js';
 import { PROVIDER_KINDS } from './providers/index.js';
 
 export const THUMB_KINDS = Object.freeze(['image', 'video', 'pdf', 'presentation', 'design']);
@@ -80,10 +81,22 @@ export function providerOn(p, settings = {}) {
   return true;
 }
 
-/** The synchronous adapter search_flow expects: all(sql, params) -> rows, check() throws when superseded. */
-export function adapter(db, isCurrent) {
+const PENDING_SQL = planPending()[0];
+const PENDING_TTL_MS = 2000;
+const WARM_QUERY = 'the';
+const WARM_AFTER_MS = 300;
+
+/** The synchronous adapter search_flow expects: all(sql, params) -> rows, check() throws when superseded. `pending` ({at,
+ * rows}) keeps the counts of waiting tasks for 2 s, as on the Mac (search/service.py): while a library is being read
+ * they go through every waiting task. */
+export function adapter(db, isCurrent, pending = null) {
   return {
-    all: (sql, params) => db.all(sql, params || []),
+    all(sql, params) {
+      if (!pending || sql !== PENDING_SQL) return db.all(sql, params || []);
+      const t = performance.now();
+      if (!pending.rows || t - pending.at >= PENDING_TTL_MS) { pending.rows = db.all(sql, params || []); pending.at = t; }
+      return pending.rows.map((r) => ({ ...r }));
+    },
     check() { if (isCurrent && !isCurrent()) throw new SiftError(ERR.SUPERSEDED, 'a newer search started'); },
   };
 }
@@ -97,6 +110,7 @@ export function createSearch(o) {
   const { db, flow, shared } = o;
   const now = o.now || (() => Date.now() / 1000);
   const latest = new Map();     // `${method}:${channel}` -> seq
+  const pendingCache = { at: 0, rows: null };
   let waiting = 0;
   let seq = 0;
   const tooCold = new WeakSet();     // providers that used up their cold budget: a model that never loads holds one search
@@ -119,7 +133,7 @@ export function createSearch(o) {
       if (!isCurrent()) throw new SiftError(ERR.SUPERSEDED, 'a newer search started');
     }
     const t0 = performance.now();
-    const out = fn(adapter(db, isCurrent), pre);
+    const out = fn(adapter(db, isCurrent, pendingCache), pre);
     if (out && typeof out === 'object' && 'tookMs' in out) out.tookMs = Math.round((performance.now() - t0) * 10) / 10;
     return out;
   }
@@ -187,9 +201,27 @@ export function createSearch(o) {
     return superseding('facets', (opts && opts.channel) || 'main', (a) => flow.runFacets(a, query, now(), shared, opts || {}));
   }
 
+  let warmed = false;
   async function home() {
     if (o.writer) o.writer.noteSearch();
-    return flow.runHome(adapter(db), now(), shared, o.settings ? o.settings() : {});
+    const out = flow.runHome(adapter(db), now(), shared, o.settings ? o.settings() : {});
+    if (!warmed) { warmed = true; setTimeout(warmUp, WARM_AFTER_MS); }
+    return out;
+  }
+
+  /** Once, after the first Home of a session: the statements of a search for a word most libraries hold often, so that
+   * their pages are in the cache when the user's first search comes (Mac: SearchService._warm). One statement at a time:
+   * a search that arrives meanwhile goes before the rest, and then there is nothing left to warm up. */
+  async function warmUp() {
+    try {
+      const cq = compileQuery(parse(WARM_QUERY, now(), { shared, prefixLast: false }));
+      const before = seq;
+      for (const [sql, params] of [planCount(cq), planPage(cq, 1, { limit: 50 }, shared), planNames(cq, { limit: 50, total: true }), planFacets(cq, now(), shared)[0].slice(1)]) {
+        if (seq !== before) return;
+        db.all(sql, params);
+        await macrotask();
+      }
+    } catch { /* the index is closing: the first search warms it */ }
   }
 
   async function matches(id, q, opts = {}) {

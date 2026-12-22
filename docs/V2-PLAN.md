@@ -274,11 +274,11 @@ Rules that go with the tokens:
   chevron-down, chevron-up, more (horizontal dots), list, grid, play, pause, warning, offline, info, download,
   arrow-right. Filled variants only for star-fill and play. No text glyphs as controls (`× ‹ › ··· ✓ ◆ ▸`), no CSS
   gradient icons.
-- **App mark** (`site/app/icons/icon.svg`, used at 16/20/40/64 px in the app and on the landing page; PNGs
-  192/512 and `site/favicon.svg` derived from it): a continuous-corner square (superellipse, 22.4 % corner) with a
-  top-to-bottom gradient `#3D8BFF → #0B57D0`, a 1 px inner top highlight, and a white glyph: a page with a folded
-  corner, overlapped at the lower right by a magnifier ring with a short handle. Dark mode uses the same mark.
-  PNGs are drawn deterministically by `tools/make_icons.py` (Pillow, 4x supersampling) from the same geometry.
+- **App mark** (`site/app/icons/icon.svg`, used at 16/20/40/64 px in the app and on the landing page; PNGs 192/512, a maskable
+  512, `site/favicon.svg` and `mac/launcher/Sift.icns` come from the same geometry). Chosen by the user on 2026-12-22: a file being
+  sifted. A white page with a folded corner, below it the page goes on as slices that fade, and the last slice is yellow, the
+  colour of the search highlight. It sits on a continuous-corner square with the gradient `#5B9BFF → #2563F0 → #1537B8`. Dark mode
+  uses the same mark. Drawn by `tools/make_icons.py` (`--mac` for the .icns); nothing is edited by hand.
 
 ### 3.4 Shell layout
 

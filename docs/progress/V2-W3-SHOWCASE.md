@@ -21,9 +21,13 @@ Brief: docs/V2-PLAN.md §4.1 (B2-B4), §11.4 W3-SHOWCASE, §12.
 
 ## CI
 - 51118489946 (690ec70, Linux browsers): all seven `v2-demo` specs green; its red specs are `v2-mac-caps` (W3-MAC).
-- 51119261189, 51124989812 (draft branch, since deleted; sets `landing` and `final`): no failed scene, console error, foreign request or
-  sideways scrolling at 390 and 768 px. The pictures in the repository come from 51124989812. Mac runners were scarce: several tries were
-  dropped by GitHub before one started.
+- 51161771272 (79563ed): network-audit red, because it reads the three landing links in a fixed order. The page now has them in that
+  order (the primary button is on the right, on top on phones); the audit is unchanged.
+- 51164623262 (436b9e0; browsers on Linux, pictures on a Mac): lint, unit-js, build, network-audit (with the CSP audit), web-e2e and
+  screenshots green, no failed scene, console error, foreign request or sideways scrolling at 390 and 768 px. `web` was red in the
+  first attempt (`speech.spec.mjs` "only whisper-tiny.en", W3-SPEECH) and green in the second. The pictures in the repository come from it.
+- mac-e2e is green in the second attempt of 51164623262. unit-py has no result yet (no free Mac); no Python file changed here. `tests/audit` in Python passes locally.
+- Mac runners were scarce: several tries were dropped by GitHub before one started.
 
 ## Requests
 1. `.github/workflows/ci.yml`: `runs-on: ${{ inputs.mac_runner || 'macos-15' }}` for the `screenshots` job, as unit-py and mac-e2e have.
