@@ -3,7 +3,7 @@
 // (actions.openSheet('activity')). Owner: W3-SHEETS (was P12).
 // A stage this engine cannot run ('unavailable:<stage>', or blocked on a model it does not list) is never shown as
 // waiting and never offers a download (D1): it shows what it did read, or nothing.
-import { withStarting, startDownload, onStarting, progressOf, kitSheet, featureOf, modelSize, downloadLabel, ACTIVE, helperOffers, probeOffers, dismissedOffers, offerCard } from './helpers.js';
+import { withStarting, startDownload, onStarting, progressOf, kitSheet, featureOf, modelSize, downloadLabel, ACTIVE, helperOffers, probeOffers, dismissedOffers, offerCard, liveCaps } from './helpers.js';
 import { blockedModelId } from '../waiting.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
 
@@ -126,7 +126,7 @@ export function mount(ctx) {
   trackSteady(store.get('queue'));
 
   const offSheet = bindSheet(ctx, 'activity', root, () => {
-    const caps = engine.capabilities || {};
+    let caps = liveCaps(ctx);
     const isMac = (engine.info && engine.info.engine) === 'mac';
     const frame = kitSheet(ctx, { name: 'activity', title: 'Reading your files', subtitle: ' ', size: 'md', className: 'activity-sheet' });
     const lede = frame.box.querySelector('.sheet-subtitle');
@@ -310,7 +310,7 @@ export function mount(ctx) {
     };
     loadProbe();
     const offs = ['queue', 'roots', 'models'].map((k) => store.on(k, render));
-    offs.push(onStarting(render), store.on('models', renderOffers), onStarting(renderOffers));
+    offs.push(store.on('info', () => { caps = liveCaps(ctx); render(); }), onStarting(render), store.on('models', renderOffers), onStarting(renderOffers));
     const onDoc = (ev) => { if (menuOpen && !headExtra.contains(ev.target)) { menuOpen = false; render(); } };
     document.addEventListener('mousedown', onDoc);
     put(frame.foot, h('p', { class: 'sheet-footnote' }, isMac ? 'Sift reads in the background, a few files at a time.' : 'Work continues while this tab is hidden; closing it stops work.'),

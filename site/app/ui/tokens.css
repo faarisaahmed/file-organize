@@ -1,6 +1,5 @@
 /* Design tokens (docs/V2-PLAN.md §3.2, final values). Owner: W3-SHEETS (was W1-SHELL).
-   Components use only these custom properties. System font only: CSP font-src 'self' is unchanged, no web fonts.
-   Deprecated v1 names are kept as aliases at the end of each block until W3-SHEETS removes them. */
+   Components use only these custom properties. System font only: CSP font-src 'self' is unchanged, no web fonts. */
 :root {
   /* type */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif;
@@ -33,7 +32,6 @@
   --h-row: 64px;            /* result row (one density) */
   --h-side-row: 28px;       /* sidebar row */
   --thumb-row: 44px;
-  --tile-min: 176px;        /* fluid grid minimum */
   --pane-w: clamp(340px, 34vw, 480px);
 
   /* radii (continuous corners where supported, see components.css .cont) */
@@ -90,9 +88,6 @@
   --dur-3: 340ms;   /* sheets, Quick Look zoom, sidebar slide */
   --ease-out: cubic-bezier(.22,1,.36,1);
   --ease-spring: cubic-bezier(.2,.9,.25,1.04);  /* fallback; see @supports below */
-
-  /* deprecated v1 alias: css/welcome.css .folder-badge still uses it */
-  --fs-pill: var(--fs-micro);
 }
 @supports (transition-timing-function: linear(0, 1)) {
   :root { /* gentle spring, ~4 % overshoot */

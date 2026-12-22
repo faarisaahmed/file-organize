@@ -56,7 +56,7 @@
 .folder-tile:has(input:checked) .icon { color: var(--accent); }
 .folder-tile.is-added { opacity: .8; }
 .folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.folder-badge { font-size: var(--fs-pill); color: var(--text-2); }
+.folder-badge { font-size: var(--fs-micro); color: var(--text-2); }
 .folder-add { border-style: dashed; color: var(--text-2); font-size: var(--fs-body); justify-content: flex-start; }
 .folder-add:hover { color: var(--text); border-color: var(--text-2); }
 .folder-add .plus { display: inline-grid; place-items: center; width: 16px; font-size: 16px; }

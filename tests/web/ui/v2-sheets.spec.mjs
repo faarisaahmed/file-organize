@@ -172,6 +172,34 @@ test('Settings › Search: no meaning switch where the engine has no meaning sea
   await expect(panel(page).getByRole('switch', { name: /similar meaning/ })).toHaveCount(0);
 });
 
+test('Mac: the open sheets follow flags that change at run time, though engine.capabilities stays as it was', async ({ page }) => {
+  const app = await boot(page, { kind: 'mac', caps: { semanticSearch: false } });
+  const emit = (patch) => page.evaluate((c) => {
+    const e = globalThis.__siftFake;
+    e.emit('capabilities', { capabilities: { ...e.capabilities, ...c } });
+    return e.capabilities.semanticSearch;
+  }, patch);
+  await openSettings(page, 'search');
+  const p = panel(page);
+  const sw = p.getByRole('switch', { name: /similar meaning/ });
+  const recent = p.getByRole('switch', { name: /Remember recent searches/ });
+  await expect(recent).toBeVisible();
+  await expect(sw).toHaveCount(0);
+  await recent.focus();
+  expect(await emit({ semanticSearch: true })).toBe(false);          // the engine's own copy is still the old one
+  await expect(sw).toBeVisible();
+  await expect(sw).toBeChecked();
+  await expect(recent).toBeFocused();                                // the new row does not take the keyboard away
+  await sw.uncheck();
+  expect((await args(page, 'setSettings')).at(-1)).toEqual([{ 'search.meaning': false }]);
+  await openSettings(page, 'about');                                 // a sheet opened later knows the flag too
+  await openSettings(page, 'search');
+  await expect(sw).toBeVisible();
+  await emit({ semanticSearch: false });                             // the helper was removed
+  await expect(sw).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
 // ------------------------------------------------------------------------------------------------ Tags
 test('Settings › Tags: rename, merge onto an existing name and delete; the sidebar follows', async ({ page }) => {
   const app = await boot(page);

@@ -22,6 +22,12 @@ export function kitSheet(ctx, opts) {
   return frame;
 }
 
+/** The engine's flags now: a 'capabilities' event reaches store.info, but engine.capabilities may keep its first answer
+ * (the Mac's HttpEngine does). Views that stay open while flags change read these. */
+export function liveCaps({ engine, store }) {
+  return { ...(engine.capabilities || {}), ...((store.get('info') || {}).capabilities || {}) };
+}
+
 // ------------------------------------------------------------------------------------------------ features
 /** The features in display order: [id, icon, tint class]. */
 export const FEATURES = Object.freeze([

@@ -3,7 +3,7 @@
 // right. Sources · Search · Tags · Helpers · Reading · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus, runQuery } from './toasts.js';
-import { renderModelList, onStarting, kitSheet, featureOf } from './helpers.js';
+import { renderModelList, onStarting, kitSheet, featureOf, liveCaps } from './helpers.js';
 import { model as sidebarModel, normQ, tagQuery } from './sidebar.js';
 import { controller } from './preview/_search.js';
 import { refreshHome } from '../homedata.js';
@@ -59,7 +59,7 @@ export function mount(ctx) {
   const F = fx(ctx.fmt);
 
   const offSheet = bindSheet(ctx, 'settings', root, (args) => {
-    const caps = engine.capabilities || {};
+    let caps = liveCaps(ctx);        // replaced when the engine's flags change while the sheet is open
     const isMac = (engine.info && engine.info.engine) === 'mac';
     let section = SECTIONS.some(([k]) => k === args.section) ? args.section : 'sources';
     const frame = kitSheet(ctx, { name: 'settings', title: 'Settings', size: 'lg', className: 'settings-sheet', keepFocus: true });
@@ -203,7 +203,7 @@ export function mount(ctx) {
         },
       });
       const count = h('span', { class: 'setting-name', role: 'status' });
-      const clear = h('button', { type: 'button', class: 'btn', 'data-act': 'clear-recent', 'aria-label': 'Clear recent searches', onclick: async () => {
+      const clear = h('button', { type: 'button', class: 'btn', 'data-act': 'clear-recent', 'data-focus-key': 'clear-recent', 'aria-label': 'Clear recent searches', onclick: async () => {
         clear.disabled = true;
         try {
           await engine.setSettings({ 'search.recent': [] });
@@ -613,7 +613,13 @@ export function mount(ctx) {
     const offRoots = store.on('roots', () => refresh('sources'));
     const offSettings = store.on('settings', () => refresh('reading'));
     const offStorage = store.on('storage', () => refresh('privacy'));
-    return { frame, cleanup: () => { alive = false; sectionCleanups.forEach((f) => f()); offRoots(); offSettings(); offStorage(); } };
+    const offInfo = store.on('info', () => {
+      const had = Boolean(caps.semanticSearch);
+      caps = liveCaps(ctx);
+      applyCapabilities(panel, caps);
+      if (Boolean(caps.semanticSearch) !== had) refresh('search');      // the meaning helper was installed or removed
+    });
+    return { frame, cleanup: () => { alive = false; sectionCleanups.forEach((f) => f()); offRoots(); offSettings(); offStorage(); offInfo(); } };
   });
 
   const offKey = keys.register('Mod+,', () => { store.set({ popover: null }); store.set({ sheet: 'settings', sheetArgs: {} }); return true; }, { scope: 'global', label: 'Settings', owner: 'P12' });
