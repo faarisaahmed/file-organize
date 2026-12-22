@@ -1,9 +1,9 @@
 # V2 W2-FIRSTRUN: splash, Welcome, Home, drop anywhere
 
-Status: built; the last fix is being confirmed in CI. Run 50999791792 (ff23f9a, contains 1376938): one spec of this package failed
-("Home shelves": a date in front of a masked name was dropped), fixed after it; all others passed, and so did web-e2e,
-mac-e2e, network audit and units. Also red there: v2-shell "inspector: hidden until a file is focused" (not this
-package). Screenshots of 1376938: run 50998579553, 28 `firstrun` pictures; the first-run card stays at the same place.
+Status: done. CI run 51019961859 (46ec1bd, contains 6cdf036): all 30 specs of this package pass (11 sheets-welcome, 19
+v2-firstrun). That `web` job is still red on 3 specs of other packages (v2-results.spec 175 and 279, v2-search.spec 654).
+Screenshots: run 50998579553 (1376938), 28 `firstrun` pictures; the first-run card and shelves stay in place while a helper
+downloads. There are no pictures of the Mac engine; it is covered by specs and mac-e2e.
 
 ## What exists
 - **Splash** (`index.html`, `boot.js`, `css/welcome.css`): 64 px mark, one text line, indeterminate bar. `boot.js`
