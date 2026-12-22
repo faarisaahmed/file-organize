@@ -30,6 +30,16 @@ export async function run(t) {
     return { x: Math.max(0, b.x - pad), y, width: b.width + 2 * pad, height: Math.min(h, b.height - dy + 2 * pad, page.viewportSize().height - y) };
   }
 
+  /** A clip of the inspector from the top of `from` to the bottom of `to`: what the page's alt text names is in the picture. */
+  async function paneSpan(from, to, pad = 12) {
+    const [p, a, b] = await Promise.all(['.view-preview', from, to].map((s) => page.locator(s).first().boundingBox()));
+    if (!p || !a || !b) throw new Error(`${from} or ${to} is not visible`);
+    const y = Math.max(p.y, a.y - pad);
+    const end = b.y + b.height + pad;
+    if (end > Math.min(p.y + p.height, page.viewportSize().height)) throw new Error(`${to} is below the edge of the window`);
+    return { x: p.x, y, width: p.width, height: end - y };
+  }
+
   // --- the hero: candidates, one is chosen for the page
   await t.step('hero-wifi', async () => { await show('wifi password', 'IMG_4821.jpg'); await t.shoot('hero-wifi'); });
   await t.step('hero-pelican', async () => { await show('pelican', 'IMG_4821.jpg'); await t.shoot('hero-pelican'); });
@@ -55,9 +65,21 @@ export async function run(t) {
   // --- the feature crops: the inspector says why, and shows it
   const pane = '.view-preview';
   await t.step('photo-text', async () => { await show('wifi password', 'IMG_4821.jpg'); await t.shoot('crop-photo-text', { clip: await clipOf(pane, { h: 470 }) }); });
-  await t.step('said', async () => { await show('blue drawer', 'recording.m4a'); await t.shoot('crop-said', { clip: await clipOf(pane, { h: 470 }) }); });
-  await t.step('on-screen', async () => { await show('quota exceeded'); await t.shoot('crop-on-screen', { clip: await clipOf(pane, { h: 620 }) }); });
-  await t.step('code', async () => { await show('lang:python parse invoice', 'final_v2.py'); await t.shoot('crop-code', { clip: await clipOf(pane, { h: 560 }) }); });
+  // a taller window for the three that have to reach down to a line: the sentence at 2:05, the error at 0:41, the function
+  await t.setViewport(1280, 1200);
+  await t.step('said', async () => {
+    await show('"blue drawer"', 'recording.m4a');
+    await t.shoot('crop-said', { clip: await paneSpan('.pv-head', `${pane} .pv-seg[data-t="125"]`) });
+  });
+  await t.step('on-screen', async () => {
+    await show('quota exceeded', (await t.runQuery('quota exceeded')).hits.find((h) => h.kind === 'video').name);
+    await t.shoot('crop-on-screen', { clip: await paneSpan('.pv-kind-video', `${pane} .pv-seg[data-t="41"]`) });
+  });
+  await t.step('code', async () => {
+    await show('lang:python parse invoice', 'final_v2.py');
+    await t.shoot('crop-code', { clip: await paneSpan('.pv-whycard', `${pane} .pv-line[data-line="17"]`) });
+  });
+  await t.setViewport(1280, 800);
   await t.step('meaning', async () => {
     await show('what I pay for power', 'download.pdf');
     await t.shoot('crop-meaning', { clip: await clipOf(pane, { h: 560 }) });

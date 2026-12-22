@@ -3577,6 +3577,15 @@ passes its SHA-256 to `pages.yml`, which renders `dist/install.sh` with `--tag`,
 
 ### 13.6 `tools/build-site.mjs` (P00) and Pages limits
 
+> **v2.** Step 3 fetches, for every `models-web.json` entry without `"publish": false`, each file from `src` (a name below `base`, or a
+> full `https://` address) and checks its bytes and SHA-256. A file with **`derive`** (`op`, `args`, `from`, `fromBytes`, `fromSha256`)
+> is made here by `tools/derive_model.py` (`static-int8`, `onnx-extract`, `onnx-meta`) from a pinned source, in a venv installed from the
+> hash-pinned `requirements-build.txt`, and its own bytes and SHA-256 must match too. A file with **`"serve": false`** is only a source:
+> fetched and checked, never published. An entry with **`"publish": false`** is left out altogether (`--unpublished` keeps it, for local
+> test builds). `dist/app/shared/models-web.json` is the **served view** of the catalogue: without `base`, `src`, `derive` and `serve`,
+> without the `serve:false` files and the `publish:false` entries, so the published site names no third-party host for its models. The gates of step 5
+> hold (file < 95 MB, `dist/` < 700 MB, shell < 3 MB gzip); all models together are about 400 MB.
+
 1. Copy `site/` → `dist/` (excluding `install.sh.tmpl`; `dist/install.sh` rendered with `--tag`/`--sha256`).
    `--base <path>` (default `/file-organize/`) sets the sub-path, so moving to a dedicated origin (§10.9) is a
    build flag.
@@ -3742,7 +3751,7 @@ notes listed in the PR.
 | P12 | UI sheets (welcome, activity, settings, organize UI, states, actions) | 1 | P00 | `ui/actions.js`, `ui/views/{selection,tagging,organize,welcome,activity,settings,helpers,banners,toasts,shortcuts}.js`, their `ui/css/*.css`; `tests/web/ui/sheets-*` |
 | P13 | Integration + e2e | 2 | P01–P12 | `tests/e2e/` (incl. `test_offline.py`, `screenshots.mjs`); SPEC-GAP fixes in any file (recorded) |
 | P14 | Mac distribution | 2 | P02–P06, P13 | `scripts/{setup,run,uninstall}.sh`, `site/install.sh.tmpl`, `mac/launcher/` |
-| P15 | Pages deploy, CI, landing, audits | 2 | P07–P12, P13 | `.github/workflows/{ci,pages,live-audit,release}.yml`, `site/{index.html,landing.css,privacy.html,404.html,favicon.svg,screenshot.png}`, `tools/{lint_mutations.py,scan_external_urls.mjs}`, `tests/audit/`, `docs/release-checklist.md` |
+| P15 | Pages deploy, CI, landing, audits | 2 | P07–P12, P13 | `.github/workflows/{ci,pages,live-audit,release}.yml`, `site/{index.html,landing.css,privacy.html,404.html,favicon.svg}` (v1 also `screenshot.png`; v2: `site/assets/landing/`), `tools/{lint_mutations.py,scan_external_urls.mjs}`, `tests/audit/`, `docs/release-checklist.md` |
 
 Wave-1 packages code against the contracts in §6 and the P00 stubs; they test with their own fakes (e.g. P11/P12
 against `tests/web/lib.mjs` `FakeEngine`, which P00 provides with canned fixture-shaped data; P05 against a

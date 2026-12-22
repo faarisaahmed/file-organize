@@ -32,10 +32,11 @@ Sift comes in two versions that share the same interface:
 | **Code, by language** | **Search by meaning** |
 | ![Searching "lang:python berth allocation" finds the Python function](docs/screenshots/code-search.webp) | ![Searching "rental contract" finds the lease agreement](docs/screenshots/meaning-search.webp) |
 | **Photo search** | **Readable names, previewed first** |
-| ![Searching "dog on a beach" finds the photo](docs/screenshots/photo-search.webp) | ![A list of old and new file names to check before renaming](docs/screenshots/readable-names.webp) |
+| ![Searching "dalmatian by the sea" finds the photo of the dog on the beach](docs/screenshots/photo-search.webp) | ![A list of old and new file names to check before renaming](docs/screenshots/readable-names.webp) |
 
-The pictures show the browser app reading the project's generated test files and a few public-domain (CC0) photos. The CI
-workflow's `screenshots` job takes them. See also [Home](docs/screenshots/home.webp).
+The pictures show the browser app reading the project's generated test files (without the ones that are broken on purpose)
+and a few public-domain (CC0) photos. The CI workflow's `screenshots` job takes them. See also
+[Home](docs/screenshots/home.webp).
 
 ## Install and run the Mac app
 
