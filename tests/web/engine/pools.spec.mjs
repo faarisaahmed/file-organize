@@ -291,6 +291,14 @@ test.describe('node: pools and counters', () => {
     await waiting;
     expect(log).toEqual(['pause', 'resume']);
     expect(x.stats().lanes.bulk.workers).toBe(1);
+    // cancelled while it waited: the clock must run again, or the task would have no time limit any more
+    const busy = x.extract(F(), {});
+    const ac = new AbortController();
+    const gone = x.forTask({ pause: () => log.push('pause'), resume: () => log.push('resume') }).meta(F(), {}, { signal: ac.signal });
+    ac.abort();
+    await gone.catch(() => {});
+    expect(log).toEqual(['pause', 'resume', 'pause', 'resume']);
+    await busy;
     expect(made.filter((w) => !w.dead)).toHaveLength(1);
     x.close();
   });

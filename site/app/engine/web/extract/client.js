@@ -88,6 +88,7 @@ export function createExtractClient({ spawnWorker, count = 1, limits = {}, timeo
   }
 
   function settle(job, kind, value) {
+    job.dispatched();                 // cancelled or failed while it waited: the task's clock runs again
     if (job.done) return;
     job.done = true;
     clearTimeout(job.timer);
