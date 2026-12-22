@@ -61,7 +61,7 @@ test('installing the app, and picking a folder in the real dialog', async () => 
   fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, 'one.txt'), 'one');
   const srv = await startServer();
-  const context = await chromium.launchPersistentContext(path.join(tmp, 'p6'), { channel: FULL, headless: false, viewport: null });
+  const context = await chromium.launchPersistentContext(path.join(tmp, 'p6'), { channel: FULL, headless: false, viewport: { width: 1100, height: 640 } });
   try {
     const page = context.pages()[0] || await context.newPage();
     await page.addInitScript(() => { window.__prompt = null; window.addEventListener('beforeinstallprompt', (e) => { window.__prompt = 'fired'; }); });

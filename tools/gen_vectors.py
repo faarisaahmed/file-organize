@@ -993,6 +993,26 @@ def gen_naming() -> list:
                 "plain text", "{unknown} x", "{yyyy}-{mm}-{dd} {name}", "{{escaped}}", ""]:
         for f in files[:2]:
             res.append({"fn": "expand_template", "tpl": tpl, "file": f, "tz": TZ, "out": naming.expand_template(tpl, f, TZ)})
+    # names for Windows (`windows`: the engine's choice)
+    win = ["report.pdf", "a?b*c.txt", "What <is> \"this\"|now.pdf", "back\\slash.txt", "a:b.txt", "tab\tname.txt", "CON", "con.txt",
+           "Nul.tar.gz", "aux .txt", "COM1.log", "com0", "com10.txt", "LPT9", "lpt\u00b2.txt", "CONIN$", "Clock$.md", "console.txt",
+           "context", "trailing.", "trailing. . ", "trailing ", " lead.txt", "...", "???", "", "Thumbs.db", "DESKTOP.INI",
+           "my desktop.ini", ".gitignore", "R\u00e9sum\u00e9?.docx", "e\u0301cole\u00b7.txt", "nul?.txt", "?con", "a.b.", "x" * 300 + ".txt",
+           "x" * 119 + ". tail", "\U0001f600?.png", "dots....txt", "clock\u212a$"]
+    for n in win:
+        res.append({"fn": "sanitize_windows", "in": n, "out": naming.sanitize(n, True)})
+        res.append({"fn": "windows_name", "in": n, "out": naming.windows_name(n)})
+        res.append({"fn": "windows_problems", "in": n, "out": naming.windows_problems(n)})
+    for p in ["Sorted/2024/03/a.txt", "a:b/con/what?/x.", "", "a//b", "Reports. /aux/nul.txt"]:
+        res.append({"fn": "windows_path", "in": p, "out": naming.windows_path(p)})
+    for n, m in [("report.pdf", 20), ("a long report about lighthouses.pdf", 24), ("a long report about lighthouses.pdf", 11),
+                 ("a long report. about.pdf", 18), ("\U0001f600" * 20 + ".png", 25), ("no extension here at all", 12), ("x.pdf", 3)]:
+        res.append({"fn": "shorten_name", "in": n, "max": m, "out": naming.shorten_name(n, m)})
+    for f, t in [(files[0], "What is \"this\"? A * test"), (files[1], "Ends with a dot."), (files[5], "Ends with a dot.")]:
+        res.append({"fn": "suggest_name_windows", "file": f, "smartTitle": t, "tz": TZ, "out": naming.suggest_name(f, t, TZ, True)})
+    for tpl in ["{yyyy}/{mm}", "aux/{yyyy}./a?b", "{kind}|{ext}/con"]:
+        res.append({"fn": "expand_template_windows", "tpl": tpl, "file": files[0], "tz": TZ,
+                    "out": naming.expand_template(tpl, files[0], TZ, True)})
     return res
 
 
