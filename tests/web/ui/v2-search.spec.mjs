@@ -7,7 +7,7 @@ import { test, expect } from 'playwright/test';
 import { startServer, openApp } from '../lib.mjs';
 import * as fmt from '../../../site/app/ui/format.js';
 import { filterSuggestions, matchActions, actionList } from '../../../site/app/ui/views/suggest.js';
-import { typeOptions, usefulChips, familyOf, canonRaw, narrows } from '../../../site/app/ui/views/chips.js';
+import { typeOptions, usefulChips, shownFacets, familyOf, canonRaw, narrows } from '../../../site/app/ui/views/chips.js';
 import { statusPill, progressState, placeholders, PLACEHOLDER } from '../../../site/app/ui/views/topbar.js';
 import { addRecent, isShortText, isSameTyping, dropWords } from '../../../site/app/ui/views/preview/_query.js';
 import { cleanEntry } from '../../../site/app/ui/views/preview/_search.js';
@@ -102,6 +102,10 @@ test('filter bar rules: what cannot narrow is not offered', () => {
   expect(usefulChips([{ raw: 'type:photos', count: 4 }, { raw: 'is:photo', count: 4 }, { raw: 'date:today', count: 10 }], src).map((c) => c.raw)).toEqual(['type:photos']);
   expect(['type:pdf', 'is:screenshot', 'date:today', 'before:2020', 'in:x', 'tag:x', 'is:favorite', 'is:duplicate'].map((raw) => familyOf({ raw }))).toEqual(
     ['type', 'type', 'date', 'date', 'folder', 'tag', 'starred', null]);
+  // hits found by meaning are not in the word counts: the list on screen decides
+  const near = { total: 3, tier: 'ranked', hits: [{ group: 'documents', tags: ['home'] }, { group: 'documents', tags: [] }, { group: 'photos', tags: [] }] };
+  expect(shownFacets({ total: 0, kinds: [], dates: [] }, near)).toMatchObject({ total: 3, dates: null, kinds: [{ raw: 'type:documents', count: 2 }, { raw: 'type:photos', count: 1 }] });
+  expect(shownFacets({ total: 2, kinds: [1] }, near)).toEqual({ total: 3, kinds: [1] });
   expect(canonRaw('tag:"tax"')).toBe(canonRaw('tag:tax'));
   expect(canonRaw('type:photo', { photo: 'photos' })).toBe('type:photos');
 });
@@ -522,6 +526,7 @@ test('toolbar: centred field, quiet status, progress line while reading', async 
   expect(field.width).toBeLessThanOrEqual(680);
   expect(field.height).toBe(36);
   expect(Math.abs((field.x + field.width / 2) - (bar.x + bar.width / 2))).toBeLessThan(24);
+  await expect(page.locator('.tb-more')).toBeHidden();
   await expect(page.locator('.tb-progress')).toBeHidden();
   const queue = (n) => page.evaluate((left) => {
     const q = JSON.parse(JSON.stringify(__sift.store.get('queue')));

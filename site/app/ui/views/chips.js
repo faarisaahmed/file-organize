@@ -144,6 +144,25 @@ export function familyOf(pill) {
   return null;
 }
 
+/**
+ * Facets that agree with the list on screen. Files found only by meaning, and closest matches, are not in facets(q)
+ * (words only): then the total is the list's, and without any word match the counts come from the hits themselves.
+ */
+export function shownFacets(facets, result) {
+  if (!facets || !result || !(result.total > (facets.total || 0))) return facets;
+  if (facets.total > 0 && result.tier !== 'closest') return { ...facets, total: result.total };
+  const hits = result.hits || [];
+  if (hits.length < result.total) return facets;
+  const by = (of) => {
+    const m = new Map();
+    for (const x of hits) for (const v of [].concat(of(x) || [])) m.set(v, (m.get(v) || 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1]);
+  };
+  const label = new Map(GROUPS);
+  return { ...facets, total: result.total, kinds: by((x) => x.group).map(([v, n]) => ({ value: v, label: label.get(v) || v, count: n, raw: `type:${v}` })),
+    tags: by((x) => x.tags).map(([v, n]) => ({ value: v, label: v, count: n, raw: `tag:"${v}"` })), langs: [], cats: [], folders: [], dates: null };
+}
+
 /** Suggestions worth showing: chips that narrow, without a category that equals its kind group. */
 export function usefulChips(chips, facets) {
   const total = Number(facets && facets.total) || 0;
@@ -202,7 +221,7 @@ export function mount(ctx) {
   function source() {
     const f = facets;
     if (homeMode() || !f) return librarySource();
-    return { total: f.total, kinds: f.kinds || [], cats: f.cats || [], dates: f.dates || [], folders: f.folders || [], tags: f.tags || [], langs: f.langs || [] };
+    return { total: f.total, kinds: f.kinds || [], cats: f.cats || [], dates: f.dates === null ? null : f.dates || [], folders: f.folders || [], tags: f.tags || [], langs: f.langs || [] };
   }
   const tagRaw = (name) => `tag:"${String(name).replace(/"/g, '')}"`;
   const starredInLibrary = () => {
@@ -243,15 +262,17 @@ export function mount(ctx) {
   function suggestions() {
     if (homeMode()) return [];
     const result = store.get('result');
-    const f = store.get('facets');
+    const f = store.get('facets') && facets;
     const fresh = f && result && (f.q === undefined || f.q === result.q || f.q === store.get('q'));
-    if (!fresh) return result && f === null ? [] : current.filter((c) => !isOn(c.raw));
+    if (!fresh) return result && !f ? [] : current.filter((c) => !isOn(c.raw));
     const info = engine.info || {};
     return usefulChips(buildChips(f, { pills: pills(), text: store.get('text'), typeAliases, rankCap: info.limits && info.limits.rankCap, tier: result.tier }), f).slice(0, SUGGEST_MAX);
   }
 
   function render() {
-    if (store.get('facets')) facets = store.get('facets');
+    const got = store.get('facets');
+    const shown = store.get('result');
+    if (got) facets = shown && (got.q === undefined || got.q === shown.q || got.q === store.get('q')) ? shownFacets(got, shown) : got;
     if (homeMode()) facets = null;
     const m = visible() ? model() : null;
     current = m ? suggestions() : [];

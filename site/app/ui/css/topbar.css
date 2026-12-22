@@ -49,8 +49,8 @@ body[data-sidebar="hidden"] .tb-brand { display: inline-flex; }
 }
 .view-topbar input.tb-input::placeholder { color: var(--text-3); }
 .view-topbar input.tb-input::-webkit-search-cancel-button, .view-topbar input.tb-input::-webkit-search-decoration { display: none; -webkit-appearance: none; }
-.tb-kbd { flex: none; background: var(--bg); }
-.tb-field:focus-within .tb-kbd { display: none; }
+.tb .tb-kbd { flex: none; background: var(--bg); }
+.tb .tb-field:focus-within .tb-kbd { display: none; }
 
 /* pills: active filters */
 .qpill {
@@ -108,15 +108,15 @@ body[data-sidebar="hidden"] .tb-brand { display: inline-flex; }
 .tb-progress.done { opacity: 0; }
 
 /* ---------------------------------------------------------------- narrow windows and phones */
-.tb-more { display: none; }
+.tb .tb-more { display: none; }               /* the kit's .icon-btn comes later in the cascade */
 @media (max-width: 999px) {
   .tb-status { max-width: 180px; }
 }
 @media (max-width: 759px) {
   .tb { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); }
   /* Back, Forward and Settings are in the ⋯ menu; Home is in the sidebar drawer */
-  .tb-left, .tb-kbd, .tb-gear { display: none; }
-  .tb-more { display: inline-grid; }
+  .tb .tb-left, .tb .tb-kbd, .tb .tb-gear { display: none; }
+  .tb .tb-more { display: inline-grid; }
 }
 @media (pointer: coarse) {
   .tb-field { height: 40px; }
