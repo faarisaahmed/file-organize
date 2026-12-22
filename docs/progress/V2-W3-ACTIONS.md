@@ -37,6 +37,9 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - 51145951728 (0eb78fa, Linux `web`): 611 passed, 1 failed (`ml/speech` "only whisper-tiny.en", not this package), 4 flaky
   (Chromium signal 11 at start, specs of others). All of this package's specs pass, the new toast and rename ones too.
   lint, build, unit-js, network-audit, web-e2e green.
+- 51148892641 (a29f35d, Linux `web`): 615 passed, 0 failed, 3 flaky (specs of others); lint, build, unit-js, web-e2e,
+  network-audit green.
+- mac-e2e passed on 692162d (51141804568), which contains this package up to 5afbdb0; not yet on the fixes below.
 
 ## Second review (fixed)
 - The toast counts "left alone" once: the browser's batch leaves out what the plan skipped, the Mac's includes it.
@@ -54,4 +57,5 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - Pictures still missing: toast-undo, toast-redo, phone-menu, phone-rename (their steps failed for the reason above), and
   phone-capsule without the search list over it. `gh workflow run ci.yml --ref main -f sets=actions -f shots_only=true
   -f fixtures_run=<run id with fixtures>`, then `gh run download <run> -n screenshots -D <dir>`.
-- mac-e2e on a commit after d6777dd: queued for Mac runners.
+- Both are part of 51148892641 (a29f35d, sets=actions): `screenshots` waits for a Mac runner, mac-e2e runs on an Intel one.
+  `gh run download 51148892641 -n screenshots -D <dir>`, check that report.json has no failed step, and look at them.
