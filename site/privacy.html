@@ -2,18 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Privacy page (docs/SPEC.md §3.15, §12). Owner: P15. Static, no JavaScript. -->
+<!-- Privacy page (docs/SPEC.md §3.15, §12). Owner: W3-SHOWCASE (was P15). Static, no JavaScript. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
+<meta name="description" content="How Sift keeps your files private: what each promise means, how it is enforced and how to check it yourself.">
 <title>Privacy - Sift</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./landing.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./"><img src="./favicon.svg" width="24" height="24" alt=""> Sift</a>
+  <a class="brand" href="./"><img src="./favicon.svg" width="28" height="28" alt=""> Sift</a>
   <a class="quiet" href="./app/">Open the web app</a>
 </header>
 
@@ -24,7 +25,7 @@
   <div class="claims">
     <section class="claim" id="never-leave">
       <h3>Your files never leave your device.</h3>
-      <p>The web app reads only the folders you pick and keeps its index in this browser's own storage. Its pages carry a Content Security Policy that lets them talk only to this site (<code>connect-src 'self'</code>), and its service worker refuses requests to any other address. The Mac app's server listens only on your own Mac (127.0.0.1), and a guard inside it refuses any Python connection to another computer, except the model download you start.</p>
+      <p>The web app reads only the folders you pick and keeps its index (names, text, and the numbers it uses for meaning and photo search) in this browser's own storage. Its pages carry a Content Security Policy that lets them talk only to this site (<code>connect-src 'self'</code>), and its service worker refuses requests to any other address. The Mac app's server listens only on your own Mac (127.0.0.1), and a guard inside it refuses any Python connection to another computer, except the model downloads you agree to.</p>
       <p class="check">Check it: open the web app, then your browser's developer tools (View → Developer → Developer Tools in Chrome) → Network. Add a folder and search. Every request goes to <code>faarisaahmed.github.io</code>; your files are read from disk and never appear as uploads. Automated: <a href="https://github.com/faarisaahmed/file-organize/blob/main/tests/audit/network-audit.mjs" rel="noreferrer">tests/audit/network-audit.mjs</a> drives a whole session (add a folder, index, 20 searches, previews, tag, rename, undo, export, offline) and fails on any request to another address. It runs on every change and against this live site after each deploy.</p>
     </section>
 
@@ -35,9 +36,23 @@
     </section>
 
     <section class="claim" id="downloads">
-      <h3>Downloads happen only when you click, from fixed, verified versions.</h3>
-      <p>The speech model is optional. The web app downloads it from this site only when you ask, checks every file's size and SHA-256 fingerprint, and checks them again each time it loads. The Mac app downloads its model from Hugging Face the same way and records every address it contacted.</p>
-      <p class="check">Check it: before you click Download, the Network panel shows no request under <code>/app/models/</code>. Automated: the network audit asserts zero model requests before the click, and exactly the pinned files after it.</p>
+      <h3>Helpers come from this site, in fixed, verified versions.</h3>
+      <p>Sift's understanding of speech and pictures comes from small models that run on your device. Sift also downloads its small built-in meaning-search table (8 MB) from its own site after you add a folder; other helpers download only when you switch them on. Every file's size and SHA-256 fingerprint are checked when it arrives and again when it is loaded. No helper ever sends anything back.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Helpers of the browser app">
+      <table>
+        <thead><tr><th scope="col">Helper in the browser app</th><th scope="col">Size</th><th scope="col">Licence</th><th scope="col">When it downloads</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Text in images (Tesseract)</th><td>part of the app</td><td>Apache-2.0</td><td>with the app</td></tr>
+          <tr><th scope="row">Meaning search (potion-base-8M)</th><td>8 MB</td><td>MIT</td><td>after you add a folder</td></tr>
+          <tr><th scope="row">Photo search (TinyCLIP)</th><td>88 MB</td><td>MIT</td><td>when you switch it on</td></tr>
+          <tr><th scope="row">English speech (Moonshine, Silero VAD)</th><td>89 MB</td><td>MIT</td><td>when you switch it on</td></tr>
+          <tr><th scope="row">Speech in other languages (Whisper base)</th><td>98 MB</td><td>MIT</td><td>when you switch it on</td></tr>
+          <tr><th scope="row">Better text in photos (PP-OCRv5)</th><td>13 MB</td><td>Apache-2.0</td><td>when you switch it on</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The Mac app reads pictures with macOS itself. It downloads its speech model (148 MB) and its meaning-search model (30 MB) from Hugging Face, only after you agree, checks them the same way and records every address it contacted.</p>
+      <p class="check">Check it: open the web app without adding a folder and the Network panel shows no request under <code>/app/models/</code>. After you add one, the only model it fetches by itself is <code>potion-base-8M</code>. Automated: the network audit asserts zero other model requests before you switch a helper on, and exactly the pinned files after it.</p>
     </section>
 
     <section class="claim" id="changes">
@@ -48,7 +63,7 @@
 
     <section class="claim" id="private-files">
       <h3>Private files stay private.</h3>
-      <p>Files that look like keys, password stores or secrets (<code>.ssh</code>, <code>.env</code>, files containing a private key) are indexed by name only. Symbolic links are never followed. Logs never contain file contents.</p>
+      <p>Files that look like keys, password stores or secrets (<code>.ssh</code>, <code>.env</code>, files containing a private key) are indexed by name only. The titles Sift suggests never contain a password, PIN or card number, even when the picture shows one. Your recent searches stay on this device and can be cleared or switched off in Settings. Symbolic links are never followed. Logs never contain file contents.</p>
     </section>
 
     <section class="claim" id="open-safely">

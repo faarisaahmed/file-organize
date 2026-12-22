@@ -1,42 +1,41 @@
 # Sift
 
-Sift is a private file organizer that searches inside your files. Type what you remember, such as "wifi
-password", "spare key" or "invoice march", and Sift finds the file by:
+Find any file by what's in it. Sift is a private file organizer that reads inside your files, on your own computer. Type what
+you remember, such as "wifi password", "spare key" or "rental contract", and Sift finds the file by:
 
-- its name or its text,
-- the text in its photos and screenshots,
+- its name or its text (PDF, Word, Excel, PowerPoint, Pages, email, e-books, plain text and more),
+- the text in its photos, screenshots and scans,
 - the words spoken in its recordings (it shows the moment, for example "Said at 0:10"),
 - the text that appears on screen in its videos,
-- the functions and classes in its code.
+- the functions and classes in its code, by programming language,
+- what it means, even when the file uses other words,
+- what a photo shows, such as "dog on a beach" (browser app; the Mac app knows about 1,300 kinds of things).
 
-It can also tag, star, rename, move, trash and deduplicate files, and every change can be undone.
+It gives every badly named file a readable title. It can also tag, star, rename, move, trash and deduplicate files, and
+every change can be undone.
+
+![Searching "wifi password" finds the photo of the card and outlines the matching line](docs/screenshots/text-in-photo.webp)
+
+**Try it now:** [open the sample library](https://faarisaahmed.github.io/file-organize/app/?demo). It runs in your browser and
+uses nothing from your computer.
 
 Sift comes in two versions that share the same interface:
 
-- **Browser app**: nothing to install. Open https://faarisaahmed.github.io/file-organize/ and choose
-  "Open the web app". It runs entirely inside your browser tab, and your files are never uploaded. Works best in
-  Chrome or Edge.
-- **Mac app** (macOS 13 or newer, Apple Silicon): faster and more capable. It uses Apple's own text recognition
-  for photos and a local speech model for recordings.
+- **Browser app**: nothing to install. Open https://faarisaahmed.github.io/file-organize/ and choose "Use it on my folders".
+  It runs entirely inside your browser tab, and your files are never uploaded. Works best in Chrome or Edge.
+- **Mac app** (macOS 13 or newer, Apple Silicon): faster, for bigger libraries, and it follows your folders. It uses Apple's
+  own text recognition for photos and a local speech model for recordings.
 
-To try it with sample files first, open https://faarisaahmed.github.io/file-organize/app/?demo. This sample
-library runs in your browser and uses nothing from your computer.
-
-| Text in a photo (browser) | Said in a recording (browser) |
+| Said in a recording | On screen in a video |
 |---|---|
-| ![Searching "wifi password" finds the photo and outlines the matching line](docs/screenshots/final-1-web-text-in-photo.png) | ![Searching "spare key" finds the voice memo, "Said at 0:10"](docs/screenshots/final-2-web-said-in-recording.png) |
-| **On screen in a video (browser)** | **Code search with a language filter (browser)** |
-| ![Searching "disk quota" finds the screen recording at 0:10](docs/screenshots/final-3-web-on-screen-in-video.png) | ![Searching "lang:python berth allocation" finds the Python function](docs/screenshots/final-4-web-code-search.png) |
+| ![Searching "spare key" finds the voice memo and the sentence, with its time](docs/screenshots/said-in-recording.webp) | ![Searching "disk quota" finds the screen recording and the moment](docs/screenshots/on-screen-in-video.webp) |
+| **Code, by language** | **Search by meaning** |
+| ![Searching "lang:python berth allocation" finds the Python function](docs/screenshots/code-search.webp) | ![Searching "rental contract" finds the lease agreement](docs/screenshots/meaning-search.webp) |
+| **Photo search** | **Readable names, previewed first** |
+| ![Searching "dog on a beach" finds the photo](docs/screenshots/photo-search.webp) | ![A list of old and new file names to check before renaming](docs/screenshots/readable-names.webp) |
 
-Also see the [landing page](docs/screenshots/final-0-landing.png) and a
-[grid of photos and videos](docs/screenshots/final-8-web-grid-photos-videos.png). The Mac app looks the same: see
-[text in a photo](docs/screenshots/final-5-mac-text-in-photo.png),
-[said in a recording](docs/screenshots/final-6-mac-said-in-recording.png) and
-[code search](docs/screenshots/final-7-mac-code-search.png). The screenshots show the real engines indexing the
-project's generated test files. The browser screenshots were taken on 20 Dec 2026 from the current code, in Google
-Chrome on macOS, by the CI workflow's `screenshots` job. The Mac screenshots were taken earlier that day, before
-the last round of small UI fixes. The browser app shows "download needed" because the photo-labels model is not
-published on the site yet (see Current limitations).
+The pictures show the browser app reading the project's generated test files and a few public-domain (CC0) photos. The CI
+workflow's `screenshots` job takes them. See also [Home](docs/screenshots/home.webp).
 
 ## Install and run the Mac app
 
@@ -53,7 +52,8 @@ Paste this into Terminal:
 ```sh
 mkdir -p ~/Sift && cd ~/Sift
 curl -fsSL https://github.com/faarisaahmed/file-organize/archive/refs/heads/main.tar.gz | tar xz --strip-components 1
-scripts/setup.sh && scripts/run.sh
+scripts/setup.sh
+scripts/run.sh
 ```
 
 This downloads Sift into `~/Sift` (git is not needed). It then checks that your Mac has what Sift needs and tells
@@ -62,46 +62,60 @@ that folder and opens the app. On the first run, choose the folders you want Sif
 
 - **Next time:** run `~/Sift/scripts/run.sh`. If your Mac has Apple's Command Line Tools, setup also puts a
   double-clickable **Sift** app in `~/Applications`.
-- **Speech search:** the speech model (about 148 MB on the Mac, 44 MB in the browser) is downloaded only when you
-  click Download in the app.
+- **Speech and meaning search:** the Mac app offers their two models (148 MB and 30 MB) on the first run and downloads them
+  only when you agree.
 - **Uninstall:** run `~/Sift/scripts/uninstall.sh`, then delete the `~/Sift` folder.
+
+## Helpers
+
+Small models that run on your own device. Sift also downloads its small built-in meaning-search table (8 MB) from its own site after you add a folder; other helpers download only when you switch them on.
+
+| Helper in the browser app | Model | Licence | Size |
+|---|---|---|---|
+| Text in images | Tesseract (`eng`) | Apache-2.0 | part of the app |
+| Meaning search | potion-base-8M | MIT | 8 MB, built in |
+| Photo search | TinyCLIP ViT-39M/16 | MIT | 88 MB |
+| English speech | Moonshine base + Silero VAD | MIT | 89 MB |
+| Speech in other languages | Whisper base | MIT | 98 MB |
+| Better text in photos | PP-OCRv5 mobile | Apache-2.0 | 13 MB |
+
+The browser app gets all of them from its own site. The Mac app reads pictures with Apple's Vision, and downloads Whisper base
+(148 MB, MIT) and potion-base-8M (30 MB, MIT) from Hugging Face. Every file is checked against a pinned SHA-256 hash.
 
 ## Privacy
 
-Sift runs only on your computer. Both versions make no analytics, telemetry, tracking, ad or CDN requests, and
-neither one ever uploads your files or your search index. The Mac app's interface talks only to its own engine on
-`127.0.0.1`, behind a per-launch secret. The browser app loads only from its own site, under a strict Content
-Security Policy, and keeps its index in your browser's private storage. The only other network traffic is the
-speech-model download. It happens only when you click Download, comes from a fixed address, and every file is
-checked against a pinned SHA-256 hash. Automated audits check these promises on every change and against the live
-site. The [privacy page](https://faarisaahmed.github.io/file-organize/privacy.html) explains how you can check
-them yourself in your browser's developer tools.
+Sift runs only on your computer. Both versions make no analytics, telemetry, tracking, ad or CDN requests, and neither one
+ever uploads your files or your search index. The Mac app's interface talks only to its own engine on `127.0.0.1`, behind a
+per-launch secret. The browser app loads only from its own site, under a strict Content Security Policy, and keeps its index
+in your browser's private storage. The only other network traffic is the helpers above. Suggested titles never contain a
+password, PIN or card number. Automated audits check these promises on every change and against the live site. The
+[privacy page](https://faarisaahmed.github.io/file-organize/privacy.html) explains how you can check them yourself in your
+browser's developer tools.
 
 ## Current limitations
 
-- **No packaged release yet.** The Mac app is installed from source with the Terminal steps above. There is no
-  signed or notarized download and no one-line installer. It needs Python 3.10 on the Mac, and Intel Macs are not
-  supported.
-- **The browser app is less capable than the Mac app.** It reads text in pictures with Tesseract, which is slower
-  and less accurate than Apple's Vision. Its speech model (whisper-tiny.en) understands English only and makes
-  more mistakes. In tests it heard "coastal erosion" in a long lecture as "coastal irration", so a search for that
-  phrase did not find the recording. Photo labels (such as "dog" or "beach") are not available in the browser yet,
-  because their model is not published on the site. The browser app is designed for about 25,000 files, the Mac app for about
-  200,000.
-- **Safari and Firefox** can only index a read-only copy of a folder that you drop in again to refresh. They
-  cannot rename, move or trash files. Live folders and organizing need Chrome, Edge or the Mac app.
-- **The browser app plays only the formats your browser supports.** For example, Chromium without proprietary
-  codecs cannot play the `.mov` screen recording. The transcript, moments and frames are still shown.
-- **Organizing has limits.** It works on files only (not folders), on the same drive on the Mac, and within one
-  folder source in the browser. It does not write Finder tags.
-- **Not in this version:** search by meaning ("photos of a dog on a beach"), faces, places from GPS, and the Photos,
-  Mail or Messages libraries.
-- **Not yet verified:** whether the macOS folder-access permissions you grant to Sift.app also cover its helper
-  processes (ffmpeg, the speech worker). This needs a manual check on a real Mac.
+- **No packaged release yet.** The Mac app is installed from source with the Terminal steps above. There is no signed or
+  notarized download and no one-line installer. It needs Python 3.10 on the Mac, and Intel Macs are not supported.
+- **The browser app is less capable than the Mac app.** It is designed for about 25,000 files, the Mac app for about 200,000.
+  Its built-in text recognition (Tesseract) is weak on tilted or noisy photos; the "Better text in photos" helper reads those
+  much better, in Latin script. Pictures and recordings that were read before you switched a helper on keep their old text until
+  they are read again.
+- **Search by meaning understands English best.** It is one small table, not a chatbot: it finds related words, not answers.
+- **Photo search by description is only in the browser app.** The Mac app finds photos by Apple Vision's labels instead.
+- **Safari and Firefox** can only index a read-only copy of a folder that you drop in again to refresh. They cannot rename, move
+  or trash files. Live folders and organizing need Chrome, Edge or the Mac app.
+- **The browser app plays only the formats your browser supports.** The transcript, moments and frames are shown for the others.
+- **Organizing has limits.** It works on files only (not folders), on the same drive on the Mac, and within one folder source in
+  the browser. It does not write Finder tags.
+- **Not in this version:** similar photos, faces, places from GPS, use of the graphics card, and the Photos, Mail or Messages
+  libraries.
+- **Not yet verified:** whether the macOS folder-access permissions you grant to Sift.app also cover its helper processes
+  (ffmpeg, the speech worker). This needs a manual check on a real Mac.
 
 ## For developers
 
-The full design is in [docs/SPEC.md](docs/SPEC.md), the single source of truth. Notes for each work package are
+The full design is in [docs/SPEC.md](docs/SPEC.md), the single source of truth; [docs/V2-PLAN.md](docs/V2-PLAN.md) has the plan of the second
+version. Notes for each work package are
 in [docs/progress/](docs/progress/).
 
 | Path | What |

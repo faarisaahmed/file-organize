@@ -1373,15 +1373,16 @@ export class DemoEngine {
       }
       for (const g of groups) {
         const r = g[0];
-        const m = { kind: fld.kind, snippetHtml: snippet(fld.text, g, 120), col: fld.col, charStart: r[0], _p: prio[fld.col] };
+        const m = { kind: fld.kind, snippetHtml: snippet(fld.text, g, 120), col: fld.col, charStart: r[0], _p: prio[fld.col], _n: g.length };
         const seg = segOf(r[0]);
         if (seg) for (const k of ['t', 'page', 'box']) if (seg[k] !== undefined) m[k] = seg[k];
         if (f.kind === 'code') m.line = cps(fld.text).slice(0, r[0]).filter((ch) => ch === '\n').length + 1;
         out.push(m);
       }
     }
-    out.sort((a, b) => a._p - b._p || a.charStart - b.charStart);
-    for (const m of out) delete m._p;
+    // the place that has most of the words first
+    out.sort((a, b) => a._p - b._p || b._n - a._n || a.charStart - b.charStart);
+    for (const m of out) { delete m._p; delete m._n; }
     return out.slice(0, (opts && opts.limit) || 5);
   }
 
