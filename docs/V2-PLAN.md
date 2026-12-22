@@ -979,6 +979,7 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
 | W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
 | W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
+| W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
 | W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
 | W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
