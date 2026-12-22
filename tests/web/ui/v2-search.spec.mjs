@@ -41,6 +41,9 @@ async function boot(page, fake = {}, size = WIDE) {
       h.kinds = [['photos', 'Photos'], ['videos', 'Videos'], ['audio', 'Audio'], ['documents', 'Documents'], ['code', 'Code']]
         .map(([value, label]) => ({ value, label, count: n(value), raw: `type:${value}` })).filter((k) => k.count);
       h.langs = [{ value: 'python', label: 'Python', count: 1, raw: 'lang:python' }];
+      // both engines list Starred first when something is starred (core SHELVES); the FakeEngine's shelves lack it
+      const starred = e.state.files.filter((x) => x.favorite && x.status !== 'missing').length;
+      if (starred) h.shelves.unshift({ id: 'favorite', label: 'Starred', query: 'is:favorite', count: starred });
       return h;
     };
     const m = await import(new URL('ui/homedata.js', document.baseURI).href);
