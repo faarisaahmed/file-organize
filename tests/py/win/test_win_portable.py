@@ -114,6 +114,7 @@ def test_every_twin_has_the_functions_of_its_mac_module():
         tree = ast.parse((ROOT / "mac" / (mod.replace(".", "/") + ".py")).read_text("utf-8"))
         return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not n.name.startswith("_")}
     not_needed = {"sift.shell.window": {"run_on_main", "vibrancy_supported", "apply_vibrancy"},
+                  "sift.stages.labels": {"map_labels"},                       # Apple's taxonomy
                   "sift.pipeline.sandbox_exec": names("sift.pipeline.sandbox_exec") - {"available"}}
     for mac, win in hook.TWINS.items():
         missing = names(mac) - names(win) - not_needed.get(mac, set())
@@ -147,3 +148,25 @@ def test_tiles_cover_the_picture():
         assert all(x1 - x0 <= ppocr.TILE and y1 - y0 <= ppocr.TILE for x0, y0, x1, y1 in t)
         xs = sorted({(x[0], x[2]) for x in t})
         assert all(a[1] - b[0] >= ppocr.TILE_EDGE for a, b in zip(xs, xs[1:]))
+
+
+def test_photo_labels_hold_back_weak_answers():
+    import numpy as np
+    from sift.win import clip
+    labels = ["dog", "dog", "invoice", "beach"]
+    top = clip.rank(np.array([0.30, 0.29, 0.10, 0.12]), labels)
+    assert top[0]["label"] == "dog" and top[0]["confidence"] > 0.99
+    weak = clip.rank(np.array([0.16, 0.10, 0.10, 0.10]), labels)
+    assert weak[0]["confidence"] == 0                                                  # nothing matches: no label
+    inv = {x["label"]: x["confidence"] for x in clip.rank(np.array([0.1, 0.1, 0.35, 0.1]), labels)}
+    assert inv["invoice"] == inv["document"] > 0.99
+    assert clip.describes("dog on a beach") and not clip.describes("IMG_4821 12")
+
+
+def test_photo_model_is_the_browsers():
+    import json
+    get = lambda f: {m["id"]: m for m in json.loads((ROOT / "site/app/shared" / f).read_text("utf-8"))["models"]}["tinyclip-39m"]  # noqa: E731
+    win, web = get("models-win.json"), get("models-web.json")
+    pins = {f["sha256"]: f["bytes"] for f in web["files"]}
+    for f in win["files"]:
+        assert pins[f["sha256"]] == f["bytes"] and f["url"].startswith(web["base"])

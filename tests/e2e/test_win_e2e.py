@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -33,6 +34,8 @@ UNREADABLE = {"photos/IMG_7731.jpg", "docs/Annual report 2023.pdf", "docs/Contra
 def run(tmp_path_factory):
     base = tmp_path_factory.mktemp("win-e2e")
     lib = make_library(base / "Library")
+    for p in (ROOT / "tests/web/ml/fixtures/photos").glob("*.jpg"):              # CC0 photos without any text
+        shutil.copy(p, lib / "photos")
     app = MacApp(base / "data")
     out: dict = {"entries": []}
     try:
@@ -76,6 +79,27 @@ def test_fixture_is_findable(run, entry):
     ok, msg, info = check_entry(run["app"], entry)
     run["summary"]["entries"].append({"query": entry["query"], "file": entry["file"], "ok": ok, "msg": msg, **info})
     assert ok, f"{entry['query']!r} -> {entry['file']}: {msg}\n{json.dumps(info, indent=1)}"
+
+
+@pytest.mark.parametrize("query,photo", [("dog on a beach", 1), ("ginger cat on a garden path", 2), ("shop receipt", 3), ("snowy mountains", 4),
+                                         ("sunset with palm trees", 5), ("cup of coffee", 6)])
+def test_photo_is_found_by_what_it_shows(run, query, photo):
+    if not SPEECH:
+        pytest.skip("the photo model is not installed in this run (SIFT_WIN_SPEECH=1 installs all helpers)")
+    end = time.monotonic() + 30
+    while True:                                                                    # the model may still be loading
+        r = run["app"].search(query, mode="submit", timeout=60)
+        top = [(h["relPath"], (h.get("reason") or {}).get("kind")) for h in r["hits"][:3]]
+        if any(p == f"photos/IMG_220{photo}.jpg" and k in ("looks", "label") for p, k in top):
+            break
+        assert time.monotonic() < end, top
+        time.sleep(1)
+    run["summary"].setdefault("photos", []).append({"query": query, "ms": r["ms"], "top": top})
+
+
+def test_a_photo_that_only_comes_closest_is_no_answer(run):
+    for q in ("security deposit", "berth allocation"):
+        assert not [h["relPath"] for h in run["app"].search(q, mode="submit")["hits"] if (h.get("reason") or {}).get("kind") == "looks"]
 
 
 def test_thumbnails_and_pages(run):
@@ -178,7 +202,7 @@ def test_only_this_pc_can_reach_the_server_and_no_secret_is_in_the_command_line(
     assert [m[1] for m in mine] == [f"127.0.0.1:{app.port}"], out[-3000:]
     out = subprocess.run(["netstat", "-ano", "-p", "TCPv6"], capture_output=True, text=True).stdout
     assert not [line for line in out.splitlines() if line.split()[-1:] == [str(pid)]], out[-3000:]
-    line = subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"],
+    line = subprocess.run([r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile", "-Command", f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"],
                           capture_output=True, text=True).stdout
     assert "sift" in line.lower()
     for secret in (app.token, app.url.split("?t=", 1)[1], app.cookie.split("=", 1)[1]):

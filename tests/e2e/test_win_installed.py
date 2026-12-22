@@ -32,11 +32,12 @@ if sys.platform == "win32":
 OUT = ROOT / "test-results"
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B0E0C-6E5B-4E3F-9C57-7D1E5B1F2A61}_is1"
 SYSTEM_ONLY = {k: v for k, v in os.environ.items() if not k.startswith("SIFT_")}
+POWERSHELL = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
 SYSTEM_ONLY["PATH"] = r"C:\Windows\System32;C:\Windows"                # no Python and no FFmpeg of this machine
 
 
 def ps(code: str, timeout: float = 60) -> str:
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", code], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run([POWERSHELL, "-NoProfile", "-Command", code], capture_output=True, text=True, timeout=timeout)
     return r.stdout.strip()
 
 
@@ -111,7 +112,7 @@ class Online(threading.Thread):
         self.rounds, self.done = 0, False
 
     def run(self) -> None:
-        p = subprocess.Popen(["powershell", "-NoProfile", "-Command", r"""
+        p = subprocess.Popen([POWERSHELL, "-NoProfile", "-Command", r"""
 while ($true) {
   $all = Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name
   $mine = @($all | ? Name -eq 'Sift.exe' | % ProcessId)
@@ -240,7 +241,7 @@ def test_without_webview2_it_works_in_the_browser():
         shot("11-without-webview2")
         names = gui("names", p.pid, check=False)
         assert "WebView2" in names
-        gui("press", p.pid, "^OK$")
+        gui("keys", p.pid, "{ENTER}")
         assert p.wait(40) == 0
     finally:
         if p.poll() is None:

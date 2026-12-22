@@ -87,7 +87,7 @@ def main(argv: list[str]) -> int:
         import traceback
         with open(os.path.join(os.environ["SIFT_READER_TMP"], f"reader-{argv[1]}.log"), "w", encoding="utf-8") as fh:
             fh.write(traceback.format_exc())
-        raise
+        os._exit(3)                                                 # no message box of the frozen program: nobody could close it
 
 
 def _main(argv: list[str]) -> int:

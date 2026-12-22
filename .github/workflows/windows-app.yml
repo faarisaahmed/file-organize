@@ -115,8 +115,10 @@ jobs:
           github-token: ${{ github.token }}
       - name: Unpack the fixtures (the manifest gets a new date, or the test would make them again)
         run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
-      - name: End to end
+      - name: End to end (with the helpers for speech, meaning and photos, downloaded the way a user's click does)
         shell: bash
+        env:
+          SIFT_WIN_SPEECH: "1"
         run: python -m pytest tests/e2e/test_win_e2e.py -v -rs --timeout 1200 -p no:cacheprovider 2>&1 | tee e2e.txt; exit "${PIPESTATUS[0]}"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

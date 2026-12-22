@@ -19,6 +19,7 @@ TWINS = {
     "sift.shell.window": "sift.win.window",
     "sift.media.vision": "sift.win.vision",
     "sift.formats.textutil": "sift.win.textutil",
+    "sift.stages.labels": "sift.win.labels",
     "sift.pipeline.sandbox_exec": "sift.win.sandbox",
 }
 

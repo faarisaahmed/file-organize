@@ -195,7 +195,7 @@ def start(lane: str, nice: int, sandboxed: bool) -> tuple[Process, "Connection"]
 
 
 # ------------------------------------------------------------------------------------------------ the pipe
-_TYPES = {("sift.stages.base", "StageResult"), ("builtins", "set"), ("builtins", "frozenset"), ("builtins", "bytearray"),
+_TYPES = {("sift.stages.base", "StageResult"), ("sift.stages.embed", "EmbedResult"), ("builtins", "set"), ("builtins", "frozenset"), ("builtins", "bytearray"),
           ("builtins", "complex"), ("collections", "OrderedDict")}
 
 
@@ -230,6 +230,7 @@ class Connection:
 
     def close(self) -> None:
         self._c.close()
+        self._say_why()
 
     def send(self, msg: Any) -> None:
         if self._sandboxed and isinstance(msg, tuple) and msg and msg[0] in ("stage", "render"):

@@ -247,7 +247,7 @@ def run_window(url: str, state: Any) -> None:
     from sift.shell import signals
     signals.install(request_quit)
 
-    from webview import guilib  # type: ignore
-    guilib.initialize("edgechromium")
+    from webview.guilib import initialize  # type: ignore
+    initialize("edgechromium")                          # start() does it again; the web view's class must be there before
     _own_webview(DROP_JS)
     webview.start(gui="edgechromium", private_mode=True, debug=os.environ.get("SIFT_DEV") == "1")

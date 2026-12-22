@@ -224,7 +224,14 @@ def test_ffmpeg_gets_an_open_file_and_no_network(tmp_path):
     f.write_bytes(b"RIFF")
     cmd = ffmpeg.command_preview(["-f", "wav", "pipe:1"], input_path=str(f))
     assert "-nostdin" in cmd and cmd[cmd.index("-protocol_whitelist") + 1] == "fd"
-    assert cmd[cmd.index("-i") + 1] == "fd:" and str(f) not in " ".join(cmd)
+    seen = []
+    real = subprocess.Popen
+    ffmpeg.subprocess.Popen = lambda c, **k: (seen.append(c), real(c, **k))[1]                       # what is really started
+    try:
+        ffmpeg.run(["-f", "null", "-"], input_path=str(f), timeout=20)
+    finally:
+        ffmpeg.subprocess.Popen = real
+    assert seen and seen[0][seen[0].index("-i") + 1] == "fd:" and str(f) not in " ".join(seen[0]), seen
 
 
 def test_folder_that_may_not_be_listed_is_reported(tmp_path):
@@ -235,6 +242,11 @@ def test_folder_that_may_not_be_listed_is_reported(tmp_path):
     user = os.environ["USERNAME"]
     subprocess.run(["icacls", str(tmp_path / "locked"), "/deny", f"{user}:(RD)"], check=True, capture_output=True)
     try:
+        try:
+            os.listdir(tmp_path / "locked")
+            pytest.skip("this account may read every folder (backup privilege)")
+        except PermissionError:
+            pass
         res = scan.walk(wpath.internal(str(tmp_path)), {"exclude": [], "namesOnly": []}, True)
     finally:
         subprocess.run(["icacls", str(tmp_path / "locked"), "/remove:d", user], check=True, capture_output=True)
