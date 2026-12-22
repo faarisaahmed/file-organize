@@ -15,8 +15,13 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 ## CI
 - 50977104118 (0e91117 + the packages landed by then): unit, build, mac-e2e, network-audit green; `web` failed one test
   of this package (empty state, caused by facets dropped in `_search.js`, since fixed there) and 14 of others.
-- 50982996128 screenshots (`sets=results`): looked at every state in light and dark; fixed after it: star/menu over the
-  date on two-line rows, tint of tiles without a picture, reason text on narrow tiles, badge contrast, `.env` tile.
+- 50990881826 (0c26801, full run): every spec of this package passes (`v2-results`, `thumbs`, `main-units`,
+  `review-ui`); unit-js, build, mac-e2e, web-e2e, network-audit green; unit-py had not started when last checked.
+  `web` is red for three specs of other packages: `ml/photos` ("tropical sunset"), `v2-preview` (Quick Look: Tab trap,
+  height), `v2-shell` (inspector test expects a closed pane, the auto-preview opens it).
+- Screenshots `sets=results`: 50982996128 (first look; fixed after it: star/menu over the date on two-line rows, tint
+  of tiles without a picture, reason text on narrow tiles, badge contrast, `.env` tile) and 50997192190 (30 pictures,
+  no failed step, console error or external request; fixes confirmed).
 
 ## Contracts for others
 - Sort menu entries: exported `SORTS` in results.js (`{id, label, words}`); W3-QUERY appends to it.
@@ -26,10 +31,6 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - 512 px thumbnails: `engine/web/render.js` (W2-SPEED), `engine/mac/http-engine.js`, `mac/sift/server/media.py` know
   96/256/1024 only. Tiles ask for 512; until those land the engines answer with their nearest size, so tiles are
   not sharp at DPR 2 yet.
-- W2-SEARCH (`_search.js`): one or two letters show name matches while typing, but the settled search (600 ms, mode
-  `submit`) looks for the whole word, so with the real engine `ha` goes from two files to none. Settling a short query
-  (`isShortText`) should keep mode `typing`. The result list then keeps the names under "Keep typing to search inside
-  files"; now it falls back to the empty form of that state.
 - W2-FIRSTRUN: `views/home.js` still puts curly quotes around examples and saved searches.
 - `tests/web/lib.mjs` FakeEngine has no `closest`, `missing`, `meaning`; the spec patches them in the page.
 - `tests/e2e/shots/legacy-ux.mjs` clicks `.res-save`; it moved into the ⋯ menu ("Save search").
