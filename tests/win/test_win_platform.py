@@ -251,3 +251,12 @@ def test_folder_that_may_not_be_listed_is_reported(tmp_path):
     finally:
         subprocess.run(["icacls", str(tmp_path / "locked"), "/remove:d", user], check=True, capture_output=True)
     assert "keep/a.txt" in {e.rel for e in res.entries} and "locked" in res.unlisted, res.unlisted
+
+
+def test_standard_folders_are_where_windows_says():
+    from sift.win import places
+    for name in places.KNOWN:
+        got = wpath.expanduser(f"~/{name}")
+        assert got.startswith("/") and ":" in got and os.path.isdir(wpath.native(got)), (name, got)
+        assert wpath.expanduser(f"~/{name}/sub/a.txt") == got + "/sub/a.txt"
+    assert places.known_folder("Documents")

@@ -130,6 +130,12 @@ def realpath(p: str, **_kw: Any) -> str:
 
 def expanduser(p: str) -> str:
     if p == "~" or p.startswith(("~/", "~\\")):
+        first, _, rest = p[2:].replace("\\", "/").partition("/")
+        if first in ("Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music"):
+            from sift.win import places
+            known = places.known_folder(first)               # OneDrive or the user may have moved it
+            if known:
+                return internal(known) + (f"/{rest}" if rest else "")
         return internal(ntpath.expanduser(p))
     return p
 
