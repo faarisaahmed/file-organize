@@ -34,7 +34,8 @@
 //   - createQueueCounts: task and coverage counters kept in SQLite's in-memory temp database by triggers, so every
 //     claim, result, enqueue, delete and rollback is counted exactly, whoever writes; compared with the full GROUP BY every 30 s.
 //   - noteTyping(): for 2 s after a typing-mode search heavy lanes (OCR, labels, speech, video) start nothing and the
-//     others start one task at a time: each finished task is work on the thread that also answers the search.
+//     others start one task at a time, none in the first 0.4 s (between two keystrokes): each finished task is a
+//     transaction on the thread that also answers the search.
 //   - setVisible(false): no `queue` events while the page is hidden; one event with the current state when it returns.
 //   - ctxFor's 4th argument `clock` {pause(), resume()} stops a task's time budget while its call waits for a free worker.
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
@@ -224,6 +225,7 @@ export function createScheduler(o) {
   let drift = 0;                      // counters the full query had to correct (0 unless a trigger is wrong)
   const typingHoldMs = Number(o.typingHoldMs ?? TYPING_HOLD_MS);
   let typingUntil = 0;
+  let quietUntil = 0;                 // between keystrokes: no lane starts anything
   let typingTimer = null;
   let visible = true;
   let missedEmit = false;             // something changed while the page was hidden
@@ -313,7 +315,10 @@ export function createScheduler(o) {
   }
 
   /** Tasks this lane may run at once now. */
-  const slots = (lane) => (Date.now() < typingUntil ? 1 : (conc[lane.name] ?? 1));
+  const slots = (lane) => {
+    const t = Date.now();
+    return t < quietUntil ? 0 : t < typingUntil ? 1 : (conc[lane.name] ?? 1);
+  };
   const active = (lane) => { let n = 0; for (const e of lane.running.values()) if (!e.storing) n++; return n; };
 
   /** Claim rows for this lane's free slots, if it may run and has queued rows. */
@@ -340,18 +345,22 @@ export function createScheduler(o) {
     if (wrong) { drift += wrong; changed(); }
   }
 
-  /** The user is typing a search: for a moment heavy lanes start nothing new, the others one task at a time. */
+  /** The user is typing a search: see slots(); heavy lanes start nothing until the hold ends (laneMayRun). */
   function noteTyping() {
-    typingUntil = Date.now() + typingHoldMs;
-    // the running timer may be up to 2 s away: the held lanes must start again when the hold ends
-    if (!typingTimer) {
-      const again = () => {
-        const left = typingUntil - Date.now();
-        typingTimer = !stopped && left > 0 ? setTimeout(again, left + 5) : null;
-        if (!typingTimer) wake(0);
-      };
-      typingTimer = setTimeout(again, typingHoldMs + 5);
-    }
+    const t = Date.now();
+    typingUntil = t + typingHoldMs;
+    quietUntil = t + typingHoldMs / 5;
+    if (typingTimer) return;
+    // the running timer may be up to 2 s away: the lanes must start again when each part of the hold ends
+    const again = () => {
+      typingTimer = null;
+      if (stopped) return;
+      const n = Date.now();
+      if (n >= quietUntil) wake(0);
+      const next = n < quietUntil ? quietUntil : typingUntil;
+      if (next > n) typingTimer = setTimeout(again, next - n + 5);
+    };
+    typingTimer = setTimeout(again, typingHoldMs / 5 + 5);
   }
 
   // Claims only as many rows as the lane can start now (at most CLAIM = 20, §7.2), so state=1 means "running in a lane,

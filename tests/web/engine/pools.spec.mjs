@@ -250,18 +250,22 @@ test.describe('node: pools and counters', () => {
     scheduler.stop();
   });
 
-  test('while the user types, reading goes on one file at a time; at full width again afterwards', async () => {
+  test('between keystrokes nothing starts, then reading goes on one file at a time, then at full width again', async () => {
     let live = 0;
     let peak = 0;
-    const { db, repo, scheduler, file } = setup({ typingHoldMs: 300, concurrency: { io: 4 }, stages: [fakeStage('meta', { run: async () => { live++; peak = Math.max(peak, live); await sleep(15); live--; return {}; } })] });
-    for (let i = 0; i < 80; i++) repo.enqueue(db, file(`${i}.txt`), { meta: 1 });
+    const { db, repo, scheduler, file } = setup({ typingHoldMs: 1000, concurrency: { io: 4 }, stages: [fakeStage('meta', { run: async () => { live++; peak = Math.max(peak, live); await sleep(15); live--; return {}; } })] });
+    for (let i = 0; i < 160; i++) repo.enqueue(db, file(`${i}.txt`), { meta: 1 });
     const done = () => db.value('SELECT count(*) FROM tasks WHERE state = 2');
     scheduler.noteTyping();
     scheduler.start();
-    await sleep(200);
+    await sleep(120);
+    scheduler.noteTyping();                                            // the next key, in time: still quiet
+    await sleep(120);
+    expect(peak).toBe(0);
+    await sleep(360);
     expect(peak).toBe(1);
     expect(done()).toBeGreaterThan(1);
-    await until(() => done() === 80);
+    await until(() => done() === 160);
     expect(peak).toBe(4);
     scheduler.stop();
   });
