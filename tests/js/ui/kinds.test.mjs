@@ -58,7 +58,8 @@ test('badgeOf: code shows the language (else the extension), documents the exten
   assert.deepEqual(badgeOf({ kind: 'code', ext: 'cs', lang: 'csharp' }), { kind: 'lang', text: 'C#' });
   assert.deepEqual(badgeOf({ kind: 'code', ext: 'java', lang: 'java' }), { kind: 'lang', text: 'JV' });
   for (const [kind, ext, text] of [['document', 'docx', 'DOCX'], ['presentation', 'key', 'KEY'], ['document', 'pages', 'PAGES'],
-    ['ebook', 'epub', 'EPUB'], ['document', 'html', 'HTML'], ['document', 'htm', 'HTML'], ['pdf', 'pdf', 'PDF'], ['spreadsheet', 'xlsx', 'XLSX']]) {
+    ['ebook', 'epub', 'EPUB'], ['document', 'html', 'HTML'], ['document', 'htm', 'HTML'], ['pdf', 'pdf', 'PDF'], ['spreadsheet', 'xlsx', 'XLSX'],
+    ['spreadsheet', 'numbers', 'NUM']]) {
     assert.deepEqual(badgeOf({ kind, ext }), { kind: 'ext', text }, ext);
   }
   assert.deepEqual(badgeOf({ kind: 'text', ext: 'md', lang: 'markdown' }), { kind: 'ext', text: 'MD' });

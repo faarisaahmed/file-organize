@@ -37,7 +37,9 @@ const GRID_PAD_Y = 12;
 const OVERSCAN = 6;
 const RISE_ROWS = 8;
 const SKELETON_MS = 150;
-const THUMB_ROW = 96;
+// The size names the longer side, and a row crops to 44 px: at DPR 2 that needs 88 px on the shorter side, which a 96 px
+// rendition of a 4:3 photo (72 px) or a 16:9 poster (54 px) does not have.
+const THUMB_ROW = 256;
 const THUMB_TILE = 512;                  // engines clamp to the nearest size they have
 
 /** Sort menu entries (W3-QUERY adds Largest and Name). `words`: needs free-text words to mean anything. */

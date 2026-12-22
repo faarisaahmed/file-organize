@@ -110,7 +110,7 @@ test('the grid fills the width at 1,440, 1,024 and 390 px, and reflows when the 
   expect(app.errors).toEqual([]);
 });
 
-test('code tiles show their first lines with the language badge; pictures ask for 512 px, rows for 96 px', async ({ page }) => {
+test('code tiles show their first lines with the language badge; pictures ask for 512 px, rows for 256 px', async ({ page }) => {
   const app = await boot(page, { kind: 'web' });
   await page.evaluate(() => {
     const e = __siftFake;
@@ -137,9 +137,13 @@ test('code tiles show their first lines with the language badge; pictures ask fo
   await setLayout(page, 'grid');
   await expect(page.locator('#results-list .thumb-l.has-img').first()).toBeVisible();
   expect(await page.evaluate(() => [...window.__sizes])).toContain(512);
+  // a 44 px cover box at DPR 2 needs 88 px on the shorter side: 96 px on the longer one is too little
+  await page.evaluate(() => window.__sizes.clear());
   await setLayout(page, 'list');
   await expect(page.locator('#results-list .hit-row .thumb.has-img').first()).toBeVisible();
-  expect(await page.evaluate(() => [...window.__sizes])).toContain(96);
+  const sizes = await page.evaluate(() => [...window.__sizes]);
+  expect(sizes).toContain(256);
+  expect(sizes).not.toContain(96);
   expect(app.errors).toEqual([]);
 });
 
@@ -223,6 +227,71 @@ test('code reasons show the source line with its number, not index text', async 
   await expect(r.locator('.code-no')).toHaveText('7');
   await expect(r.locator('.code-src')).toHaveText('class InvoiceLine:');
   await expect(r.locator('.code-src mark')).toHaveText('InvoiceLine');
+  expect(app.errors).toEqual([]);
+});
+
+test('a match on part of a symbol finds its source line and number in the text', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const orig = e.search.bind(e);
+    // what the engines answer when only a fragment of the symbol matched: the fragment, no line
+    e.search = async (q, o) => {
+      const r = await orig(q, o);
+      return { ...r, hits: r.hits.map((x) => (x.id === 6 ? { ...x, reason: { kind: 'code', col: 'symbols', symbol: 'parse', snippetHtml: '<mark>parse</mark>', charStart: 0 } } : x)) };
+    };
+  });
+  await search(page, 'parse type:code');
+  await setLayout(page, 'list');
+  const r = row(page, 6);
+  await expect(r.locator('.code-no')).toHaveText('12');
+  await expect(r.locator('.code-src')).toHaveText('def parse_invoice(text: str) -> list[InvoiceLine]:');
+  await expect(r.locator('.code-src mark')).toHaveText('parse');
+  expect(app.errors).toEqual([]);
+});
+
+test('the first eight rows of a new result rise one after another; rows seen before stay put', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const base = e.state.files.find((f) => f.id === 12);
+    for (let i = 0; i < 12; i++) e.state.files.push({ ...structuredClone(base), id: 200 + i });
+  });
+  await search(page, 'xylophone');
+  await expect(page.locator('.res-empty')).toBeVisible();
+  await page.evaluate(() => {
+    window.__rises = [];
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const el of m.addedNodes) if (el.classList.contains('rise')) window.__rises.push([Number(el.dataset.id), el.style.animationDelay, getComputedStyle(el).animationName]);
+    }).observe(document.querySelector('#results-list .res-layer'), { childList: true });
+  });
+  await search(page, 'type:documents');
+  await expect.poll(() => page.locator('#results-list .hit-row').count()).toBeGreaterThan(8);
+  const rises = () => page.evaluate(() => window.__rises);
+  expect((await rises()).map((x) => x[1])).toEqual(['0ms', '20ms', '40ms', '60ms', '80ms', '100ms', '120ms', '140ms']);
+  expect(new Set((await rises()).map((x) => x[2]))).toEqual(new Set(['res-rise']));
+  // narrowing the same list down: nothing rises again
+  await page.fill('#search-input', 'pelican');
+  await expect(row(page, 200)).toHaveCount(0);
+  await expect(row(page, 16)).toBeVisible();
+  expect(await rises()).toHaveLength(8);
+  expect(app.errors).toEqual([]);
+});
+
+test('the row reached with the keyboard has a 2 px accent bar; a click takes it away', async ({ page }) => {
+  const app = await boot(page);
+  await search(page, 'type:documents');
+  await setLayout(page, 'list');
+  await page.focus('#search-input');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  const bar = () => page.evaluate(() => [...document.querySelectorAll('#results-list .hit-row')].map((el) => {
+    const s = getComputedStyle(el, '::before');
+    return s.content === 'none' ? null : [Number(el.dataset.index), s.width, s.backgroundColor !== 'rgba(0, 0, 0, 0)'];
+  }).filter(Boolean));
+  await expect.poll(bar).toEqual([[1, '2px', true]]);
+  await page.locator('#results-list .hit-row').nth(2).click();
+  await expect.poll(bar).toEqual([]);
   expect(app.errors).toEqual([]);
 });
 
@@ -384,6 +453,13 @@ test('nothing found: names only, without the filter, did you mean', async ({ pag
   await empty.getByRole('button', { name: 'Search all files' }).click();
   await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
   await expect(page.locator('.qpill')).toHaveCount(0);
+  // two filters or more: one button drops them all and keeps the words
+  await search(page, 'passport type:pdf is:starred');
+  await expect(page.locator('.qpill')).toHaveCount(2);
+  await empty.getByRole('button', { name: 'Remove filters' }).click();
+  await expect(page.locator('.qpill')).toHaveCount(0);
+  await expect(page.locator('#search-input')).toHaveValue('passport');
+  await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
   await search(page, 'pasport');
   await expect(empty.locator('[data-suggest="didyoumean"]')).toHaveText('Did you mean passport?');
   await empty.locator('[data-suggest="didyoumean"]').click();

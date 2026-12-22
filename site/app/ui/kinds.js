@@ -61,7 +61,8 @@ const EXT_LANG = Object.freeze({
 });
 /** Document-like kinds that get an extension badge. */
 const EXT_BADGE_KINDS = new Set(['document', 'pdf', 'spreadsheet', 'presentation', 'ebook', 'text', 'email']);
-const EXT_NAMES = Object.freeze({ htm: 'HTML', xhtml: 'HTML', markdown: 'MD', jpeg: 'JPG' });
+/** Badge text where the extension itself is not the best one (a badge has room for five characters). */
+const EXT_NAMES = Object.freeze({ htm: 'HTML', xhtml: 'HTML', markdown: 'MD', jpeg: 'JPG', numbers: 'NUM' });
 
 const ext = (hit) => String((hit && hit.ext) || '').replace(/^\./, '').toLowerCase();
 

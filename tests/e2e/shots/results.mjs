@@ -1,6 +1,45 @@
 // Results list, grid, results tools and empty states on the fixtures library (docs/V2-PLAN.md §3.5.5-§3.5.7, §4.1 D2).
 // Owner: W2-RESULTS. Dispatch: gh workflow run ci.yml --ref main -f sets=results -f shots_only=true
+import { writeFileSync } from 'node:fs';
+
 export const set = { name: 'results', needs: 'fixtures', viewport: { width: 1440, height: 900 }, scale: 1 };
+
+/**
+ * fn(hi) with the page at device scale 2 (the shared context stays at 1 for the other sets): `hi` stands in for the page
+ * in t.shoot(name, {page: hi}) and captures through the session that set the scale.
+ */
+async function atScale2(t, width, height, fn) {
+  const { page } = t;
+  const cdp = await t.context.newCDPSession(page);
+  try {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
+    await page.waitForFunction(() => devicePixelRatio === 2, null, { timeout: 5000 });
+    await fn({
+      emulateMedia: (o) => page.emulateMedia(o),
+      waitForTimeout: (ms) => page.waitForTimeout(ms),
+      screenshot: async ({ path }) => writeFileSync(path, Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')),
+    });
+  } finally {
+    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+    await cdp.detach().catch(() => {});
+    await t.setViewport(width - 1, height);          // Playwright skips a size it believes is already set
+    await t.setViewport(width, height);
+  }
+}
+
+/** Per visible picture: device pixels it covers against the pixels it has (`up` > 1 is drawn larger than it is: soft). */
+const sharpness = (page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll('#results-list .thumb.has-img img')].map((img) => {
+    const s = getComputedStyle(img);
+    const w = img.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    const h = img.offsetHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+    const [x, y] = [w / img.naturalWidth, h / img.naturalHeight];
+    const up = devicePixelRatio * (s.objectFit === 'contain' ? Math.min(x, y) : Math.max(x, y));
+    return { name: img.closest('[role=option]').getAttribute('aria-label').slice(0, 60), px: `${img.naturalWidth}x${img.naturalHeight}`,
+      asked: Number(img.parentElement.dataset.thumbSize), box: `${Math.round(w)}x${Math.round(h)}`, up: Math.round(up * 100) / 100 };
+  });
+  return { dpr: devicePixelRatio, pictures: all.length, soft: all.filter((x) => x.up > 1.01), all };
+});
 
 export async function run(t) {
   const { page } = t;
@@ -55,6 +94,19 @@ export async function run(t) {
     await t.shoot('grid-photos-390', { themes: ['light'] });
   });
   await t.setViewport(1440, 900);
+  await t.step('scale-2', async () => {
+    await atScale2(t, 1440, 900, async (hi) => {
+      await grid('type:photo,video');
+      t.data.sharpGrid = await sharpness(page);
+      await t.shoot('grid-photos-2x', { page: hi, themes: ['light'] });
+      await list('type:photo,video');
+      t.data.sharpList = await sharpness(page);
+      await t.shoot('list-photos-2x', { page: hi });
+      await list('type:documents');
+      t.data.sharpDocuments = await sharpness(page);
+      await t.shoot('list-documents-2x', { page: hi, themes: ['light'] });
+    });
+  });
   await t.step('grid-reason', async () => {
     await grid('wifi password');
     await page.locator('#results-list .tile').first().hover();
