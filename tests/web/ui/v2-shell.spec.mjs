@@ -306,7 +306,8 @@ test('context menu per capability: Mac has every item, a browser snapshot only O
   await first.click({ button: 'right' });
   const menu = page.locator('.ctx-menu');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.menu-item:visible')).toHaveText([/Open/, /Quick Look/, /Tag…/, /Rename…/, /Move…/, /Show in Finder/, /Move to Trash/]);
+  await expect(menu.locator('.menu-item:visible')).toHaveText([/^Open/, /Quick Look/, /Show in Finder/, /Tag…/, /Rename…/, /Move…/, /Move to Trash/,
+    /Copy path/, /Show everything in/, /Find similar names/]);
   await expect(menu.locator('.menu-item').first()).toBeFocused();
   await menu.getByRole('menuitem', { name: /Tag…/ }).click();
   await expect.poll(() => page.evaluate(() => __sift.store.get('popover') && __sift.store.get('popover').kind)).toBe('tag');
@@ -317,8 +318,8 @@ test('context menu per capability: Mac has every item, a browser snapshot only O
   await p2.fill('#search-input', 'invoice');
   await p2.press('#search-input', 'Enter');
   await p2.locator('#results-list [role=option]').first().click({ button: 'right' });
-  await expect(p2.locator('.ctx-menu .menu-item:visible')).toHaveText([/Open/, /Quick Look/, /Tag…/]);
-  await expect(p2.locator('.ctx-menu .menu-sep:visible')).toHaveCount(1);
+  await expect(p2.locator('.ctx-menu .menu-item:visible')).toHaveText([/Open in new tab|Download/, /Quick Look/, /Tag…/, /Show everything in/, /Find similar names/]);
+  await expect(p2.locator('.ctx-menu .menu-sep:visible')).toHaveCount(2);
   await p2.keyboard.press('Escape');
   await expect(p2.locator('.ctx-menu')).toHaveCount(0);
   expect(app2.errors).toEqual([]);
