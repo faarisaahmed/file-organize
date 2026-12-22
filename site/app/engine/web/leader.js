@@ -18,8 +18,8 @@
 //     stubs (`stub: true`: W1's semantic provider and embed stage) is neither listed nor fetched.
 //   - `auto` models (the potion meaning table) download in the background once a folder exists (after the first root,
 //     or at start when roots exist), once per session; nothing is fetched before the first folder.
-//   - W2-SPEED (docs/V2-PLAN.md §5.4, §6): worker pools from cores and memory (scheduler.js poolSizes), a step smaller
-//     after a session that crashed (settings 'engine.poolShrink'); page thumbnails in a worker of their own; big files
+//   - W2-SPEED (docs/V2-PLAN.md §5.4, §6): index page cache from the memory and an index over the names (tuneIndex);
+//     worker pools from cores and memory (scheduler.js poolSizes), a step smaller after a session that crashed (settings 'engine.poolShrink'); page thumbnails in a worker of their own; big files
 //     and quick hashes hashed in the hash worker; typing pauses the heavy lanes; no `queue` events while hidden.
 //   - once the catalogue has loaded (non-empty), stages whose declared primary model it lacks report
 //     'unavailable:<stage>' (scheduler.modelsOffered()).
@@ -232,6 +232,22 @@ export function nextShrink(level, rec) {
   return rec.suspects > 0 ? n : Math.max(0, n - 1);
 }
 
+/** Page cache of the index (MB). A read that misses it goes to OPFS, which costs far more than on a disk with a system cache. */
+export function indexCacheMb({ memoryGb, shrink = 0 } = {}) {
+  const mem = Number(memoryGb) > 0 ? Number(memoryGb) : 4;
+  return shrink > 0 || mem < 4 ? 32 : mem < 8 ? 64 : 96;
+}
+
+/**
+ * Fit the index connection to this machine. The names tier answers one- and two-letter searches by reading every
+ * doc_text.name; without an index that also reads the table's pages with all the text (25,000 files: seconds from
+ * OPFS, twice per key). With this one SQLite reads the names alone. The index follows every write by itself.
+ */
+export function tuneIndex(db, machine) {
+  db.exec(`PRAGMA cache_size=-${indexCacheMb(machine) * 1024}`);
+  if (!db.readonly) { try { db.exec('CREATE INDEX IF NOT EXISTS doc_text_name ON doc_text(name)'); } catch { /* storage full: slower, not wrong */ } }
+}
+
 /**
  * quick_hash for files that have none, hashed in the extract client's hash worker (fs.backfillQuickHashes does the same
  * on this thread; the leader uses it only when the client cannot hash). Files that cannot be read now, or whose size is
@@ -390,6 +406,8 @@ export function startLeader({ port }) {
     let shrink = 0;
     try { shrink = Number(JSON.parse(db.value('SELECT value FROM settings WHERE key = ?', [SHRINK_KEY]) ?? '0')) || 0; } catch { shrink = 0; }
     const pools = poolSizes({ ...machine, shrink });
+    if (dbs.readonly) db.readonly = true;
+    tuneIndex(db, { ...machine, shrink });
     // test clients get the same options, so the specs see what the real ones are given
     const extract = (hooks.extract ? hooks.extract.createExtractClient : createExtractClient)({
       spawnWorker, count: pools.extract, interactive: true, limits: K.limits });
@@ -442,7 +460,6 @@ export function startLeader({ port }) {
     let searchSvc = null;
     const writer = createWriter({ db, constants: K, shouldYield: () => Boolean(searchSvc && searchSvc.pending() > 0),
       onCommit: () => { library(); if (scheduler) scheduler.changed(); } });
-    if (dbs.readonly) db.readonly = true;
 
     const ctxFor = (file, task, signal, clock) => ({
       // §6.7 stage ctx, plus `limits` (constants.limits; read by stages/hash.js for hashMaxBytesWeb)

@@ -146,6 +146,28 @@ test.describe('node: pools and counters', () => {
     expect(ro.rows()).toEqual([{ stage: 'meta', state: 0, root: 1, live: 2, reason: '', n: 1 }]);
   });
 
+  test('one- and two-letter searches read the names alone, never the pages with the text; the page cache fits the machine', async () => {
+    const plan = await mod('engine/core/plan.js');
+    const { compileQuery, parse } = await mod('engine/core/query.js');
+    const { db, repo, file } = setup({ stages: [] });
+    const id = file('harbour plan.txt');
+    file('other.txt');
+    const cq = compileQuery(parse('ha', 1e9, { shared, prefixLast: true }));
+    const ask = (o) => plan.planNames(cq, o);
+    const how = () => [{ count: true }, { limit: 20 }].map((o) => { const [sql, p] = ask(o); return db.all(`EXPLAIN QUERY PLAN ${sql}`, p).map((r) => r.detail).join(' | '); });
+    const before = db.all(...ask({ limit: 20 }));
+    expect(before).toEqual([{ id }]);
+    L.tuneIndex(db, { memoryGb: 8 });
+    L.tuneIndex(db, { memoryGb: 8 });                                  // every start
+    for (const p of how()) expect(p).toContain('SCAN d USING COVERING INDEX doc_text_name');
+    expect(db.all(...ask({ limit: 20 }))).toEqual(before);
+    repo.setDoc(db, id, { name: 'lighthouse' });
+    expect(db.all(...ask({ limit: 20 }))).toEqual([]);
+    expect(db.value('PRAGMA cache_size')).toBe(-96 * 1024);
+    expect([8, 4, 2, undefined].map((memoryGb) => L.indexCacheMb({ memoryGb }))).toEqual([96, 64, 32, 64]);
+    expect(L.indexCacheMb({ memoryGb: 8, shrink: 1 })).toBe(32);
+  });
+
   // ---------------------------------------------------------------- scheduler
   test('claims read the pick index in order and never sort the queue', async () => {
     const seen = [];
