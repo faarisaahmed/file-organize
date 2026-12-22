@@ -103,8 +103,11 @@ Brief: docs/V2-PLAN.md §5.3-§5.4, §7.1, §7.4-§7.6, §11.0, §11.2 W1-ENGINE
 - Playwright: the test build of Chromium 143 aborted the browser process (its own dangling-pointer debug check) when OPFS
   pages closed, which made the next test fail ("browser has been closed"; organize-opfs.spec twice in a row once).
   playwright.config.mjs turns that check off, keeping Playwright's own switches. thumbs.spec retries its style reads.
+  The browser can still end between two tests for another reason (3 retried tests in run 50962423141, none in the next
+  run); the web job now logs `pw:browser`, so the log names the exit code or FATAL line if it happens again.
 
 ## CI
+- Finish round: run 50965517323 is green on every job, web 367 passed with no retry (run 50962423141 also green, 3 retries).
 - Pushes to main kept cancelling each other's `web` job, so a `workflow_dispatch` run (shots_only=false, sets=shell)
   checked eef67d5: run 50688622645. All 16 providers.spec tests (Node and browser parts) and the writer.spec additions
   passed; network-audit, web-e2e, lint, build, mac-e2e and fixtures green. Not caused by this package: unit-js
