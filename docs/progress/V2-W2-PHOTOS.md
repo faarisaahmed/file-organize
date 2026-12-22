@@ -30,7 +30,8 @@ Pictures: public-domain photos, 12 receipts, 10 forms, 14 screenshots, 200 capti
   "quarterly budget", "total vat", "insurance policy", "lighthouse": none (receipts reach 0.29 for "total vat").
 - A photo from a camera (EXIF, or IMG_/DSC/PXL_ names in JPEG or HEIC) never gets the `screenshot` label: TinyCLIP gives it to
   photos of print, which turned "Text in photo" into "Text in a screenshot" for IMG_5520.heic.
-- Known limits: 13 % of long captions fall under the rule; "a restaurant bill" finds few receipts; a photo of white paper with
+- Known limits: 13 % of long captions fall under the rule; "a restaurant bill" finds few receipts; a drawn barcode alone on
+  white is labelled `spreadsheet` 0.45 (MobileCLIP said `barcode`; the spec no longer asks for it); a photo of white paper with
   print is labelled `screenshot` (core/categories already ignores that for camera photos).
 
 ## Requests
