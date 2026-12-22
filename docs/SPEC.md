@@ -1668,6 +1668,7 @@ exports `EVENTS`.
 | `settings` | full settings object | on change |
 | `storage` | `{persisted, usage, quota}` | browser, on change / every 60 s |
 | `update` | `{version}` | browser: new SW verified |
+| `capabilities` | `{capabilities}` | browser (v2): the engine's flags changed after `engineInfo()`, e.g. a search provider turned on; `engine.capabilities` is already updated |
 | `bye` | `{reason:'quit'|'wipe'|'restart'|'lost'}` | Mac: before shutdown; `'lost'` is emitted locally by `http-engine.js` after 3 failed SSE reconnects plus 3 failed `status()` calls (§9.4) |
 
 ### 6.4 Error codes (`ERR` in contract.js, `sift.errors` in Python)
@@ -3465,7 +3466,7 @@ passes its SHA-256 to `pages.yml`, which renders `dist/install.sh` with `--tag`,
    bytes + SHA-256, write `dist/app/models/<id>/<name>`.
 4. Generate `dist/app/precache-manifest.js` (`self.SIFT_PRECACHE = {version, files:[{url, sha256, bytes, lazy}]}`)
    for everything under `dist/app/` except `models/`; `version` = short commit + content hash.
-5. Gates: every file < 95 MB (GitHub limit 100 MB), total `dist/` < 600 MB (Pages limit 1 GB), shell (non-lazy
+5. Gates: every file < 95 MB (GitHub limit 100 MB), total `dist/` < 700 MB (Pages limit 1 GB), shell (non-lazy
    precache) < 3 MB gzip, no source maps, no third-party URLs (`scan_external_urls.mjs`).
 6. Write `dist/.nojekyll`.
 

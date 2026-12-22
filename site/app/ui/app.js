@@ -64,6 +64,7 @@ export function applyEvent(st, type, data) {
     case 'settings': st.set({ settings: data || {} }); break;
     case 'storage': st.set({ storage: data }); break;
     case 'update': st.set({ update: data }); break;
+    case 'capabilities': st.set({ info: { ...(st.get('info') || {}), capabilities: (data && data.capabilities) || {} } }); break;
     case 'bye': if (!data || data.reason !== 'restart') st.set({ backend: 'gone' }); break;
     default: break;
   }
@@ -157,6 +158,7 @@ export async function start(opts = {}) {
     if (e.code !== ERR.NOT_IMPLEMENTED && e.code !== ERR.NOT_FOUND) errors.push(e);
   }
   for (const type of EVENTS) engine.on(type, (data) => applyEvent(store, type, data));
+  engine.on('capabilities', (d) => applyCapabilities(document.body, (d && d.capabilities) || engine.capabilities || {}));
   store.on('backend', (v) => { if (v === 'gone') showGone(); });
   bindShell(store);
   const ctx = { engine, store, keys, dom, fmt, actions };

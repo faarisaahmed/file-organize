@@ -528,7 +528,7 @@ export function startLeader({ port }) {
     // Capabilities: a provider settles its `capabilities` by the time init() resolves; engineInfo() (read once by the
     // page at start) waits for every init, at most PROVIDER_INIT_WAIT_MS. A provider whose flags change later calls
     // ctx.capabilitiesChanged(): the leader then emits a 'capabilities' event ({capabilities}) when the merged flags
-    // differ (the page acts on it once the contract lists that event; see docs/progress/V2-W1-ENGINE.md).
+    // differ; WebEngine updates engine.capabilities and the app re-applies them.
     const pctx = { db, repo, writer, spawnWorker, ml, settings: mlSettings, emit, constants: K,
       models: { list: () => mlView.listModels(), isReady: (id) => isModelReady(id), url: (id) => (isModelReady(id) ? modelUrl(id) : null) },
       capabilitiesChanged: () => capabilitiesChanged() };

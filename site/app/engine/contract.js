@@ -175,8 +175,9 @@ export function notImplemented(what) {
   return new SiftError(ERR.NOT_IMPLEMENTED, `${what} is not implemented yet`);
 }
 
-/** Event types (§6.3). */
-export const EVENTS = Object.freeze(['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye']);
+/** Event types (§6.3). v2: 'capabilities' {capabilities}: the engine's flags changed after engineInfo() (a search provider
+ * turned on); the engine has already replaced engine.capabilities / engine.info. The Mac never sends it. */
+export const EVENTS = Object.freeze(['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye', 'capabilities']);
 
 /** Kind 'rpc' methods of §6.2, in table order: Mac RPC names and page <-> leader RPC names. */
 export const RPC_METHODS = Object.freeze([

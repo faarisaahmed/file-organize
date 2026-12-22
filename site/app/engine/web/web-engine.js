@@ -52,7 +52,7 @@ export class WebEngine {
     this.info = null;
     this.capabilities = null;
     this._urls = new Set();
-    this._local = new Map();         // page-emitted events (update)
+    this._local = new Map();         // page-emitted events (update, capabilities)
     this._planRoots = new Map();     // planId -> [{rootId, handle}]
     this._violations = 0;
     this._closed = false;
@@ -63,6 +63,8 @@ export class WebEngine {
     this._ready = new Promise((res, rej) => { this._readyRes = res; this._readyRej = rej; });
     this._ready.catch(() => {});
     this._rpc.on('_tab', (m) => this._onTab(m || {}));
+    this._workerCaps = null;         // the leader's last capability flags (engineInfo reply or `capabilities` event)
+    this._rpc.on('capabilities', (d) => this._onCapabilities(d || {}));
     this._rpc.on('batch', (b) => { this._batchApplying = Boolean(b && b.state === 'applying'); });
     this._lifecycle();
     this._boot(opts);
@@ -171,15 +173,31 @@ export class WebEngine {
   async engineInfo() {
     await this._ready;
     const info = await this._call('engineInfo', []);
+    this._workerCaps = info.capabilities;
+    const commit = info.commit || (await this._commit());
+    return { ...info, commit, capabilities: this._mergeCaps() };      // merged last: a `capabilities` event may have come
+  }
+
+  /** The leader's flags plus the ones only the window knows. */
+  _mergeCaps() {
     const g = globalThis;
     const fsa = typeof g.showDirectoryPicker === 'function';
-    const caps = { ...info.capabilities, directoryPicker: fsa, persistentFolderAccess: fsa, watchFolders: fsa,
+    return { ...this._workerCaps, directoryPicker: fsa, persistentFolderAccess: fsa, watchFolders: fsa,
       organize: fsa, renameFiles: fsa, moveFiles: fsa, siftTrash: fsa,
       // §6.5: snapshot roots are the fallback when FS Access is missing (Safari/Firefox); Chromium uses live folders
       snapshotRoots: !fsa,
       offline: Boolean(g.navigator && navigator.serviceWorker && navigator.serviceWorker.controller),
       autoBackupFile: typeof g.showSaveFilePicker === 'function' };
-    return { ...info, commit: info.commit || (await this._commit()), capabilities: caps };
+  }
+
+  /** The leader's flags changed after start (a search provider turned on): update info/capabilities, then tell the page. */
+  _onCapabilities(d) {
+    if (!d.capabilities) return;
+    this._workerCaps = d.capabilities;
+    const caps = this._mergeCaps();
+    if (this.info) this.info = { ...this.info, capabilities: caps };
+    if (this.capabilities) this.capabilities = Object.freeze({ ...caps });
+    this._emitLocal('capabilities', { capabilities: caps });
   }
 
   /** The build's git commit: the service worker serves version `<commit8>-<hash>` (tools/build-site.mjs); '' on the
@@ -386,7 +404,8 @@ export class WebEngine {
 
   on(type, fn) {
     if (!EVENTS.includes(type)) throw new SiftError(ERR.BAD_REQUEST, `unknown event ${type}`);
-    const offRpc = this._rpc.on(type, fn);
+    // `capabilities` reaches the page through _onCapabilities (with the window's own flags), never raw
+    const offRpc = type === 'capabilities' ? () => {} : this._rpc.on(type, fn);
     if (!this._local.has(type)) this._local.set(type, new Set());
     this._local.get(type).add(fn);
     return () => { offRpc(); this._local.get(type).delete(fn); };

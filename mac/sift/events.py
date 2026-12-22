@@ -9,7 +9,9 @@ import threading
 from collections import deque
 from typing import Any
 
-EVENT_TYPES = ("queue", "library", "roots", "models", "batch", "notice", "settings", "storage", "update", "bye")
+# "capabilities" is sent by the browser engine only (contract.js EVENTS)
+EVENT_TYPES = ("queue", "library", "roots", "models", "batch", "notice", "settings", "storage", "update", "bye",
+               "capabilities")
 
 
 class Subscription:

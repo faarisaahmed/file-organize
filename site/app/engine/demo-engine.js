@@ -12,7 +12,8 @@ import { SiftError, ERR } from './contract.js';
 import { parsePeriod, bucket as dateBucket } from './core/dates.js';
 
 const DAY = 86400;
-const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye'];
+const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
+  'capabilities'];
 const DEMO_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook', 'emptySiftTrash'];
 export const DEMO_BANNER_TEXT = 'Preview with sample files - nothing from your computer is used';
 

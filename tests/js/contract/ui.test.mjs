@@ -32,10 +32,12 @@ test('applyEvent maps every EVENTS type into the store', () => {
     models: { id: 'whisper-base', state: 'ready' }, batch: { id: 'B1', state: 'done' },
     notice: { id: 'n1', level: 'info', message: 'hi' }, settings: { 'ui.sort': 'newest' },
     storage: { usedBytes: 10 }, update: { version: '0.2.0' }, bye: { reason: 'quit' },
+    capabilities: { capabilities: { semanticSearch: true } },
   };
   assert.deepEqual(Object.keys(samples).sort(), [...EVENTS].sort());
   for (const t of EVENTS) applyEvent(st, t, samples[t]);
   assert.deepEqual(st.get('queue'), samples.queue);
+  assert.deepEqual(st.get('info').capabilities, { semanticSearch: true });
   assert.deepEqual(st.get('libraryTick'), { n: 1, ids: [1, 2] });
   assert.deepEqual(st.get('roots'), samples.roots);
   assert.deepEqual(st.get('models'), [samples.models]);

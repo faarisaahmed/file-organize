@@ -3,8 +3,9 @@
 // own worker.
 // Capabilities: settle `capabilities` before init() resolves (the page reads engineInfo() once at start; it waits
 // for init, at most leader.js PROVIDER_INIT_WAIT_MS). A flag that changes later (e.g. once vectors load) must be
-// followed by ctx.capabilitiesChanged(), which emits a 'capabilities' event; the page only acts on that event once
-// the contract lists it, so prefer "this engine can answer meaning searches" (decided in init) over "vectors loaded".
+// followed by ctx.capabilitiesChanged(): the page gets a 'capabilities' event and re-applies its data-cap elements
+// (views that read engine.capabilities only while mounting do not follow it). Prefer "this engine can answer meaning
+// searches" (decided in init) over "vectors loaded".
 // `stub: true`: its models are neither listed nor fetched automatically (the `auto` potion table would be 8 MB that
 // nothing reads, and the network audit expects no model request before a Download click). W2-MEANING drops the flag.
 export const provider = {

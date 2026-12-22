@@ -482,13 +482,13 @@ test.describe('browser: providers through the real leader', () => {
     expect(info.capabilities.semanticSearch).toBe(true);
   });
 
-  test('capabilities: a change after init is announced as a capabilities event', async ({ page }) => {
+  test('capabilities: a change after init reaches the page (event, engine.info), with the window flags kept', async ({ page }) => {
     await openHarness(page, srv);
     await page.evaluate(() => { window.__caps = []; });
     const first = await page.evaluate(async () => {
       await window.__p07.start({ stages: '__p07__/stages.js', extract: '__p07__/extract.js', ml: '__p07__/ml.js', swControlled: true,
         providers: '__w1e__/providers.js?mode=later' });
-      window.__p07.engine._rpc.on('capabilities', (d) => window.__caps.push(d));
+      window.__p07.engine.on('capabilities', (d) => window.__caps.push(d));
       return window.__p07.info();
     });
     expect(first.capabilities.semanticSearch).toBe(false);
@@ -496,6 +496,9 @@ test.describe('browser: providers through the real leader', () => {
     const ev = await page.evaluate(() => window.__caps[0]);
     expect(ev.capabilities.semanticSearch).toBe(true);
     expect(ev.capabilities.imageSearch).toBe(false);
+    // the same flags as engineInfo(), the page's own ones (directoryPicker, offline, …) included
+    expect(ev.capabilities).toEqual({ ...first.capabilities, semanticSearch: true });
+    expect(await page.evaluate(() => window.__p07.engine.info.capabilities)).toEqual(ev.capabilities);
     expect((await page.evaluate(() => window.__p07.engine.engineInfo())).capabilities.semanticSearch).toBe(true);
   });
 

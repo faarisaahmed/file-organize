@@ -37,7 +37,8 @@ const ERRS = {
   BAD_REQUEST: 'E_BAD_REQUEST', NOT_FOUND: 'E_NOT_FOUND', CONFLICT: 'E_CONFLICT', UNSUPPORTED: 'E_UNSUPPORTED',
   SUPERSEDED: 'E_SUPERSEDED', CANCELLED: 'E_CANCELLED', PLAN_STALE: 'E_PLAN_STALE',
 };
-const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye'];
+const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
+  'capabilities'];
 const MAC_UNSUPPORTED = ['emptySiftTrash'];
 const WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook'];
 const GROUPS = {
