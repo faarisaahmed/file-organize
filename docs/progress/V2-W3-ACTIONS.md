@@ -30,4 +30,14 @@ Brief: docs/V2-PLAN.md §11 (W3-ACTIONS), §3.5.13, §4.1 B11.
 - 51113741641 (d6777dd, Linux `web`): 552 passed, 2 failed: v2-shell's menu list (updated since) and `ml/speech` "download
   whisper-tiny.en" (a model listed that the spec expects absent, not this package). 5 flaky, in specs of others.
   `web-e2e` failed on expectations about file contents and photo titles, not on the UI. build, unit-js, network-audit green.
-- Screenshots `sets=actions`: 51113736283 (d6777dd).
+- 51118489946 (690ec70, Linux `web`): 578 passed, 3 failed, all in `v2-mac-caps` (its own search helper, fixed in 99dc4b2);
+  v2-shell's menu test passes.
+- Later runs of others that contain this package, Linux: 51126003505 (ff228e2) and 51134883319 (3dffe6d): `web` green;
+  the 34 tests of `v2-actions` and `sheets-actions` pass in both. mac-e2e last passed on d6777dd (51113741641).
+
+## Left
+- **Nobody has looked at the pictures yet.** `sets=actions` waited for a Mac runner for about two hours (51113736283,
+  cancelled); 51129398754 (5afbdb0) is still queued. Look at: capsule-3, capsule-grid, capsule-inspector, menu-row,
+  menu-tile, tag-popover, trash-popover, rename-preview, dedupe, toast-undo, phone-capsule, phone-menu (light and dark).
+  Download: `gh run download 51129398754 -n screenshots -D <dir>`; again: `gh workflow run ci.yml --ref main -f sets=actions
+  -f shots_only=true -f fixtures_run=<run id with fixtures>`. `tests/e2e/shots/actions.mjs` itself has not run yet either.
