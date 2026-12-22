@@ -64,16 +64,19 @@
  *  root = folder relative to the root ('' = the root itself); parent = enclosing project's root (monorepo packages). */
 /** rootSkipSummary(rootId, {countMs?}) -> what the last scan of a folder skipped and kept, for the review sheet.
  *  countMs (default 0, at most 10000): also spend up to that long counting the files inside skipped folders (the scan
- *  prunes them unopened); call again until skipped.uncounted is 0. Lists hold the biggest first, at most 100 entries.
+ *  prunes them unopened); call again until skipped.uncounted is 0 or canCount is false. Lists hold the biggest first, at most
+ *  100 entries; up to 50 of topSkipped are kept for 'build-ambiguous' folders (a committed vendor/ or target/), however small.
  * @typedef {{rootId:number, scannedAt:number|null, respectGitignore:boolean, included:{files:number, namesOnly:number},
  *   skipped:SkipCounts, byReason:(SkipCounts & {reason:SkipReason})[],
  *   topSkipped:{rel:string, reason:SkipReason, files:number|null, direct:boolean, project:string|null,
  *     include:string|null, source?:string, line?:number, pattern?:string}[],
- *   topIncluded:{rel:string, files:number, exclude:string}[], projects:CodeProject[]}} SkipSummary
+ *   topIncluded:{rel:string, files:number, exclude:string}[], projects:CodeProject[], canCount?:boolean}} SkipSummary
+ *  canCount false: the folders still uncounted cannot be counted now (the folder is not connected, or they are not readable):
+ *  do not ask again before the next scan, show "at least". Absent = true.
  *  topSkipped: direct false = the folder `rel` is skipped whole (files null until counted); direct true = single files
- *  in `rel` are skipped, the folder itself is not. include = the glob to add to settings.include to bring it back (null:
- *  cannot be, e.g. .git); reason 'excluded' is undone by editing settings.exclude. source/line/pattern: the ignore-file
- *  rule. topIncluded[].exclude = the glob to add to settings.exclude (a top-level folder needs 'name/**': a glob without '/'
+ *  in `rel` are skipped, the folder itself is not. include = the glob to add to settings.include to bring it back
+ *  ('rel/*' for a direct row: the loose files only, never the skipped folders beside them; null: cannot be, e.g. .git or
+ *  loose *.pyc); reason 'excluded' is undone by editing settings.exclude. source/line/pattern: the ignore-file rule. topIncluded[].exclude = the glob to add to settings.exclude (a top-level folder needs 'name/**': a glob without '/'
  *  names every folder of that name). */
 /** scanPreview(rootId) -> the last scan by top-level folder, for the large-folder confirmation.
  * @typedef {{rootId:number, needsConfirm:boolean, scannedAt:number|null, files:number, looseFiles:number,

@@ -250,7 +250,7 @@ export function createRepo(env) {
     let n = 0;
     for (const id of [fileId, ...others]) {
       const row = db.get('SELECT f.sensitivity, t.state FROM files f LEFT JOIN tasks t ON t.file_id = f.id AND t.stage = ? WHERE f.id = ?', ['hash', id]);
-      if (!row || row.sensitivity === 1 || row.state === T.DONE || row.state === T.RUNNING || row.state === T.SKIPPED) continue;
+      if (!row || row.sensitivity || row.state === T.DONE || row.state === T.RUNNING || row.state === T.SKIPPED) continue;
       enqueue(db, id, { hash: prio });
       n++;
     }
@@ -316,7 +316,7 @@ export function createRepo(env) {
     let f;
     try { f = fileRow(db, fileId); } catch { return []; }
     if (f.status !== 'ok' && f.status !== 'offline') return [];
-    if (f.sensitivity === 1) return [];
+    if (f.sensitivity) return [];
     const taskStates = new Map(db.all('SELECT stage, state FROM tasks WHERE file_id = ?', [fileId]).map((r) => [r.stage, r.state]));
     const out = [];
     for (const s of stages) {

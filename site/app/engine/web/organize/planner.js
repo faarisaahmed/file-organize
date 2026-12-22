@@ -142,7 +142,7 @@ export async function buildPlan(env, req, extra = {}) {
   const fromRow = (row, kind, id) => {
     if (!row) return { kind, fileId: id, rootId: null, src: '', status: 'skip', reason: 'missing', size: 0 };
     const o = { kind, fileId: row.id, rootId: row.root_id, src: row.rel_path, size: row.size || 0, row, status: 'ok',
-      namesOnly: row.sensitivity === 1 };
+      namesOnly: Boolean(row.sensitivity) };
     if (row.status === 'trashed') { o.status = 'skip'; o.reason = 'already in Sift Trash'; }
     else if (row.status !== 'ok') { o.status = 'skip'; o.reason = row.status === 'offline' ? 'offline' : 'missing'; }
     else if (row.root_kind !== 'handle') { o.status = 'skip'; o.reason = 'read-only folder (drop snapshot)'; }
@@ -214,7 +214,7 @@ export async function buildPlan(env, req, extra = {}) {
         const row = rowFor(jo, jo.src);
         const [folder, want] = jo.kind === 'trash' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
         ops.push({ seq: jo.seq, kind: jo.kind, fileId: row ? row.id : jo.fileId, rootId: b.root_id, src, folder, want, pre: jo.pre,
-          status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1), journalSeq: jo.seq,
+          status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity), journalSeq: jo.seq,
           fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true });
       }
     } else {
@@ -231,7 +231,7 @@ export async function buildPlan(env, req, extra = {}) {
         const [folder, want] = splitRel(jo.src);
         ops.push({ kind: INV[jo.kind], fileId: row ? row.id : null, rootId: b.root_id, src, folder: INV[jo.kind] === 'trash' ? null : folder,
           want: INV[jo.kind] === 'trash' ? null : want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
-          size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1),
+          size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity),
           origSeq: jo.seq, checkIdentity: true, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
       }
     }

@@ -2,9 +2,11 @@
 //   walkHandle(dirHandle, o)     Chromium folders: lists several directories at a time, reads their ignore files, never
 //                                opens a skipped folder, reads size + date of the kept files through a bounded pool
 //   walkFiles(files, paths, o)   Safari/Firefox snapshots (webkitdirectory / drops): the same rules over a File list
+//   RootFilter                   core ScanFilter + what only the browser needs
 //   ScanTally                    what was kept and skipped, by folder, reason and project -> SkipSummary / ScanPreview
 //   SkipCounter                  counts the files inside the skipped folders later, in slices, when the UI asks
-import { HARD_REASONS, ScanFilter, isBundle } from '../core/exclusions.js';
+import { HARD_REASONS, ScanFilter, classify, isBundle } from '../core/exclusions.js';
+import { casefold } from '../core/identifiers.js';
 import { languageMix } from '../core/projects.js';
 import { childHandle } from './names.js';
 
@@ -14,6 +16,10 @@ const STAT_BACKLOG = 2000;        // file handles waiting for getFile(): the lis
 const COUNT_DIRS = 16;
 const RULE_FILE_MAX = 1 << 20;    // a larger ignore file is not read
 const TOP = 100;                  // entries of the review lists
+const TOP_DOUBT = 50;             // of them kept for folders skipped by an ambiguous name (build-ambiguous)
+const SLICE_MS = 50;              // a walk that never waits for the disk (snapshots) lets the engine answer this often
+const MACHINE = new Set(['lockfile', 'minified', 'generated']);
+const IGNORE_FILE_REASONS = new Set(['gitignore', 'git-exclude', 'ignorefile', 'siftignore']);
 const PROGRESS_EVERY = 250;
 
 const nfc = (s) => String(s).normalize('NFC');
@@ -28,6 +34,70 @@ export function relPathOf(file, explicit) {
   const w = file && file.webkitRelativePath;
   if (w && w.includes('/')) return nfc(w.slice(w.indexOf('/') + 1));
   return nfc((file && file.name) || 'file');
+}
+
+/** files.sensitivity of a classify() answer: 0 | 1 private or by a names-only rule | 2 machine-written (lockfile ...): names-only
+ * as well, but neither is:private nor counted as "kept private". */
+const sensOf = (verdict, reason) => (verdict !== 'names_only' ? 0 : MACHINE.has(reason) ? 2 : 1);
+
+/** Can this folder be listed right now (permission granted, still there)? */
+export async function readable(h) {
+  if (!h) return false;
+  try {
+    if (typeof h.queryPermission === 'function' && (await h.queryPermission({ mode: 'read' })) !== 'granted') return false;
+    const it = h.keys();
+    await it.next();
+    if (it.return) await it.return();
+    return true;
+  } catch { return false; }
+}
+
+/** ScanFilter plus:
+ *  - `exclude` patterns that name one place ('a/b', 'docs/**': all the review lists offer) are looked up, not matched, so
+ *    unticking a thousand folders costs nothing per file, and 'docs/**' skips the folder docs itself unopened;
+ *  - a .gitignore directly in the root counts although there is no .git beside it: the root is then a folder of a
+ *    repository (whose top the browser cannot see) or an unpacked copy of one. */
+export class RootFilter extends ScanFilter {
+  constructor(settings = null, sensitive = true, opts = {}) {
+    const at = new Set();
+    const whole = new Set();
+    const rest = [];
+    for (const raw of (settings && settings.exclude) || []) {
+      const g = nfc(raw).trim().replace(/^\/+|\/+$/g, '');
+      const all = g.endsWith('/**');
+      const p = all ? g.slice(0, -3) : g;
+      if (!p || /[*?]/.test(p) || (!all && !p.includes('/'))) rest.push(raw);
+      else (all ? whole : at).add(casefold(p));
+    }
+    super({ ...(settings || {}), exclude: rest }, sensitive, opts);
+    this.at = at;
+    this.whole = whole;
+  }
+
+  /** An exclude pattern names exactly p. */
+  named(p, isDir) {
+    if (!this.at.size && !this.whole.size) return false;
+    const k = casefold(p);
+    return this.at.has(k) || (isDir && this.whole.has(k));
+  }
+
+  level(p, isDir) { return this.named(p, isDir) ? ['skip', 'excluded'] : super.level(p, isDir); }
+  alwaysClosed(d) { return this.named(d, true) || super.alwaysClosed(d); }
+
+  enter(relDir, names, files = null) {
+    if (!relDir && this.respect) {
+      const ns = new Set(names);
+      if (ns.has('.gitignore') && !ns.has('.git/') && !ns.has('.git')) this.ignores.rootInRepo = true;
+    }
+    return super.enter(relDir, names, files);
+  }
+
+  /** Is this path skipped? Exact where the folders above it were listed; elsewhere by the rules that need no listing. */
+  skips(rel, isDir) {
+    if (!this.missingAncestors(parentOf(rel)).length) return this.classify(rel, isDir)[0] === 'skip';
+    for (let a = parentOf(rel); a; a = parentOf(a)) if (this.named(a, true)) return true;
+    return this.named(rel, isDir) || classify(rel, isDir, this.rs, this.sd) === 'skip';
+  }
 }
 
 /** The exclude glob for exactly this folder (a glob without '/' would name every folder of that name). */
@@ -134,9 +204,13 @@ export class ScanTally {
     // not counted yet: after the counted ones, folders that are usually big first
     const rank = (x) => { const i = COUNT_ORDER.indexOf(x.reason); return i < 0 ? COUNT_ORDER.length : i; };
     all.sort((a, b) => (b.files ?? -1) - (a.files ?? -1) || rank(a) - rank(b) || byText(a.rel, b.rel));
-    return all.slice(0, TOP).map((x) => {
-      const hard = HARD_REASONS.has(x.reason);
-      const out = { ...x, project: null, include: hard || (x.direct && !x.rel) ? null : x.direct ? `${x.rel}/*` : x.rel };
+    // a committed vendor/ or target/ is the one thing the rules can get wrong: those stay in the list however small
+    const doubt = new Set(all.filter((x) => x.reason === 'build-ambiguous').slice(0, TOP_DOUBT));
+    let room = TOP - doubt.size;
+    return all.filter((x) => doubt.has(x) || room-- > 0).map((x) => {
+      // loose files: 'rel/*' lifts ignore rules only, and at the top it would name files everywhere
+      const no = HARD_REASONS.has(x.reason) || (x.direct && (!x.rel || !IGNORE_FILE_REASONS.has(x.reason)));
+      const out = { ...x, project: null, include: no ? null : x.direct ? `${x.rel}/*` : x.rel };
       if (!filter) return out;
       const why = x.direct ? { project: (filter.projectOf(`${x.rel ? `${x.rel}/` : ''}x`) || {}).root ?? null } : filter.explain(x.rel, true);
       out.project = why.project ?? null;
@@ -197,6 +271,17 @@ class StatPool {
   cancel() { this.queue.length = 0; }
 }
 
+/** breathe() -> null, or a promise to wait for when the walk has kept the thread for SLICE_MS. */
+function breather() {
+  let last = performance.now();
+  let pause = null;
+  return () => {
+    if (pause || performance.now() - last < SLICE_MS) return pause;
+    pause = new Promise((r) => { setTimeout(r, 0); }).then(() => { last = performance.now(); pause = null; });
+    return pause;
+  };
+}
+
 /**
  * @typedef {{filter?:ScanFilter, settings?:object, sensitive?:boolean, rootName?:string, maxFiles:number,
  *   confirmOver?:number, langOf?:Function, onProgress?:(found:number, tally:ScanTally)=>void, signal?:AbortSignal}} WalkOptions
@@ -204,11 +289,12 @@ class StatPool {
  *  more, but the walk goes on counting to the end: {confirm: true, files: []}, tally.files = all of them.
  */
 async function walkTree(src, o) {
-  const filter = o.filter || new ScanFilter(o.settings || {}, o.sensitive !== false, { rootName: o.rootName || '' });
+  const filter = o.filter || new RootFilter(o.settings || {}, o.sensitive !== false, { rootName: o.rootName || '' });
   const tally = new ScanTally({ langOf: o.langOf });
   const confirmOver = Number(o.confirmOver ?? Infinity);
   let files = [];
   const failedDirs = [];
+  const breathe = breather();
   let confirm = false;
   let truncated = false;
   const stop = () => (truncated && !(confirmOver < Infinity)) || Boolean(o.signal && o.signal.aborted);
@@ -230,6 +316,7 @@ async function walkTree(src, o) {
   }
 
   async function runDir(node) {
+    await breathe();
     let kids;
     try { kids = await src.list(node, stop); } catch (e) {
       if (!node.rel) throw e;                            // the root itself: the caller decides (needs_permission)
@@ -248,16 +335,18 @@ async function walkTree(src, o) {
     if (skip) { tally.skipDir(rel, skip, src.count(node)); return; }
     const prefix = rel ? `${rel}/` : '';
     const project = filter.projectOf(`${prefix}x`);
+    let n = 0;
     for (const k of kids) {
       if (stop()) return;
+      if (++n % 256 === 0) { const w = breathe(); if (w) await w; }
       const r = prefix + k.name;
       const [verdict, reason] = filter.classify(r, k.dir);
       if (verdict === 'skip') {
         if (k.dir) tally.skipDir(r, reason, src.count({ rel: r }));
         else tally.skipFile(rel, reason);
-      } else if (!k.dir) add(rel, project, k.name, r, verdict === 'names_only' ? 1 : 0, k, false);
+      } else if (!k.dir) add(rel, project, k.name, r, sensOf(verdict, reason), k, false);
       else if (!isBundle(k.name)) stack.push(src.child(k, r));
-      else if (src.bundles) add(rel, project, k.name, r, verdict === 'names_only' ? 1 : 0, k, true);
+      else if (src.bundles) add(rel, project, k.name, r, sensOf(verdict, reason), k, true);
     }
     const room = src.room();
     if (room) await room;
@@ -339,7 +428,9 @@ export async function walkFiles(files, paths, o) {
     return d;
   };
   const rels = new Array(files.length);
+  const breathe = breather();
   for (let i = 0; i < files.length; i++) {
+    if (i % 1024 === 0) { const w = breathe(); if (w) await w; }
     const rel = relPathOf(files[i], paths && paths[i]);
     if (!rel) continue;
     rels[i] = rel;
@@ -395,14 +486,22 @@ export class SkipCounter {
     const rank = (r) => { const i = COUNT_ORDER.indexOf(r); return i < 0 ? COUNT_ORDER.length : i; };
     this.jobs = [...tally.folders].filter(([, f]) => f.files === null).sort((a, b) => rank(b[1].reason) - rank(a[1].reason)).map(([rel]) => rel);
     this.stack = [];              // {job:{rel, n, open}, h}: folders still to list
+    this.open = new Set();        // jobs begun and not finished
     this.busy = 0;
+    this.lost = false;
   }
 
-  /** Count for up to `ms` ms (one folder listing is never cut short); the next call goes on where this one stopped. */
+  /** Is there anything left that run() could count? (Folders that cannot be read stay uncounted.) */
+  get more() { return this.jobs.length > 0 || this.open.size > 0; }
+
+  /** Count for up to `ms` ms (one folder listing is never cut short); the next call goes on where this one stopped.
+   * -> false when the root itself cannot be read (any more): nothing is counted then, and begun folders start over. */
   async run(ms) {
+    if (!(await readable(this.root))) return false;
+    if (this.lost) { this.lost = false; this.stack = []; }
     const end = performance.now() + ms;
     const worker = async () => {
-      while (performance.now() < end) {
+      while (!this.lost && performance.now() < end) {
         let x = this.stack.pop();
         if (!x) {
           const rel = this.jobs.pop();
@@ -411,18 +510,34 @@ export class SkipCounter {
             await new Promise((r) => { setTimeout(r, 1); });   // the others may still find sub-folders
             continue;
           }
-          x = { job: { rel, n: 0, open: 1 }, h: null };
+          x = { job: { rel, n: 0, open: 1, failed: false }, h: null };
+          this.open.add(x.job);
         }
         this.busy++;
-        try {
-          if (!x.h) { x.h = this.root; for (const p of x.job.rel.split('/')) x.h = await childHandle(x.h, p, 'directory'); }
-          for await (const [, h] of x.h.entries()) {
-            if (h.kind === 'directory') { x.job.open++; this.stack.push({ job: x.job, h }); } else x.job.n++;
-          }
-        } catch { /* gone or not readable: what was seen counts */ } finally { this.busy--; }
-        if (--x.job.open === 0) this.tally.setCount(x.job.rel, x.job.n);
+        try { await this.list(x); } finally { this.busy--; }
       }
     };
     await Promise.all(Array.from({ length: COUNT_DIRS }, worker));
+    return !this.lost;
+  }
+
+  async list({ job, h }) {
+    try {
+      if (!h) { h = this.root; for (const p of job.rel.split('/')) h = await childHandle(h, p, 'directory'); }
+      for await (const [, kid] of h.entries()) {
+        if (kid.kind === 'directory') { job.open++; this.stack.push({ job, h: kid }); } else job.n++;
+      }
+    } catch (e) {
+      if (!(await readable(this.root))) {                 // not this folder: access to all of it is gone
+        this.lost = true;
+        for (const j of this.open) this.jobs.push(j.rel);
+        this.open.clear();
+        this.stack = [];
+        return;
+      }
+      if (!e || e.name !== 'NotFoundError') job.failed = true;
+    }
+    if (--job.open > 0 || !this.open.delete(job)) return;
+    if (job.n || !job.failed) this.tally.setCount(job.rel, job.n);   // partly readable: what was seen counts
   }
 }

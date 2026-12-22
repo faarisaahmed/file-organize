@@ -96,7 +96,7 @@ export function createRender(o) {
     try {
       row = o.db.get('SELECT f.*, r.kind AS root_kind FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [id]);
     } catch { return null; }
-    if (!row || row.sensitivity === 1 || row.status !== 'ok') return null;
+    if (!row || row.sensitivity || row.status !== 'ok') return null;
     if (spec.type === 'thumb' && !THUMB_KINDS.includes(row.kind)) return null;
     if (spec.type === 'page' && !['pdf', 'presentation'].includes(row.kind)) return null;
     if (spec.type === 'frame' && row.kind !== 'video') return null;

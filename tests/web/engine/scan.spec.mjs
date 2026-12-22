@@ -27,7 +27,11 @@ function dirHandle(name, tree, log = { listed: [], reads: 0, now: 0, most: 0 }, 
   return {
     kind: 'directory', name, log,
     async queryPermission() { return 'granted'; },
-    async *entries() { log.listed.push(rel); for (const n of Object.keys(tree)) yield [n, kid(n)]; },
+    async *entries() {
+      log.listed.push(rel);
+      if (log.listed.length > (log.denyAfter ?? Infinity)) throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+      for (const n of Object.keys(tree)) yield [n, kid(n)];
+    },
     keys() { return { next: async () => ({ done: true }), return: async () => ({ done: true }) }; },
     async getDirectoryHandle(n) { if (typeof tree[n] !== 'object') throw nf(); return kid(n); },
     async getFileHandle(n) { if (typeof tree[n] !== 'string') throw nf(); return kid(n); },
@@ -71,7 +75,7 @@ test('walk: ignore files, markers and project outputs; skipped folders are never
   const h = dirHandle('Code', TREE());
   const r = await F.walkHandle(h, { settings: {}, sensitive: true, maxFiles: 1e6 });
   expect(r.files.map((f) => f.rel).sort()).toEqual(KEPT);
-  expect(r.files.find((f) => f.rel === 'web/package-lock.json').sens).toBe(1);
+  expect(r.files.find((f) => f.rel === 'web/package-lock.json').sens).toBe(2);
   expect(r.files.find((f) => f.rel === 'todo.md')).toEqual({ rel: 'todo.md', size: 1, mtime: 1700000000, sens: 0 });
   expect(h.log.listed.sort()).toEqual(['', 'Personal', 'Personal/build', 'Personal/dist', 'ml', 'ml/py311', 'web', 'web/src', 'web/src/build']);
   const reason = Object.fromEntries(r.tally.byReason().map(({ reason: k, ...n }) => [k, n]));
@@ -165,6 +169,142 @@ test('rootSkipSummary: what was skipped and why, counting on request, include br
   await again.removeRoot(root.id);
   expect(JSON.parse(db.value("SELECT value FROM settings WHERE key = 'roots.scans'"))).toEqual({});
   await expect(again.rootSkipSummary(root.id)).rejects.toMatchObject({ code: 'E_NOT_FOUND' });
+});
+
+test("include 'X/*' brings back the loose files of X, not the skipped folders beside them; no include that has no effect", async () => {
+  const { db, fs } = mkFs();
+  const tree = TREE();
+  Object.assign(tree.web, { 'mod.pyc': 'c', '.coverage': 'c', 'x.tsbuildinfo': 'c', target: { 'z.o': 'z' } });
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('Code', tree) });
+  await fs.idle();
+  const before = rels(db);
+  const loose = (await fs.rootSkipSummary(root.id)).topSkipped.filter((x) => x.direct && x.rel === 'web');
+  expect(Object.fromEntries(loose.map((x) => [x.reason, x.include]))).toEqual({ gitignore: 'web/*', 'git-exclude': 'web/*', cache: null, build: null });
+  await fs.setRootSettings(root.id, { include: ['web/*'] });
+  await fs.idle();
+  expect(rels(db)).toEqual([...before, 'web/a.log', 'web/secret.txt'].sort());
+});
+
+test('lockfiles, minified and generated names are names-only but not private; an older index is corrected', async () => {
+  const { db, fs } = mkFs();
+  const tree = { 'yarn.lock': 'l', 'x.min.js': 'm', '.env': 'KEY=1', 'a.txt': 'a' };
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree) });
+  await fs.idle();
+  const sens = () => Object.fromEntries(db.all('SELECT name, sensitivity AS s FROM files').map((r) => [r.name, r.s]));
+  expect(sens()).toEqual({ 'yarn.lock': 2, 'x.min.js': 2, '.env': 1, 'a.txt': 0 });
+  expect(db.all('SELECT DISTINCT f.name FROM tasks t JOIN files f ON f.id = t.file_id')).toEqual([{ name: 'a.txt' }]);
+  db.run("UPDATE files SET sensitivity = 1 WHERE name = 'yarn.lock'");
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect(sens()['yarn.lock']).toBe(2);
+});
+
+test('a folder of a repository: its own .gitignore counts although .git is above it; a stray one deeper does not', async () => {
+  const kept = async (tree) => (await F.walkHandle(dirHandle('app', tree), { settings: {}, maxFiles: 1e6 })).files.map((f) => f.rel).sort();
+  expect(await kept({ '.gitignore': '*.log\nsecret/\n', 'package.json': '{}', 'a.log': 'l', secret: { k: 'k' }, src: { 'b.log': 'l', 'x.ts': 'x' } }))
+    .toEqual(['.gitignore', 'package.json', 'src/x.ts']);
+  expect(await kept({ notes: { '.gitignore': '*.log\n', 'a.log': 'l' } })).toEqual(['notes/.gitignore', 'notes/a.log']);
+});
+
+test('excluded folders are not opened and are one row each; more than 200 of them can be unticked; no move target', async () => {
+  const { db, fs } = mkFs({ constants: small(20) });
+  const tree = { keep: { 'k.txt': 'k' }, 'top.txt': 't' };
+  for (let i = 0; i < 300; i++) tree[`Proj ${i}`] = { 'package.json': '{}', src: { 'a.js': 'a', lib: { 'b.js': 'b' } } };
+  const h = dirHandle('Work', tree);
+  const root = await fs.addRoot({ source: 'handle', handle: h });
+  await fs.idle();
+  const p = fs.scanPreview(root.id);
+  expect(p.folders).toHaveLength(301);
+  h.log.listed.length = 0;
+  await fs.setRootSettings(root.id, { exclude: p.folders.filter((f) => f.rel !== 'keep').map((f) => f.exclude) });
+  await fs.idle();
+  expect(rels(db)).toEqual(['keep/k.txt', 'top.txt']);
+  expect(h.log.listed.sort()).toEqual(['', 'keep']);
+  const s = await fs.rootSkipSummary(root.id, { countMs: 5000 });
+  expect(s.byReason).toEqual([{ reason: 'excluded', files: 900, folders: 300, uncounted: 0 }]);
+  expect(s.topSkipped.every((x) => !x.rel.includes('/') && x.files === 3 && x.include === null)).toBe(true);
+  expect(s.projects).toEqual([]);
+  expect(await fs.listDir(root.id)).toEqual([{ name: 'keep', rel: 'keep' }]);
+  await expect(fs.setRootSettings(root.id, { exclude: Array(5001).fill('x/**') })).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
+});
+
+test('the review keeps rows for small build-ambiguous folders', async () => {
+  const tree = { app: { 'go.mod': 'm', vendor: { 'v.go': 'v' } } };
+  for (let i = 0; i < 150; i++) tree[`n${i}`] = { node_modules: { a: 'a', b: 'b', c: 'c' } };
+  const r = await F.walkHandle(dirHandle('D', tree), { settings: {}, maxFiles: 1e6 });
+  const c = new S.SkipCounter(dirHandle('D', tree), r.tally);
+  await c.run(5000);
+  const top = r.tally.topSkipped(r.filter);
+  expect(top).toHaveLength(100);
+  expect(top[99]).toMatchObject({ rel: 'app/vendor', reason: 'build-ambiguous', files: 1, include: 'app/vendor' });
+});
+
+test('counting after a reload while the large-folder question is open; without access the count says so', async () => {
+  const { db, fs, store } = mkFs({ constants: small(5) });
+  const tree = { app: { 'package.json': '{}', node_modules: { a: { 'i.js': 'i', 'j.js': 'j' } } }, d: {} };
+  for (let i = 0; i < 40; i++) tree.d[`f${i}`] = 'f';
+  const h = dirHandle('Work', tree);
+  const root = await fs.addRoot({ source: 'handle', handle: h });
+  await fs.idle();
+  expect(await fs.rootSkipSummary(root.id)).toMatchObject({ skipped: { files: 0, folders: 1, uncounted: 1 }, canCount: true });
+  fs.close();
+
+  const locked = mkFs({ constants: small(5), store }).fs;
+  h.queryPermission = async () => 'prompt';
+  await locked.startup();
+  expect(await locked.rootSkipSummary(root.id, { countMs: 1000 })).toMatchObject({ skipped: { uncounted: 1 }, canCount: false });
+  locked.close();
+
+  h.queryPermission = async () => 'granted';
+  db.run("UPDATE roots SET state = 'needs_attention'");
+  const next = mkFs({ constants: small(5), store }).fs;
+  await next.startup();
+  const reads = h.log.reads;
+  let s; let turns = 0;
+  do { s = await next.rootSkipSummary(root.id, { countMs: 1000 }); } while (s.skipped.uncounted && s.canCount && ++turns < 10);
+  expect(s).toMatchObject({ skipped: { files: 2, folders: 1, uncounted: 0 }, included: { files: 41 }, canCount: true });
+  expect(h.log.reads - reads).toBeLessThan(3);                              // ignore files and the like, never the files
+  expect(rels(db)).toEqual([]);
+  expect(next.scanPreview(root.id)).toMatchObject({ needsConfirm: true, files: 41, skipped: { files: 2, uncounted: 0 } });
+});
+
+test('access lost while counting: those folders stay uncounted and are counted once it is back', async () => {
+  const { fs } = mkFs();
+  const tree = { node_modules: {}, 'a.txt': 'a' };
+  for (let i = 0; i < 30; i++) tree.node_modules[`p${i}`] = { 'a.js': 'a', lib: { 'b.js': 'b' } };
+  const log = { listed: [], reads: 0, now: 0, most: 0, denyAfter: Infinity };
+  const h = dirHandle('D', tree, log);
+  h.queryPermission = async () => (log.listed.length > log.denyAfter ? 'denied' : 'granted');
+  const root = await fs.addRoot({ source: 'handle', handle: h });
+  await fs.idle();
+  log.denyAfter = log.listed.length + 10;
+  const lost = await fs.rootSkipSummary(root.id, { countMs: 1000 });
+  expect(lost).toMatchObject({ skipped: { files: 0, uncounted: 1 }, canCount: false });
+  log.denyAfter = Infinity;
+  await fs.rescan(root.id);
+  await fs.idle();
+  expect((await fs.rootSkipSummary(root.id)).skipped).toEqual({ files: 0, folders: 1, uncounted: 1 });   // no false 0 carried over
+  expect(await fs.rootSkipSummary(root.id, { countMs: 5000 })).toMatchObject({ skipped: { files: 60, uncounted: 0 }, canCount: true });
+});
+
+test('one unreadable skipped folder is left uncounted, the others are counted, and asking again ends', async () => {
+  const tree = { a: { node_modules: { x: 'x' } }, b: { node_modules: { y: 'y' } } };
+  const { fs } = mkFs();
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree) });
+  await fs.idle();
+  Object.defineProperty(tree.b, 'node_modules', { enumerable: true, get() { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); } });
+  expect(await fs.rootSkipSummary(root.id, { countMs: 1000 })).toMatchObject({ skipped: { files: 1, folders: 2, uncounted: 1 }, canCount: false });
+});
+
+test('a big snapshot walk lets the engine answer in between', async () => {
+  const files = []; const paths = [];
+  for (let i = 0; i < 120000; i++) { files.push({ name: 'f', size: 1, lastModified: 0 }); paths.push(`d${i % 400}/e${i % 7}/f${i}.txt`); }
+  let ticks = 0;
+  const t = setInterval(() => { ticks++; }, 5);
+  const r = await F.walkFiles(files, paths, { settings: {}, maxFiles: 1e6 });
+  clearInterval(t);
+  expect(r.files).toHaveLength(120000);
+  expect(ticks).toBeGreaterThan(2);
 });
 
 test('files indexed before a .gitignore covered them are removed, not "vanished"', async () => {

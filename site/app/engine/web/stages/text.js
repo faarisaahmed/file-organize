@@ -65,7 +65,7 @@ export const stage = {
   cost(file) { return Math.max(0.01, Number(file.size || 0) / 50e6); },
   timeoutMs(file) { return K.textSec * 1000; },
   async run(file, ctx, args) {
-    if (Number(file.sensitivity || 0) === 1) return { skip: 'private' };
+    if (Number(file.sensitivity || 0)) return { skip: 'private' };
     let blob;
     try { blob = await ctx.getFile(); } catch (e) {
       const code = e && typeof e.code === 'string' && e.code.startsWith('E_') ? e.code : 'E_IO';
