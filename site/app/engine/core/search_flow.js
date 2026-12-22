@@ -58,7 +58,7 @@ const ALPHA = /^[\p{L}\p{Nl}\p{No}]+$/u;
 export const EXTRA_KINDS = Object.freeze(['meaning', 'looks']);
 const NAME_COLS = ['tags', 'title', 'path'];   // fts_names columns after `name`, for names-merge reasons
 
-const LONG_TEXT = 16000;             // characters: a longer text is highlighted only up to its first match, which is looked
+const LONG_TEXT = 100000;            // characters: a longer text is highlighted only up to its first match, which is looked
 const FIRST_CHARS = [6000, 64000];   // for in its first 6,000 characters, then its first 64,000, then all of it
 const FIRST_SPARE = 1500;            // a match this close to where such a part ends may go on after it: look further
 
