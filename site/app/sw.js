@@ -32,12 +32,26 @@ const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-async function fetchVerified(f) {
-  const res = await fetch(abs(f.url), { cache: 'no-store', credentials: 'omit' });
+async function fetchExact(url, f) {
+  const res = await fetch(url, { cache: 'no-store', credentials: 'omit' });
   if (!res.ok) throw new Error(`precache ${f.url}: HTTP ${res.status}`);
   const buf = await res.arrayBuffer();
   const got = hex(await crypto.subtle.digest('SHA-256', buf));
   if (got !== f.sha256) throw new Error(`precache ${f.url}: hash mismatch`);
+  return { res, buf };
+}
+
+// GitHub Pages' CDN keeps serving files of the previous version for up to 10 minutes after a deploy, which 'no-store'
+// cannot avoid. A file that is missing or does not match is asked for once more under an address of this version, which
+// no cache holds yet. The hash decides both times, and the file is stored under its plain address.
+async function fetchVerified(f) {
+  let got;
+  try { got = await fetchExact(abs(f.url), f); } catch {
+    const fresh = new URL(abs(f.url));
+    fresh.searchParams.set('v', M.version);
+    got = await fetchExact(fresh.href, f);
+  }
+  const { res, buf } = got;
   const headers = new Headers({ 'Content-Type': res.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   return new Response(buf, { headers });
 }
