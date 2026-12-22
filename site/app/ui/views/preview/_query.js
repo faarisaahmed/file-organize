@@ -132,11 +132,26 @@ function removeRanges(text, ranges) {
   return t.replace(/\s+/g, ' ').trim();
 }
 
+/** `raw` as plain text after the first `at` words of `text` (a phrase in quotes is one word). */
+function insertWords(text, at, raw) {
+  const toks = tokenize(text);
+  let i = 0;
+  for (let n = 0; i < toks.length; i++) if (toks[i].type !== 'space' && n++ === at) break;
+  const left = toks.slice(0, i).map((t) => t.raw).join('');
+  const right = toks.slice(i).map((t) => t.raw).join('');
+  const head = left.trim() ? `${left.trimEnd()} ${raw}` : raw;
+  return right ? `${head} ${right}` : head + (/\s$/.test(text) ? ' ' : '');
+}
+const countWords = (text) => tokenize(text).filter((t) => t.type !== 'space').length;
+
 /**
  * After a result arrives, move filter chips whose raw span lies inside `text` into pills (§3.2) and refresh the
  * labels of pills the engine confirmed. Only applies when result.q === composeQ(pills, text).
  * A chip still being typed is left in the text: in 'typing' mode a chip is absorbed only when whitespace follows
  * it ("Typing `type:pdf ` becomes a pill"), in 'submit' mode always.
+ * The other way round, a natural pill the engine no longer reports becomes plain text again, at the place its words were
+ * typed ("in 2023 " made a pill, "in 2023 report.docx" is a name): a pill never shows a filter that is not applied. Pills
+ * picked from a menu and `key:value` filters are never turned into text.
  * When result.scope is set and there is no scope pill, scope prefixes are stripped from text and a scope pill is
  * added (§3.2 "Scope pill").
  * @returns {{pills:object[], text:string, changed:boolean}}
@@ -150,13 +165,20 @@ export function absorb(pills, text, result, mode = 'submit') {
   const start = textStart(p0, t0);
   const scoped = p0.some((p) => p.key === 'scope');
   const nextPills = [];
-  // 1. pills region: confirm provisional pills by raw
+  // 1. pills region: confirm provisional pills by raw. While typing, a month at the very end is not reported because its
+  //    year may follow: with no text after the pills that says nothing about them
   const chips = (result.chips || []).filter((c) => c && typeof c.raw === 'string' && c.raw);
   const usedChip = new Set();
+  const back = [];                                // natural pills that are words after all
+  const judged = Array.isArray(result.chips) && (mode !== 'typing' || t0.trim() !== '');
   for (const p of p0) {
     if (p.key === 'scope') { nextPills.push(p); continue; }
     const ci = chips.findIndex((c, i) => !usedChip.has(i) && c.raw === p.raw && c.span && c.span[0] < start);
-    if (ci >= 0) { usedChip.add(ci); nextPills.push({ ...chips[ci] }); } else nextPills.push(p);
+    if (ci >= 0) {
+      usedChip.add(ci);
+      nextPills.push({ ...chips[ci], ...(p.at ? { at: p.at } : {}), ...(p.provisional || p.picked ? { picked: true } : {}) });
+    } else if (judged && p.natural && !p.picked && p.raw) back.push(p);
+    else nextPills.push(p);
   }
   // 2. text region: chips to absorb
   const ranges = [];
@@ -177,11 +199,16 @@ export function absorb(pills, text, result, mode = 'submit') {
       if (idx < 0) continue;
       a = cpLength(t0.slice(0, idx)); b = a + cpLength(c.raw);
     }
+    // at: how many words of the text stand before it, should it have to go back
+    const at = c.natural ? countWords(removeRanges(cpSlice(t0, 0, a), ranges.filter((r) => r[1] <= a))) : 0;
     ranges.push([a, b]);
-    nextPills.push({ ...c });
+    nextPills.push({ ...c, ...(at ? { at } : {}) });
   }
   let nextText = ranges.length ? removeRanges(t0, ranges) : t0;
   if (ranges.length && /\s$/.test(t0) && nextText) nextText += ' ';
+  // the last one first, so that the places of the others still count from the same words
+  back.map((p, i) => [p, i]).sort((x, y) => (y[0].at || 0) - (x[0].at || 0) || y[1] - x[1])
+    .forEach(([p]) => { nextText = insertWords(nextText, p.at || 0, p.raw); });
   // 3. scope
   if (result.scope && SCOPES[result.scope] && !scoped) {
     const stripped = stripScope(nextText);
