@@ -1,7 +1,7 @@
 // Thumbnails, PDF page renders and video frames for the browser engine (docs/SPEC.md §6.2, §6.7, §10.2). Owner: P07.
 //
 // render(fileId, variant) -> {mime, bytes:Uint8Array} | null
-//   variant: 's96' | 's256' | 's1024' (thumbnail), 'p<n>w<width>' (PDF page), 'f<ms>' (video frame, §6.6 name; 640 px
+//   variant: 's96' | 's256' | 's512' | 's1024' (thumbnail), 'p<n>w<width>' (PDF page), 'f<ms>' (video frame, §6.6 name; 640 px
 //   wide; 'f<ms>w<width>' is also accepted)
 // Cache: thumbs.db (file_id, variant) — keyed by file id; invalidated when the file's content changes
 // (invalidate(ids)), when files are deleted, emptied when the index is rebuilt (ids start over, db.js
@@ -10,9 +10,9 @@
 // is null (the UI shows the kind icon). A timed-out render still finishes and is cached for the next request. Names-only files are never rendered.
 import { THUMB_KINDS } from './search.js';
 
-export const THUMB_SIZES = Object.freeze([96, 256, 1024]);
+export const THUMB_SIZES = Object.freeze([96, 256, 512, 1024]);
 const MAX_BYTES = 256 * 1024 * 1024;
-const VARIANT = /^(?:s(96|256|1024)|p(\d{1,5})w(\d{2,4})|f(\d{1,9})(?:w(\d{2,4}))?)$/;
+const VARIANT = /^(?:s(96|256|512|1024)|p(\d{1,5})w(\d{2,4})|f(\d{1,9})(?:w(\d{2,4}))?)$/;
 const FRAME_WIDTH = 640;
 
 /** Parse a variant string; null when invalid. */
@@ -24,8 +24,11 @@ export function parseVariant(v) {
   return { type: 'frame', ms: Number(m[4]), width: m[5] ? Math.min(2400, Math.max(64, Number(m[5]))) : FRAME_WIDTH };
 }
 
+/** The variant for a requested size: the smallest one that is at least as big (never blurry), else the largest; 256 when
+ * no size is asked for. */
 export function thumbVariant(size) {
-  const s = THUMB_SIZES.includes(Number(size)) ? Number(size) : 256;
+  const want = Number(size);
+  const s = want > 0 ? THUMB_SIZES.find((x) => x >= want) || THUMB_SIZES[THUMB_SIZES.length - 1] : 256;
   return `s${s}`;
 }
 

@@ -18,6 +18,9 @@
 //     stubs (`stub: true`: W1's semantic provider and embed stage) is neither listed nor fetched.
 //   - `auto` models (the potion meaning table) download in the background once a folder exists (after the first root,
 //     or at start when roots exist), once per session; nothing is fetched before the first folder.
+//   - W2-SPEED (docs/V2-PLAN.md §5.4, §6): worker pools from cores and memory (scheduler.js poolSizes), a step smaller
+//     after a session that crashed (settings 'engine.poolShrink'); page thumbnails in a worker of their own; big files
+//     and quick hashes hashed in the hash worker; typing pauses the heavy lanes; no `queue` events while hidden.
 //   - once the catalogue has loaded (non-empty), stages whose declared primary model it lacks report
 //     'unavailable:<stage>' (scheduler.modelsOffered()).
 //   - a real embed stage is backfilled at start for files that have no embed row (repo.backfillEmbed).
@@ -35,7 +38,7 @@ import { createExtractClient } from './extract/client.js';
 import { createMlClient } from './ml/client.js';
 import { openDatabases } from './db.js';
 import { createRepo, createWriter } from './writer.js';
-import { createScheduler } from './scheduler.js';
+import { createScheduler, poolSizes } from './scheduler.js';
 import { createFs } from './fs.js';
 import { createSearch } from './search.js';
 import { createRender } from './render.js';
@@ -51,6 +54,8 @@ import * as searchFlow from '../core/search_flow.js';
 export const VERSION = '0.1.0';
 /** engineInfo() waits at most this long for the providers' init() (their capabilities are part of the answer). */
 export const PROVIDER_INIT_WAIT_MS = 3000;                   // = package.json version (tests/web/engine/services.spec.mjs)
+/** How often the leader asks the page whether it is visible (the page itself reports only its return). */
+const VISIBLE_POLL_MS = 3000;
 const APP_BASE = new URL('../../', import.meta.url).href;
 
 /** Merge handler tables; a duplicate name throws (§6.7). */
@@ -213,6 +218,56 @@ export function clearRootNotices(env, rootId) {
   }
 }
 
+const SHRINK_KEY = 'engine.poolShrink';
+const MAX_SHRINK = 2;
+
+/**
+ * The next pool shrink level (docs/V2-PLAN.md §6): one step smaller after a session that crashed while reading
+ * (`crash_recovered`), one step back up after a session in which nothing did.
+ * @param {number} level the stored level @param {{suspects:number, failed:number}} rec scheduler.recover()'s answer
+ */
+export function nextShrink(level, rec) {
+  const n = Math.max(0, Math.min(MAX_SHRINK, Math.trunc(Number(level) || 0)));
+  if (rec.failed > 0) return Math.min(MAX_SHRINK, n + 1);
+  return rec.suspects > 0 ? n : Math.max(0, n - 1);
+}
+
+/**
+ * quick_hash for files that have none, hashed in the extract client's hash worker (fs.backfillQuickHashes does the same
+ * on this thread; the leader uses it only when the client cannot hash). Files that cannot be read now, or whose size is
+ * no longer the indexed one, are passed over until the cursor comes round again. Names-only files are never read.
+ * @param {{db:object, fs:object, writer:object, extract:object, stopped?:()=>boolean}} o
+ * @returns {(limit?:number)=>Promise<number>} hashes written
+ */
+export function createQuickHashBackfill({ db, fs, writer, extract, stopped = () => false }) {
+  let cursor = 0;
+  let rootsKey = null;
+  return async function backfill(limit = 100) {
+    const live = db.all("SELECT id, kind FROM roots WHERE state = 'ok' ORDER BY id")
+      .filter((r) => r.kind === 'handle' || (r.kind === 'snapshot' && fs.isSnapshotLive(r.id))).map((r) => r.id);
+    if (live.join(',') !== rootsKey) { rootsKey = live.join(','); cursor = 0; }
+    if (!live.length) return 0;
+    const rows = db.all('SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.mtime, r.kind AS root_kind FROM files f ' +
+      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
+      `AND f.root_id IN (${live.map(() => '?').join(', ')}) ORDER BY f.id LIMIT ?`, [cursor, ...live, limit]);
+    const last = rows.length ? rows[rows.length - 1].id : 0;
+    const got = [];
+    for (const r of rows) {
+      if (stopped()) return 0;
+      try { const f = await fs.getFile(r); if (f.size === r.size) got.push({ r, f }); } catch { /* unreadable now */ }
+    }
+    const hashes = got.length ? await extract.quickHashes(got.map((x) => x.f)) : [];
+    if (stopped()) return 0;
+    cursor = rows.length < limit ? 0 : last;
+    const out = hashes ? got.map((x, i) => ({ r: x.r, qh: hashes[i] })).filter((x) => x.qh) : [];
+    if (!out.length) return 0;
+    await writer.submit((d) => {
+      for (const { r, qh } of out) d.run('UPDATE files SET quick_hash = ? WHERE id = ? AND size = ? AND mtime = ? AND quick_hash IS NULL', [qh, r.id, r.size, r.mtime]);
+    }, { weight: out.length });
+    return out.length;
+  };
+}
+
 async function loadShared() {
   const get = async (n) => {
     const res = await fetch(new URL(`shared/${n}.json`, APP_BASE).href, { cache: 'no-cache' });
@@ -330,14 +385,19 @@ export function startLeader({ port }) {
     let scheduler = null;
     let fs = null;
 
+    // worker pools (docs/V2-PLAN.md §6): sized for this machine, smaller for a while after a session that crashed
+    const machine = { cores: navigator.hardwareConcurrency, memoryGb: navigator.deviceMemory };
+    let shrink = 0;
+    try { shrink = Number(JSON.parse(db.value('SELECT value FROM settings WHERE key = ?', [SHRINK_KEY]) ?? '0')) || 0; } catch { shrink = 0; }
+    const pools = poolSizes({ ...machine, shrink });
     const extract = hooks.extract ? hooks.extract.createExtractClient({ spawnWorker, count: 1, limits: K.limits })
-      : createExtractClient({ spawnWorker, count: (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1, limits: K.limits });
+      : createExtractClient({ spawnWorker, count: pools.extract, interactive: true, limits: K.limits });
     const modelUrl = (id) => new URL(`models/${encodeURIComponent(id)}/`, APP_BASE).href;
     let settingsCache = readSettings(db);
     // the MlClient lives as long as the leader: it gets a live view, not the settings object of this moment
     const mlSettings = liveSettings(() => settingsCache);
     const ml = hooks.ml ? hooks.ml.createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings })
-      : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings });
+      : createMlClient({ spawnWorker, host, modelUrl, settings: mlSettings, ocrWorkers: pools.ocr });
     const isModelReady = modelReadiness(ml);
     // §7.6: the models this engine offers are the ones its stages and providers declare. A stub (`stub: true`: W1's
     // semantic provider and embed stage) declares a model that nothing would use yet: it is neither listed (Helpers and
@@ -384,15 +444,15 @@ export function startLeader({ port }) {
       onCommit: () => { library(); if (scheduler) scheduler.changed(); } });
     if (dbs.readonly) db.readonly = true;
 
-    const ctxFor = (file, task, signal) => ({
+    const ctxFor = (file, task, signal, clock) => ({
       // §6.7 stage ctx, plus `limits` (constants.limits; read by stages/hash.js for hashMaxBytesWeb)
-      getFile: () => fs.getFile(file), extract, ml, host, settings: settingsCache, signal, limits: K.limits,
+      getFile: () => fs.getFile(file), extract: clock && typeof extract.forTask === 'function' ? extract.forTask(clock) : extract, ml, host, settings: settingsCache, signal, limits: K.limits,
       modelUrl: (id) => (isModelReady(id) ? modelUrl(id) : null),
       // this run is the task's last try (a failure now is final): stages may then keep a partial result (ocr pages)
       lastAttempt: Number((task && task.attempts) || 0) + 1 >= Number((K.retry && K.retry.maxAttempts) ?? 3),
     });
 
-    scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady, isModelOffered,
+    scheduler = createScheduler({ db, writer, repo, stages, ctxFor, emit, now, constants: K, isModelReady, isModelOffered, concurrency: pools,
       isRootLive: (id) => fs.isSnapshotLive(id), swControlled: cfg.swControlled !== false,
       scanning: () => (fs ? fs.scanning() : []), onSettings: () => { settingsCache = readSettings(db); emit('settings', settingsCache); },
       onTaskDone: (fileId, stageName, outcome) => {
@@ -504,7 +564,10 @@ export function startLeader({ port }) {
       // setSettings({'backup.autoExport': true}): write the backup file now (clears backup_permission on success)
       backupNow: () => userdata.writeBackup(),
     };
-    services = { stages, K, providerStates };
+    services = { stages, K, providerStates,
+      quickHashes: typeof extract.quickHashes === 'function'
+        ? createQuickHashBackfill({ db, fs, writer, extract, stopped: () => state === 'stopped' || state === 'lost' })
+        : (n) => fs.backfillQuickHashes(n) };
 
     // §7.2 crash accounting, then roots, then the scheduler
     if (!dbs.readonly) {
@@ -512,6 +575,13 @@ export function startLeader({ port }) {
       const rec = scheduler.recover({ closedSession: cfg.closedSession || null });
       sessionId = rec.session;
       if (rec.failed) notices.raise({ code: 'crash_recovered', level: 'warn', message: `Sift stopped reading ${rec.failed} file${rec.failed === 1 ? '' : 's'} that crashed the tab.` });
+      const next = nextShrink(shrink, rec);
+      if (next !== shrink) {
+        repo.setSetting(db, SHRINK_KEY, next);
+        const sizes = poolSizes({ ...machine, shrink: next });
+        scheduler.setConcurrency(sizes);                    // the OCR pool starts a worker per running OCR task, so its lane size rules
+        if (typeof extract.resize === 'function') extract.resize(sizes.extract);
+      }
       if (dbs.rebuilt) await userdata.restoreAfterRebuild().catch(() => {});
       versionReruns();
     }
@@ -522,6 +592,7 @@ export function startLeader({ port }) {
     every(60000, () => { storageTick(); });
     every(30000, () => { maintenance(); });
     every(3000, () => { quickHashTick(); });
+    every(VISIBLE_POLL_MS, () => { visibleTick(); });
     storageTick();
 
     // providers: init in the background (a failing one stays off), warm 2 s later when idle
@@ -636,7 +707,15 @@ export function startLeader({ port }) {
   async function quickHashTick() {
     if (!ctx || ctx.readonly || state !== 'ready' || qhBusy || ctx.writer.pending() > 50) return;
     qhBusy = true;
-    try { await ctx.fs.backfillQuickHashes(100); } catch { /* next tick */ } finally { qhBusy = false; }
+    try { await services.quickHashes(200); } catch { /* next tick */ } finally { qhBusy = false; }
+  }
+
+  /** Is the page in the background? Then no `queue` events (nobody sees them). `_focus` reports its return at once. */
+  let visibleAsked = false;
+  function visibleTick() {
+    if (!ctx || visibleAsked) return;
+    visibleAsked = true;
+    host.call('visible', {}).then((v) => { if (ctx) ctx.scheduler.setVisible(v !== false); }, () => {}).finally(() => { visibleAsked = false; });
   }
 
   // §7.8 step 4. Changed documents are counted from the writer (repo.takeChanges().docs: every doc_text write of a
@@ -770,6 +849,8 @@ export function startLeader({ port }) {
   for (const [name, fn] of Object.entries(HANDLERS)) {
     table[name] = async (params, meta) => {
       await gate();
+      // the user is typing: OCR, labels, speech and video start nothing new for 2 s (docs/V2-PLAN.md §5.4)
+      if (name === 'search' && params && params[1] && params[1].mode === 'typing') ctx.scheduler.noteTyping();
       return fn(ctx, ...(params || []));
     };
   }
@@ -789,7 +870,7 @@ export function startLeader({ port }) {
     },
     _state: async () => ({ state }),
     _pagehide: async () => { if (state === 'ready') { state = 'stopped'; shutdown({ orderly: true }); lock.release(); } },
-    _focus: async () => { await gate(); ctx.fs.onFocus(); },
+    _focus: async () => { await gate(); ctx.scheduler.setVisible(true); ctx.fs.onFocus(); },
     _battery: async ([b]) => { if (ctx) ctx.scheduler.setBattery(b || {}); },
     _original: async ([id]) => {
       await gate();
@@ -817,7 +898,7 @@ export function startLeader({ port }) {
       return r && r.root_id != null ? r.root_id : null;
     },
     _flush: async () => { await gate(); await ctx.writer.flush(); if (ctx.userdata.snapshotPending) await ctx.userdata.flushSnapshot(); await ctx.fs.idle(); await ctx.writer.flush(); },
-    _maintain: async () => { await gate(); const n = await ctx.fs.backfillQuickHashes(1000); await maintenance(); return { quickHashes: n }; },
+    _maintain: async () => { await gate(); const n = await services.quickHashes(1000); await maintenance(); return { quickHashes: n }; },
     _snapshot: async () => { await gate(); return ctx.userdata.flushSnapshot(); },
     _writeBackup: async () => { await gate(); return ctx.userdata.writeBackup(); },
     _query: async ([sql, params]) => {
