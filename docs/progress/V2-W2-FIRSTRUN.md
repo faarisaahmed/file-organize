@@ -26,3 +26,8 @@ Status: built; CI check and screenshots pending.
   export can go.
 - `ui/app.js`: remove the unused `onPhase` callback passed to `setupServiceWorker`.
 - `ui/base.css`: `.splash` can move to `css/welcome.css` (its extra rules are there already).
+- W2-SEARCH: `history.replaceState` in `_search.js` counts as a second `framenavigated`, so
+  `tests/web/engine/sw.spec.mjs:269` ("blocked sessionStorage") sees two navigations (no reload happened).
+- W2-MEANING: in web-e2e (fsa) one `embed` task stayed blocked on `needs_model:potion-base-8M` although the model was
+  ready, so the queue never got idle (15 min timeout): the unblock on "model ready" can miss a task blocked just then.
+- W2-PHOTOS: web-e2e finds photos/IMG_5520.heic as `screenshot_text` instead of `photo_text` since the photo labels.

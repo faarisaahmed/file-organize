@@ -133,7 +133,7 @@ export function mount(ctx) {
 
   // ------------------------------------------------------------------------------------------ 1 first run
   const first = (() => {
-    const heading = h('h2', { class: 'hf-title', role: 'status' });
+    const heading = h('h2', { class: 'hf-title', 'aria-live': 'polite' });
     const lede = h('p', { class: 'hf-lede' });
     const close = h('button', { type: 'button', class: 'icon-btn home-x', 'aria-label': 'Hide these examples', title: 'Hide' }, icon('x'));
     const check = h('span', { class: 'hf-check', 'aria-hidden': 'true' }, drawnCheck());

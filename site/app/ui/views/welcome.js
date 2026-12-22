@@ -323,7 +323,7 @@ export function mount(ctx) {
           box.addEventListener('change', () => {
             on.set(c.id, box.checked);
             if (box.checked) startIds(c.ids);
-            else for (const m of modelsOf(c)) if (['downloading', 'verifying', 'preparing'].includes(m.state)) cancelModel(engine, m.id).catch(() => {});
+            else for (const m of modelsOf(c)) if (m.state !== 'ready') cancelModel(engine, m.id).catch(() => {});
             render();
           });
           return { c, hint, el: h('label', { class: 'welcome-feature', for: id, 'data-feature': c.id },
