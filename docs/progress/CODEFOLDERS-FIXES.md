@@ -15,3 +15,14 @@
 | R11 | the Mac refused globs of more than 300 characters, which its own review lists can hold | 4096, as in the browser |
 
 The answer to 'many_ignored' is for that question only: files that vanished meanwhile are asked about on their own.
+
+## CI
+
+- `-f web_linux=true` (dispatch) runs the UI and engine browser specs on Linux, without the fixtures job: made because
+  the macOS runners were not available for hours ("not acquired by Runner", capacity). Run 51099977648: 176 specs ok
+  (one needed its retry: the runner's browser died at launch). The specs and their pictures found three things, fixed:
+  the sheet asked the engine twice when it opened, "Include" on a folder the user had skipped left the row without
+  "Included", wide row gaps on a phone.
+- `-f web_runner=macos-15-intel` is the same input as on main; the fixtures job runs into its 15 minutes there.
+- Dark theme: `--line` has the colour of the sheet background on this branch, so lists in every sheet have no lines.
+  Left to the redesign on main.
