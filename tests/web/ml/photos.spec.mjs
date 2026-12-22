@@ -15,7 +15,7 @@ const CLIP = 'tinyclip-39m';
  * 'label' is a word that equals one of the photo's labels; the UI calls it "Looks like" too.
  */
 const LOOKS = [
-  ['dalmatian', 'photos/IMG_2201.jpg', ['looks']], ['tropical sunset', 'photos/IMG_2205.jpg', ['looks']],
+  ['dalmatian', 'photos/IMG_2201.jpg', ['looks']], ['tropical sunset', 'photos/IMG_2205.jpg', ['looks', 'label']],
   ['snowy mountains', 'photos/IMG_2204.jpg', ['looks', 'label']], ['shop receipt', 'photos/IMG_2203.jpg', ['looks', 'label']],
   ['dog on a beach', 'photos/IMG_2201.jpg'], ['ginger cat on a garden path', 'photos/IMG_2202.jpg'],
   ['sunset with palm trees', 'photos/IMG_2205.jpg'], ['cup of coffee', 'photos/IMG_2206.jpg'],
