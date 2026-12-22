@@ -11,6 +11,12 @@
 // history entries it is not on, so text put there would survive "Delete all Sift data": it is never put there, and
 // removing the one sessionStorage key forgets every search of this tab.
 //
+// Speed: a typed letter searches at once while the engine is idle. While a search is still on its way it waits about as
+// long as those take lately (never more than debounceMs), so a fast engine answers every letter and a slow one gets no
+// more searches than before. The last few answers are kept: deleting a letter shows the earlier rows at once, and a
+// fresh search checks them. A submitted search that takes long (the meaning model still loads) shows the rows of the
+// plain search meanwhile. An answer never replaces that of a newer search.
+//
 // result.typing (v2): true while the text is still being typed or has fewer than 3 characters. Views show "Keep
 // typing", never "Nothing contains", for such a result.
 
@@ -27,6 +33,8 @@ const WIDE_PX = 1000;                 // the inspector is docked from here on (c
 const VIEW_KEY = 'sift.view';         // sessionStorage: this tab's search history
 const SAVE_MS = 300;                  // changes to the current entry (layout, preview) are written together
 const RECENT_MAX = 20;
+const KEPT_MAX = 12;                  // answers to typed searches that are kept (in memory only)
+const PEEK_MS = 200;                  // a submitted search that takes longer than this shows plain rows meanwhile
 const RECENT_SETTLE_MS = 1500;        // a query that settled without Enter counts as a search after this long
 const GRID_GROUPS = new Set(['photos', 'videos']);
 const GRID_IS = new Set(['photo', 'screenshot', 'screen-recording']);
@@ -82,6 +90,12 @@ function createController(ctx) {
   let applying = false;
   let lastError = null;
   const listeners = new Set();
+  let runs = 0;                       // number of the newest search
+  let shownRun = 0;                   // and of the one whose answer is on screen
+  let onTheWay = 0;                   // searches without an answer yet
+  let tripMs = 0;                     // how long typed searches take lately, there and back
+  let shown = null;                   // {raw, res, mode}: the answer on screen as it came
+  const kept = new Map();             // keptKey -> answer of a typed search, the oldest first
 
   function emit(type, data) { for (const fn of listeners) { try { fn(type, data); } catch (e) { console.warn(e); } } }
 
@@ -91,6 +105,16 @@ function createController(ctx) {
     clearTimeout(typingTimer); clearTimeout(settleTimer);
     typingTimer = null; settleTimer = null;
   }
+
+  // ---------------------------------------------------------------- timing and kept answers
+  const typingWait = () => (onTheWay ? Math.min(T.debounceMs, tripMs || T.debounceMs) : 0);
+  const keptKey = (q) => JSON.stringify([q, sortFor(), noCorrect]);
+  function keep(key, raw) {
+    kept.delete(key);
+    kept.set(key, raw);
+    if (kept.size > KEPT_MAX) kept.delete(kept.keys().next().value);
+  }
+  const sameAnswer = (a, b) => a === b || JSON.stringify({ ...a, tookMs: 0 }) === JSON.stringify({ ...b, tookMs: 0 });
 
   // ---------------------------------------------------------------- layout (§3.5 grid auto rule)
   function autoLayout(result) {
@@ -254,6 +278,7 @@ function createController(ctx) {
     if ((st['search.recent'] || []).length) saveRecent([]);
   }
   store.on('settings', (st) => {
+    kept.clear();
     if (st && Array.isArray(st['search.recent'])) recent = null;
     forgetRecentWhenOff(st);
   });
@@ -324,14 +349,16 @@ function createController(ctx) {
 
   let rewritten = null;                 // {from, to}: the query as typed and with its filters moved into pills
 
-  function applyResult(raw, mode, prefer) {
+  /** `asIs`: leave the field alone (the rows of a plain search while the submitted one is still on its way). */
+  function applyResult(raw, mode, prefer, asIs = false) {
     const res = { ...raw, typing: mode === 'typing' || isShortText(plainTextOf()) };
     const q = store.get('q');
     if (!String(q).trim() && res.q !== '') return;               // user cleared the field meanwhile
     const pills = store.get('pills');
     const text = store.get('text');
-    const a = absorb(pills, text, res, mode);
+    const a = asIs ? { changed: false } : absorb(pills, text, res, mode);
     const patch = { result: res };
+    shown = { raw, res, mode };
     if (a.changed) {
       patch.pills = a.pills; patch.text = a.text; patch.q = composeQ(a.pills, a.text);
       rewritten = { from: q, to: patch.q };
@@ -363,19 +390,45 @@ function createController(ctx) {
     const q = store.get('q');
     lastError = null;
     if (!String(q).trim() && !opts.allowEmpty) { showHome(); return null; }
+    const mine = ++runs;
+    const key = keptKey(q);
+    const t0 = performance.now();
+    let peek = null;
+    onTheWay++;
     try {
       const o = { sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) };
       // 'ha' that only settled still matches the start of names; on Enter it is a word, and names only when no file has it
       const short = mode === 'submit' && isShortText(plainTextOf());
+      const on = store.get('result');
+      if (mode === 'submit' && String(q).trim() && !(on && normQuery(on.q) === normQuery(q))) {
+        peek = setTimeout(async () => {
+          let res = null;
+          try { res = await engine.search(q, { ...o, mode: 'typing', channel: 'peek' }); } catch { return; }
+          if (peek !== null && mine === runs && store.get('q') === q && res.total > 0) applyResult(res, 'typing', opts.previewId, true);
+        }, PEEK_MS);
+      }
       let res = await engine.search(q, { ...o, mode: short && opts.typed ? 'typing' : mode });
       if (short && !opts.typed && res.total === 0) res = await engine.search(q, { ...o, mode: 'typing' });
+      if (mine < shownRun) return null;                      // a newer search was faster
+      shownRun = mine;
+      if (mode === 'typing') {
+        const ms = performance.now() - t0;
+        tripMs = tripMs ? tripMs * 0.7 + ms * 0.3 : ms;
+        keep(key, res);
+        if (shown && shown.mode === 'typing' && shown.res === store.get('result') && sameAnswer(shown.raw, res)) return res;
+      }
       applyResult(res, mode, opts.previewId);
       return res;
     } catch (e) {
       if (isSuperseded(e)) return null;
+      if (mine < shownRun) return null;
       lastError = e;
       emit('error', e);
       return null;
+    } finally {
+      onTheWay--;
+      clearTimeout(peek);
+      peek = null;
     }
   }
 
@@ -469,7 +522,13 @@ function createController(ctx) {
         return;
       }
       store.set({ text, q });
-      typingTimer = setTimeout(() => { typingTimer = null; run('typing'); }, T.debounceMs);
+      const wait = typingWait();
+      const go = () => { typingTimer = null; run('typing'); };
+      const old = kept.get(keptKey(q));
+      typingTimer = !old ? setTimeout(go, wait) : setTimeout(() => {
+        typingTimer = setTimeout(go, wait);
+        applyResult(old, 'typing');
+      }, 0);
       settleTimer = setTimeout(() => { settleTimer = null; submit({ typed: true, field: true }); }, T.settleMs);
     },
 
@@ -606,6 +665,7 @@ function createController(ctx) {
     /** Forget this tab's searches (the library is gone): the list, its copy in storage, and what Back would find. */
     forgetView() {
       clearTimeout(saveTimer); saveTimer = null;
+      kept.clear();
       nav.list = [homeEntry()]; nav.i = 0; nav.old = [];
       publishNav();
       const H = sessionHistory();
@@ -658,6 +718,7 @@ function createController(ctx) {
      * Relevance re-ordering that brings older matches into the loaded depth is therefore never counted as new.
      */
     libraryChanged(ids) {
+      kept.clear();
       const res = store.get('result');
       if (!res) return;
       if (base.touched) {
@@ -721,6 +782,7 @@ function createController(ctx) {
      * selection and the preview at once, without waiting for the next live refresh.
      */
     removeIds(ids) {
+      kept.clear();
       const gone = new Set([].concat(ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0));
       if (!gone.size) return 0;
       const res = store.get('result');
