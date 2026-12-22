@@ -134,9 +134,10 @@ class Tally:
         f = self.rules.filter
         with self.rules.lock:
             for rel, why, n, direct in sorted(doubt + rest, key=key):
-                hard = why in exclusions.HARD_REASONS
+                # loose files: 'rel/*' lifts ignore rules only, and at the top it would name files everywhere
+                no = why in exclusions.HARD_REASONS or (direct and (not rel or why not in IGNORE_REASONS))
                 r = {"rel": rel, "reason": why, "files": n, "direct": direct, "project": None,
-                     "include": None if hard or (direct and not rel) else f"{rel}/*" if direct else rel}
+                     "include": None if no else f"{rel}/*" if direct else rel}
                 if direct:
                     pr = f.project_of(f"{rel}/x" if rel else "x")
                     r["project"] = pr["root"] if pr else None

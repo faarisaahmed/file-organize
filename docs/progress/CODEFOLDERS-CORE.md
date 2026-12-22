@@ -66,8 +66,8 @@ New root settings keys (per folder, in the same dict as `exclude`/`namesOnly`):
     files *inside* it still do;
   - dependency, virtualenv, cache and build rules, folder markers and the lockfile/minified/generated names-only rule are
     judged as usual, so `proj/data/node_modules` and `proj/data/env/` (pyvenv.cfg) stay skipped;
-  - `x/**` means `x`; a glob whose last part is only wildcards (`proj/*`, `**`) lifts ignore rules and project build
-    folders but never dependencies, virtualenvs or caches. A glob without `/` names every folder/file of that name.
+  - `x/**` means `x`; a glob whose last part is only wildcards (`proj/*`) names the single files there that an ignore
+    file skips (the review sheet's row "12 files directly in proj"), never a folder, a cache file or a lockfile. A glob without `/` names every folder/file of that name.
   - The glob must name the skipped folder itself: `proj` does not bring back `proj/data`. `exclude` still wins.
 
 ### ScanFilter (needs the folder listings; one per root per scan)

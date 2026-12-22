@@ -9,8 +9,8 @@ classify_why(...) -> (verdict, reason): the same verdict with the reason (REASON
   An `include` glob lifts the soft rule that skipped the very path it names (a dependency store, virtualenv, cache,
   build output, git-ignored folder, or a lockfile/minified/generated file name) and, below that folder, the ignore
   rules written above it. Everything else is still judged below it: including a git-ignored 'proj/data' does not bring
-  back 'proj/data/node_modules'. 'x/**' means 'x'; a glob whose last part is only wildcards never brings back
-  dependencies, virtualenvs or caches. Never lifted: the hard skips (version-control internals, system folders, bundle
+  back 'proj/data/node_modules'. 'x/**' means 'x'; a glob whose last part is only wildcards ('proj/*') names the
+  single files there that an ignore file skips, never a folder, a cache file or a lockfile. Never lifted: the hard skips (version-control internals, system folders, bundle
   insides, junk files), `exclude`, and the private rules.
 These are stateless (a path alone). What needs the folder listings (ignore files, virtualenv markers, project
 roots and their build folders) is ScanFilter: the scanner feeds it each listed folder top-down.
@@ -103,12 +103,12 @@ def _include_glob(glob: str) -> str:
     return g
 
 
-def _names(rs: dict, p: str, tool: bool) -> bool:
-    """True when an `include` glob names the path p itself (not just a folder above it). `tool`: globs whose last part
-    is only wildcards do not count."""
+def _names(rs: dict, p: str, exact: bool) -> bool:
+    """True when an `include` glob names the path p itself (not just a folder above it). `exact`: globs whose last part
+    is only wildcards do not count (always so for folders: 'proj/*' means the loose files of proj, not its build/)."""
     for raw in rs.get("include") or []:
         g = _include_glob(str(raw))
-        if not g or (tool and not g.rsplit("/", 1)[-1].strip("*?")):
+        if not g or (exact and not g.rsplit("/", 1)[-1].strip("*?")):
             continue
         rx = _glob_rx(g)
         if rx.fullmatch(p) or ("/" not in g and rx.fullmatch(p.rsplit("/", 1)[-1])):
@@ -546,7 +546,7 @@ class ScanFilter:
         """The nearest folder above p that an `include` glob names."""
         if not self.rs.get("include"):
             return None
-        return next((a for a in _ancestors_of(p) if _names(self.rs, a, False)), None)
+        return next((a for a in _ancestors_of(p) if _names(self.rs, a, True)), None)
 
     def _git_keeps(self, p: str) -> bool:
         """No rule ignores the folder p; is that git's word that it is committed? Not when git ignores p after all and
@@ -568,7 +568,7 @@ class ScanFilter:
         def ctx():
             if is_dir and p in self._marked:
                 return self._marked[p]
-            if _names(self.rs, p, False):
+            if _names(self.rs, p, is_dir):
                 return None
             ig = self._rule(p, is_dir)
             if ig is not None and not ig["ignored"]:

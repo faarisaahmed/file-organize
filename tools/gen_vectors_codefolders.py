@@ -581,6 +581,11 @@ def exclusions_extra() -> list:
         scans.append({"name": name, "paths": REVIEW_PATHS, "texts": REVIEW_TEXTS, "rootName": "WS",
                       "settings": {"include": inc} if inc else {}, "queries": REVIEW_QUERIES,
                       "explain": [["proj/data/table.txt", False], ["proj/data", True], ["py311/lib", True]]})
+    scans.append({"name": "include the loose files of a folder", "rootName": "WS", "settings": {"include": ["p/*"]},
+                  "paths": ["p/.git/HEAD", "p/.gitignore", "p/package.json", "p/a.log", "p/b.pyc", "p/data/x.csv",
+                            "p/dist/y.js", "p/target/z", "p/sub/c.log", "p/sub/data/w.csv"],
+                  "texts": {"p/.gitignore": "*.log\ndata/\n/dist/\n"}, "explain": [["p/data", True]],
+                  "queries": [["p/data/x.csv", False], ["p/dist/y.js", False], ["p/a.log", False]]})
     scans.append({"name": "nested repos and re-includes", "paths": NESTED_PATHS, "texts": NESTED_TEXTS, "settings": {}})
     for name, st in (("build below an include, none", {}), ("build below an include", {"include": ["a/data", "a/repo", "b/web", "b/own", "b/keep"]}),
                      ("build below an include, deep", {"include": ["a/data", "a/data/sub", "b"]}),

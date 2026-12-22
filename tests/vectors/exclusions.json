@@ -10681,10 +10681,6 @@
      "goapp/bin": null,
      "norules": null,
      "proj": null,
-     "proj/data": null,
-     "proj/data/env": "venv",
-     "proj/data/sub": null,
-     "proj/data/sub/dist": null,
      "proj/src": null,
      "py311": "venv",
      "rust": null,
@@ -10699,14 +10695,20 @@
     },
     "explain": [
      {
+      "line": 1,
+      "pattern": "/data/",
       "project": "proj",
-      "reason": null,
-      "verdict": "index"
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
      },
      {
+      "line": 1,
+      "pattern": "/data/",
       "project": "proj",
-      "reason": null,
-      "verdict": "index"
+      "reason": "gitignore",
+      "source": "proj/.gitignore",
+      "verdict": "skip"
      },
      {
       "project": null,
@@ -10804,27 +10806,6 @@
      {
       "branch": null,
       "detached": null,
-      "kind": "node",
-      "kinds": [
-       "node"
-      ],
-      "markers": [
-       "package.json"
-      ],
-      "name": "sub",
-      "outputs": [
-       "build",
-       "dist",
-       "out",
-       "coverage"
-      ],
-      "parent": "proj",
-      "repo": false,
-      "root": "proj/data/sub"
-     },
-     {
-      "branch": null,
-      "detached": null,
       "kind": "rust",
       "kinds": [
        "rust",
@@ -10914,28 +10895,28 @@
       "build-ambiguous"
      ],
      [
-      "index",
-      null
-     ],
-     [
       "skip",
-      "deps"
-     ],
-     [
-      "skip",
-      "venv"
-     ],
-     [
-      "index",
-      null
+      "gitignore"
      ],
      [
       "skip",
       "gitignore"
      ],
      [
-      "index",
-      null
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "gitignore"
      ]
     ],
     "verdicts": {
@@ -11080,68 +11061,8 @@
       null
      ],
      "proj/data/": [
-      "index",
-      null
-     ],
-     "proj/data/.venv/": [
-      "skip",
-      "venv"
-     ],
-     "proj/data/__pycache__/": [
-      "skip",
-      "cache"
-     ],
-     "proj/data/api.pb.go": [
-      "names_only",
-      "generated"
-     ],
-     "proj/data/env/": [
-      "index",
-      null
-     ],
-     "proj/data/node_modules/": [
-      "skip",
-      "deps"
-     ],
-     "proj/data/package-lock.json": [
-      "names_only",
-      "lockfile"
-     ],
-     "proj/data/raw.log": [
-      "index",
-      null
-     ],
-     "proj/data/sub/": [
-      "index",
-      null
-     ],
-     "proj/data/sub/.gitignore": [
-      "index",
-      null
-     ],
-     "proj/data/sub/README.md": [
-      "index",
-      null
-     ],
-     "proj/data/sub/dist/": [
-      "index",
-      null
-     ],
-     "proj/data/sub/dist/x.js": [
-      "index",
-      null
-     ],
-     "proj/data/sub/package.json": [
-      "index",
-      null
-     ],
-     "proj/data/sub/secret.cfg": [
       "skip",
       "gitignore"
-     ],
-     "proj/data/table.txt": [
-      "index",
-      null
      ],
      "proj/package.json": [
       "index",
@@ -11370,6 +11291,162 @@
     "proj/data/sub/.gitignore": "secret.cfg\n",
     "rust/.gitignore": "!*.txt\n",
     "tracked/.gitignore": "node_modules/\n"
+   }
+  },
+  {
+   "explain": [
+    [
+     "p/data",
+     true
+    ]
+   ],
+   "fn": "scan",
+   "name": "include the loose files of a folder",
+   "out": {
+    "entered": {
+     "": null,
+     "p": null,
+     "p/sub": null,
+     "p/target": null
+    },
+    "explain": [
+     {
+      "line": 2,
+      "pattern": "data/",
+      "project": "p",
+      "reason": "gitignore",
+      "source": "p/.gitignore",
+      "verdict": "skip"
+     }
+    ],
+    "projects": [
+     {
+      "branch": null,
+      "detached": null,
+      "kind": "node",
+      "kinds": [
+       "node",
+       "git"
+      ],
+      "markers": [
+       "package.json",
+       ".git/"
+      ],
+      "name": "p",
+      "outputs": [
+       "build",
+       "dist",
+       "out",
+       "coverage"
+      ],
+      "parent": null,
+      "repo": true,
+      "root": "p"
+     }
+    ],
+    "queries": [
+     [
+      "skip",
+      "gitignore"
+     ],
+     [
+      "skip",
+      "build-ambiguous"
+     ],
+     [
+      "index",
+      null
+     ]
+    ],
+    "verdicts": {
+     "p/": [
+      "index",
+      null
+     ],
+     "p/.git/": [
+      "skip",
+      "vcs"
+     ],
+     "p/.gitignore": [
+      "index",
+      null
+     ],
+     "p/a.log": [
+      "index",
+      null
+     ],
+     "p/b.pyc": [
+      "skip",
+      "cache"
+     ],
+     "p/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p/dist/": [
+      "skip",
+      "build-ambiguous"
+     ],
+     "p/package.json": [
+      "index",
+      null
+     ],
+     "p/sub/": [
+      "index",
+      null
+     ],
+     "p/sub/c.log": [
+      "skip",
+      "gitignore"
+     ],
+     "p/sub/data/": [
+      "skip",
+      "gitignore"
+     ],
+     "p/target/": [
+      "index",
+      null
+     ],
+     "p/target/z": [
+      "index",
+      null
+     ]
+    }
+   },
+   "paths": [
+    "p/.git/HEAD",
+    "p/.gitignore",
+    "p/package.json",
+    "p/a.log",
+    "p/b.pyc",
+    "p/data/x.csv",
+    "p/dist/y.js",
+    "p/target/z",
+    "p/sub/c.log",
+    "p/sub/data/w.csv"
+   ],
+   "queries": [
+    [
+     "p/data/x.csv",
+     false
+    ],
+    [
+     "p/dist/y.js",
+     false
+    ],
+    [
+     "p/a.log",
+     false
+    ]
+   ],
+   "rootName": "WS",
+   "settings": {
+    "include": [
+     "p/*"
+    ]
+   },
+   "texts": {
+    "p/.gitignore": "*.log\ndata/\n/dist/\n"
    }
   },
   {

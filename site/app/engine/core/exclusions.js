@@ -93,11 +93,12 @@ function includeGlob(raw) {
   return g;
 }
 
-/** An `include` glob names the path p itself; `tool`: globs whose last part is only wildcards do not count. */
-function namesPath(rs, p, tool) {
+/** An `include` glob names the path p itself; `exact`: globs whose last part is only wildcards do not count (always so
+ * for folders: 'proj/*' means the loose files of proj, not its build/). */
+function namesPath(rs, p, exact) {
   for (const raw of rs.include || []) {
     const g = includeGlob(String(raw));
-    if (!g || (tool && /^[*?]*$/.test(g.slice(g.lastIndexOf('/') + 1)))) continue;
+    if (!g || (exact && /^[*?]*$/.test(g.slice(g.lastIndexOf('/') + 1)))) continue;
     const rx = globRx(g);
     if (rx.test(p) || (!g.includes('/') && rx.test(p.slice(p.lastIndexOf('/') + 1)))) return true;
   }
@@ -506,7 +507,7 @@ export class ScanFilter {
   /** The nearest folder above p that an `include` glob names, or null. */
   includedAbove(p) {
     if (!(this.rs.include || []).length) return null;
-    for (let a = parentOf(p); a; a = parentOf(a)) if (namesPath(this.rs, a, false)) return a;
+    for (let a = parentOf(p); a; a = parentOf(a)) if (namesPath(this.rs, a, true)) return a;
     return null;
   }
 
@@ -527,7 +528,7 @@ export class ScanFilter {
   level(p, isDir) {
     const ctx = () => {
       if (isDir && this.marked.has(p)) return this.marked.get(p);
-      if (namesPath(this.rs, p, false)) return null;
+      if (namesPath(this.rs, p, isDir)) return null;
       const ig = this.rule(p, isDir);
       if (ig && !ig.ignored) return null; // re-included by a '!' line: keep, even a build folder
       if (isDir) {
