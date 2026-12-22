@@ -162,7 +162,7 @@ test('provider: follows the library (added, changed, removed), repeats a query w
   p.onLibrary([1300]);
   assert.deepEqual((await find(p, 'Dog on a beach')).map((h) => h.id), [7]);
   assert.equal(s.st.embeds, 1);
-  assert.deepEqual(await find(p, 'IMG_4821'), []);
+  for (const q of ['IMG_4821', '"dog on a beach"', 'dog on a -beach', 'dog OR beach']) assert.deepEqual(await find(p, q), [], q);
   assert.equal(s.st.embeds, 1);
   await p.close();
 });

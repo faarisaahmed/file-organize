@@ -8,8 +8,10 @@
 // and ctx.capabilitiesChanged() tells the page. Files changed while a load or refresh runs are queued, not lost.
 import { fromF16 } from '../../core/embed.js';
 import { CLIP_MODEL, CLIP_TAG, DIM, createVectorIndex, describes, normalizeRows, queryTexts } from '../ml/clip.js';
+import { plainWords } from './semantic.js';
 
 const PAGE = 500;                  // rows per read, so the leader answers other calls in between
+const FILTERED_TOP = 400;          // with filter chips: more candidates, search_flow drops those the filters exclude
 const CACHE = 50;                  // query vectors kept (paging, sorting and going back repeat a query)
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
@@ -106,12 +108,13 @@ export function createVisualProvider() {
     },
 
     /** Submitted searches only: [{id, score, col, charStart, charEnd}], best first. */
-    async candidates(q, { text } = {}) {
-      if (!ctx || closed || !installed() || !describes(text)) return [];
+    async candidates(q, { text, chips = [] } = {}) {
+      // "exact words", -word, OR, ocr:… ask for exactly that: a photo that only looks like it would break the search
+      if (!ctx || closed || !installed() || !describes(text) || !plainWords(q, chips)) return [];
       if (stale.size || !loaded) await refresh();
       if (!vectors.size) return [];
       const [v, table] = await Promise.all([vectorOf(text), ctx.ml.labelTable()]);
-      return vectors.search(v, table).map((h) => ({ ...h, col: 'image', charStart: 0, charEnd: 0 }));
+      return vectors.search(v, table, chips && chips.length ? { topK: FILTERED_TOP } : {}).map((h) => ({ ...h, col: 'image', charStart: 0, charEnd: 0 }));
     },
 
     /** Files changed or removed: read their vectors again. */

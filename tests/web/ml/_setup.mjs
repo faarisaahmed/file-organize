@@ -1,7 +1,8 @@
 // Shared setup for the P09 browser ML specs (docs/SPEC.md §14.1 P09). Owner: P09.
 // Builds the real site (tools/build-site.mjs --no-vendor-check) into a temp dir, then adds, test-only:
 //   app/__p09__/            harness page + worker (fixtures/harness.*, fixtures/mlhost.js)
-//   app/__p09__/fx/         the generated fixtures (tools/make_fixtures.py; generated when missing)
+//   app/__p09__/fx/         the generated fixtures (tools/make_fixtures.py; generated when missing), and under
+//                           clip/ the photos of tests/web/ml/fixtures/photos
 //   app/models/<id>/<name>  model files copied from the model cache (node_modules/.cache/sift-models/<sha256>,
 //                           filled by tools/build-site.mjs --models), so the in-app
 //                           downloader fetches them from this origin exactly as from GitHub Pages
@@ -11,12 +12,15 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, copyF
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchModels } from '../../../tools/build-site.mjs';
 import { startServer, requestLog, collectErrors } from '../lib.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const MODEL_CACHE = path.join(ROOT, 'node_modules/.cache/sift-models');
 export const CATALOG = JSON.parse(readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8'));
+/** Small CC0 photos named like a camera names them (sources: README.md there). */
+export const PHOTOS = path.join(HERE, 'fixtures/photos');
 export const SPEECH_TEXT = 'The passport is in the blue drawer next to the lighthouse photo';
 
 export function fixturesDir() {
@@ -43,6 +47,33 @@ export function modelAvailable(id) {
 }
 
 /**
+ * Put models in the model cache when they are missing (CI's web job starts without one): the pinned build-time fetch
+ * and derivation of tools/build-site.mjs, for these ids only. A lock keeps two spec files from doing it twice at once.
+ */
+export async function ensureModels(ids) {
+  const missing = () => ids.filter((id) => !modelAvailable(id));
+  if (!missing().length) return;
+  const lock = path.join(MODEL_CACHE, '.ensure-models.lock');
+  mkdirSync(MODEL_CACHE, { recursive: true });
+  const until = Date.now() + 8 * 60000;
+  for (;;) {
+    try { mkdirSync(lock); break; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      if (Date.now() > until) throw new Error(`${lock} is held by another test run (delete it if none is running)`);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  const out = mkdtempSync(path.join(os.tmpdir(), 'sift-models-'));
+  try {
+    const want = missing();
+    if (want.length) await fetchModels(out, { spec: { models: CATALOG.models.filter((m) => want.includes(m.id)) } });
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
+/**
  * @param {{models?:string[], tamper?:{id:string, name:string}}} [o] models to place on the server (default: all
  *   that are cached); tamper flips one byte of one served file (hash-mismatch test).
  */
@@ -53,6 +84,7 @@ export async function setup(o = {}) {
   mkdirSync(p09, { recursive: true });
   for (const f of ['harness.html', 'harness.js', 'mlhost.js']) copyFileSync(path.join(HERE, 'fixtures', f), path.join(p09, f));
   cpSync(fixturesDir(), path.join(p09, 'fx'), { recursive: true });
+  cpSync(PHOTOS, path.join(p09, 'fx/clip'), { recursive: true });
   const ids = o.models || CATALOG.models.map((m) => m.id).filter(modelAvailable);
   for (const id of ids) {
     const m = CATALOG.models.find((x) => x.id === id);
