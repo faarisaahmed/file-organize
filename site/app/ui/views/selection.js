@@ -272,9 +272,10 @@ export function mount(ctx) {
     const input = h('input', { type: 'text', class: 'pop-input name-input', 'aria-label': 'New name', 'data-autofocus': '', spellcheck: 'false', disabled: true });
     const current = h('p', { class: 'pop-current' }, 'Loading…');
     const reason = h('p', { class: 'pop-hint' });
+    const about = h('p', { class: 'pop-hint', hidden: true });                 // what this browser does to a renamed file
     const status = h('p', { class: 'pop-status', role: 'status' });
     const ok = h('button', { type: 'submit', class: 'btn primary', disabled: true }, 'Rename');
-    const form = h('form', { class: 'pop-form' }, h('h2', { class: 'pop-title' }, 'Rename'), current, input, reason, status,
+    const form = h('form', { class: 'pop-form' }, h('h2', { class: 'pop-title' }, 'Rename'), current, input, reason, about, status,
       h('div', { class: 'pop-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => store.set({ popover: null }) }, 'Cancel'), ok));
     put(frame.body, form);
     let cur = '';
@@ -290,6 +291,8 @@ export function mount(ctx) {
         dom.clear(reason);
         const better = Boolean(s && s.suggested && s.suggested !== cur);
         put(reason, better ? dom.icon('sparkle') : null, better ? s.reason || 'Suggested from what is inside the file.' : 'Sift has no better name to suggest.');
+        about.textContent = (s && s.note) || '';
+        about.hidden = !about.textContent;
         reposition(frame, store.get('popover') && store.get('popover').anchor);
         input.disabled = false; ok.disabled = false;
         input.focus();

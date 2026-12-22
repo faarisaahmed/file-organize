@@ -14,7 +14,7 @@ import { nameKey, sanitize, resolveConflict, expandTemplate, shortenName, window
 import { classify } from '../../core/exclusions.js';
 import { sha256Hex } from '../../core/sha256.js';
 import { WIN_MAX_PATH } from '../platform.js';
-import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, isInTrash, TRASH_DIR, MIN_NAME_ROOM } from './fsa-ops.js';
+import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, movedIdentity, isInTrash, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
 
 export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
 export const TEMPLATES = Object.freeze(['{yyyy}/{mm}', '{yyyy}']);
@@ -36,6 +36,7 @@ export const MSG = Object.freeze({
   large: 'This changes more than 1,000 files.',
   names_only: 'Some of these files are private (Sift keeps only their names).',
   windows_names: 'Some names were changed because Windows does not allow them. Each one says why.',
+  windows_dates: 'On Windows the browser gives every file it moves or renames today\u2019s modified date and marks it as downloaded from the internet. Undo does not bring the old date back.',
 });
 
 const nfc = (s) => String(s).normalize('NFC');
@@ -139,7 +140,7 @@ async function pool(list, n, fn) {
 
 /**
  * @param {object} env {db, journal, now, tz, maxOps, ttlSec, sensitive:boolean, roots:{row(id), handle(id)},
- *   isApplying(batchId), windows:boolean, pathLimit(rootId, {measure})}
+ *   isApplying(batchId), windows:boolean, pathLimit(rootId, {measure, guess})}
  * @param {object} req validated request
  * @param {object} [extra] {finishOf: batchRow} for recovery 'finish' plans
  * @returns {Promise<object>} PlanRec (internal; toJSON() gives the §6.1 Plan)
@@ -238,7 +239,7 @@ export async function buildPlan(env, req, extra = {}) {
         const [folder, want] = jo.kind === 'trash' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
         ops.push({ seq: jo.seq, kind: jo.kind, fileId: row ? row.id : jo.fileId, rootId: b.root_id, src, folder, want, pre: jo.pre,
           status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1), journalSeq: jo.seq,
-          fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true });
+          fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null });
       }
     } else {
       if (b.state === 'undone' || env.journal.undoneBy(b.id)) throw new SiftError(ERR.CONFLICT, 'This change was already undone', { reason: 'already_undone' });
@@ -255,7 +256,7 @@ export async function buildPlan(env, req, extra = {}) {
         ops.push({ kind: INV[jo.kind], fileId: row ? row.id : null, rootId: b.root_id, src, folder: INV[jo.kind] === 'trash' ? null : folder,
           want: INV[jo.kind] === 'trash' ? null : want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
           size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1),
-          origSeq: jo.seq, checkIdentity: true, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
+          origSeq: jo.seq, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
       }
     }
   }
@@ -308,6 +309,11 @@ export async function buildPlan(env, req, extra = {}) {
           o.pre = { size: st.size, lastModified: st.lastModified };
           return;
         }
+        if (st && o.movedSince != null && movedIdentity(st, o.pre, { windows: env.windows, since: o.movedSince })) {
+          // Sift's own temp name: what lies there now is what the executor checks again
+          o.pre = { ...o.pre, size: st.size, mtime: st.lastModified / 1000, lastModified: st.lastModified };
+          return;
+        }
         if (!sameIdentity(st, o.pre)) {
           o.status = 'skip';
           o.reason = op === 'undo' ? R_CHANGED : 'changed since planning';
@@ -323,14 +329,14 @@ export async function buildPlan(env, req, extra = {}) {
       // journal) still re-hashes against the kept file and writes the union (same place as the Mac's pre.keep)
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
-    await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { measure: false }) } : null);
+    await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { guess: undoOf == null && continueBatch == null }) } : null);
   }
 
   // display paths and warnings
   const sens = env.sensitive;
   const settings = { ...(root ? rootSettings(root) : { exclude: [], namesOnly: [] }), windows: Boolean(env.windows) };
   for (const o of ops) {
-    const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(2).join('/')}` : joinRel(rootName || '', rel));
+    const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(rel.split('/').length > 2 ? 2 : 1).join('/')}` : joinRel(rootName || '', rel));
     o.displaySrc = o.src ? show(o.src) : '(unknown file)';
     if (o.kind === 'trash') o.displayDst = null;
     else o.displayDst = show(o.dst || (o.folder != null && o.want ? joinRel(o.folder, o.want) : null));
@@ -345,6 +351,7 @@ export async function buildPlan(env, req, extra = {}) {
   warn('outside_root', run.filter((o) => o.outsideRoot).length);
   warn('large', run.length > 1000 ? run.length : 0);
   warn('names_only', run.filter((o) => o.namesOnly).length);
+  warn('windows_dates', env.windows ? run.length : 0);
   warn('windows_names', run.filter((o) => o.winNote).length);
 
   const now = env.now();
@@ -413,9 +420,10 @@ async function resolveDestinations(handle, ops, op, windows = null) {
   const folderFor = async (folder) => {
     if (!folders.has(folder)) {
       let out = folder;
-      if (windowsPath(folder) !== folder) {
+      const deep = folder.length > windows.limit - FOLDER_SPARE;
+      if (deep || windowsPath(folder) !== folder) {
         const there = await maybeDir(handle, folder).catch(() => null);
-        if (!there) out = windowsPath(folder);
+        if (!there) out = deep ? null : windowsPath(folder);
       }
       folders.set(folder, out);
     }
@@ -426,6 +434,7 @@ async function resolveDestinations(handle, ops, op, windows = null) {
     const [srcFolder, srcName] = splitRel(o.fromTemp ? o.origSrc : o.src);
     if (windows) {
       const folder = await folderFor(o.folder);
+      if (folder === null) { o.status = 'skip'; o.reason = R_TOO_LONG; continue; }
       if (folder !== o.folder) { o.winNote = windowsNote(o.folder.split('/').find((p) => windowsName(p) !== p)); o.folder = folder; }
       const want = windowsName(o.want);
       if (want !== o.want && !(o.folder === srcFolder && o.want === srcName)) { o.winNote = windowsNote(o.want); o.want = want; }
@@ -445,13 +454,15 @@ async function resolveDestinations(handle, ops, op, windows = null) {
     const all = new Set([...taken, ...mine]);
     let name = resolveConflict(o.want, all);
     if (windows) {
-      const room = windows.limit - (o.folder ? o.folder.length + 1 : 0);
-      if (name.length > room && room >= MIN_NAME_ROOM) {
+      let room = windows.limit - (o.folder ? o.folder.length + 1 : 0);
+      // a folder that is there has at least this much room, whatever was guessed about its place on the disk
+      if (name.length > room && room < FOLDER_SPARE - 1 && (await maybeDir(handle, o.folder).catch(() => null))) room = FOLDER_SPARE - 1;
+      if (name.length > room) {
         // (5: room for a " (2)" behind a name that is taken)
         const short = shortenName(o.want, room - 5);
         if (short) { o.want = short; name = resolveConflict(short, all); o.winNote = `Shortened: a whole path can have ${WIN_MAX_PATH} characters on Windows.`; }
       }
-      if (name.length > room || room < MIN_NAME_ROOM) { o.status = 'skip'; o.reason = R_TOO_LONG; continue; }
+      if (name.length > room) { o.status = 'skip'; o.reason = R_TOO_LONG; continue; }
     }
     o.dst = joinRel(o.folder, name);
     if (name !== o.want) o.status = 'renamed';

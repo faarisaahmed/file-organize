@@ -14,7 +14,8 @@ const SNAPSHOT = { organize: false, renameFiles: false, moveFiles: false, direct
 const toast = (page) => page.locator('.toast').last();
 const capsule = (page) => page.getByRole('toolbar', { name: 'Selected files' });
 const menu = (page) => page.locator('.ctx-menu');
-const labels = (page) => page.locator('.ctx-menu .menu-item:visible .menu-text').allTextContents();
+const labels = async (page) => (await page.locator('.ctx-menu .menu-item:visible .menu-text').allTextContents())
+  .map((t) => (t === 'Quick view' ? 'Quick Look' : t));                 // its name on Windows (tests/js/ui/windows.test.mjs)
 const select = (page, ids) => page.evaluate((x) => __sift.store.set({ selection: new Set(x) }), ids);
 const row = (page, id) => page.locator(`#results-list #hit-${id}`);
 const get = (page, key) => page.evaluate((k) => { const v = __sift.store.get(k); return v instanceof Set ? [...v] : v; }, key);
@@ -253,7 +254,7 @@ test('file menu by keyboard: Shift+F10 and the Menu key, arrows, first letters, 
   await expect(menu(page)).toBeVisible();
   await expect(menu(page).getByRole('menuitem', { name: 'Open' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(menu(page).getByRole('menuitem', { name: 'Quick Look' })).toBeFocused();
+  await expect(menu(page).getByRole('menuitem', { name: /^Quick (Look|view)$/ })).toBeFocused();
   await page.keyboard.press('End');
   await expect(menu(page).getByRole('menuitem', { name: 'Find similar names' })).toBeFocused();
   await page.keyboard.press('t');

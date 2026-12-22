@@ -172,8 +172,9 @@ export function planDecorate(cq, ids, segCols, shared = null, long = 0) {
  * of the texts with a match there. highlight() copies the text once per match, so a book that says "report" on every page
  * takes seconds; its first match is on the first pages. expr: the words of the query, without columns. */
 export function planFirstMarks(ids, col, expr, chars) {
-  return [["CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []],
-    ['DELETE FROM temp.sift_first', []],
+  // dropped, not emptied: deleting a row of an FTS table reads its text word by word once more
+  return [['DROP TABLE IF EXISTS temp.sift_first', []],
+    ["CREATE VIRTUAL TABLE temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []],
     [`INSERT INTO temp.sift_first(rowid, t) SELECT file_id, substr(${col}, 1, ${int(chars)}) FROM doc_text ` +
       `WHERE file_id IN (${qs(ids.length)})`, [...ids]],
     ['SELECT rowid AS id, highlight(sift_first, 0, char(2), char(3)) AS hl FROM temp.sift_first WHERE sift_first MATCH ?', [expr]]];

@@ -1,4 +1,4 @@
-// Long documents in core/search_flow.js (firstMarks): only the start of a text of more than 16,000 characters is
+// Long documents in core/search_flow.js (firstMarks): only the start of a text of more than 100,000 characters is
 // highlighted, up to its first match. The page and the snippet must be those of that match, wherever it is. Twin:
 // tests/py/core/test_search_long.py; tools/bench_search.py compares both engines on whole libraries.
 import { ROOT, readJson, shared, NOW } from './_util.mjs';
@@ -32,7 +32,7 @@ test('the first match of a long text is found, shown and located, wherever it is
   const root = d.selectValue('SELECT min(id) FROM roots');
   const id = (i) => 9000 + i;
   PLACES.forEach((at, i) => {
-    const cp = Array.from('𝒙yz déjà gamma seawall wide '.repeat(3400)).slice(0, 90000);
+    const cp = Array.from('𝒙yz déjà gamma seawall wide '.repeat(4800)).slice(0, 120000);
     const word = `${at ? ' ' : ''}zebrafinch${i} colony `;
     cp.splice(Math.max(0, at - 1), word.length, ...word);
     const name = `long${i}.pdf`;

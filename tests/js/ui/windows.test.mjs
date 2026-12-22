@@ -55,10 +55,13 @@ test('shortcuts sheet: only what this computer and this engine can do', async ()
   assert.ok(win.includes('Del: Move to Sift Trash (asks first)'));
   assert.ok(win.includes('K: Play / pause'));
   assert.equal(win.some((r) => /Finder|\u232b|Alt\+Space/.test(r)), false);
-  const mac = rows({ systemTrash: true, organize: true, revealInFileManager: true }, { mac: true });
+  assert.ok(win.includes('Space: Quick view'));                      // Quick Look is a Mac word
+  assert.equal(win.some((r) => /Quick Look/.test(r)), false);
+  const mac = rows({ systemTrash: true, quickLook: true, organize: true, revealInFileManager: true }, { mac: true });
   assert.ok(mac.includes('Mod+Enter: Show in Finder (Mac app)'));
   assert.ok(mac.includes('Mod+\u232b: Move to Trash (asks first)'));
   assert.ok(mac.includes('K or Alt+Space: Play / pause'));
+  assert.ok(mac.includes('Space: Quick Look'));
 });
 
 test('a refused folder: what to do instead, without the Mac app', async () => {

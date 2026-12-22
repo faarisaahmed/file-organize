@@ -24,7 +24,7 @@ import { nameKey, resolveConflict, shortenName } from '../../core/naming.js';
 import { hashBlob } from '../stages/hash.js';
 import { ulid } from './journal.js';
 import { splitRel, joinRel, statAt, fileAt, listKeysAt, sameIdentity, moveNoOverwrite, tempName, trashRel, journalRel,
-  writeJson, isOpenElsewhere, TRASH_DIR, MIN_NAME_ROOM } from './fsa-ops.js';
+  writeJson, isOpenElsewhere, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
 
 const MAX_SUFFIX = 99;
 const EMIT_MS = 250;
@@ -156,14 +156,14 @@ async function runOps(env, plan, batchId, root, handle, run) {
     let want;
     if (o.kind === 'trash') {
       [folder, want] = splitRel(trashRel(batchId, o.src));
-      if (folder.length + 1 + Math.max(want.length, MIN_NAME_ROOM) > limit) {
+      if (folder.length + 1 + want.length > limit || folder.length > limit - FOLDER_SPARE) {
         // the file's folders inside `_Sift Trash/<batch>` make its path too long: straight into the batch folder (undo
         // goes by the journal's paths, not by the place in the trash)
         folder = joinRel(TRASH_DIR, batchId);
         want = shortenName(want, limit - folder.length - 1) || want;
       }
     } else [folder, want] = splitRel(o.dst);
-    if (folder.length + 1 + Math.max(want.length, MIN_NAME_ROOM) > limit) {
+    if (folder.length + 1 + want.length > limit) {
       throw new SiftError(ERR.BAD_REQUEST, 'The path would be too long for Windows', { reason: 'path_too_long' });
     }
     let name = want;
@@ -176,8 +176,16 @@ async function runOps(env, plan, batchId, root, handle, run) {
     const twoStep = overwrites !== false || o.caseOnly || o.fromTemp;
     // a file finishing from its temp name keeps that temp name (recovery looks for it in the source, temp and
     // destination folders, so it is never at a name the journal does not know)
-    const temp = o.fromTemp ? splitRel(o.src)[1] : twoStep ? tempName(name, `${batchId.slice(-6)}-${o.seq}`, limit - folder.length - 1) : null;
-    const tempRel = temp ? joinRel(folder, temp) : null;
+    const opId = `${batchId.slice(-6)}-${o.seq}`;
+    const room = limit - folder.length - 1;
+    let temp = o.fromTemp ? splitRel(o.src)[1] : twoStep ? tempName(name, opId, room) : null;
+    let tempDir = folder;
+    if (temp && temp.length > room) {
+      // no room for a temp name beside a file that is this deep (Windows): `_Sift Trash` has a short path
+      tempDir = TRASH_DIR;
+      if (!o.fromTemp) temp = tempName(name, opId, limit - tempDir.length - 1);
+    }
+    const tempRel = temp ? joinRel(tempDir, temp) : null;
     let resultNow = joinRel(folder, name);
     journal.setIntent(batchId, o.seq, resultNow, tempRel);
     await hit(o.seq, 'after_intent');
@@ -185,7 +193,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
     let res;
     try {
       res = await moveNoOverwrite(handle, o.src, folder, name, {
-        overwrites: overwrites !== false, temp,
+        overwrites: overwrites !== false, temp, tempDir,
         onTemp: fault ? () => hit(o.seq, 'at_temp') : null,
         onConflict: async (busy) => {
           taken.add(nameKey(busy));

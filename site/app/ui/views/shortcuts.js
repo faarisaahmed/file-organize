@@ -2,6 +2,7 @@
 // Owner: W3-SHEETS (was P12). ⌘ is shown as Ctrl and ⌥ as Alt outside macOS (keys.isMac).
 import { put, bind, bindSheet, typingIn } from './toasts.js';
 import { kitSheet } from './helpers.js';
+import { quickLookName } from '../keys.js';
 
 export const KEYS = [{ combo: '?', scope: 'global', label: 'Shortcuts' }];
 
@@ -48,6 +49,7 @@ export function tableFor(caps = {}, { mac = true, windows = false } = {}) {
   return TABLE.map(([title, rows]) => [title, rows.filter(([, what]) => !what.startsWith('Show in Finder') || caps.revealInFileManager).map(([combos, what]) => {
     let keysOf = combos;
     if (what.startsWith('Play') && windows) keysOf = [['K']];                       // Alt Space opens the window menu
+    if (what === 'Quick Look') return [keysOf, quickLookName(caps, windows)];
     if (what.startsWith('Move to Trash') && !mac) keysOf = [['Del']];
     return [keysOf, sift ? what.replace('Move to Trash', 'Move to Sift Trash')
       : windows ? what.replace('Trash', 'Recycle Bin').replace('Finder (Mac app)', 'Explorer') : what];

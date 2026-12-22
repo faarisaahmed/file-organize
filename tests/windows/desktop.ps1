@@ -42,14 +42,23 @@ switch ($Action) {
       foreach ($w in Windows) {
         $dlg = if ($w.Current.ClassName -eq '#32770') { $w } else { $w.FindFirst($Sub, (Cond $A::ClassNameProperty '#32770')) }
         if (-not $dlg) { continue }
-        $edit = $dlg.FindFirst($Sub, (Cond $A::AutomationIdProperty '1152'))
-        $ok = $dlg.FindFirst($Sub, (Cond $A::AutomationIdProperty '1'))
-        if (-not $edit -or -not $ok) { continue }
+        # the "Folder:" box and the button, whatever kind of control this Windows makes of them
+        $all = @($dlg.FindAll($Sub, [Windows.Automation.Condition]::TrueCondition))
+        $edit = $all | Where-Object { $_.Current.AutomationId -eq '1152' -and $_.GetSupportedPatterns().Id -contains [Windows.Automation.ValuePattern]::Pattern.Id } | Select-Object -First 1
+        $ok = $all | Where-Object { $_.Current.AutomationId -eq '1' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+        if (-not $ok) { continue }
         "dialog: $($dlg.Current.Name)"
-        $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Arg)
-        Start-Sleep -Milliseconds 300
-        $ok.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-        "answered with: $($ok.Current.Name)"; exit 0
+        $name = $ok.Current.Name
+        # plain Win32 controls that offer no UI Automation patterns: what a person types and clicks arrives as window messages
+        Add-Type -Namespace Sift -Name Win32 -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, string l);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+'@
+        if (-not $edit) { $edit = $all | Where-Object { $_.Current.AutomationId -eq '1152' } | Select-Object -First 1 }
+        [void][Sift.Win32]::SendMessageW([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Arg)      # WM_SETTEXT
+        Start-Sleep -Milliseconds 400
+        [void][Sift.Win32]::PostMessageW([IntPtr]$ok.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)  # BM_CLICK
+        "answered with: $name"; exit 0
       }
       Start-Sleep -Milliseconds 400
     }

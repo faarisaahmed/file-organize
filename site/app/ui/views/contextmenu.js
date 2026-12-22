@@ -8,6 +8,7 @@ import { applyCapabilities } from '../../engine/contract.js';
 import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
 import { controller } from './preview/_search.js';
+import { quickLookName } from '../keys.js';
 import { BIN, FILE_MANAGER } from '../words.js';
 
 export const KEYS = [{ combo: 'Shift+F10', scope: 'list', label: 'File menu' }];
@@ -77,7 +78,7 @@ export function menuItems(ids, caps = {}, file = null, mac = true) {
   return [
     // a browser lets one click open one tab
     many && !native ? null : { act: 'open', ...open, key: many ? '' : mac ? '↩' : 'Enter' },
-    many ? null : { act: 'quicklook', label: 'Quick Look', icon: 'eye', key: 'Space' },
+    many ? null : { act: 'quicklook', label: quickLookName(caps), icon: 'eye', key: 'Space' },
     { act: 'reveal', label: `Show in ${FILE_MANAGER}`, icon: 'reveal', cap: 'revealInFileManager', key: many ? '' : mac ? '⌘↩' : 'Ctrl+Enter' },
     { sep: true },
     { act: 'tag', label: 'Tag…', icon: 'tag', key: 'T' },

@@ -388,7 +388,7 @@ test('shortcuts sheet: the palette, the sidebar, Quick Look and the file menu, i
   await boot(page);
   await page.evaluate(() => __sift.store.set({ sheet: 'shortcuts' }));
   const s = page.locator('.shortcuts-sheet');
-  for (const t of ['Search, with suggestions and commands', 'Show or hide the sidebar', 'Quick Look', 'Menu for this file']) await expect(s.getByText(t, { exact: true })).toBeVisible();
+  for (const t of ['Search, with suggestions and commands', 'Show or hide the sidebar', /^Quick (Look|view)$/, 'Menu for this file']) await expect(s.getByText(t, { exact: true })).toBeVisible();
   expect(await s.locator('kbd:not(.kbd)').count()).toBe(0);
   // each key sits on the line of its action
   const dy = await s.locator('.shortcut-list').first().evaluate((dl) => [...dl.querySelectorAll('dt')].map((dt) => {

@@ -27,7 +27,7 @@
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center; height: var(--h-toolbar); padding-right: 36px;
   background: var(--bg-raised); font-size: var(--fs-headline); font-weight: var(--fw-semibold); letter-spacing: -.01em;
 }
-.settings-group + .settings-group, .settings-panel > .tech-details { margin-top: var(--s5); }
+.settings-group + .settings-group, .settings-group + .install-slot:not(:empty), .install-slot:not(:empty) + .settings-group, .settings-panel > .tech-details { margin-top: var(--s5); }
 .settings-group > * { margin: 0; }
 .settings-group > * + * { margin-top: var(--s2); }
 .settings-group > .section-lede + .model-list { margin-top: var(--s3); }

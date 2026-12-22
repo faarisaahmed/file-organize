@@ -15,6 +15,7 @@ import { moduleFor, loadModule, wordRanges, hasAnyText, openLabel, queryOf, whyM
 import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
+import { quickLookName } from '../keys.js';
 import { BIN, FILE_MANAGER } from '../words.js';
 
 export { moduleFor };
@@ -164,7 +165,7 @@ export function mount(ctx) {
     const f = file;
     const hasQ = Boolean(String(store.get('q') || '').trim());
     return [
-      { label: 'Quick Look', icon: 'eye', key: 'Space', run: () => quickLook(f.id) },
+      { label: quickLookName(caps), icon: 'eye', key: 'Space', run: () => quickLook(f.id) },
       { label: 'Rename…', run: () => act(ctx, 'rename', [f.id], anchor), hidden: !caps.renameFiles },
       { label: 'Move…', icon: 'folder', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
       { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },

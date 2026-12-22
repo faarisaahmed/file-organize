@@ -33,12 +33,12 @@ export class FakeFs {
   }
 
   /** Would Windows (and Chromium on it) take this name here? */
-  check(dirNode, name, { creating = false } = {}) {
+  check(dirNode, name, { creating = false, dir = false } = {}) {
     if (!this.windows) return;
     if (/[<>:"/\\|?*\x00-\x1f]|^ |[. ]$|\.(lnk|url|scf)$/i.test(name) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) {
       throw new TypeError('Name is not allowed.');
     }
-    if (creating && this.windows.prefix + 1 + `${this.pathOf(dirNode)}/${name}`.split('/').slice(1).join('/').length > 259) throw err('NotFoundError');
+    if (creating && this.windows.prefix + 1 + `${this.pathOf(dirNode)}/${name}`.split('/').slice(1).join('/').length > (dir ? 247 : 259)) throw err('NotFoundError');
   }
 
   tick() { this.clock += 1000; return this.clock; }
@@ -125,7 +125,7 @@ export class FakeDirHandle {
 
   async getDirectoryHandle(name, opts = {}) {
     this._alive();
-    this.fs.check(this._node, name, { creating: Boolean(opts.create) && !this._child(name) });
+    this.fs.check(this._node, name, { creating: Boolean(opts.create) && !this._child(name), dir: true });
     let c = this._child(name);
     if (c && c.type !== 'dir') throw err('TypeMismatchError');
     if (!c) {
@@ -230,6 +230,7 @@ export class FakeFileHandle {
     node.name = name;
     node.parent = dest;
     dest.children.set(k, node);
+    if (fs.windows) node.lastModified = Date.now();        // measured: the browser marks a moved file as downloaded, which dates it now
     fs.log.push({ op: 'move', path: from, to });
   }
 }

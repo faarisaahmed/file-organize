@@ -10,7 +10,7 @@
   :is(.card, .btn, .chip, .seg, .badge, .kbd, .field, .pill, .qpill, .banner, .toast, .tb-field, .drop-zone, .selbar, .check, .welcome-note):not(:focus-visible) {
     outline: 1px solid ButtonBorder; outline-offset: -1px;
   }
-  :is(.sheet, .popover, .menu, .ctx-menu, .ql, .sg-panel):not(:focus-visible) { outline: 2px solid CanvasText; outline-offset: -2px; }
+  :is(.sheet, .popover, .menu, .ctx-menu, .ql, .sg-panel):not(:focus-visible) { outline: 2px solid CanvasText; outline-offset: 0; }
   .btn.danger { outline-width: 2px; }
   :is(.btn, .chip, .check, input.switch):disabled { color: GrayText; outline-color: GrayText; opacity: 1; }
 

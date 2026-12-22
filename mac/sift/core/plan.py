@@ -176,8 +176,9 @@ def plan_first_marks(ids: list[int], col: str, expr: str, chars: int) -> list[tu
     """The first `chars` characters of a long column, highlighted: statements over a temporary table, the LAST returns
     {id, hl} of the texts with a match there. highlight() copies the text once per match, so a book that says "report"
     on every page takes seconds; its first match is on the first pages. expr: the words of the query, without columns."""
-    return [("CREATE VIRTUAL TABLE IF NOT EXISTS temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []),
-            ("DELETE FROM temp.sift_first", []),
+    # dropped, not emptied: deleting a row of an FTS table reads its text word by word once more
+    return [("DROP TABLE IF EXISTS temp.sift_first", []),
+            ("CREATE VIRTUAL TABLE temp.sift_first USING fts5(t, tokenize='porter unicode61 remove_diacritics 2')", []),
             (f"INSERT INTO temp.sift_first(rowid, t) SELECT file_id, substr({col}, 1, {int(chars)}) FROM doc_text "
              f"WHERE file_id IN ({_qs(len(ids))})", list(ids)),
             ("SELECT rowid AS id, highlight(sift_first, 0, char(2), char(3)) AS hl FROM temp.sift_first WHERE sift_first MATCH ?", [expr])]
