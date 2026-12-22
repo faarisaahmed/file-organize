@@ -242,7 +242,7 @@ function hold(got, held) {
 
 /** The label when the text gives a secret away ('the wifi password is ...', 'PIN 4821'), else null: a title like
  * 'Password policy for employees' is no secret. */
-function spokenSecret(text) {
+export function spokenSecret(text) {
   const got = secretLabel(text);
   return got && got[2] ? got[0] : null;
 }

@@ -8,7 +8,7 @@
 //   segments: {col: [segment rows]}; labels: [{label, confidence, source, dismissed}];
 //   optional file/doc key `speech_done` (the speech task is done; SPEC-GAP in categories.py).
 import { computeCats, catNames, comparePy } from './categories.js';
-import { isJunk, smartTitle } from './smarttitle.js';
+import { clean, isJunk, smartTitle, spokenSecret } from './smarttitle.js';
 import { pyStrip } from './identifiers.js';
 import { cpLength, cpSlice } from './cp.js';
 
@@ -82,7 +82,9 @@ export function derive(file, doc, segments, labels, shared, tz = null) {
   const stFile = { ...file, best_date: bd, cats };
   const stDoc = { content_head: cpSlice(content, 0, HEAD), ocr, transcript_head: cpSlice(transcript, 0, HEAD) };
   const title = smartTitle(stFile, stDoc, segments, active, tz, shared);
-  const docTitle = pyStrip(String(file.embedded_title || '') + ' ' + String(title || ''));
+  // the title index and its highlight never hold a secret: an embedded title that gives one away is left out
+  const embedded = String(file.embedded_title || '');
+  const docTitle = pyStrip((spokenSecret(clean(embedded)) ? '' : embedded) + ' ' + String(title || ''));
   // shared is optional here (P01: only query.parse/build require it); without it, label words are the raw ids
   const minIdx = Number(shared?.constants?.labels?.minIndexConfidence ?? 0.3);
   const canon = shared?.labels?.canonical || {};

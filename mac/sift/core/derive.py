@@ -96,7 +96,9 @@ def derive(file: dict, doc: dict, segments: dict, labels: list, shared: Optional
     st_file["cats"] = cats
     st_doc = {"content_head": content[:HEAD], "ocr": ocr, "transcript_head": transcript[:HEAD]}
     title = _st.smart_title(st_file, st_doc, segments, active, tz, sh)
-    doc_title = (str(file.get("embedded_title") or "") + " " + str(title or "")).strip()
+    # the title index and its highlight never hold a secret: an embedded title that gives one away is left out
+    embedded = str(file.get("embedded_title") or "")
+    doc_title = (("" if _st._spoken_secret(_st.clean(embedded)) else embedded) + " " + str(title or "")).strip()
     min_idx = float(sh["constants"]["labels"]["minIndexConfidence"])
     canon = sh["labels"]["canonical"]
     words: list[str] = []

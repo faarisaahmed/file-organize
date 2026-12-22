@@ -3307,6 +3307,174 @@
     ]
    },
    "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "WiFi Password: lighthouse4821",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "handout.pdf"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Wi-Fi password",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "  Passwords:  lighthouse4821 ",
+    "ext": "docx",
+    "kind": "document",
+    "mtime": 1700000000.0,
+    "name": "Untitled 3.docx"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Password",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "The wifi password is lighthouse4821",
+    "ext": "html",
+    "kind": "document",
+    "mtime": 1700000000.0,
+    "name": "page.html"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Wi-Fi password",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "WPA key: lighthouse4821",
+    "ext": "mp3",
+    "kind": "audio",
+    "mtime": 1700000000.0,
+    "name": "track01.mp3"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Wi-Fi password",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Password policy for employees",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "policy.pdf"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 0,
+    "doc_labels": "",
+    "doc_title": "Password policy for employees Password policy for employees",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 0,
+    "smart_title": "Password policy for employees"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content": "",
+    "ocr": "",
+    "transcript": ""
+   },
+   "file": {
+    "embedded_title": "Lease agreement",
+    "ext": "pdf",
+    "kind": "pdf",
+    "mtime": 1700000000.0,
+    "name": "scan0007.pdf"
+   },
+   "labels": [],
+   "out": {
+    "best_date": 1700000000.0,
+    "cats": 4,
+    "doc_labels": "scan",
+    "doc_title": "Lease agreement Lease agreement",
+    "has_ocr": 0,
+    "has_speech": 0,
+    "has_text": 0,
+    "junk_name": 1,
+    "smart_title": "Lease agreement"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
   }
  ],
  "home": "/Users/u",
