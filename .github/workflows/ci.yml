@@ -237,7 +237,7 @@ jobs:
           name: fixtures
           path: ${{ runner.temp }}/fixtures
       - run: mkdir -p tests/_generated && tar -xzf "$RUNNER_TEMP/fixtures/fixtures.tgz" -C tests/_generated
-      - run: npx playwright test $(find tests/web -name '*.spec.mjs' ! -name lifecycle.spec.mjs | sort)
+      - run: find tests/web -name '*.spec.mjs' ! -name lifecycle.spec.mjs -print0 | sort -z | xargs -0 npx playwright test
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
