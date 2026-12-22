@@ -62,7 +62,7 @@ test('typed filter becomes a pill; q round-trips; Backspace removes it; no exter
   await page.locator('.qpill .qpill-x').click();
   await expect.poll(() => lastQ(page)).toBe('invoice');
 
-  // Esc: clears text, then (nothing left) blurs; brand returns home
+  // Esc: clears text, then (nothing left) blurs
   await page.focus('#search-input');
   await page.keyboard.press('Escape');
   await expect(page.locator('#search-input')).toHaveValue('');
@@ -223,10 +223,15 @@ test('every P11 key of §3.10 is registered exactly once', async ({ page }) => {
   ].map((x) => x.toLowerCase()).sort();
   expect(mine).toEqual(expected);
   expect(new Set(mine).size).toBe(mine.length);
-  // ⌘K / "/" focus the field
-  await page.locator('body').click({ position: { x: 5, y: 300 } });
+  // "/" focuses the field, ⌘K opens the suggestion palette in it
+  await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press('/');
   await expect(page.locator('#search-input')).toBeFocused();
+  expect(await page.evaluate(() => __sift.store.get('palette'))).toBe(false);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press(`${await modKey(page)}+KeyK`);
+  await expect(page.locator('#search-input')).toBeFocused();
+  await expect(page.locator('#suggest-list')).toBeVisible();
   expect(app.errors).toEqual([]);
 });
 
@@ -257,6 +262,13 @@ test('Back / forward walk through searches (⌘[ / ⌘])', async ({ page }) => {
   await expect(page.locator('#search-input')).toHaveValue('invoice');
   await page.keyboard.press(`${mod}+BracketRight`);
   await expect(page.locator('#search-input')).toHaveValue('passport');
+  // the toolbar arrows walk the same list and stop at its ends
+  await expect(page.locator('.tb-forward')).toBeDisabled();
+  await page.locator('.tb-back').click();
+  await expect(page.locator('#search-input')).toHaveValue('invoice');
+  await page.locator('.tb-back').click();
+  await expect(page.locator('.view-home .home')).toBeVisible();
+  await expect(page.locator('.tb-back')).toBeDisabled();
   expect(app.errors).toEqual([]);
 });
 
@@ -267,8 +279,8 @@ test('Home refreshes every time it becomes visible again: a search saved meanwhi
   await page.evaluate(() => __siftFake.saveSearch('review-zzz', 'invoice'));
   await search(page, 'invoice');
   await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
-  // ◆ Sift → Home re-reads engine.home() (no library event happened)
-  await page.locator('.tb-brand').click();
+  // Home in the sidebar re-reads engine.home() (no library event happened)
+  await page.locator('#view-sidebar .sb-row[data-key="home"]').click();
   await expect(saved).toContainText('review-zzz');
   // back to the search and Home again via Esc in the field: a renamed saved search shows its new name
   await page.evaluate(() => __siftFake.renameSaved(2, 'renamed-zzz'));

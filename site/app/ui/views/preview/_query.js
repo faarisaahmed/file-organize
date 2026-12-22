@@ -230,6 +230,37 @@ export function plainWords(text) {
     .map((t) => t.value.replace(/^"|"$/g, '').replace(/"~\d+$/, '').replace(/\*$/, '')).filter(Boolean);
 }
 
+/** Shortest free text that searches inside files; shorter text only matches names (engine tier 'names'). */
+export const MIN_WORD = 3;
+
+/** True while the free text is too short to search inside files ('ha'): the user is still typing, not without results. */
+export function isShortText(text) {
+  const words = plainWords(text);
+  return words.length > 0 && words.every((w) => cpLength(w) < MIN_WORD);
+}
+
+/** Queries compare without whitespace noise ('a  b ' = 'a b'). */
+export function normQuery(q) { return String(q || '').trim().replace(/\s+/g, ' '); }
+
+/** True when `next` continues typing `prev` (or takes some of it back): one search, not two. */
+export function isSameTyping(prev, next) {
+  const a = normQuery(prev).toLowerCase(); const b = normQuery(next).toLowerCase();
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/** Recent searches with q first, without duplicates, at most `max`; `replaces` = a shorter form of q to drop. */
+export function addRecent(list, q, max = 20, replaces = null) {
+  const s = normQuery(q).slice(0, 2000);
+  if (!s) return [...(list || [])];
+  const key = s.toLowerCase(); const drop = replaces ? normQuery(replaces).toLowerCase() : null;
+  return [s, ...(list || []).filter((x) => { const k = normQuery(x).toLowerCase(); return k && k !== key && k !== drop; })].slice(0, max);
+}
+
+/** The words of `text` from word index `from` on removed (a filter suggestion consumed them). */
+export function dropWords(text, from) {
+  return tokenize(text).filter((t) => t.type !== 'space').slice(0, from).map((t) => t.raw).join(' ');
+}
+
 /** True when the text has no free-text words (filter-only or empty query). */
 export function isFilterOnly(pills, text) {
   return plainWords(text).length === 0;

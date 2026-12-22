@@ -1,14 +1,30 @@
-// Search controller shared by the P11 views (docs/SPEC.md §3.2, §3.3, §3.5, §8.9). Owner: P11.
-// One instance per store. It owns the timing of searches (typing debounce, settle, Enter), facets, paging, sort,
-// the per-query layout override, the in-app back stack (never written to the URL) and quiet live refreshes.
-// Store keys it sets (all P11-owned, §3.14): q, pills, text, result, facets, newMatches, layout, sort, back,
+// Search controller shared by the search views (docs/SPEC.md §3.2, §3.3, §3.5, §8.9; docs/V2-PLAN.md §4.2).
+// Owner: W2-SEARCH (was P11). One instance per store. It owns the timing of searches (typing debounce, settle, Enter),
+// facets, paging, sort, the per-query layout override, the history, recent searches, the auto-preview of the top hit
+// and quiet live refreshes. Store keys it sets: q, pills, text, result, facets, newMatches, layout, sort, back,
 // forward, selection, previewId.
+//
+// History: each committed query is one entry {n, q, sort, layout, previewId, all?}. The entries live here and, as
+// history.state.sift, in the browser's session history, so ⌘[ ⌘], the toolbar arrows and the browser's Back/Forward
+// walk the same list. The URL never changes (a query must not end up in an address bar or a server log). The list is
+// also kept in sessionStorage (this tab only), so a reload comes back to the same search.
+//
+// result.typing (v2): true while the text is still being typed or has fewer than 3 characters. Views show "Keep
+// typing", never "Nothing contains", for such a result.
 
 import { ERR } from '../../../engine/contract.js';
-import { composeQ, absorb, removePill, replacePill, provisionalPill, setScope } from './_query.js';
+import {
+  composeQ, absorb, removePill, replacePill, provisionalPill, setScope, plainWords, isShortText, isSameTyping, normQuery,
+  addRecent,
+} from './_query.js';
 
 const DEFAULTS = { debounceMs: 120, settleMs: 600, liveRefreshMs: 5000, pageSize: 50, maxRows: 1000, facetsWaitMs: 300, gridShare: 0.8 };
 const BACK_MAX = 50;
+const WIDE_PX = 1000;                 // the inspector is docked from here on (css/shell.css)
+const VIEW_KEY = 'sift.view';         // sessionStorage: this tab's search history
+const REPLACE_MS = 300;               // Safari allows 100 history calls per 30 s
+const RECENT_MAX = 20;
+const RECENT_SETTLE_MS = 1500;        // a query that settled without Enter counts as a search after this long
 const GRID_GROUPS = new Set(['photos', 'videos']);
 const GRID_IS = new Set(['photo', 'screenshot', 'screen-recording']);
 
@@ -18,6 +34,17 @@ export function controller(ctx) {
   let c = instances.get(ctx.store);
   if (!c) { c = createController(ctx); instances.set(ctx.store, c); }
   return c;
+}
+
+const isId = (v) => Number.isInteger(v) && v > 0;
+
+/** A history entry from untrusted storage (history.state, sessionStorage), or null. */
+export function cleanEntry(x) {
+  if (!x || typeof x !== 'object' || typeof x.q !== 'string') return null;
+  return {
+    n: Number.isInteger(x.n) && x.n >= 0 ? x.n : 0, q: x.q.slice(0, 2000), sort: typeof x.sort === 'string' && x.sort ? x.sort : 'relevance',
+    layout: x.layout === 'grid' ? 'grid' : 'list', previewId: isId(x.previewId) ? x.previewId : null, ...(x.all && !x.q.trim() ? { all: true } : {}),
+  };
 }
 
 function isSuperseded(e) { return e && (e.code === ERR.SUPERSEDED || e.code === ERR.CANCELLED); }
@@ -39,7 +66,9 @@ function createController(ctx) {
   let base = { known: new Set(), total: 0, touched: new Set() };
   let noCorrect = false;
   let layoutOverride = null;          // 'list' | 'grid' | null for the current query
-  let committed = { q: '', sort: store.get('sort'), layout: 'list' };
+  let autoId = null;                  // the file the auto-preview showed (null: the user chose the preview)
+  let dismissed = null;               // the query whose auto-preview the user closed
+  let applying = false;
   let lastError = null;
   const listeners = new Set();
 
@@ -76,12 +105,191 @@ function createController(ctx) {
     store.set({ layout: layoutOverride || autoLayout(result) });
   }
 
+  // ---------------------------------------------------------------- history (V2-PLAN §4.2)
+  const nav = { list: [{ n: 0, q: '', sort: sortFor(), layout: 'list', previewId: null }], i: 0, target: null, waiters: [], timer: null, broken: false };
+  let replaceTimer = null;
+  const cur = () => nav.list[nav.i];
+  const isAll = () => !normQuery(store.get('q')) && Boolean(store.get('result'));
+  /** True when the store still shows the entry on top (its layout and preview may be recorded there). */
+  const showsCurrent = () => normQuery(store.get('q')) === normQuery(cur().q) && isAll() === Boolean(cur().all);
+
+  /** The browser's session history, or null (Node, or framed: there the entries would belong to the outer page). */
+  function sessionHistory() {
+    try {
+      const w = globalThis.window;
+      return w && w.history && w.top === w.self && typeof w.history.pushState === 'function' && !nav.broken ? w.history : null;
+    } catch { return null; }
+  }
+  function saveView() {
+    try { globalThis.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ i: nav.i, list: nav.list })); } catch { /* storage off or full */ }
+  }
+  function publishNav() {
+    store.set({ back: nav.list.slice(0, nav.i), forward: nav.list.slice(nav.i + 1).reverse() });
+  }
+  function writeState(how) {
+    clearTimeout(replaceTimer); replaceTimer = null;
+    const H = sessionHistory();
+    if (H) {
+      try {
+        const state = { ...(H.state && typeof H.state === 'object' ? H.state : {}), sift: { ...cur() } };
+        if (how === 'push') H.pushState(state, '', globalThis.location.href); else H.replaceState(state, '', globalThis.location.href);
+      } catch { if (how === 'push') nav.broken = true; }    // too many calls: from now on only the in-app list
+    }
+    saveView();
+  }
+  function patchEntry(patch) {
+    const e = cur();
+    if (!Object.keys(patch).some((k) => e[k] !== patch[k])) return;
+    nav.list[nav.i] = { ...e, ...patch };
+    if (!replaceTimer) replaceTimer = setTimeout(() => writeState('replace'), REPLACE_MS);
+  }
+  /** Commit a query: a new entry, or the same entry when it only continues the typing that made it (`typed`). */
+  function pushEntry(entry, { typed = false, field = false } = {}) {
+    if (replaceTimer) writeState('replace');
+    const e = cur();
+    // Recents is always newest first; the next search goes back to the user's own order
+    if (e.all && !entry.all) store.set({ sort: (store.get('settings') || {})['ui.sort'] === 'newest' ? 'newest' : 'relevance' });
+    const next = { sort: sortFor(), layout: 'list', previewId: null, ...entry };
+    if ((typed || field) && e.typed && isSameTyping(e.q, next.q)) {
+      nav.list[nav.i] = { n: e.n, ...next, typed };
+      publishNav();
+      writeState('replace');
+      return;
+    }
+    nav.list = [...nav.list.slice(0, nav.i + 1), { n: nav.list.reduce((m, x) => Math.max(m, x.n), 0) + 1, ...next, ...(typed ? { typed: true } : {}) }].slice(-(BACK_MAX + 1));
+    nav.i = nav.list.length - 1;
+    publishNav();
+    writeState('push');
+  }
+
+  /** ⌘[ ⌘] and the toolbar arrows. Never walks past the first Sift entry, so it cannot leave the app. */
+  function step(d) {
+    const j = (nav.target ?? nav.i) + d;
+    if (j < 0 || j >= nav.list.length) return null;
+    const H = sessionHistory();
+    if (!H) return jump(j);
+    if (replaceTimer) writeState('replace');
+    nav.target = j;
+    try { if (d < 0) H.back(); else H.forward(); } catch { nav.target = null; return jump(j); }
+    return new Promise((resolve) => {
+      nav.waiters.push(resolve);
+      clearTimeout(nav.timer);
+      nav.timer = setTimeout(() => {                         // no popstate came: only the in-app list from now on
+        const t = nav.target;
+        nav.broken = true;
+        settleStep(t != null ? jump(t) : null);
+      }, 1500);
+    });
+  }
+  function settleStep(result) {
+    clearTimeout(nav.timer);
+    nav.target = null;
+    const w = nav.waiters; nav.waiters = [];
+    for (const f of w) f(result);
+  }
+  function jump(j) {
+    nav.i = Math.max(0, Math.min(nav.list.length - 1, j));
+    publishNav();
+    saveView();
+    return restore(cur());
+  }
+  function onPopState(ev) {
+    const e = cleanEntry(ev.state && ev.state.sift);
+    if (!e) return;
+    clearTimeout(replaceTimer); replaceTimer = null;
+    let j = nav.list.findIndex((x) => x.n === e.n);
+    if (j < 0) {                                             // older than the list keeps: its state says what it was
+      nav.list = e.n > cur().n ? [...nav.list, e] : [e, ...nav.list];
+      j = nav.list.indexOf(e);
+      nav.target = null;
+    }
+    const p = jump(j);
+    if (nav.target == null || nav.target === j) settleStep(p);
+  }
+
+  /** The preview the user (or the auto-preview) is looking at belongs to the current entry. */
+  store.on('previewId', (id) => {
+    if (!applying && id == null && autoId != null && showsCurrent()) dismissed = normQuery(store.get('q'));
+    if (id !== autoId) autoId = null;
+    if (!applying && showsCurrent()) patchEntry({ previewId: isId(id) ? id : null });
+  });
+
+  // ---------------------------------------------------------------- recent searches (search.recent)
+  let recent = null;                    // this session's view of the setting (null: read it from the settings)
+  let lastRecent = null;                // the entry a longer form of the same typing may replace
+  let recentTimer = null;
+  const setting = (k) => (store.get('settings') || {})[k];
+  store.on('settings', (st) => {
+    if (st && Array.isArray(st['search.recent'])) recent = null;
+    if (st && st['search.rememberRecent'] === false) { recent = []; clearTimeout(recentTimer); }
+  });
+  function recentList() {
+    if (setting('search.rememberRecent') === false) return [];
+    return recent || (Array.isArray(setting('search.recent')) ? setting('search.recent') : []);
+  }
+  function saveRecent(list) {
+    recent = list;
+    emit('recent', list);
+    // engines before v2 (and the test engine) do not know the key: the list then lasts for this session only
+    if (!('search.recent' in (store.get('settings') || {}))) return;
+    Promise.resolve().then(() => engine.setSettings({ 'search.recent': list })).catch(() => {});
+  }
+  function remember(q, { now = false, typed = false } = {}) {
+    clearTimeout(recentTimer);
+    if (!normQuery(q) || setting('search.rememberRecent') === false) return;
+    const write = () => {
+      const replaces = lastRecent && isSameTyping(lastRecent, q) ? lastRecent : null;
+      lastRecent = typed ? q : null;
+      saveRecent(addRecent(recentList(), q, RECENT_MAX, replaces));
+    };
+    if (now) write(); else recentTimer = setTimeout(write, RECENT_SETTLE_MS);
+  }
+
+  // ---------------------------------------------------------------- saved searches: seen (saved.seenAt)
+  function markSavedSeen(q, savedId) {
+    const home = store.get('home');
+    const hit = savedId != null ? { id: savedId } : ((home && home.saved) || []).find((s) => normQuery(s.query) === normQuery(q));
+    if (!hit || !('saved.seenAt' in (store.get('settings') || {}))) return;
+    // after a moment: the sidebar marks its own rows, and a second write of the same second is noise
+    setTimeout(() => {
+      const seen = setting('saved.seenAt') || {};
+      const sec = Math.floor(Date.now() / 1000);
+      if (Math.abs(sec - (Number(seen[String(hit.id)]) || 0)) <= 3) return;
+      Promise.resolve().then(() => engine.setSettings({ 'saved.seenAt': { ...seen, [String(hit.id)]: sec } })).catch(() => {});
+    }, 300);
+  }
+
+  // ---------------------------------------------------------------- auto-preview (V2-PLAN §4.2)
+  function isWide() { return (globalThis.innerWidth || 0) >= WIDE_PX; }
+  /**
+   * The file the preview shows with a new result, or undefined to leave it. In a wide window the top hit of a settled
+   * query is previewed when the user has not focused a file (previewId only: the selection never changes).
+   */
+  function previewFor(res, mode, prefer) {
+    const hits = (res && res.hits) || [];
+    if (!hits.length || !normQuery(store.get('q'))) return prefer != null && hits.some((x) => x.id === prefer) ? prefer : undefined;
+    const has = (id) => id != null && hits.some((x) => x.id === id);
+    if (has(prefer)) return prefer;
+    if (!isWide()) return undefined;
+    const now = store.get('previewId');
+    if (now == null && (mode === 'typing' || dismissed === normQuery(store.get('q')))) return undefined;
+    if (has(now) && (now !== autoId || mode === 'typing')) return undefined;
+    if ([...(store.get('selection') || [])].some(has)) return undefined;
+    return hits[0].id;
+  }
+
   // ---------------------------------------------------------------- results
   function rebase(res) {
     base = { known: new Set(((res && res.hits) || []).map((x) => x.id)), total: (res && res.total) || 0, touched: new Set() };
   }
 
-  function applyResult(res, mode) {
+  function plainTextOf() {
+    const scope = (store.get('pills') || []).some((p) => p.key === 'scope');
+    return scope ? plainWords(store.get('text')).join(' ') : store.get('text');
+  }
+
+  function applyResult(raw, mode, prefer) {
+    const res = { ...raw, typing: mode === 'typing' || isShortText(plainTextOf()) };
     const q = store.get('q');
     if (!String(q).trim() && res.q !== '') return;               // user cleared the field meanwhile
     const pills = store.get('pills');
@@ -94,9 +302,20 @@ function createController(ctx) {
     pendingLive = null;
     patch.newMatches = 0;
     rebase(res);
-    store.set(patch);
-    applyLayout(res);
-    if (res.q === committed.q) committed = { ...committed, q: store.get('q'), layout: store.get('layout') };
+    const pid = previewFor(res, mode, prefer);
+    applying = true;
+    try {
+      if (pid !== undefined) {
+        const auto = prefer == null || pid !== prefer;
+        patch.previewId = pid;
+        store.set(patch);
+        autoId = auto ? pid : null;
+      } else store.set(patch);
+      applyLayout(res);
+    } finally { applying = false; }
+    if (mode !== 'typing' && (normQuery(res.q) === normQuery(cur().q))) {
+      patchEntry({ q: store.get('q'), layout: store.get('layout'), previewId: isId(store.get('previewId')) ? store.get('previewId') : null });
+    }
     emit('result', res);
   }
 
@@ -106,7 +325,7 @@ function createController(ctx) {
     if (!String(q).trim() && !opts.allowEmpty) { showHome(); return null; }
     try {
       const res = await engine.search(q, { mode, sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) });
-      applyResult(res, mode);
+      applyResult(res, mode, opts.previewId);
       return res;
     } catch (e) {
       if (isSuperseded(e)) return null;
@@ -139,37 +358,42 @@ function createController(ctx) {
     pendingLive = null;
   }
 
-  // ---------------------------------------------------------------- back stack (§3.1, §3.10)
-  function commitState() {
-    committed = { q: store.get('q'), sort: sortFor(), layout: store.get('layout') };
-  }
-
+  // ---------------------------------------------------------------- committing a query
+  /** @param opts {push?:boolean (false: no new history entry), typed?:boolean (settled while typing), field?:boolean} */
   async function submit(opts = {}) {
     clearTimers();
     const q = store.get('q');
-    if (opts.push !== false && q.trim() !== committed.q.trim()) {
-      const back = [...store.get('back'), { ...committed }].slice(-BACK_MAX);
-      store.set({ back, forward: [] });
+    const isNew = normQuery(q) !== normQuery(cur().q) || cur().all;
+    if (opts.push !== false && isNew) {
       layoutOverride = null;
+      dismissed = null;
+      pushEntry({ q }, { typed: opts.typed, field: opts.field });
+    } else if (!opts.typed && cur().typed) {
+      nav.list[nav.i] = { ...cur(), typed: false };         // Enter: typing on from here is another search
     }
-    if (!q.trim()) { committed = { q: '', sort: sortFor(), layout: 'list' }; showHome(); return null; }
-    committed = { q, sort: sortFor(), layout: store.get('layout') };
+    if (!q.trim()) { showHome(); return null; }
+    // only what the user wrote is a recent search, not every filter-only view they browse to
+    if (opts.push !== false && (opts.field || plainWords(store.get('text')).length)) remember(q, { now: !opts.typed, typed: opts.typed });
     const p = run('submit');
     runFacets();
-    const res = await p;
-    commitState();
-    return res;
+    return p;
   }
 
   function restore(entry) {
     clearTimers();
     noCorrect = false;
-    layoutOverride = entry.layout && entry.q ? entry.layout : null;
+    dismissed = null;
+    autoId = null;
+    layoutOverride = entry.layout && (entry.q || entry.all) ? entry.layout : null;
+    store.set({ popover: null, palette: false, quicklook: null });
     store.set({ pills: [], text: entry.q, q: entry.q, sort: entry.sort || sortFor(), selection: new Set(), previewId: null });
-    committed = { ...entry };
-    if (!entry.q.trim()) { showHome(); return Promise.resolve(null); }
-    const p = run('submit');
-    runFacets();
+    if (!entry.q.trim() && !entry.all) {
+      showHome();
+      if (entry.previewId != null && isWide()) store.set({ previewId: entry.previewId });
+      return Promise.resolve(null);
+    }
+    const p = run('submit', { allowEmpty: true, previewId: entry.previewId });
+    if (entry.q.trim()) runFacets(); else store.set({ facets: null });
     return p;
   }
 
@@ -185,32 +409,47 @@ function createController(ctx) {
       const pills = store.get('pills');
       const q = composeQ(pills, text);
       noCorrect = false;
-      store.set({ text, q });
       clearTimers();
       if (!q.trim()) {
-        if (committed.q.trim()) { pushBackFromCommitted(); committed = { q: '', sort: sortFor(), layout: 'list' }; }
+        // an emptied field is Home; the next typed query takes this entry over, so Back still finds the last search
+        if (normQuery(cur().q) || cur().all) {
+          nav.list[nav.i] = { ...cur(), typed: false };
+          pushEntry({ q: '' }, { typed: true });
+        }
+        autoId = null;
+        store.set({ text, q, ...(store.get('result') ? { previewId: null } : {}) });
         showHome();
         return;
       }
+      store.set({ text, q });
       typingTimer = setTimeout(() => { typingTimer = null; run('typing'); }, T.debounceMs);
-      settleTimer = setTimeout(() => { settleTimer = null; submit(); }, T.settleMs);
+      settleTimer = setTimeout(() => { settleTimer = null; submit({ typed: true, field: true }); }, T.settleMs);
     },
 
-    /** Enter in the field: search now. */
+    /** Search now (Enter in the field passes {field:true}). */
     submit,
 
     /** Replace the whole query (shelves, examples, saved searches, did-you-mean, back stack). */
     setQuery(q, opts = {}) {
       clearTimers();
       noCorrect = Boolean(opts.noCorrect);
+      const next = String(q || '');
       if (opts.sort) store.set({ sort: opts.sort });
-      store.set({ pills: [], text: String(q || ''), q: String(q || ''), selection: new Set(), previewId: null });
-      if (!String(q || '').trim() && opts.showAll) {
-        if (opts.push !== false) { const back = [...store.get('back'), { ...committed }].slice(-BACK_MAX); store.set({ back, forward: [] }); }
-        committed = { q: '', sort: sortFor(), layout: 'list' };
+      dismissed = null;
+      if (opts.push !== false) nav.list[nav.i] = { ...cur(), typed: false };
+      // in a wide window the open preview stays until the new top hit replaces it (no closing and reopening pane)
+      const keep = next.trim() && isWide() && store.get('result') && store.get('previewId') != null;
+      const patch = { pills: [], text: next, q: next, selection: new Set() };
+      autoId = keep ? store.get('previewId') : null;
+      if (!keep) patch.previewId = null;
+      if (!next.trim() && opts.showAll) {
+        if (opts.push !== false && !cur().all) pushEntry({ q: '', all: true });
         layoutOverride = null;
+        store.set(patch);
         return run('submit', { allowEmpty: true }).then((r) => r);
       }
+      store.set(patch);
+      if (next.trim()) markSavedSeen(next, opts.savedId);
       return submit({ push: opts.push });
     },
 
@@ -249,9 +488,9 @@ function createController(ctx) {
     setSort(sort) {
       if (sort !== 'relevance' && sort !== 'newest') return null;
       store.set({ sort });
+      patchEntry({ sort });
       Promise.resolve().then(() => engine.setSettings({ 'ui.sort': sort })).catch(() => {});
       const q = store.get('q');
-      committed = { ...committed, sort };
       if (!q.trim() && !store.get('result')) return null;
       return run('submit', { allowEmpty: true });
     },
@@ -261,7 +500,7 @@ function createController(ctx) {
       const next = store.get('layout') === 'grid' ? 'list' : 'grid';
       layoutOverride = next;
       store.set({ layout: next });
-      committed = { ...committed, layout: next };
+      if (showsCurrent()) patchEntry({ layout: next });
     },
 
     /** Did-you-mean "Search instead for …" (§3.2). */
@@ -272,35 +511,49 @@ function createController(ctx) {
     /** ◆ Sift: push the current query, clear it and show Home (§3.1). */
     goHome() {
       clearTimers();
-      const q = store.get('q');
-      if (q.trim() || store.get('result')) {
-        const back = [...store.get('back'), { q, sort: sortFor(), layout: layoutOverride || store.get('layout') }].slice(-BACK_MAX);
-        store.set({ back, forward: [] });
+      if (normQuery(cur().q) || cur().all) {
+        nav.list[nav.i] = { ...cur(), typed: false };
+        pushEntry({ q: '' });
       }
-      committed = { q: '', sort: sortFor(), layout: 'list' };
       layoutOverride = null;
       noCorrect = false;
+      dismissed = null;
+      autoId = null;
       store.set({ pills: [], text: '', q: '', selection: new Set(), previewId: null });
       showHome();
     },
 
-    back() {
-      const back = [...store.get('back')];
-      if (!back.length) return null;
-      const entry = back.pop();
-      const cur = { q: store.get('q'), sort: sortFor(), layout: layoutOverride || store.get('layout') };
-      store.set({ back, forward: [...store.get('forward'), cur].slice(-BACK_MAX) });
-      return restore(entry);
-    },
+    /** The previous / next search (⌘[ ⌘], toolbar arrows; the browser's own buttons come in through popstate). */
+    back() { return step(-1); },
+    forward() { return step(1); },
 
-    forward() {
-      const fwd = [...store.get('forward')];
-      if (!fwd.length) return null;
-      const entry = fwd.pop();
-      const cur = { q: store.get('q'), sort: sortFor(), layout: layoutOverride || store.get('layout') };
-      store.set({ forward: fwd, back: [...store.get('back'), cur].slice(-BACK_MAX) });
-      return restore(entry);
+    /**
+     * Join the browser's session history. After a reload (or Back into Sift from another page) the tab's search comes
+     * back; `restoreView` false (no folders any more) starts afresh.
+     */
+    start({ restoreView = true } = {}) {
+      const w = globalThis.window;
+      if (!w || !w.history) return false;
+      w.addEventListener('popstate', onPopState);
+      const here = cleanEntry(w.history.state && w.history.state.sift);
+      let stored = null;
+      try { stored = JSON.parse(w.sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { /* none */ }
+      if (!here || !restoreView) { writeState('replace'); return false; }
+      const list = (stored && Array.isArray(stored.list) ? stored.list : []).map(cleanEntry).filter(Boolean).slice(-(BACK_MAX + 1));
+      const i = list.findIndex((x) => x.n === here.n);
+      if (i >= 0) { nav.list = list; nav.i = i; } else { nav.list = [here]; nav.i = 0; }
+      publishNav();
+      if (!here.q.trim() && !here.all) return false;
+      restore(cur());
+      return true;
     },
+    /** Forget this tab's searches (the library is gone). */
+    forgetView() { try { globalThis.sessionStorage.removeItem(VIEW_KEY); } catch { /* storage off */ } },
+
+    /** Recent searches, newest first (search.recent; [] when search.rememberRecent is off). */
+    recent: recentList,
+    clearRecent() { clearTimeout(recentTimer); lastRecent = null; saveRecent([]); },
+    removeRecent(q) { saveRecent(recentList().filter((x) => normQuery(x) !== normQuery(q))); },
 
     /** Paging: next 50 rows, up to 1,000 (§3.5, §8.10). */
     async loadMore() {
@@ -467,13 +720,8 @@ function createController(ctx) {
     const sel = store.get('selection');
     const patch = {};
     if (sel && [...sel].some((id) => gone.has(id))) patch.selection = new Set([...sel].filter((id) => !gone.has(id)));
-    if (gone.has(store.get('previewId'))) patch.previewId = null;
+    if (gone.has(store.get('previewId'))) { patch.previewId = null; autoId = null; }
     if (Object.keys(patch).length) store.set(patch);
-  }
-
-  function pushBackFromCommitted() {
-    const back = [...store.get('back'), { ...committed }].slice(-BACK_MAX);
-    store.set({ back, forward: [] });
   }
 
   return api;

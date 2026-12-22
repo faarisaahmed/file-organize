@@ -1,1 +1,38 @@
-/* View 'suggest' styles: search suggestion palette (docs/V2-PLAN.md §3.5.4). Owner: W2-SEARCH (file created empty by W1-SHELL). Tokens and the component kit only. */
+/* Search suggestion palette (docs/V2-PLAN.md §3.5.4). Owner: W2-SEARCH. Tokens and the component kit only.
+   Hangs under the search field; position and size come from suggest.js (element.style). Above the slide-over preview
+   and the drawer (40), below menus (80). */
+.sg {
+  position: fixed; z-index: 48; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-l);
+  box-shadow: var(--shadow-2), var(--hi); color: var(--text); font-size: var(--fs-small); transform-origin: 50% 0;
+  animation: sg-in var(--dur-2) var(--ease-spring);
+}
+@keyframes sg-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.sg-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
+.sg-group + .sg-group { margin-top: var(--s1); padding-top: var(--s1); border-top: .5px solid var(--line); }
+.sg-head { display: flex; align-items: center; justify-content: space-between; height: 24px; padding-right: var(--s2); }
+.sg-head .menu-label { padding: 0 var(--s2); color: var(--text-2); }
+.sg-clear { font-size: var(--fs-micro); }
+
+.sg-row {
+  display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 var(--s2); border-radius: var(--r-s); cursor: default;
+  white-space: nowrap; user-select: none; -webkit-user-select: none;
+}
+.sg-row > .icon { color: var(--text-2); }
+.sg-row > .icon.sg-tint { color: var(--k); }
+.sg-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); font-size: var(--fs-meta); }
+.sg-hint { flex: none; margin-left: auto; padding-left: var(--s3); color: var(--text-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.sg-row mark { background: transparent; color: inherit; font-weight: var(--fw-semibold); }
+.sg-row.active { background: var(--accent-fill); color: var(--on-accent); }
+.sg-row.active :is(.icon, .icon.sg-tint, .sg-sub, .sg-hint) { color: var(--on-accent); }
+
+.sg-foot {
+  flex: none; padding: var(--s15) var(--s3); border-top: .5px solid var(--line); color: var(--text-2); font-size: var(--fs-micro);
+}
+.sg-list[hidden] + .sg-foot { border-top: 0; }
+.sg-foot.dim { opacity: .5; }
+
+@media (pointer: coarse) {
+  .sg-row { height: 44px; }
+  .sg-clear { padding: var(--s2); }
+}
