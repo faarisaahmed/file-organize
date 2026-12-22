@@ -1,0 +1,77 @@
+# CODEFOLDERS-WEB: the browser engine scans code folders with the shared core
+
+Branch `code-folders`. Rules: `core/exclusions.js` ScanFilter (CODEFOLDERS-CORE.md). Contract shared with the Mac:
+`engine/contract.js` (`SkipSummary`, `ScanPreview`, `RootSettings`, `Root.attention`, `Root.skipped`, `QueueStatus.scanning`).
+
+## Files
+
+- `engine/web/scan.js` (new): `walkHandle` / `walkFiles` (one walker, two sources), `ScanTally` (kept and skipped by folder,
+  reason, project -> summary and preview), `SkipCounter` (counts the files of skipped folders later, in slices).
+- `engine/web/fs.js`: uses them; root settings `include`, `respectGitignore`, `acceptLarge`; large-folder question;
+  `rootSkipSummary`, `scanPreview`; reconcile batches moves, changed files and names-only flips (200 per transaction, 8
+  quick hashes at a time); hash tasks once per size after the rows.
+- `stages/text.js`: `sniffGenerated` -> skip 'generated' / 'longline' with empty text, unless `include` names the file.
+- `organize/planner.js` knows `include`; `leader.js` hands the text stage the root's settings.
+- Internal setting `roots.scans`: summary + preview per root, so both survive a reload.
+
+## Behaviour
+
+- Up to 12 folders are listed at a time; each is listed whole, its `.gitignore` / `.ignore` / `.siftignore` / `.git/{HEAD,
+  config,info/exclude}` read, then its children classified. Skipped folders are never opened. Sizes and dates: 32 `getFile()`
+  at a time, at most 2,000 handles waiting (the listing pauses), so the browser never holds one handle per file.
+- More than `constants.scan.confirmFiles` (50,000) files **to add** and no earlier OK: reading stops at once, the walk only
+  counts on, nothing is indexed; the root goes to `needs_attention` with `attention {reason:'large_folder', files}`.
+  Answer: `setRootSettings(id, {exclude:[...], acceptLarge:true})` or `rescan(id, {acceptLarge:true})`. The OK is remembered
+  for the root. Changing the rules without it scans again and asks again only if still too many. No rescans on focus,
+  start or file events while the question is open. Already indexed files of that root stay searchable.
+- `rootSkipSummary(id, {countMs})`: file counts inside skipped folders are unknown until asked for (`uncounted`); call with
+  `countMs` (e.g. 1500) until it is 0. Counts carry over to the next scan. Snapshots know every count at once.
+- `scanning[]` in the queue status carries `skipped` and `byReason` live.
+- Rows an ignore file or rule now covers are deleted, not "vanished"; their tags and stars go to `import.pending` and come
+  back when the folder is included again.
+- FileSystemObserver events inside skipped folders cause no scan; a big folder is rescanned at most a fifth of the time.
+- A truncated walk (web.maxFiles) never adds past the limit even when it sees other files than the walk before.
+
+## For the UI package
+
+- **`views/banners.js` shows every `needs_attention` root as "Most of X seems to be gone"**: it needs a branch for
+  `attention.reason === 'large_folder'` (open the preview sheet; `scanPreview`), and Settings' "Check again" likewise.
+- Use the `exclude` / `include` globs the lists give, not `rel`: a glob without `/` names every folder of that name, so a
+  top-level folder is excluded as `docs/**`. An `include` for a top-level folder cannot be anchored (core rule: `x/**` = `x`),
+  so it also brings back other skipped folders of that name.
+- Names-only covers lockfiles, minified and generated names too (`sensitivity = 1`), so "kept private" counts include them.
+- Safari/Firefox drops (`views/welcome.js` `walkEntry`) and `webkitdirectory` still hand over every file, node_modules
+  included, before the engine sees one; the engine filters them, but the drop walk could prune with `classifyWhy(rel, true)`.
+
+
+## Results
+
+Kept files against the workspace oracle (`tools/make_code_workspace.py`), browser walk:
+
+| | before (v1) | now |
+|---|---:|---:|
+| 1M, node stand-in handles, no cap: kept / wrongly kept / wrongly dropped | 374,650 / 198,815 / 0 | 175,835 / 0 / 0 |
+| ... folders listed, entries seen, time | -, -, 19.6 s | 324, 177,192, 4.0 s |
+| 1M snapshot, `walkFiles` over the 988,376 Files | 10.3 s, 4.0M classify calls | 3.5 s, 177k calls |
+| 200k, whole pass on sqlite-wasm in memory (walk + 36,591 rows) | not measured | 16 s (almost all database rows); rescan 2.5 s |
+
+The snapshot has no row for a bundle folder (1 file fewer), as before. Building the File list itself (42 s at 1M in the stand-in)
+is the browser's work and cannot be pruned.
+
+Real Chromium on a real folder (CI, macos-15 runner, `scan-real.spec.mjs`, scale 100k = 127,813 entries, 19,032 kept, exact
+match with the oracle): **walk with sizes 2.0 s, listing only 0.6 s; listing every entry 13.3 s**. In the engine: the
+large-folder question after 0.9 s, all 81,006 skipped files counted in 5.2 s, 7,429 files indexed in 13.3 s.
+
+## Tests
+
+`tests/web/engine/scan.spec.mjs` (node, no browser) and `scan-real.spec.mjs` (Chromium in CI; `SIFT_SCAN_SCALE` sets the
+size). CI run 50985394425 (contains this package and the Mac one): web, web-e2e, mac-e2e, unit-js, lint, build and
+network-audit passed; its unit-py job was cancelled before it started. Three specs passed only on their second try (scheduler
+claims, service-worker install, organize-opfs); the last two failed with "browser has been closed", as others did in the run
+before this package.
+
+## Not done
+
+- No `in:project` filter or Projects facet in the browser index: projects are only listed in `rootSkipSummary().projects`.
+- At 1M entries a workspace keeps more than `web.maxFiles` (100,000): the browser still stops there, in listing order.
+- Files the text stage read before this version keep their text even if they are generated code, until they change.
