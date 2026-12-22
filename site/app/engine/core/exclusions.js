@@ -172,7 +172,17 @@ const CODE_EXTS = new Set(('js mjs cjs jsx ts mts cts tsx vue svelte css scss sa
 export const LONG_LINE = 3000;
 const GEN_LINES = 8; // the header is looked for in the first lines only
 const GEN_LINE_MAX = 500;
-const COMMENT = /^(?:\/\/+!?|\/\*+!?|\*+|#+!?|--+|;+|%+|<!--+|')[ \t]*/;
+// comment markers besides // /* * <!--
+const COMMENT_OF = [['#+!?', 'py pyi pyx rb sh bash zsh ps1 pl pm ex exs nim jl r php graphql gql thrift'], ['--+', 'lua hs elm'],
+  [';+', 'clj cljs'], ['%+', 'erl hrl m'], ["'+", 'vb']].map(([m, exts]) => [m, exts.split(' ')]);
+// lines that may stand above a file's header comment
+const PREAMBLE = /^(?:<\?php\b|declare\(|package\b|@file:|@charset\b|#|\{-#|["']use [a-z -]+["'];?$)/;
+const MARKUP = /\\[nrt]|<\/?[A-Za-z!][^<>]*>/g;
+const SPACES = /[ \t\u00a0]+/;
+const WORD = new RegExp("^[^A-Za-z0-9\\u00c0-\\uffff]{0,4}[A-Za-z\\u00c0-\\uffff]{1,24}(?:['-][A-Za-z\\u00c0-\\uffff]{1,24}){0,3}"
+  + '[^A-Za-z0-9\\u00c0-\\uffff]{0,4}$', 'u');
+const BLOCK_END = /^\*+\/[ \t]*/;
+const DATA_MAP = /^(?:\/\/|\/\*)[#@][ \t]*sourceMappingURL=data:/;
 const COMMENT_END = /[ \t]*(?:\*+\/|--+>)$/;
 const LEAD = /^[=\-*#!~ \t]*(?:(?:warning|note|notice|attention|important)\b[:!.,\- \t]*)?/i;
 // a comment that alone says "a tool wrote this file"
@@ -206,37 +216,99 @@ const cpLen = (l) => (l.length < LONG_LINE ? l.length : Array.from(l).length);
 
 const trimLine = (l) => l.replace(/^[ \t\r]+/, '').replace(/[ \t\r]+$/, '');
 
+/** The start of a comment in this language. Only its own markers: a leading ' opens a string everywhere but in VB, and
+ * '#', ';' or '--' may start minified CSS or JavaScript. */
+const commentRxs = new Map();
+function commentRx(e) {
+  let rx = commentRxs.get(e);
+  if (!rx) {
+    const own = COMMENT_OF.find(([, exts]) => exts.includes(e));
+    rx = new RegExp(`^(?:\\/\\/+!?|\\/\\*+!?|\\*+(?=[ \\t*/]|$)|<!--+${own ? `|${own[0]}` : ''})[ \\t]*`);
+    commentRxs.set(e, rx);
+  }
+  return rx;
+}
+
+const trimBom = (l) => l.replace(/^[\ufeff \t\r]+/, '').replace(/[\ufeff \t\r]+$/, '');
+
 /** What a one-line comment (or a line of a block comment) says, or null when the line is not a comment. */
-function commentText(line) {
-  const s = line.replace(/^[\ufeff \t\r]+/, '').replace(/[\ufeff \t\r]+$/, '');
-  const m = COMMENT.exec(s);
+function commentText(line, rx) {
+  const s = trimBom(line);
+  const m = rx.exec(s);
   if (!m) return null;
   return s.slice(m[0].length).replace(COMMENT_END, '').replace(LEAD, '');
 }
 
-/** For the text/code stages: a source file's head text (<= 64 KiB) -> 'generated' (a generator's own marker, or "this
- * file is generated" AND "do not edit", in a comment of the first 8 lines) | 'longline' (hardly any ordinary code
- * beside very long lines) | null (also when in doubt: a hit hides the file's text; data and documents: never). */
-export function sniffGenerated(name, head) {
-  if (!head || !CODE_EXTS.has(ext(name))) return null;
-  const lines = head.split('\n');
+/** Only comments above the first line of code count: below it they (or strings that look like comments, in a
+ * hand-written generator's templates) talk about something else. */
+function generatedHeader(lines, rx) {
   let claim = false;
   let noEdit = false;
+  let block = false;
+  let code = false;
   for (const l of lines.slice(0, GEN_LINES)) {
-    const t = l.length <= 2 * GEN_LINE_MAX && cpCount(l) <= GEN_LINE_MAX ? commentText(l) : null;
+    const s = trimBom(l);
+    if (code) break;
+    if (block || s.startsWith('/*')) {
+      const i = s.indexOf('*/', block ? 0 : 2);
+      block = i < 0;
+      const rest = block ? '' : trimLine(s.slice(i + 2));
+      code = Boolean(rest) && !rx.test(rest); // '/* x */ const T = `'
+    } else if (s && !rx.test(s) && !PREAMBLE.test(s)) break;
+    const t = l.length <= 2 * GEN_LINE_MAX && cpCount(l) <= GEN_LINE_MAX ? commentText(l, rx) : null;
     if (!t) continue;
-    if (GEN_MARK.test(t)) return 'generated';
+    if (GEN_MARK.test(t)) return true;
     claim = claim || GEN_CLAIM.test(t);
     noEdit = noEdit || NO_EDIT.test(t);
   }
-  if (claim && noEdit) return 'generated';
+  return claim && noEdit;
+}
+
+/** A very long line a person wrote: mostly plain words between spaces (markup and \n escapes aside), or a script beyond
+ * ASCII (Chinese has no spaces). Minified code and encoded data are neither. */
+function readsAsProse(line) {
+  const s = line.replace(MARKUP, ' ');
+  const n = cpCount(s);
+  let words = 0;
+  for (const t of s.split(SPACES)) if (WORD.test(t)) words += cpCount(t) + 1;
+  if (words >= 200 && words >= 0.4 * n) return true;
+  let far = 0;
+  for (const c of s) if (c >= '\u00c0') far += 1;
+  return far >= Math.max(200, 0.2 * n);
+}
+
+function longLinesOnly(lines, rx) {
   let long = 0;
   let plain = 0;
   for (const l of lines) {
-    if (cpLen(l) >= LONG_LINE) long += 1;
-    else { const t = trimLine(l); if (t && !COMMENT.test(t)) plain += 1; }
+    let s = trimLine(l);
+    if (cpLen(l) < LONG_LINE) {
+      if (s && !rx.test(s)) plain += 1;
+      continue;
+    }
+    if (readsAsProse(l)) return false; // someone's text: never hidden
+    s = s.replace(BLOCK_END, ''); // ' */var a=...': the end of a licence comment
+    while (s.startsWith('/*') && s.includes('*/', 2)) s = trimLine(s.slice(s.indexOf('*/', 2) + 2)); // judge the code
+    if (DATA_MAP.test(s)) long += 1;
+    else if (s && !rx.test(s)) {
+      if (cpLen(s) >= LONG_LINE) long += 1;
+      else plain += 1;
+    }
   }
-  return long && plain <= Math.max(5, 2 * long) ? 'longline' : null;
+  return long > 0 && plain <= Math.max(5, 2 * long);
+}
+
+/** For the text/code stages: a source file's head text (<= 64 KiB) -> 'generated' (a generator's own marker, or "this
+ * file is generated" AND "do not edit", in a comment of the first 8 lines above any code) | 'longline' (hardly any
+ * ordinary code beside very long lines; long comments do not count, one long line of prose keeps the file) | null (also
+ * when in doubt: a hit hides the file's text; data and documents: never). */
+export function sniffGenerated(name, head) {
+  const e = ext(name);
+  if (!head || !CODE_EXTS.has(e)) return null;
+  const lines = head.split('\n');
+  const rx = commentRx(e);
+  if (generatedHeader(lines, rx)) return 'generated';
+  return longLinesOnly(lines, rx) ? 'longline' : null;
 }
 
 function softDirRule(dirs, i) {
@@ -395,17 +467,25 @@ export class ScanFilter {
   }
 
   /** Never-entered folders ('' first) down to relDir: list and enter them before classifying its children. Stops at a
-   * skipped folder: nothing in it is ever listed. */
+   * skipped folder: nothing in it is ever listed. While a folder above is still missing, only skips no ignore file can
+   * overturn count (a nested repo or a '!' line may bring a git-ignored folder back), so one call is always enough; the
+   * caller may stop at the first enter() that returns a skip. */
   missingAncestors(relDir) {
     const d = nfcRel(relDir);
     const parts = d ? d.split('/') : [];
     const out = [];
     for (let k = 0; k <= parts.length; k++) {
       const x = parts.slice(0, k).join('/');
-      if (x && this.closed(x)) break;
+      if (x && (out.length ? this.alwaysClosed(x) : this.closed(x))) break;
       if (!this.entered.has(x)) out.push(x);
     }
     return out;
+  }
+
+  /** d itself is skipped (or a bundle) whatever the ignore files above it say. */
+  alwaysClosed(d) {
+    return this.marked.has(d) || isBundle(d.slice(d.lastIndexOf('/') + 1))
+      || why(d, true, this.rs, this.sd, d.split('/').length - 1)[0] === 'skip';
   }
 
   /** The ignore rule that decides p itself; below an included folder only rules written inside that folder. */

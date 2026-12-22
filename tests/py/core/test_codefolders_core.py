@@ -218,6 +218,57 @@ def test_single_paths_agree_with_the_walk():
                 assert list(got) == out["verdicts"][p], (e["name"], p)
 
 
+def _enter_missing(f, tree, texts, d):
+    """What the watcher does for one folder: a single call, stopping at the first folder that is skipped."""
+    for a in f.missing_ancestors(d):
+        pre = a + "/" if a else ""
+        if f.enter(a, tree[a], {w: texts[pre + w] for w in f.wanted(a, tree[a]) if pre + w in texts})["skip"]:
+            break
+
+
+def test_one_call_of_missing_ancestors_is_enough():
+    """A fresh filter, one folder: after one missing_ancestors() its children get the walk's answer. Also when the
+    folders were entered in any order before."""
+    import gen_vectors_codefolders as g
+    n = 0
+    for e in load("exclusions.json"):
+        if e["fn"] != "scan":
+            continue
+        tree, texts, out = g.listing(e["paths"]), e.get("texts") or {}, e["out"]
+
+        def new():
+            return exclusions.ScanFilter(e["settings"], e.get("sensitive", True), root_name=e.get("rootName", ""),
+                                         root_in_repo=e.get("rootInRepo", False))
+        shared = new()
+        for d in sorted(tree, reverse=True):
+            fresh = new()
+            for f in (fresh, shared):
+                _enter_missing(f, tree, texts, d)
+                assert f.missing_ancestors(d) == [], (e["name"], d)
+                for c in tree[d]:
+                    rel = (d + "/" if d else "") + c
+                    want = out["verdicts"].get(rel)
+                    if want is not None and out["entered"].get(rel.rstrip("/")) is None:
+                        assert list(f.classify(rel.rstrip("/"), c.endswith("/"))) == want, (e["name"], rel)
+                    elif want is None:              # the walk never got here
+                        assert f.classify(rel.rstrip("/"), c.endswith("/"))[0] == "skip" or \
+                            any(exclusions.is_bundle(x) for x in d.split("/")), (e["name"], rel)
+                    n += 1
+    assert n > 500
+
+
+def test_missing_ancestors_looks_past_an_ignore_rule_that_may_be_overturned():
+    f = exclusions.ScanFilter({})
+    f.enter("", ["outer/"])
+    f.enter("outer", [".git/", ".gitignore", "inner/", "env/"], {".gitignore": "env/\n"})
+    assert f.missing_ancestors("outer/env/x") == []                     # every folder above is known: final
+    assert f.missing_ancestors("outer/inner/env") == ["outer/inner", "outer/inner/env"]
+    assert f.missing_ancestors("outer/inner/node_modules/a/b") == ["outer/inner"]   # nothing brings that back
+    f.enter("outer/inner", [".git/", "env/"])
+    assert f.enter("outer/inner/env", ["pyvenv.cfg", "x.py"])["skip"] == "venv"
+    assert f.classify("outer/inner/env/x.py", False) == ("skip", "venv")
+
+
 def test_is_included_names_the_path_itself():
     inc = {"include": ["proj/gen/api.js", "proj/data", "*.min.js"]}
     assert exclusions.is_included("proj/gen/api.js", inc) and exclusions.is_included("x/a.min.js", inc)

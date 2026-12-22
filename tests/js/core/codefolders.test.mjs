@@ -145,6 +145,38 @@ test('ScanFilter: folders skipped by a marker are remembered; entering again rep
   assert.deepEqual(f.classify('a.log', false), ['index', null]);
 });
 
+test('ScanFilter: one call of missingAncestors is enough for any folder', () => {
+  let n = 0;
+  for (const e of vectors('exclusions.json').filter((x) => x.fn === 'scan')) {
+    const tree = listing(e.paths);
+    const texts = e.texts || {};
+    for (const [d, names] of tree) {
+      const f = new exclusions.ScanFilter(e.settings || {}, e.sensitive ?? true, { rootName: e.rootName ?? '', rootInRepo: e.rootInRepo ?? false });
+      for (const a of f.missingAncestors(d)) {
+        const pre = a ? `${a}/` : '';
+        const files = Object.fromEntries(f.wanted(a, tree.get(a)).filter((w) => Object.hasOwn(texts, pre + w)).map((w) => [w, texts[pre + w]]));
+        if (f.enter(a, tree.get(a), files).skip) break;
+      }
+      assert.deepEqual(f.missingAncestors(d), [], `${e.name} ${d}`);
+      for (const c of names) {
+        const rel = (d ? `${d}/` : '') + c;
+        const want = e.out.verdicts[rel];
+        const got = f.classify(rel.replace(/\/$/, ''), c.endsWith('/'));
+        if (want && !e.out.entered[rel.replace(/\/$/, '')]) assert.deepEqual(got, want, `${e.name} ${rel}`);
+        else if (!want) assert.ok(got[0] === 'skip' || d.split('/').some((x) => exclusions.isBundle(x)), `${e.name} ${rel}`);
+        n += 1;
+      }
+    }
+  }
+  assert.ok(n > 500);
+  const f = new exclusions.ScanFilter({});
+  f.enter('', ['outer/']);
+  f.enter('outer', ['.git/', '.gitignore', 'inner/', 'env/'], { '.gitignore': 'env/\n' });
+  assert.deepEqual(f.missingAncestors('outer/env/x'), []);
+  assert.deepEqual(f.missingAncestors('outer/inner/env'), ['outer/inner', 'outer/inner/env']);
+  assert.deepEqual(f.missingAncestors('outer/inner/node_modules/a/b'), ['outer/inner']);
+});
+
 test('isIncluded names the path itself', () => {
   const inc = { include: ['proj/gen/api.js', 'proj/data', '*.min.js'] };
   assert.ok(exclusions.isIncluded('proj/gen/api.js', inc) && exclusions.isIncluded('x/a.min.js', inc));
