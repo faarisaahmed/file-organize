@@ -1,9 +1,10 @@
 // What the browser really does with Windows folders, measured on a real Windows disk. Owner: WINDOWS.
 import { test, expect, chromium } from 'playwright/test';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startServer } from '../web/lib.mjs';
 import { FULL, dropFolder, isWin, plainPage, powershell, tempDir } from './_win.mjs';
 
 test.skip(!isWin, 'needs a real Windows disk');
@@ -83,6 +84,32 @@ test('move(): the modified date and the mark of the web, by extension', async ()
     const seen = Object.fromEntries(Object.entries(CASES).flatMap(([a, b]) => [[`${a} -> ${b}`, look(path.join(dir, b))], [`${a} -> sub/${b}`, look(path.join(dir, 'sub', b))]]));
     console.log(`FACT dates (${FULL}): ${JSON.stringify({ out, seen }, null, 1)}`);
   } finally { await browser.close(); await env.close(); }
+});
+
+test('after the page side of "delete everything" and a reload the app is isolated again', async () => {
+  test.setTimeout(180000);
+  const dist = path.join(tmp, 'dist');
+  execFileSync(process.execPath, ['tools/build-site.mjs', '--out', dist], { stdio: 'pipe' });
+  const srv = await startServer({ root: dist });
+  const context = await chromium.launchPersistentContext(path.join(tmp, 'p7'), { channel: FULL, headless: true });
+  try {
+    const page = await context.newPage();
+    const look = () => page.evaluate(async () => ({ isolated: crossOriginIsolated, controller: Boolean(navigator.serviceWorker.controller), guard: sessionStorage.getItem('sift.coiReload'),
+      regs: (await navigator.serviceWorker.getRegistrations()).map((r) => [r.installing, r.waiting, r.active].map((w) => w && w.state)), caches: await caches.keys(), nav: performance.getEntriesByType('navigation')[0].type })).catch((e) => String(e).slice(0, 80));
+    const ready = () => page.waitForFunction(() => Boolean(navigator.serviceWorker.controller) && crossOriginIsolated, null, { timeout: 30000 }).then(() => true, () => false);
+    const out = {};
+    for (const how of ['reload', 'location.reload', 'goto']) {
+      await page.goto(srv.appUrl);
+      const first = await ready();
+      await page.evaluate(async () => { const { wipePageSide } = await import(new URL('./engine/web/storage.js', location.href).href); await wipePageSide({ scope: new URL('./', location.href).href }); });
+      const wiped = await look();
+      if (how === 'reload') await page.reload(); else if (how === 'goto') await page.goto(srv.appUrl); else { await page.evaluate(() => { location.reload(); }); await page.waitForTimeout(500); }
+      const soon = await look();
+      const again = await ready();
+      out[how] = { first, wiped, soon, again, end: await look() };
+    }
+    console.log(`FACT isolation (${FULL}): ${JSON.stringify(out, null, 1)}`);
+  } finally { await context.close(); await srv.close(); }
 });
 
 test('which folders the browser hands out', async () => {

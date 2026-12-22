@@ -72,7 +72,8 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     const mark = fs.existsSync(`${renamed}:Zone.Identifier`);
     console.log(`FACT dates: modified ${fs.statSync(renamed).mtime.toISOString()}, marked as downloaded: ${mark}`);
     expect({ dated: Date.now() - fs.statSync(renamed).mtimeMs < 10 * 60000, mark }).toEqual({ dated: true, mark: true });
-    // undo from the toast, through its preview
+    await expect(page.locator('.toast', { hasText: 'Renamed to' })).toBeVisible();        // the change is finished: it can be undone
+    // undo, through its preview
     await page.evaluate(async () => { const a = await import(new URL('ui/actions.js', document.baseURI).href); a.undoLast(); });
     await page.locator('.sheet [data-primary]').click();
     await expect.poll(() => tree(dir), { timeout: 30000 }).toEqual({ 'letter.txt': 'Dear harbour master' });
