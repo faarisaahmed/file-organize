@@ -29,11 +29,24 @@ _TRAIL = re.compile(r"[\s.,;:!?\-\u2013\u2014_·•|/\\]+$")
 _LEAD = re.compile(r"^[\s\-\u2013\u2014_·•|#*>]+")
 _WORD = re.compile(r"[^\W_]+(?:['\u2019][^\W_]+)*", re.U)
 # A title is shown everywhere, so it never holds a secret (docs/V2-PLAN.md section 9). ASCII case folding only (twin: /i).
-_SECRET = re.compile(r"(?<![a-z0-9])(pass ?word|passwd|pass ?code|passphrase|pwd|pin|iban|card ?(?:number|no\.?)|cvv2?|cvc2?)(?![a-z0-9])",
-                     re.I | re.A)
-_WIFI = re.compile(r"(?<![a-z0-9])(?:wi-?fi|wlan|wireless|network|ssid)(?![a-z0-9])", re.I | re.A)
-_SECRET_VALUE = re.compile(r" ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\uff1a] ?|[\-\u2013\u2014] )[^ ]|[ (]?[^ ]*[0-9]", re.I | re.A)
+# 'password' and 'cardnumber' count inside a longer word too (WiFiPassword, passwords, password1); 'pin' and 'iban' do not
+# (spinning, Ibanez). A digit may follow any of them: it is an index (password1:) or the value itself (PIN4821).
+_SECRET = re.compile(
+    r"(pass(?:w[o0]r[dt]|wd|code|phrase)s?(?!less)|cardnumbers?|(?<![a-z0-9])(?:pass[ _-](?:word|code|phrase)s?(?![a-z])"
+    r"|(?:wi-?fi|wlan|user|admin|my)?(?:pass|pwds?)(?![a-z])|pin(?:codes?|s)?(?![a-z])|ibans?(?![a-z])|iban(?=[a-z]{2} ?[0-9])"
+    r"|card[ _-]?(?:numbers?|nums?|nr|nos?\.?)(?![a-z])|card ?#(?=[^a-z0-9]*(?:[0-9]{4}|$))|cv[vc]2?s?(?![a-z])))", re.I | re.A)
+_WIFI = re.compile(r"(?:wi-?fi|(?<![a-z0-9])(?:wi fi|wlan|wireless|network|ssid))(?:(?![a-z0-9])|(?=pass|pwd))", re.I | re.A)
+_SECRET_VALUE = re.compile(
+    r" ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\uff1a] ?|[\-\u2013\u2014] )[^ ]|[ (]?[^ ]*[0-9]"
+    r"|(?: ?\([^)]*\)| (?:for|to|of|on)(?: [^ :=\uff1a]+){1,5})(?: (?:is|are|was) | ?[:=\uff1a] ?)[^ ]", re.I | re.A)
 _SECRET_FIRST = re.compile(r"(?<![a-z0-9])(?:is|are|was) [a-z' -]*$", re.I | re.A)      # '<value> is the wifi password'
+# 'pass' alone is mostly a ticket or a result: it counts after a Wi-Fi word, before ':' or '=', or with a code as its line
+_PASS_AFTER = re.compile(r"(?<![a-z0-9])(?:wi[ -]?fi|wlan|wireless|router|login|admin)[ _-]$", re.I | re.A)
+_PASS_SET = re.compile(r" ?[0-9]{0,2} ?[:=\uff1a]", re.A)
+_PASS_CODE = re.compile(r" [^ ]*[0-9][^ ]*", re.A)
+_PASS_OTHER = re.compile(r"(?<![a-z0-9])(?:boarding|bus|day|season|ski|lift|gate|travel|train|rail|metro|tram|ferry|museum|city|park|parking"
+                         r"|press|hall|gym|festival|event|concert|weekend|weekly|monthly|annual|mountain|tests?|checks?)[ -]$", re.I | re.A)
+_INDEX = re.compile(r" ?[0-9]{1,2}(?![0-9])", re.A)
 _PIN_WORD = re.compile(r"[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*", re.I | re.A)
 
 
@@ -108,31 +121,47 @@ def _readable(s: str) -> bool:
             and any(len(t) >= 4 or any(ord(c) >= 0x370 for c in t) for t in good))
 
 
-def _secret_label(text: str) -> Optional[tuple[str, str, bool]]:
-    """The first secret named in a line -> (label, rest of the line after the word, does the line hold its value?), or
-    None. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence), 'card
-    no' only the last two ways ('this card no longer works')."""
-    for m in _SECRET.finditer(text or ""):
-        w = m.group(1).lower().replace(" ", "")
+def _secret_label(text: str) -> Optional[tuple[str, str, bool, bool]]:
+    """The first secret named in a line -> (label, rest of the line after the word, does the line hold its value?, is the
+    word a plural?), or None. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a
+    sentence), 'card no' only the last two ways ('this card no longer works'), 'pass' as said at _PASS_AFTER."""
+    text = text or ""
+    for m in _SECRET.finditer(text):
+        w = re.sub(r"[ _-]", "", m.group(1).lower())
+        before = text[:m.start()]
         rest = text[m.end():]
         digit = bool(re.search(r"[0-9]", rest))
-        given = bool(_SECRET_VALUE.match(rest) or _SECRET_FIRST.search(text[:m.start()]))
-        if ((w == "pin" and m.group(1) != "PIN") or w.startswith("cardno")) and not (digit or given) and not _PIN_WORD.fullmatch(
-                text[:m.start()] + rest):
+        given = bool(_SECRET_VALUE.match(rest) or _SECRET_FIRST.search(before))
+        many = w.endswith("s") and not w.endswith("pass")
+        if ((w.startswith("pin") and not m.group(1).startswith("PIN")) or w.startswith("cardno")) and not (
+                digit or given) and not _PIN_WORD.fullmatch(before + rest):
             continue
-        if w in ("password", "passwd", "passphrase", "pwd"):
-            return ("Wi-Fi password" if _WIFI.search(text) else "Password"), rest, given
-        if w == "passcode":
-            return "Passcode", rest, given
-        if w == "pin":
-            return "PIN code", rest, given or digit
-        return ("Bank account (IBAN)" if w == "iban" else "Payment card"), rest, given or digit
+        if w == "pass" and not (
+                _PASS_AFTER.search(before)
+                or (_PASS_SET.match(rest) and not _PASS_OTHER.search(before) and "fail" not in text.lower())
+                or (not re.search(r"[A-Za-z0-9]", before) and _PASS_CODE.fullmatch(rest))):
+            continue
+        if "passcode" in w:
+            return "Passcode", rest, given, many
+        if "pass" in w or "pwd" in w:
+            return ("Wi-Fi password" if _WIFI.search(text) else "Password"), rest, given, many
+        if w.startswith("pin"):
+            return "PIN code", rest, given or digit, many
+        return ("Bank account (IBAN)" if w.startswith("iban") else "Payment card"), rest, given or digit, many
     return None
 
 
 def _bare_label(rest: str) -> bool:
-    """Nothing but punctuation after the word: its value is on the next line."""
-    return not re.search(r"[^\s.,:;=#*\-\u2013\u2014\uff1a]", rest)
+    """Nothing but an index ('Password 1') and punctuation after the word: its value is on the next line."""
+    return not re.search(r"[^\s.,:;=#*\-\u2013\u2014\uff1a]", _INDEX.sub("", rest, count=1) if _INDEX.match(rest) else rest)
+
+
+def _hold(got: Optional[tuple[str, str, bool, bool]], held: Optional[tuple[str, bool]]) -> Optional[tuple[str, bool]]:
+    """The label that covers the next line after a line without a title -> (label, does it stay?). A plural on its own line
+    ('Passwords:') heads a list, so it covers every line below it."""
+    if got and _bare_label(got[1]):
+        return got[0], got[3]
+    return held if held and held[1] else None
 
 
 def _spoken_secret(text: str) -> Optional[str]:
@@ -181,7 +210,7 @@ def _first_sentence(text: str, min_words: int = 4, cut: int = 60) -> Optional[st
     for sent in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
         s = clean(sent)
         if _words(s) >= min_words:
-            secret = held or _spoken_secret(s)
+            secret = held[0] if held else _spoken_secret(s)
             if secret:
                 return secret
             if len(s) > cut:
@@ -192,8 +221,7 @@ def _first_sentence(text: str, min_words: int = 4, cut: int = 60) -> Optional[st
                 s = clean(piece) + "\u2026"
             return s
         if s:                                         # 'Password:' and its value in the next sentence
-            got = _secret_label(s)
-            held = got[0] if got and _bare_label(got[1]) else None
+            held = _hold(_secret_label(s), held)
     return None
 
 
@@ -252,15 +280,14 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
         for line in str(doc.get("content_head") or "").split("\n"):
             t = clean(line)
             if t and _words(t) >= 3:
-                secret = held or _spoken_secret(t)
+                secret = held[0] if held else _spoken_secret(t)
                 if secret:
                     return secret
                 if _ok(t):
                     return t
                 break
             if t:
-                got = _secret_label(t)
-                held = got[0] if got and _bare_label(got[1]) else None
+                held = _hold(_secret_label(t), held)
     # 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
     if kind == "image":
         ocr = str(doc.get("ocr") or "")
@@ -274,11 +301,11 @@ def smart_title(file: dict, doc: dict, segments: dict, labels: list, tz: Optiona
             got = _secret_label(t)
             if got:
                 labels_of[id(s)] = got[0]
-                held = None if got[2] else got[0]
+                held = _hold(got, held) or (None if got[2] else (got[0], False))
             elif t:
                 if held:
-                    labels_of[id(s)] = held
-                held = None
+                    labels_of[id(s)] = held[0]
+                held = _hold(None, held)
         lines = []
         for s, t in segs:
             label = labels_of.get(id(s))

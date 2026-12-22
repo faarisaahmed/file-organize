@@ -17,6 +17,11 @@ Status: done in both ports. Phrases and titles: 10021ba. Sort by size and name (
 - **Titles** (`core/smarttitle`): a line naming a password, passcode, PIN, IBAN, card number or CVV gives only the label
   ("Wi-Fi password card"); the line below a label without a value counts too. Document, recording and embedded titles do the same when
   they give the value away ("Password policy for employees" is kept). Photo titles have the day only; suggested file names keep the time.
+- **Titles, review round 2**: the secret words also match as plurals (`Passwords`, `PINs`, `IBANs`, `CVVs`), joined (`WiFiPassword`, `CreditCardNumber`,
+  `wifipwd`), numbered (`password1:`, `PIN4821`) and short (`Wifi pass:`, `Card num:`, `Card #:`). `pin`, `iban` stay whole words ("Spinning class",
+  "Ibanez"); `pass` alone counts only after a Wi-Fi word, before `:`/`=` or with a code as its line, never as a ticket ("Boarding pass: ..."). A plural on
+  its own line covers every line below it, `Password 1` the next one; "the password for the guest wifi is ..." gives only the label too.
+  45 new texts in `SECRET_OCR`/`SECRET_TEXT`; 40,000 random titles agree between the ports. Not covered: "WPA key", and a card number with no label.
 - Vectors: `NATURAL` and `NOT_NATURAL` lists in `tools/gen_vectors.py`. 40,000 random phrases and titles agree between the ports.
 - **Sort**: `largest` (size, then newest id) and `name` (file name, ASCII case ignored) in `core/plan` `ORDERS`; `search_flow` rescores only
   relevance; both search services, the `ui.sort` validators and the UI take the four values of `contract.js` `SORT_VALUES` and refuse

@@ -643,13 +643,34 @@ SECRET_OCR = [
     [("Pin this message to the top", 0.1)], [("IBAN PT50 0002 0123 1234 5678 9015 4", 0.1)], [("Card number 4111 1111 1111 1111", 0.1)],
     [("Card no", 0.05), ("4111 1111 1111 1111", 0.1)], [("This card no longer works", 0.1)], [("CVV 123 valid thru 12/29", 0.1)],
     [("Forgot your password?", 0.1), ("Enter the email address", 0.05)], [("Spinning class timetable", 0.1)],
-    [("lighthouse4821", 0.2), ("Router password", 0.05)], [("Passport control ahead", 0.1)]]
+    [("lighthouse4821", 0.2), ("Router password", 0.05)], [("Passport control ahead", 0.1)],
+    # plural, joined, numbered and short words
+    [("Passwords: hunter2x99", 0.1)], [("WiFiPassword: hunter2x99", 0.1)], [("WIFIPASSWORD hunter2x99", 0.1)],
+    [("password1: hunter2x99", 0.1)], [("PINs: 4821 and 9921", 0.1)], [("Wifi pass: hunter2x99", 0.1)],
+    [("Card num: 4111 1111 1111 1111", 0.1)], [("Card numbers 4111 1111 1111 1111", 0.1)], [("CreditCardNumber: 4111 1111 1111", 0.1)],
+    [("Card #: 4111 1111 1111 1111", 0.1)], [("IBANs: PT50 0002 0123 1234", 0.1)], [("Account IBANPT50 0002 0123", 0.1)],
+    [("CVVs 123 and 456", 0.1)], [("Front door PIN4821", 0.1)], [("Pincode: 4821 back door", 0.1)], [("Guest passcodes 4821 9921", 0.1)],
+    [("Passw0rd: hunter two", 0.1)], [("user_password = hunter two", 0.1)], [("Wi Fi pass word hunter two", 0.1)],
+    [("Pass: hunter two blue", 0.1)], [("Pass hunter2x99", 0.1)], [("wifipwd: hunter two", 0.1)],
+    # the value is on the line below, or a list of values is
+    [("Passwords", 0.05), ("hunter two blue", 0.2)], [("Password 1", 0.05), ("hunter two blue", 0.2)],
+    [("Password1:", 0.05), ("hunter two blue", 0.2)], [("Wifi pass:", 0.05), ("hunter two blue", 0.2)],
+    [("Passwords:", 0.05), ("kestrel nine red", 0.1), ("hunter two blue", 0.2)],
+    [("Password", 0.05), ("kestrel nine red", 0.1), ("Thanks for staying here", 0.2)],
+    # no secret
+    [("Boarding pass: Lisbon to Porto", 0.1)], [("Boarding pass 77 gate B", 0.1)], [("Pass 12 Fail: 3 tests", 0.1)], [("Mountain pass road closed", 0.1)],
+    [("Passwordless login explained", 0.1)], [("Ibanez guitar catalogue", 0.1)], [("Pins and needles workshop", 0.1)],
+    [("Compass words of wisdom", 0.1)], [("Business card nominations", 0.1)]]
 SECRET_TEXT = [
     "The wifi password is lighthouse 4821", "Lighthouse is the wifi password today", "Password policy for all employees",
     "Password-protected zip files explained here", "My password: hunter two forever", "Password:\ncorrect horse battery staple",
     "Remember the pin is four eight two one", "Pin the notice to the board", "The card number is on the back of it",
     "IBAN: PT50 0002 0123 1234", "The passport is in the blue drawer", "PIN: 4821 for the front door",
-    "Pwd = kestrel launch codes", "password 4821 for the shed", "The cvv is one two three"]
+    "Pwd = kestrel launch codes", "password 4821 for the shed", "The cvv is one two three",
+    "Passwords: hunter2x99 and kestrel", "My WiFiPassword: hunter two blue", "WIFIPASSWORD hunter2x99 upstairs", "The password1: hunter two blue",
+    "PINs: 4821 and 9921", "The wifi pass is hunter two", "Card num: 4111 1111 1111 1111", "Passwords:\nhunter\nkestrel nine red blue",
+    "The password for the guest wifi is hunter two", "Password (guest): hunter two blue", "Passwords and how we store them",
+    "Boarding pass: Lisbon to Porto", "Spinning class: how to start"]
 
 
 def gen_smarttitle() -> list:

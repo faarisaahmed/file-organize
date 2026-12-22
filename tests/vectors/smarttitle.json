@@ -3395,6 +3395,2978 @@
   },
   {
    "doc": {
+    "content_head": "",
+    "ocr": "Passwords: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwords: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "WiFiPassword: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 24,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "WiFiPassword: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 24,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "WIFIPASSWORD hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "WIFIPASSWORD hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "password1: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "password1: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "PINs: 4821 and 9921",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 19,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "PINs: 4821 and 9921",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 19,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wifi pass: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wifi pass: hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card num: 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 29,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card num: 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 29,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card numbers 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 32,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card numbers 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 32,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "CreditCardNumber: 4111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 32,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "CreditCardNumber: 4111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 32,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card #: 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 27,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Card #: 4111 1111 1111 1111",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 27,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "IBANs: PT50 0002 0123 1234",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Bank account (IBAN)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "IBANs: PT50 0002 0123 1234",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Bank account (IBAN)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Account IBANPT50 0002 0123",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Bank account (IBAN)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Account IBANPT50 0002 0123",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Bank account (IBAN)"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "CVVs 123 and 456",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 16,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "CVVs 123 and 456",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 16,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Front door PIN4821",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 18,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Front door PIN4821",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 18,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pincode: 4821 back door",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pincode: 4821 back door",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Guest passcodes 4821 9921",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passcode card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Guest passcodes 4821 9921",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passcode"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passw0rd: hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 20,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passw0rd: hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 20,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "user_password = hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "user_password = hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wi Fi pass word hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wi Fi pass word hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 26,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass: hunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass: hunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 15,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass hunter2x99",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 15,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "wifipwd: hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 19,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "wifipwd: hunter two",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 19,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwords\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 9,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 25,
+      "char_start": 10
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwords\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 9,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 25,
+      "char_start": 10
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password 1\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password 1\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password1:\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password1:\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wifi pass:\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Wifi pass:\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.2
+      ],
+      "char_end": 26,
+      "char_start": 11
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwords:\nkestrel nine red\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password card"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 27,
+      "char_start": 11
+     },
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.8,
+       0.2
+      ],
+      "char_end": 43,
+      "char_start": 28
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwords:\nkestrel nine red\nhunter two blue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 10,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 27,
+      "char_start": 11
+     },
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.8,
+       0.2
+      ],
+      "char_end": 43,
+      "char_start": 28
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password\nkestrel nine red\nThanks for staying here",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Thanks for staying here"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 8,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 9
+     },
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.8,
+       0.2
+      ],
+      "char_end": 49,
+      "char_start": 26
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Password\nkestrel nine red\nThanks for staying here",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.05
+      ],
+      "char_end": 8,
+      "char_start": 0
+     },
+     {
+      "box": [
+       0.1,
+       0.1,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 9
+     },
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.8,
+       0.2
+      ],
+      "char_end": 49,
+      "char_start": 26
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Boarding pass: Lisbon to Porto",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass: Lisbon to Porto"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 30,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Boarding pass: Lisbon to Porto",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass: Lisbon to Porto"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 30,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Boarding pass 77 gate B",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass 77 gate B"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Boarding pass 77 gate B",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass 77 gate B"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass 12 Fail: 3 tests",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Pass 12 Fail: 3 tests"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pass 12 Fail: 3 tests",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Pass 12 Fail: 3 tests"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 21,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Mountain pass road closed",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Mountain pass road closed"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Mountain pass road closed",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Mountain pass road closed"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwordless login explained",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passwordless login explained"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 28,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Passwordless login explained",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passwordless login explained"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 28,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Ibanez guitar catalogue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Ibanez guitar catalogue"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Ibanez guitar catalogue",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Ibanez guitar catalogue"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pins and needles workshop",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Pins and needles workshop"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Pins and needles workshop",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Pins and needles workshop"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Compass words of wisdom",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Compass words of wisdom"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Compass words of wisdom",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Compass words of wisdom"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 23,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Business card nominations",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 2,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "IMG_4821.JPG"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Business card nominations"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "Business card nominations",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 1,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "jpg",
+    "kind": "image",
+    "name": "Screenshot 2024-05-01 at 10.00.00.png"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Business card nominations"
+   },
+   "segments": {
+    "ocr": [
+     {
+      "box": [
+       0.1,
+       0.05,
+       0.8,
+       0.1
+      ],
+      "char_end": 25,
+      "char_start": 0
+     }
+    ]
+   },
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
     "content_head": "The wifi password is lighthouse 4821",
     "ocr": "",
     "transcript_head": ""
@@ -4514,6 +7486,981 @@
    "out": {
     "junk": true,
     "title": "Payment card"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Passwords: hunter2x99 and kestrel",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Passwords: hunter2x99 and kestrel",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Passwords: hunter2x99 and kestrel"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "My WiFiPassword: hunter two blue",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "My WiFiPassword: hunter two blue",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "My WiFiPassword: hunter two blue"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "WIFIPASSWORD hunter2x99 upstairs",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "WIFIPASSWORD hunter2x99 upstairs",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "WIFIPASSWORD hunter2x99 upstairs"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Audio · 1 min · 3 Mar 2024"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "The password1: hunter two blue",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "The password1: hunter two blue",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "The password1: hunter two blue"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "PINs: 4821 and 9921",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "PINs: 4821 and 9921",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "PINs: 4821 and 9921"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "PIN code"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "The wifi pass is hunter two",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "The wifi pass is hunter two",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "The wifi pass is hunter two"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Card num: 4111 1111 1111 1111",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Card num: 4111 1111 1111 1111",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Card num: 4111 1111 1111 1111"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Payment card"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Passwords:\nhunter\nkestrel nine red blue",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Passwords:\nhunter\nkestrel nine red blue",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Passwords:\nhunter\nkestrel nine red blue"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "The password for the guest wifi is hunter two",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "The password for the guest wifi is hunter two",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "The password for the guest wifi is hunter two"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Wi-Fi password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Password (guest): hunter two blue",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Password (guest): hunter two blue",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Password (guest): hunter two blue"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Password"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Passwords and how we store them",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passwords and how we store them"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Passwords and how we store them",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passwords and how we store them"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Passwords and how we store them"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Passwords and how we store them"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Boarding pass: Lisbon to Porto",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass: Lisbon to Porto"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Boarding pass: Lisbon to Porto",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass: Lisbon to Porto"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Boarding pass: Lisbon to Porto"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Boarding pass: Lisbon to Porto"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "Spinning class: how to start",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": null,
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Spinning class: how to start"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": ""
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": null,
+    "embedded_title": "Spinning class: how to start",
+    "ext": "pdf",
+    "kind": "pdf",
+    "name": "document.pdf"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Spinning class: how to start"
+   },
+   "segments": {},
+   "tz": "Europe/Lisbon"
+  },
+  {
+   "doc": {
+    "content_head": "",
+    "ocr": "",
+    "transcript_head": "Spinning class: how to start"
+   },
+   "file": {
+    "best_date": 1709460672.0,
+    "camera": null,
+    "cats": 0,
+    "duration": 65.0,
+    "embedded_title": null,
+    "ext": "m4a",
+    "kind": "audio",
+    "name": "New Recording 12.m4a"
+   },
+   "fn": "smart_title",
+   "labels": [],
+   "out": {
+    "junk": true,
+    "title": "Spinning class: how to start"
    },
    "segments": {},
    "tz": "Europe/Lisbon"

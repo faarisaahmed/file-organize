@@ -122,7 +122,7 @@ def test_big_and_huge_are_a_share_of_their_kind(shared):
 
 
 def test_no_smart_title_holds_a_secret():
-    values = ("lighthouse", "4821", "horse", "hunter", "9047", "PT50", "4111", "123", "kestrel", "four eight", "one two")
+    values = ("lighthouse", "4821", "horse", "hunter", "9047", "PT50", "4111", "123", "kestrel", "nine red", "9921", "0002", "four eight", "one two")
     seen = 0
     for e in load("smarttitle.json"):
         if e["fn"] != "smart_title":
@@ -131,7 +131,7 @@ def test_no_smart_title_holds_a_secret():
         if smarttitle._SECRET.search(text):
             seen += 1
             assert not [v for v in values if v in (e["out"]["title"] or "").lower().replace("pt50", "PT50")], (text, e["out"])
-    assert seen > 40
+    assert seen > 150
 
 
 def test_plan(shared):

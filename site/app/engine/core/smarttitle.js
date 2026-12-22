@@ -30,10 +30,22 @@ const LEAD = new RegExp(`^[${PY_WS_BODY}\\-\\u2013\\u2014_·•|#*>]+`, 'u');
 const WORDS = new RegExp(`[\\p{L}\\p{N}]+(?:['\\u2019][\\p{L}\\p{N}]+)*`, 'gu');
 
 // A title is shown everywhere, so it never holds a secret (docs/V2-PLAN.md section 9). ASCII case folding only (no u flag).
-const SECRET = /(?<![a-z0-9])(pass ?word|passwd|pass ?code|passphrase|pwd|pin|iban|card ?(?:number|no\.?)|cvv2?|cvc2?)(?![a-z0-9])/gi;
-const WIFI = /(?<![a-z0-9])(?:wi-?fi|wlan|wireless|network|ssid)(?![a-z0-9])/i;
-const SECRET_VALUE = /^(?: ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\uff1a] ?|[-\u2013\u2014] )[^ ]|[ (]?[^ ]*[0-9])/i;
+// 'password' and 'cardnumber' count inside a longer word too (WiFiPassword, passwords, password1); 'pin' and 'iban' do not
+// (spinning, Ibanez). A digit may follow any of them: it is an index (password1:) or the value itself (PIN4821).
+const SECRET = new RegExp('(pass(?:w[o0]r[dt]|wd|code|phrase)s?(?!less)|cardnumbers?|(?<![a-z0-9])(?:pass[ _-](?:word|code|phrase)s?(?![a-z])'
+  + '|(?:wi-?fi|wlan|user|admin|my)?(?:pass|pwds?)(?![a-z])|pin(?:codes?|s)?(?![a-z])|ibans?(?![a-z])|iban(?=[a-z]{2} ?[0-9])'
+  + '|card[ _-]?(?:numbers?|nums?|nr|nos?\\.?)(?![a-z])|card ?#(?=[^a-z0-9]*(?:[0-9]{4}|$))|cv[vc]2?s?(?![a-z])))', 'gi');
+const WIFI = /(?:wi-?fi|(?<![a-z0-9])(?:wi fi|wlan|wireless|network|ssid))(?:(?![a-z0-9])|(?=pass|pwd))/i;
+const SECRET_VALUE = new RegExp('^(?: ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\\uff1a] ?|[-\\u2013\\u2014] )[^ ]|[ (]?[^ ]*[0-9]'
+  + '|(?: ?\\([^)]*\\)| (?:for|to|of|on)(?: [^ :=\\uff1a]+){1,5})(?: (?:is|are|was) | ?[:=\\uff1a] ?)[^ ])', 'i');
 const SECRET_FIRST = /(?<![a-z0-9])(?:is|are|was) [a-z' -]*$/i;      // '<value> is the wifi password'
+// 'pass' alone is mostly a ticket or a result: it counts after a Wi-Fi word, before ':' or '=', or with a code as its line
+const PASS_AFTER = /(?<![a-z0-9])(?:wi[ -]?fi|wlan|wireless|router|login|admin)[ _-]$/i;
+const PASS_SET = /^ ?[0-9]{0,2} ?[:=\uff1a]/;
+const PASS_CODE = /^ [^ ]*[0-9][^ ]*$/;
+const PASS_OTHER = new RegExp('(?<![a-z0-9])(?:boarding|bus|day|season|ski|lift|gate|travel|train|rail|metro|tram|ferry|museum|city|park|parking'
+  + '|press|hall|gym|festival|event|concert|weekend|weekly|monthly|annual|mountain|tests?|checks?)[ -]$', 'i');
+const INDEX = /^ ?[0-9]{1,2}(?![0-9])/;
 const PIN_WORD = /^[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*$/i;
 const BARE_REST = new RegExp(`[^${PY_WS_BODY}.,:;=#*\\-\\u2013\\u2014\\uff1a]`, 'u');
 
@@ -140,27 +152,39 @@ function readable(s) {
   return good.length >= 2 && 2 * good.length >= toks.length && good.some((t) => cps(t).length >= 4 || OTHER_SCRIPT.test(t));
 }
 
-/** The first secret named in a line -> [label, rest of the line after the word, does the line hold its value?], or null.
- * 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence), 'card no' only
- * the last two ways ('this card no longer works'). */
+/** The first secret named in a line -> [label, rest of the line after the word, does the line hold its value?, is the word a
+ * plural?], or null. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence),
+ * 'card no' only the last two ways ('this card no longer works'), 'pass' as said at PASS_AFTER. */
 function secretLabel(text) {
   text = text || '';
   for (const m of text.matchAll(SECRET)) {
-    const w = m[1].toLowerCase().replace(/ /g, '');
+    const w = m[1].toLowerCase().replace(/[ _-]/g, '');
+    const before = text.slice(0, m.index);
     const rest = text.slice(m.index + m[0].length);
     const digit = /[0-9]/.test(rest);
-    const given = SECRET_VALUE.test(rest) || SECRET_FIRST.test(text.slice(0, m.index));
-    if (((w === 'pin' && m[1] !== 'PIN') || w.startsWith('cardno')) && !(digit || given) && !PIN_WORD.test(text.slice(0, m.index) + rest)) continue;
-    if (['password', 'passwd', 'passphrase', 'pwd'].includes(w)) return [WIFI.test(text) ? 'Wi-Fi password' : 'Password', rest, given];
-    if (w === 'passcode') return ['Passcode', rest, given];
-    if (w === 'pin') return ['PIN code', rest, given || digit];
-    return [w === 'iban' ? 'Bank account (IBAN)' : 'Payment card', rest, given || digit];
+    const given = SECRET_VALUE.test(rest) || SECRET_FIRST.test(before);
+    const many = w.endsWith('s') && !w.endsWith('pass');
+    if (((w.startsWith('pin') && !m[1].startsWith('PIN')) || w.startsWith('cardno')) && !(digit || given) && !PIN_WORD.test(before + rest)) continue;
+    if (w === 'pass' && !(PASS_AFTER.test(before)
+      || (PASS_SET.test(rest) && !PASS_OTHER.test(before) && !text.toLowerCase().includes('fail'))
+      || (!/[A-Za-z0-9]/.test(before) && PASS_CODE.test(rest)))) continue;
+    if (w.includes('passcode')) return ['Passcode', rest, given, many];
+    if (w.includes('pass') || w.includes('pwd')) return [WIFI.test(text) ? 'Wi-Fi password' : 'Password', rest, given, many];
+    if (w.startsWith('pin')) return ['PIN code', rest, given || digit, many];
+    return [w.startsWith('iban') ? 'Bank account (IBAN)' : 'Payment card', rest, given || digit, many];
   }
   return null;
 }
 
-/** Nothing but punctuation after the word: its value is on the next line. */
-const bareLabel = (rest) => !BARE_REST.test(rest);
+/** Nothing but an index ('Password 1') and punctuation after the word: its value is on the next line. */
+const bareLabel = (rest) => !BARE_REST.test(rest.replace(INDEX, ''));
+
+/** The label that covers the next line after a line without a title -> [label, does it stay?]. A plural on its own line
+ * ('Passwords:') heads a list, so it covers every line below it. */
+function hold(got, held) {
+  if (got && bareLabel(got[1])) return [got[0], got[3]];
+  return held && held[1] ? held : null;
+}
 
 /** The label when the text gives a secret away ('the wifi password is ...', 'PIN 4821'), else null: a title like
  * 'Password policy for employees' is no secret. */
@@ -210,7 +234,7 @@ function firstSentence(text, minWords = 4, cut = 60) {
   for (const sent of (text || '').split(SENT_SPLIT)) {
     let s = clean(sent);
     if (words(s) >= minWords) {
-      const secret = held || spokenSecret(s);
+      const secret = held ? held[0] : spokenSecret(s);
       if (secret) return secret;
       const a = cps(s);
       if (a.length > cut) {
@@ -221,10 +245,7 @@ function firstSentence(text, minWords = 4, cut = 60) {
       }
       return s;
     }
-    if (s) {                                       // 'Password:' and its value in the next sentence
-      const got = secretLabel(s);
-      held = got && bareLabel(got[1]) ? got[0] : null;
-    }
+    if (s) held = hold(secretLabel(s), held);      // 'Password:' and its value in the next sentence
   }
   return null;
 }
@@ -288,15 +309,12 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
     for (const line of String(doc.content_head || '').split('\n')) {
       const t = clean(line);
       if (t && words(t) >= 3) {
-        const secret = held || spokenSecret(t);
+        const secret = held ? held[0] : spokenSecret(t);
         if (secret) return secret;
         if (ok(t)) return t;
         break;
       }
-      if (t) {
-        const got = secretLabel(t);
-        held = got && bareLabel(got[1]) ? got[0] : null;
-      }
+      if (t) held = hold(secretLabel(t), held);
     }
   }
   // 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
@@ -312,10 +330,10 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
       const got = secretLabel(t);
       if (got) {
         labelsOf.set(s, got[0]);
-        held = got[2] ? null : got[0];
+        held = hold(got, held) || (got[2] ? null : [got[0], false]);
       } else if (t) {
-        if (held) labelsOf.set(s, held);
-        held = null;
+        if (held) labelsOf.set(s, held[0]);
+        held = hold(null, held);
       }
     }
     const lines = [];
