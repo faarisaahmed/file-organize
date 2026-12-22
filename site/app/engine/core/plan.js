@@ -48,9 +48,11 @@ function weights(shared) {
   return w.map((x) => String(Number(x))).join(', ');
 }
 
+// Every join of a MATCH with files is a CROSS JOIN: SQLite then runs the MATCH once and looks each file up. Left to
+// choose, it starts from an index on files when there is a filter ("invoice type:pdf") and runs the MATCH again for every file.
 export function planCount(cq) {
   const m = cq.match, w = cq.where, p = [...cq.params];
-  if (m) return [`SELECT count(*) AS n FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
+  if (m) return [`SELECT count(*) AS n FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
   return [`SELECT count(*) AS n FROM files f WHERE ${w}`, p];
 }
 
@@ -73,10 +75,10 @@ export function planPage(cq, total, opts = null, shared = null) {
   if (tier === 'ranked' && !Object.hasOwn(ORDERS, sort)) {
     const top = Math.max(int(C(shared, 'search.rescoreTopN', 200)), offset + limit);
     return [`SELECT f.id, bm25(fts_docs, ${weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, ` +
-      `f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
+      `f.name, f.status FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid ` +
       `WHERE fts_docs MATCH ? AND ${w} ORDER BY s, f.id DESC LIMIT ?`, [m, ...p, top], tier];
   }
-  return [`SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w} ` +
+  return [`SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w} ` +
     `ORDER BY ${order} LIMIT ? OFFSET ?`, [m, ...p, limit, offset], tier];
 }
 
@@ -90,7 +92,7 @@ export function planNames(cq, opts = null) {
   let frm = 'files f';
   const conds = [], params = [];
   if (nm) {
-    frm = 'fts_names JOIN files f ON f.id = fts_names.rowid';
+    frm = 'fts_names CROSS JOIN files f ON f.id = fts_names.rowid';
     conds.push('fts_names MATCH ?');
     params.push(nm);
   }
@@ -148,7 +150,7 @@ export function planDecorate(cq, ids, segCols, shared = null) {
       params.push(...want);
     }
   }
-  const sql = `SELECT ${parts.join(', ')} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
+  const sql = `SELECT ${parts.join(', ')} FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid ` +
     `WHERE fts_docs MATCH ? AND +fts_docs.rowid IN (${qs(ids.length)})`;
   return [sql, [...params, m, ...ids]];
 }
@@ -184,7 +186,7 @@ export function filterIds(cq, ids, match = false) {
   if (!ids || !ids.length) return null;
   const m = cq.match, w = cq.where, p = [...cq.params];
   if (match && m) {
-    return ['SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? ' +
+    return ['SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? ' +
       `AND +fts_docs.rowid IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [m, ...ids, ...p]];
   }
   return [`SELECT f.id FROM files f WHERE f.id IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [...ids, ...p]];
@@ -209,7 +211,7 @@ export function planTermKnown(expr) {
 
 export function idSet(cq) {
   const m = cq.match, w = cq.where, p = [...cq.params];
-  if (m) return [`SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
+  if (m) return [`SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND ${w}`, [m, ...p]];
   return [`SELECT f.id FROM files f WHERE ${w}`, p];
 }
 

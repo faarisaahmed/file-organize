@@ -53,10 +53,12 @@ def _weights(shared: Optional[dict]) -> str:
     return ", ".join(repr(float(x)) if not float(x).is_integer() else str(int(x)) for x in w)
 
 
+# Every join of a MATCH with files is a CROSS JOIN: SQLite then runs the MATCH once and looks each file up. Left to choose,
+# it starts from an index on files when there is a filter ("invoice type:pdf") and runs the MATCH again for every file.
 def plan_count(cq: Any) -> tuple[str, list]:
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if m:
-        return (f"SELECT count(*) AS n FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+        return (f"SELECT count(*) AS n FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
                 f"WHERE fts_docs MATCH ? AND {w}", [m] + p)
     return f"SELECT count(*) AS n FROM files f WHERE {w}", p
 
@@ -83,9 +85,9 @@ def plan_page(cq: Any, total: int, opts: Optional[dict] = None, shared: Optional
     if tier == "ranked" and sort not in ORDERS:
         top = max(int(_shared.C(shared, "search.rescoreTopN", 200)), offset + limit)
         return (f"SELECT f.id, bm25(fts_docs, {_weights(shared)}) AS s, f.best_date, f.favorite, f.last_opened, "
-                f"f.name, f.status FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+                f"f.name, f.status FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
                 f"WHERE fts_docs MATCH ? AND {w} ORDER BY s, f.id DESC LIMIT ?", [m] + p + [top], tier)
-    return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w} "
+    return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w} "
             f"ORDER BY {order} LIMIT ? OFFSET ?", [m] + p + [limit, offset], tier)
 
 
@@ -99,7 +101,7 @@ def plan_names(cq: Any, opts: Optional[dict] = None) -> Optional[tuple[str, list
         return None
     frm, conds, params = "files f", [], []
     if nm:
-        frm = "fts_names JOIN files f ON f.id = fts_names.rowid"
+        frm = "fts_names CROSS JOIN files f ON f.id = fts_names.rowid"
         conds.append("fts_names MATCH ?")
         params.append(nm)
     if npre:
@@ -150,7 +152,7 @@ def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict
             parts.append(f"CASE WHEN f.id IN ({_qs(len(want))}) THEN highlight(fts_docs, {i}, char(2), char(3)) "
                          f"END AS full_{c}")
             params.extend(want)
-    sql = (f"SELECT {', '.join(parts)} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
+    sql = (f"SELECT {', '.join(parts)} FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid "
            f"WHERE fts_docs MATCH ? AND +fts_docs.rowid IN ({_qs(len(ids))})")
     return sql, params + [m] + list(ids)
 
@@ -190,7 +192,7 @@ def filter_ids(cq: Any, ids: list[int], match: bool = False) -> Optional[tuple[s
         return None
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if match and m:
-        return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
+        return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
                 f"AND +fts_docs.rowid IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", [m] + list(ids) + p)
     return f"SELECT f.id FROM files f WHERE f.id IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", list(ids) + p
 
@@ -216,7 +218,7 @@ def plan_term_known(expr: str) -> tuple[str, list]:
 def id_set(cq: Any) -> tuple[str, list]:
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if m:
-        return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w}",
+        return (f"SELECT f.id FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND {w}",
                 [m] + p)
     return f"SELECT f.id FROM files f WHERE {w}", p
 
