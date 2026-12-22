@@ -2,10 +2,12 @@
 // and the shots modules' exports. No browser here (the runner itself runs only in CI).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  parseArgs, discoverSets, resolveSets, normalizeSet, shotFile, slug, SHOTS_DIR, LEGACY_ORDER, NEEDS,
+  parseArgs, discoverSets, resolveSets, normalizeSet, loadSets, shotFile, slug, SHOTS_DIR, LEGACY_ORDER, NEEDS,
 } from '../../e2e/screenshots.mjs';
 
 test('parseArgs: out dir, --channel, --sets (two spellings), --final = legacy-final, unknown flags refused', () => {
@@ -65,4 +67,22 @@ test('every shots module exports a valid set and run(t); the four v1 sets are th
   const final = await import(pathToFileURL(path.join(SHOTS_DIR, 'legacy-final.mjs')).href);
   assert.equal(normalizeSet('legacy-final', final.set).strict, true);
   assert.deepEqual(final.set.themes, ['light']);
+});
+
+test('loadSets: a module that cannot be imported, has no run() or an invalid set is reported, the others still load', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sift-shots-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const put = (name, src) => fs.writeFileSync(path.join(dir, `${name}.mjs`), src);
+  put('good', "export const set = { needs: 'demo' }; export async function run() {}");
+  put('syntax', 'export const set = {');
+  put('missing', "import './nope.mjs'; export async function run() {}");
+  put('norun', 'export const set = {};');
+  put('badset', "export const set = { needs: 'browser' }; export async function run() {}");
+  put('last', 'export async function run() {}');
+  const { mods, broken } = await loadSets(discoverSets(dir), dir);
+  assert.deepEqual(mods.map((m) => [m.name, m.set.needs]), [['good', 'demo'], ['last', 'fixtures']]);
+  assert.deepEqual(broken.map((b) => b.name), ['badset', 'missing', 'norun', 'syntax']);
+  assert.match(broken[0].error, /needs must be one of/);
+  assert.match(broken[2].error, /exports no run\(t\)/);
+  assert.ok(broken.every((b) => b.error));
 });

@@ -108,6 +108,24 @@ export function shotFile(setName, n, name, theme) {
 
 const msg = (e) => String((e && e.message) || e).slice(0, 300);
 
+/**
+ * Import and validate the selected modules. A module that fails to import, has no run(t) or an invalid `set` never
+ * stops the others: it comes back in `broken` as {name, error}.
+ * @returns {Promise<{mods:{name:string, mod:object, set:object}[], broken:{name:string, error:string}[]}>}
+ */
+export async function loadSets(names, dir = SHOTS_DIR) {
+  const mods = [];
+  const broken = [];
+  for (const name of names) {
+    try {
+      const mod = await import(pathToFileURL(path.join(dir, `${name}.mjs`)).href);
+      if (typeof mod.run !== 'function') throw new Error(`shots/${name}.mjs exports no run(t)`);
+      mods.push({ name, mod, set: normalizeSet(name, mod.set) });
+    } catch (e) { broken.push({ name, error: msg(e) }); }
+  }
+  return { mods, broken };
+}
+
 async function main(argv) {
   const opts = parseArgs(argv);
   const names = resolveSets(opts.sets, discoverSets());
@@ -119,11 +137,17 @@ async function main(argv) {
     save();
     return 0;
   }
-  const mods = [];
-  for (const name of names) {
-    const mod = await import(pathToFileURL(path.join(SHOTS_DIR, `${name}.mjs`)).href);
-    if (typeof mod.run !== 'function') throw new Error(`shots/${name}.mjs exports no run(t)`);
-    mods.push({ name, mod, set: normalizeSet(name, mod.set) });
+  const { mods, broken } = await loadSets(names);
+  for (const b of broken) {
+    // recorded and skipped, so one package's broken module does not cost everyone else's screenshots
+    report.sets[b.name] = { shots: [], failed: [{ step: 'load', error: b.error }], console: [], external: [], ms: 0, data: {} };
+    console.error(`[${b.name}] load: FAILED ${b.error}`);
+    if (STRICT_SETS.includes(b.name)) report.errors.push(`${b.name} load: ${b.error}`);
+  }
+  if (!mods.length) {
+    save();
+    console.error('screenshots: none of the selected sets could be loaded');
+    return 1;
   }
 
   const { chromium } = await import('playwright');
