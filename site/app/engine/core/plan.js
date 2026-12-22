@@ -144,17 +144,18 @@ export function planDecorate(cq, ids, segCols, shared = null) {
     }
   }
   const sql = `SELECT ${parts.join(', ')} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid ` +
-    `WHERE fts_docs MATCH ? AND fts_docs.rowid IN (${qs(ids.length)})`;
+    `WHERE fts_docs MATCH ? AND +fts_docs.rowid IN (${qs(ids.length)})`;
   return [sql, [...params, m, ...ids]];
 }
 
+// `+rowid` (here, in planDecorate and filterIds) keeps SQLite from running the MATCH once per id: one MATCH, then a filter.
 export function planNamesHl(cq, ids) {
   const nm = cq.namesMatch;
   if (!nm || !ids || !ids.length) return null;
   return ['SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, ' +
     'highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, ' +
     `highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names ` +
-    `WHERE fts_names MATCH ? AND rowid IN (${qs(ids.length)})`, [nm, ...ids]];
+    `WHERE fts_names MATCH ? AND +rowid IN (${qs(ids.length)})`, [nm, ...ids]];
 }
 
 export function planSegments(ids, cols) {
@@ -179,7 +180,7 @@ export function filterIds(cq, ids, match = false) {
   const m = cq.match, w = cq.where, p = [...cq.params];
   if (match && m) {
     return ['SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? ' +
-      `AND fts_docs.rowid IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [m, ...ids, ...p]];
+      `AND +fts_docs.rowid IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [m, ...ids, ...p]];
   }
   return [`SELECT f.id FROM files f WHERE f.id IN (${qs(ids.length)}) AND ${w} ORDER BY f.id`, [...ids, ...p]];
 }

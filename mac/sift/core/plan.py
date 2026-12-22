@@ -145,10 +145,11 @@ def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict
                          f"END AS full_{c}")
             params.extend(want)
     sql = (f"SELECT {', '.join(parts)} FROM fts_docs JOIN files f ON f.id = fts_docs.rowid "
-           f"WHERE fts_docs MATCH ? AND fts_docs.rowid IN ({_qs(len(ids))})")
+           f"WHERE fts_docs MATCH ? AND +fts_docs.rowid IN ({_qs(len(ids))})")
     return sql, params + [m] + list(ids)
 
 
+# `+rowid` (here, in plan_decorate and filter_ids) keeps SQLite from running the MATCH once per id: one MATCH, then a filter.
 def plan_names_hl(cq: Any, ids: list[int]) -> Optional[tuple[str, list]]:
     """Trigram highlights of fts_names (name, title, tags, path) for the names merge / names tier reasons."""
     nm = _get(cq, "names_match")
@@ -157,7 +158,7 @@ def plan_names_hl(cq: Any, ids: list[int]) -> Optional[tuple[str, list]]:
     return (f"SELECT rowid AS id, highlight(fts_names, 0, char(2), char(3)) AS hl, "
             f"highlight(fts_names, 1, char(2), char(3)) AS hl_title, highlight(fts_names, 2, char(2), char(3)) AS hl_tags, "
             f"highlight(fts_names, 3, char(2), char(3)) AS hl_path FROM fts_names "
-            f"WHERE fts_names MATCH ? AND rowid IN ({_qs(len(ids))})", [nm] + list(ids))
+            f"WHERE fts_names MATCH ? AND +rowid IN ({_qs(len(ids))})", [nm] + list(ids))
 
 
 def plan_segments(ids: list[int], cols: list[str]) -> tuple[str, list]:
@@ -184,7 +185,7 @@ def filter_ids(cq: Any, ids: list[int], match: bool = False) -> Optional[tuple[s
     m, w, p = _get(cq, "match"), _get(cq, "where"), list(_get(cq, "params"))
     if match and m:
         return (f"SELECT f.id FROM fts_docs JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? "
-                f"AND fts_docs.rowid IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", [m] + list(ids) + p)
+                f"AND +fts_docs.rowid IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", [m] + list(ids) + p)
     return f"SELECT f.id FROM files f WHERE f.id IN ({_qs(len(ids))}) AND {w} ORDER BY f.id", list(ids) + p
 
 
