@@ -1,0 +1,349 @@
+"""Code folders on the Mac (docs/progress/CODEFOLDERS-MAC.md): the scan honours ignore files, virtualenv markers and
+project build folders without listing what it skips; the skip report and its counts; the large-folder question; include /
+respectGitignore; partial passes and watcher events with the root's own rules; generated code is names-only."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from pl_helpers import add_and_scan, drain, make_pipeline, q, q1, write
+from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
+from sift.errors import SiftError
+from sift.pipeline import roots as roots_mod
+from sift.pipeline import scan, skips
+from sift.pipeline.watch import DirtyDirWatcher
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def rels(st) -> set:
+    return {r["rel_path"] for r in q(st, "SELECT rel_path FROM files WHERE status = 'ok'")}
+
+
+def workspace(lib: Path) -> None:
+    """One git project, one Python project with an oddly named venv, one personal folder with a build/."""
+    write(lib / "web" / ".git" / "HEAD", "ref: refs/heads/dev\n")
+    write(lib / "web" / ".git" / "config", "[core]\n")
+    write(lib / "web" / ".git" / "info" / "exclude", "scratch.txt\n")
+    write(lib / "web" / ".gitignore", "*.log\n!keep.log\n/data/\ndist/\n")
+    write(lib / "web" / "package.json", "{}")
+    write(lib / "web" / "package-lock.json", "{}")
+    write(lib / "web" / "src" / "app.js", "export const x = 1;\n")
+    write(lib / "web" / "src" / "lib.min.js", "x")
+    write(lib / "web" / "debug.log", "x")
+    write(lib / "web" / "keep.log", "x")
+    write(lib / "web" / "scratch.txt", "x")
+    for i in range(3):
+        write(lib / "web" / "data" / f"{i}.csv", "1")
+        write(lib / "web" / "node_modules" / "p" / f"{i}.js", "1")
+    write(lib / "web" / "dist" / "bundle.js", "1")
+    write(lib / "py" / "setup.py", "x = 1\n")
+    write(lib / "py" / "mod.py", "y = 1\n")
+    write(lib / "py" / "env311" / "pyvenv.cfg", "home = /usr\n")
+    write(lib / "py" / "env311" / "lib" / "z.py", "z = 1\n")
+    write(lib / "House" / "build" / "plan.txt", "the kitchen")
+    write(lib / "notes.txt", "hello")
+
+
+KEPT = {"web/.gitignore", "web/package.json", "web/package-lock.json", "web/src/app.js", "web/src/lib.min.js",
+        "web/keep.log", "py/setup.py", "py/mod.py", "House/build/plan.txt", "notes.txt"}
+
+
+def test_scan_keeps_source_and_never_lists_skipped_folders(pstate, lib, monkeypatch):
+    workspace(lib)
+    listed = []
+    real = os.scandir
+    monkeypatch.setattr(scan.os, "scandir", lambda p: (listed.append(os.path.relpath(p, lib)), real(p))[1])
+    res = scan.walk(str(lib), scan.effective_settings(str(lib), {}), True)
+    assert {e.rel for e in res.entries} == KEPT
+    assert not [d for d in listed if d.startswith(("web/data", "web/node_modules", "web/dist", "web/.git"))]
+    assert "py/env311" in listed and "py/env311/lib" not in listed           # the marker is seen in its listing
+    assert dict(res.skip_dirs) == {"web/.git": "vcs", "web/data": "gitignore", "web/node_modules": "deps",
+                                   "web/dist": "build-ambiguous", "py/env311": "venv"}
+    level = {e.rel: e.names_only for e in res.entries}
+    assert level["web/package-lock.json"] == level["web/src/lib.min.js"] == 2 and level["web/src/app.js"] == 0
+
+
+def test_ignore_files_are_never_read_through_a_symlink(pstate, lib):
+    write(lib.parent / "outside", "*\n")
+    write(lib / "p" / "a.txt", "a")
+    (lib / "p" / ".git").mkdir()
+    (lib / "p" / ".gitignore").symlink_to(lib.parent / "outside")
+    res = scan.walk(str(lib), scan.effective_settings(str(lib), {}), True)
+    assert "p/a.txt" in {e.rel for e in res.entries}
+
+
+def test_root_inside_a_repository(pstate, lib):
+    write(lib / "repo" / ".git" / "HEAD", "ref: refs/heads/main\n")
+    write(lib / "repo" / "pkg" / ".gitignore", "*.log\n")
+    write(lib / "repo" / "pkg" / "a.log", "x")
+    write(lib / "repo" / "pkg" / "a.txt", "x")
+    root = str(lib / "repo" / "pkg")
+    assert {e.rel for e in scan.walk(root, scan.effective_settings(root, {}), True).entries} == {".gitignore", "a.txt"}
+
+
+def test_report_counts_projects_and_contract_shape(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    assert rels(pstate) == KEPT
+    s = roots.skip_summary(r["id"])
+    assert s["skipped"] == {"files": 2, "folders": 5, "uncounted": 5}        # debug.log, scratch.txt
+    assert roots.count_skipped() == 1
+    s = roots.skip_summary(r["id"])
+    assert set(s) == {"rootId", "scannedAt", "respectGitignore", "included", "skipped", "byReason", "topSkipped",
+                      "topIncluded", "projects"}
+    assert s["included"] == {"files": len(KEPT), "namesOnly": 2}
+    assert s["skipped"]["uncounted"] == 0 and s["skipped"]["files"] == 2 + 3 + 3 + 1 + 2 + 3
+    by = {x["reason"]: x for x in s["byReason"]}
+    assert by["deps"] == {"reason": "deps", "files": 3, "folders": 1, "uncounted": 0}
+    assert by["gitignore"]["files"] == 4 and by["git-exclude"]["files"] == 1 and by["venv"]["files"] == 2
+    top = {(x["rel"], x["direct"]): x for x in s["topSkipped"]}
+    data = top[("web/data", False)]
+    assert (data["source"], data["line"], data["pattern"], data["include"], data["project"]) == (
+        "web/.gitignore", 3, "/data/", "web/data", "web")
+    assert top[("web/.git", False)]["include"] is None
+    assert top[("web", True)]["include"] == "web/*"
+    pr = {p["root"]: p for p in s["projects"]}
+    assert pr["web"]["branch"] == "dev" and pr["web"]["kind"] == "node" and pr["web"]["langs"][0] == "javascript"
+    assert pr["py"]["langs"] == ["python"] and "House" not in pr
+    root = roots.list()[0]
+    assert root["skipped"] == s["skipped"]
+    p = roots.preview(r["id"])
+    assert set(p) == {"rootId", "needsConfirm", "scannedAt", "files", "looseFiles", "threshold", "maxFiles", "skipped",
+                      "folders"}
+    assert p["files"] == len(KEPT) and p["looseFiles"] == 1 and p["maxFiles"] is None and not p["needsConfirm"]
+    web = next(f for f in p["folders"] if f["rel"] == "web")
+    assert web == {"rel": "web", "name": "web", "files": 6, "skippedFolders": 4, "exclude": "web/**", "project": "web",
+                   "kind": "node"}
+
+
+def test_report_survives_a_restart_and_goes_with_the_root(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    roots.count_skipped()
+    want = roots.skip_summary(r["id"])
+    roots._reports.clear()
+    assert roots.skip_summary(r["id"]) == want
+    # the next pass counts only folders that are new, and writes nothing when nothing changed
+    wrote = []
+    real = skips.save
+    skips.save = lambda *a: (wrote.append(a[1]), real(*a))
+    try:
+        roots.rescan(r["id"])
+        roots.run_pending()
+        roots.count_skipped()
+        assert wrote == [] and roots.skip_summary(r["id"])["skipped"] == want["skipped"]
+    finally:
+        skips.save = real
+    roots.remove(r["id"])
+    assert not q(pstate, "SELECT key FROM settings WHERE key LIKE 'scan.%'")
+
+
+def test_include_respect_gitignore_and_tags_come_back(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+
+    def settle(**s):
+        roots.set_settings(r["id"], s)
+        roots.run_pending()
+        return rels(pstate)
+    assert settle(include=["web/data"]) == KEPT | {f"web/data/{i}.csv" for i in range(3)}
+    fid = q1(pstate, "SELECT id FROM files WHERE rel_path = 'web/data/0.csv'")["id"]
+    pstate.writer.run(lambda c: c.execute("UPDATE files SET favorite = 1 WHERE id = ?", (fid,)))
+    assert settle(include=[]) == KEPT                       # skipped again: the row goes, its star is kept aside
+    pend = json.loads(q1(pstate, "SELECT value FROM settings WHERE key = 'import.pending'")["value"])
+    assert [(p["path"], p["favorite"]) for p in pend] == [(str(lib / "web/data/0.csv"), True)]
+    off = settle(respectGitignore=False)
+    assert {"web/debug.log", "web/scratch.txt", "web/data/1.csv"} <= off
+    assert not any(x.startswith(("web/node_modules", "web/dist", "py/env311")) for x in off)
+    assert settle(respectGitignore=True, exclude=["web/**"]) == {x for x in KEPT if not x.startswith("web/")}
+    for bad in ({"respectGitignore": 1}, {"include": "x"}, {"acceptLarge": "yes"}):
+        with pytest.raises(SiftError):
+            roots.set_settings(r["id"], bad)
+
+
+def test_large_folder_waits_for_an_answer(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 5)
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    root = roots.list()[0]
+    assert root["state"] == "needs_attention" and root["attention"] == {"reason": "large_folder", "files": len(KEPT)}
+    assert rels(pstate) == set() and roots.preview(r["id"])["needsConfirm"]
+    # nothing slips in through the watcher, and a restart still knows the question
+    roots.on_dirty(r["id"], {"House/build"})
+    roots.run_pending()
+    assert rels(pstate) == set()
+    roots._attention.clear()
+    roots._reports.clear()
+    assert roots.list()[0]["attention"] == {"reason": "large_folder", "files": len(KEPT)}
+    roots.rescan(r["id"], accept_missing=True)               # not an answer to this question
+    roots.run_pending()
+    assert rels(pstate) == set()
+    # answered in one call: without web/, and yes
+    roots.set_settings(r["id"], {"exclude": ["web/**"], "acceptLarge": True})
+    roots.run_pending()
+    root = roots.list()[0]
+    assert root["state"] == "ok" and root["attention"] is None and "acceptLarge" not in root["settings"]
+    assert rels(pstate) == {x for x in KEPT if not x.startswith("web/")}
+    assert not roots.preview(r["id"])["needsConfirm"]
+    roots.set_settings(r["id"], {"exclude": []})             # remembered: never asked again
+    roots.run_pending()
+    assert rels(pstate) == KEPT
+
+
+def test_large_folder_accepted_by_rescan_or_made_smaller(pstate, lib, monkeypatch):
+    monkeypatch.setattr(roots_mod, "confirm_files", lambda: 5)
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    roots.set_settings(r["id"], {"exclude": ["web/**"]})
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok" and len(rels(pstate)) == 4
+    # an indexed folder that suddenly holds far more new files asks too; its rows stay
+    roots.set_settings(r["id"], {"exclude": []})
+    roots.run_pending()
+    assert roots.list()[0]["attention"]["reason"] == "large_folder" and len(rels(pstate)) == 4
+    roots.rescan(r["id"], accept_large=True)
+    roots.run_pending()
+    assert roots.list()[0]["state"] == "ok" and rels(pstate) == KEPT
+
+
+def test_partial_pass_uses_the_rules_and_rule_changes_rescan(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    write(lib / "web" / "new.log", "x")
+    write(lib / "web" / "new.js", "x")
+    write(lib / "web" / "data" / "9.csv", "x")
+    roots.on_dirty(r["id"], {"web", "web/data", "py/env311/lib"})
+    assert roots.run_pending() == 1
+    assert rels(pstate) == KEPT | {"web/new.js"}
+    # .gitignore edited: the partial pass of its folder queues a full one, which finds the files below
+    write(lib / "web" / ".gitignore", "dist/\n")
+    roots.on_dirty(r["id"], {"web"})
+    assert roots.run_pending() == 2
+    assert {"web/new.log", "web/data/9.csv", "web/debug.log"} <= rels(pstate)
+    # a folder skipped for its pyvenv.cfg is an ordinary folder once that is gone
+    (lib / "py" / "env311" / "pyvenv.cfg").unlink()
+    roots.on_dirty(r["id"], {"py/env311"})
+    assert roots.run_pending() == 2
+    assert "py/env311/lib/z.py" in rels(pstate)
+
+
+def test_watcher_follows_the_roots_rules(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    got: dict = {}
+    w = DirtyDirWatcher(lambda rid, dirs: got.setdefault(rid, set()).update(dirs), skips=roots.skips_path)
+
+    def dirty(rel, is_dir=False, type_="modified"):
+        got.clear()
+        w._event(r["id"], str(lib), str(lib / rel), is_dir, type_)
+        w.flush_now()
+        return got.get(r["id"], set())
+    assert dirty("web/src/app.js") == {"web/src"}
+    for rel in ("web/data/0.csv", "web/debug.log", "web/dist/bundle.js", "web/node_modules/p/0.js", "web/.git/index",
+                "web/node_modules/p/.gitignore", "py/env311/lib/z.py"):
+        assert dirty(rel) == set(), rel
+    assert dirty("web/.git", True) == set() and dirty("web/.git", True, "deleted") == {"web"}
+    assert dirty("web/.gitignore") == {"web"}
+    assert dirty("py/env311/pyvenv.cfg", False, "deleted") == {"py/env311"}
+    # a new tree is listed without its skipped folders
+    write(lib / "clone" / "src" / "deep" / "a.js", "x")
+    write(lib / "clone" / "node_modules" / "p" / "a.js", "x")
+    assert dirty("clone", True, "created") == {"", "clone", "clone/src", "clone/src/deep"}
+    # a folder the user included is watched although its name is on the skip list
+    roots.set_settings(r["id"], {"include": ["web/node_modules"]})
+    roots.run_pending()
+    assert dirty("web/node_modules/p/0.js") == {"web/node_modules/p"}
+
+
+def test_generated_code_is_names_only_until_included(pstate, lib):
+    from sift.stages.meta import STAGE as META
+    from sift.stages.text import STAGE as TEXT
+    write(lib / "p" / "api.go", "// Code generated by mockgen. DO NOT EDIT.\npackage api\nfunc Zebracorn() {}\n")
+    write(lib / "p" / "hand.go", "package api\nfunc Handwritten() {}\n")
+    sched, roots = make_pipeline(pstate, {"meta": META, "text": TEXT})
+    r = add_and_scan(roots, lib)
+    drain(sched)
+
+    def text(rel):
+        return q1(pstate, "SELECT d.content, d.symbols, t.state, t.error FROM files f JOIN doc_text d ON d.file_id = f.id "
+                          "JOIN tasks t ON t.file_id = f.id AND t.stage = 'text' WHERE f.rel_path = ?", (rel,))
+    assert text("p/api.go") == {"content": "", "symbols": "", "state": 4, "error": "generated"}
+    assert "Handwritten" in text("p/hand.go")["content"]
+    roots.set_settings(r["id"], {"include": ["p/api.go"]})
+    roots.run_pending()
+    drain(sched)
+    assert "Zebracorn" in text("p/api.go")["content"] and text("p/api.go")["state"] == 2
+    # a file that becomes generated loses the text it had
+    write(lib / "p" / "hand.go", "// Code generated by x. DO NOT EDIT.\npackage api\nfunc Handwritten() {}\n// longer\n")
+    roots.rescan(r["id"])
+    roots.run_pending()
+    drain(sched)
+    assert text("p/hand.go")["content"] == "" and text("p/hand.go")["error"] == "generated"
+
+
+def test_lockfiles_are_not_counted_as_private(pstate, lib):
+    write(lib / "p" / "yarn.lock", "x")
+    write(lib / "p" / ".env", "SECRET=1")
+    sched, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    lv = {x["name"]: x["sensitivity"] for x in q(pstate, "SELECT name, sensitivity FROM files")}
+    assert lv == {"yarn.lock": 2, ".env": 1}
+    assert sched.status()["keptPrivate"] == 1
+    roots.set_settings(r["id"], {"namesOnly": ["yarn.lock"]})
+    roots.run_pending()
+    assert q1(pstate, "SELECT sensitivity FROM files WHERE name = 'yarn.lock'")["sensitivity"] == 1
+
+
+def test_absorbed_folder_keeps_its_choices(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    k = add_and_scan(roots, lib / "web")
+    roots.set_settings(k["id"], {"include": ["data"]})
+    roots.run_pending()
+    r = add_and_scan(roots, lib)
+    assert roots.list()[0]["settings"]["include"] == ["web/**/data"]
+    assert "web/data/0.csv" in rels(pstate)
+    assert not q(pstate, "SELECT key FROM settings WHERE key LIKE ?", (f"scan.%.{k['id']}",)) or k["id"] == r["id"]
+
+
+def test_scan_progress_says_what_is_skipped(pstate, lib):
+    workspace(lib)
+    _, roots = make_pipeline(pstate, {})
+    seen = []
+    real = roots.scheduler.notifier.queue
+    roots.scheduler.notifier.queue = lambda *a, **k: (seen.append(roots.scanning()), real(*a, **k))
+    add_and_scan(roots, lib)
+    last = [s[0] for s in seen if s and "skipped" in s[0]][-1]
+    assert last["found"] == len(KEPT) and last["skipped"] == {"files": 2, "folders": 5, "uncounted": 5}
+    assert last["byReason"]["venv"] == {"files": 0, "folders": 1, "uncounted": 1}
+    assert roots.scanning() == []
+
+
+def test_small_synthetic_workspace_matches_the_oracle(tmp_path):
+    sys.path.insert(0, str(REPO / "tools"))
+    import subprocess
+    ws = Path(os.path.realpath(tmp_path)) / "ws"
+    subprocess.run([sys.executable, str(REPO / "tools" / "make_code_workspace.py"), "generate", "--scale", "small",
+                    "--out", str(ws)], check=True, capture_output=True)
+    want = {}
+    with open(f"{ws}.labels.tsv", encoding="utf-8") as fh:
+        for line in fh:
+            c = line.rstrip("\n").split("\t")
+            if len(c) >= 4 and c[1] in ("index", "names_only", "skip"):
+                want[c[0]] = c[1]
+    res = scan.walk(str(ws), scan.effective_settings(str(ws), {}), True)
+    got = {e.rel for e in res.entries}
+    assert got == {r for r, v in want.items() if v != "skip"}
+    assert len(res.listed) < 1000
