@@ -13,7 +13,7 @@ import { controller } from './preview/_search.js';
 import { thumbBox, fillThumb, act, openFile, invalidateThumbnails, menu, reasonIcon } from './preview/_common.js';
 import { seek } from './preview/_media.js';
 import { refreshHome, homeReadAt, queueIdle, isScanning, modelsMoving, firstRunStages, firstRunCounts, examplesVisible, searchCount, EXAMPLE_SEARCHES } from '../homedata.js';
-import { addSources, addedText, sourcesFromInput } from './welcome.js';
+import { addSources, addedText, failedText, saidByDemo, sourcesFromInput } from './welcome.js';
 
 export const KEYS = [];
 
@@ -670,10 +670,10 @@ export function mount(ctx) {
     try {
       const sources = await p;
       if (!sources || !sources.length) return;
-      const text = addedText(await addSources(engine, sources));
-      if (text) act(ctx, 'toast', text);
+      const r = await addSources(engine, sources);
+      for (const text of [failedText(r.failed), addedText(r)]) if (text) act(ctx, 'toast', text);
     } catch (e) {
-      if (e && (e.code === 'E_CANCELLED' || e.name === 'AbortError')) return;
+      if (saidByDemo(engine, e) || (e && (e.code === 'E_CANCELLED' || e.name === 'AbortError'))) return;
       act(ctx, 'toast', `Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
     }
   }

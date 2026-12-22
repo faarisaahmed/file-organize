@@ -4,7 +4,7 @@
 // Browser: folders and files from the DataTransfer (welcome.js sourcesFromDrop). Mac: engine.droppedPaths(), the real
 // paths the app window recorded for the same drop.
 import { applyCapabilities } from '../../engine/contract.js';
-import { sourcesFromDrop, addSources, addedText } from './welcome.js';
+import { sourcesFromDrop, addSources, addedText, failedText, saidByDemo } from './welcome.js';
 import { act } from './preview/_common.js';
 
 export const KEYS = [];
@@ -24,12 +24,12 @@ export function mount(ctx) {
       h('p', { class: 'dzo-sub' }, 'Your files stay where they are')));
   root.appendChild(overlay);
 
-  let internal = false;                // a drag that began inside the page (selected text, a link)
+  let source = null;                   // where a drag that began inside the page (a card, a picture, a link) started
   let lost = null;
   let busy = false;
   const caps = () => engine.capabilities || {};
   const mac = () => Boolean(caps().nativeFolderDialog);
-  const hasFiles = (ev) => !internal && Boolean(ev.dataTransfer) && [...(ev.dataTransfer.types || [])].includes('Files');
+  const hasFiles = (ev) => !source && Boolean(ev.dataTransfer) && [...(ev.dataTransfer.types || [])].includes('Files');
   const free = () => !store.get('sheet') && !busy;
   const show = (on) => {
     clearTimeout(lost);
@@ -38,8 +38,11 @@ export function mount(ctx) {
     overlay.hidden = !on;
   };
 
-  const onStart = () => { internal = true; };
-  const onEnd = () => { internal = false; show(false); };
+  const onEnd = () => { source = null; show(false); };
+  // dragend goes to the source; when a render took that out of the page meanwhile it never bubbles up to the document
+  const onStart = (ev) => { source = ev.target; source.addEventListener('dragend', onEnd, { once: true }); };
+  // No pointer events come during a drag, so a move without a button means that it is over, whatever was missed
+  const onPointer = (ev) => { if (source && (ev.type === 'pointerdown' || !ev.buttons)) source = null; };
   const onOver = (ev) => {
     if (!hasFiles(ev) || store.get('sheet') === 'welcome') return;
     ev.preventDefault();
@@ -47,9 +50,13 @@ export function mount(ctx) {
     ev.dataTransfer.dropEffect = ok ? 'copy' : 'none';
     show(ok);
   };
-  const onLeave = (ev) => { if (!ev.relatedTarget) show(false); };        // left the window
+  const onLeave = (ev) => {
+    if (ev.relatedTarget) return;
+    show(false);                                                          // left the window
+    if (source && !source.isConnected) source = null;                     // its dragend may never come
+  };
   const onDrop = async (ev) => {
-    if (!hasFiles(ev)) { internal = false; return; }
+    if (!hasFiles(ev)) { source = null; return; }
     if (store.get('sheet') === 'welcome') return;
     ev.preventDefault();
     show(false);
@@ -58,16 +65,17 @@ export function mount(ctx) {
     try {
       const sources = mac() ? await engine.droppedPaths() : await sourcesFromDrop(ev.dataTransfer, caps());
       if (sources && sources.length) {
-        const said = addedText(await addSources(engine, sources));
-        if (said) act(ctx, 'toast', said);
+        const r = await addSources(engine, sources);
+        for (const said of [failedText(r.failed), addedText(r)]) if (said) act(ctx, 'toast', said);
       } else act(ctx, 'toast', mac() ? 'Drop a folder to add it. Sift adds whole folders, not single files.' : 'Nothing to add there. Drop a folder to add it.');
     } catch (e) {
-      if (!(e && (e.code === 'E_CANCELLED' || e.name === 'AbortError'))) act(ctx, 'toast', `Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
+      if (!saidByDemo(engine, e) && !(e && (e.code === 'E_CANCELLED' || e.name === 'AbortError'))) act(ctx, 'toast', `Couldn't add the folder: ${fmt.errorLabel(e && e.code)}.`);
     }
     busy = false;
   };
 
-  const on = [['dragstart', onStart], ['dragend', onEnd], ['dragenter', onOver], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop]];
+  const on = [['dragstart', onStart], ['dragend', onEnd], ['dragenter', onOver], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop],
+    ['pointerdown', onPointer], ['pointermove', onPointer]];
   for (const [type, fn] of on) document.addEventListener(type, fn);
   applyCapabilities(root, caps());
   return () => { for (const [type, fn] of on) document.removeEventListener(type, fn); clearTimeout(lost); dom.clear(root); };

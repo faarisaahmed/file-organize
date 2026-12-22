@@ -2,10 +2,15 @@
 // what Sift is doing"), Home (first-run card → All set, examples, story shelves, saved searches, tags, tidy up,
 // folders) and the window-wide folder drop, on the FakeEngine. The folder step itself: sheets-welcome.spec.mjs.
 import { test, expect } from 'playwright/test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startServer, open, calls } from './sheets-util.mjs';
 import { visibleShelves, stableOrder, comingShelves, captionLine, maskSecret, maskName, firstSentence } from '../../../site/app/ui/views/home.js';
 import { examplesVisible, queueIdle, firstRunStages, firstRunCounts } from '../../../site/app/ui/homedata.js';
-import { featureChoices, downloadLine, helpersDefaultOn } from '../../../site/app/ui/views/welcome.js';
+import { featureChoices, downloadLine, helpersDefaultOn, addSources, addedText, failedText, saidByDemo, sourcesFromDrop } from '../../../site/app/ui/views/welcome.js';
 
 let srv;
 test.beforeAll(async () => { srv = await startServer(); });
@@ -126,6 +131,40 @@ test('helpers: the switches come from listModels by feature, bundle and role', (
   expect(helpersDefaultOn({})).toBe(true);
 });
 
+test('helpers: a folder that cannot be added does not stop the others; dropped folders keep their handles', async () => {
+  const err = (code, details = {}) => Object.assign(new Error(code), { code, details });
+  const engine = { tried: [], async addRoot(s) {
+    this.tried.push(s.name);
+    if (s.name === 'Full') throw err('E_NO_SPACE');
+    if (s.name === 'Twice') throw err('E_CONFLICT', { reason: 'same_root' });
+    return { id: this.tried.length, name: s.name, state: 'scanning' };
+  } };
+  const src = (...names) => names.map((name) => ({ source: 'files', files: [], name }));
+  const r = await addSources(engine, src('Trips', 'Full', 'Twice', 'Work'));
+  expect(engine.tried).toEqual(['Trips', 'Full', 'Twice', 'Work']);
+  expect(r.added.map((x) => x.name)).toEqual(['Trips', 'Work']);
+  expect(r.already).toEqual(['Twice']);
+  expect(failedText(r.failed)).toBe("Couldn't add Full. The disk is full.");
+  expect(addedText(r)).toContain('Finding files in 2 folders');
+  expect(failedText([])).toBe('');
+  await expect(addSources(engine, src('Full'))).rejects.toMatchObject({ code: 'E_NO_SPACE' });                      // nothing added: an error
+  // the sample library refuses every folder with a notice of its own: asked once, no second message
+  const demo = { info: { demo: true }, n: 0, async addRoot() { this.n += 1; throw err('E_UNSUPPORTED'); } };
+  await expect(addSources(demo, src('Trips', 'Work'))).rejects.toMatchObject({ code: 'E_UNSUPPORTED' });
+  expect(demo.n).toBe(1);
+  expect(saidByDemo(demo, err('E_UNSUPPORTED'))).toBe(true);
+  expect(saidByDemo({ info: {} }, err('E_UNSUPPORTED'))).toBe(false);
+
+  const handle = { kind: 'directory', name: 'Trips' };
+  const loose = { name: 'notes.txt' };
+  const items = [{ kind: 'file', getAsFile: () => null, getAsFileSystemHandle: async () => handle },
+    { kind: 'file', getAsFile: () => loose, getAsFileSystemHandle: async () => ({ kind: 'file', name: 'notes.txt' }) }, { kind: 'string' }];
+  const got = await sourcesFromDrop({ items }, { directoryPicker: true });
+  expect(got[0]).toEqual({ source: 'handle', handle });
+  expect(got[1]).toMatchObject({ source: 'files', files: [loose] });
+  expect(got.length).toBe(2);
+});
+
 // ------------------------------------------------------------------------------------------------ splash
 test('splash: the app mark, one line of text and a progress bar; the first install says what it waits for', async ({ page }) => {
   const app = await open(page, srv, { kind: 'web' });
@@ -137,6 +176,36 @@ test('splash: the app mark, one line of text and a progress bar; the first insta
   expect(await page.evaluate(async () => (await import(new URL('boot.js', document.baseURI).href)).FIRST_INSTALL_TEXT))
     .toBe('Getting Sift ready for offline use. This happens once.');
   expect(app.errors).toEqual([]);
+});
+
+test('splash: a real first visit says what it waits for while the service worker installs', async ({ page }) => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const dist = mkdtempSync(path.join(os.tmpdir(), 'sift-firstrun-dist-'));
+  let real = null;
+  try {
+    execFileSync(process.execPath, [path.join(root, 'tools/build-site.mjs'), '--out', dist], { cwd: root, stdio: 'pipe' });
+    real = await startServer({ root: dist });
+    // every text the splash shows, kept across the one reload into the isolated app
+    await page.addInitScript(() => {
+      const note = () => {
+        const el = document.getElementById('splash-text');
+        if (!el || document.getElementById('splash').hidden) return;
+        const seen = JSON.parse(sessionStorage.getItem('test.splash') || '[]');
+        const now = { text: el.textContent, mark: Boolean(document.querySelector('#splash .splash-mark')), bar: Boolean(document.querySelector('#splash .progress')) };
+        if (!seen.length || seen.at(-1).text !== now.text) sessionStorage.setItem('test.splash', JSON.stringify([...seen, now]));
+      };
+      new MutationObserver(note).observe(document, { subtree: true, childList: true, characterData: true });
+    });
+    await page.goto(real.appUrl);
+    await page.waitForFunction(() => globalThis.crossOriginIsolated === true && globalThis.__sift && globalThis.__sift.ready === true, null, { timeout: 30000 });
+    const seen = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.splash') || '[]'));
+    expect(seen).toContainEqual({ text: 'Getting Sift ready for offline use. This happens once.', mark: true, bar: true });
+    expect(seen.map((s) => s.text).filter((t) => !/^(Starting Sift…|Getting Sift ready .*)$/.test(t))).toEqual([]);
+    await expect(page.locator('#splash')).toBeHidden();
+  } finally {
+    if (real) await real.close();
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
 
 // ------------------------------------------------------------------------------------------------ Welcome
@@ -204,7 +273,76 @@ test('Welcome: unticking the switch downloads nothing and skips the choice; data
   expect(await args(page, 'downloadModels')).toEqual([]);
 });
 
+test('Welcome: when one of several folders cannot be added, it goes on with the others and says which one', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', empty: true, models: [] });
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const orig = e.addRoot.bind(e);
+    e.pickFolders = async () => ['Trips', 'Broken', 'Work'].map((name) => ({ source: 'files', files: [], name }));
+    e.addRoot = async (s) => { if (s.name === 'Broken') throw e._err('E_NO_SPACE'); return orig(s); };
+  });
+  await sheet(page).getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(sheet(page).getByRole('heading', { name: "Here's what Sift is doing" })).toBeVisible();
+  await expect(sheet(page)).toContainText('Finding files in 2 folders');
+  await expect(page.locator('.toast')).toContainText("Couldn't add Broken. The disk is full.");
+  expect(app.errors).toEqual([]);
+});
+
+test('Mac Welcome: a dropped folder that cannot be added leaves the list, the others are added', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', empty: true });
+  await page.evaluate(() => {
+    const e = __siftFake;
+    const orig = e.addRoot.bind(e);
+    e.droppedPaths = async () => ['Trips', 'Broken'].map((n) => ({ source: 'path', path: `/Volumes/Photos/${n}` }));
+    e.addRoot = async (s) => { if (/Broken/.test(s.path)) throw e._err('E_OFFLINE'); return orig(s); };
+  });
+  await drag(page, 'drop', { selector: '.welcome-sheet' });
+  await expect(sheet(page).locator('.sheet-status')).toHaveText("Added Trips. Couldn't add Broken. The drive with these files is not connected.");
+  await expect(sheet(page).locator('[data-folder="Trips"]')).toHaveClass(/is-added/);
+  await expect(sheet(page).locator('[data-folder="Broken"]')).toHaveCount(0);
+});
+
 // ------------------------------------------------------------------------------------------------ first run on Home
+/** A real first session: Welcome, one folder, everything read. Leaves Home with the first-run card at its end. */
+async function firstSession(page) {
+  const app = await open(page, srv, { kind: 'web', empty: true, models: [], queue: IDLE });
+  await v2Home(page, { examples: [{ kind: 'screenshot_text', label: 'Text in screenshots', query: 'wifi password' }, { kind: 'code', label: 'Functions in your code', query: 'parse_invoice' }] });
+  await sheet(page).getByRole('button', { name: 'Choose a folder' }).click();
+  await sheet(page).getByRole('button', { name: 'Start searching' }).click();
+  await expect(card(page)).toHaveAttribute('data-phase', 'indexing');
+  await scanned(page);
+  await emit(page, 'queue', IDLE);
+  return app;
+}
+const stored = (page) => page.evaluate(() => [localStorage.getItem('sift.searches'), localStorage.getItem('sift.firstRunDone')]);
+
+test('searches in the sample library do not use up the examples of the real one', async ({ page }) => {
+  await open(page, srv, {}, { engine: 'demo', query: 'demo' });
+  expect(await page.evaluate(() => __sift.engine.info.demo)).toBe(true);
+  const count = () => page.evaluate(async () => (await import(new URL('ui/homedata.js', document.baseURI).href)).searchCount({}));
+  let n = 0;
+  for (const q of ['invoice', 'passport', 'wifi', 'beach', 'contract']) {
+    await page.fill('#search-input', q);
+    await expect.poll(count).toBe(++n);                                    // the sample library's own examples still go after five
+  }
+  await page.fill('#search-input', '');
+  await expect(card(page)).toBeHidden();
+  expect(await stored(page)).toEqual([null, null]);
+
+  const app = await firstSession(page);
+  await expect(card(page).getByRole('heading', { name: 'All set' })).toBeVisible();
+  await expect(card(page).locator('.home-try-item')).toHaveCount(2);
+  expect(app.errors).toEqual([]);
+});
+
+test('the first folder starts the count of searches again (one left over from an earlier visit)', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('sift.searches')) localStorage.setItem('sift.searches', '7'); });
+  await firstSession(page);
+  await expect(card(page).getByRole('heading', { name: 'All set' })).toBeVisible();
+  await expect(card(page).locator('.home-try-item')).toHaveCount(2);
+  expect((await stored(page))[0]).toBe('0');
+});
+
 test('Home: the first-run card counts up from the queue and becomes All set with examples; hiding it sticks', async ({ page }) => {
   const app = await open(page, srv, { kind: 'web', queue: IDLE, settings: { 'ui.firstRunAt': null } });
   // a first session: no folders, then one is added
@@ -490,4 +628,42 @@ test('Mac: a drop on the window asks the shell for the paths', async ({ page }) 
   await drag(page, 'drop');
   await expect.poll(() => page.evaluate(() => __siftFake.state.roots.map((r) => r.path))).toContain('/Volumes/Photos/Trips');
   await expect(page.locator('.toast').last()).toContainText('Finding files in Trips');
+});
+
+test('dropping on the sample library: its own notice, no second message', async ({ page }) => {
+  await open(page, srv, {}, { engine: 'demo', query: 'demo' });
+  await drag(page, 'dragover');
+  await drag(page, 'drop');
+  const said = () => page.evaluate(() => [...(__sift.store.get('notices') || []), ...(__sift.store.get('toasts') || [])].map((m) => m.message));
+  await expect.poll(async () => (await said()).filter((m) => /Adding folders is turned off/.test(m)).length).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  expect((await said()).filter((m) => /Couldn't add/.test(m))).toEqual([]);
+});
+
+test('a drag inside the page is not a drop; one whose card was rebuilt meanwhile does not block the next real drop', async ({ page }) => {
+  await open(page, srv, { kind: 'web', queue: IDLE });
+  const overlay = page.locator('.dzo');
+  const inside = () => page.evaluate(() => {
+    const el = document.querySelector('.view-home').appendChild(document.createElement('div'));
+    el.dispatchEvent(new DragEvent('dragstart', { bubbles: true }));
+    globalThis.__dragged = el;
+  });
+  const isShown = async () => { await drag(page, 'dragover'); const v = await overlay.isVisible(); await page.evaluate(() => document.dispatchEvent(new DragEvent('dragleave'))); return v; };
+  await inside();
+  expect(await isShown()).toBe(false);                                     // a dragged picture also says "Files"
+  // the card is gone: dragend reaches only the removed element
+  await page.evaluate(() => { __dragged.remove(); __dragged.dispatchEvent(new DragEvent('dragend', { bubbles: true })); });
+  expect(await isShown()).toBe(true);
+  // no dragend at all: the next move of the pointer ends it
+  await inside();
+  await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 1 })); });
+  expect(await isShown()).toBe(false);
+  await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 0 })); });
+  expect(await isShown()).toBe(true);
+  // no dragend, and the pointer left the window
+  await inside();
+  await page.evaluate(() => { __dragged.remove(); document.dispatchEvent(new DragEvent('dragleave')); });
+  expect(await isShown()).toBe(true);
+  await drag(page, 'drop');
+  await expect.poll(() => args(page, 'addRoot')).toEqual([['files']]);
 });

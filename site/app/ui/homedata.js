@@ -13,6 +13,9 @@
 // less than a day old), and turns 'done' when the engine has been idle for IDLE_MS. Home shows the card for both
 // phases and clears the key on dismissal. The pure helpers below (queueIdle, firstRunStages, firstRunCounts,
 // examplesVisible) are shared by Home and the Welcome sheet's last step.
+// The sample library (?demo) shares this origin's localStorage with the real app, so it keeps its search count in memory
+// and never reads or writes the two keys. The first real folder starts the count again: searches made before there was
+// anything to find do not use up the examples.
 
 export const TICK_DEBOUNCE_MS = 2000;
 export const TICK_MAX_WAIT_MS = 5000;
@@ -31,6 +34,7 @@ const LS_SEARCHES = 'sift.searches';
 const DAY_MS = 86400000;
 
 let current = null;
+let demoSearches = null;               // the count of a demo session; null = a real library (localStorage)
 
 function lsGet(k) { try { return globalThis.localStorage ? localStorage.getItem(k) : null; } catch { return null; } }
 function lsSet(k, v) { try { if (globalThis.localStorage) localStorage.setItem(k, v); } catch { /* storage blocked */ } }
@@ -117,10 +121,13 @@ export function firstRunCounts(queue, home) {
   };
 }
 
+function ownSearches() { return demoSearches ?? (Number(lsGet(LS_SEARCHES)) || 0); }
+function setSearches(n) { if (demoSearches != null) demoSearches = n; else lsSet(LS_SEARCHES, String(n)); }
+
 /** Searches made so far: this browser's own count, or the stored recent searches when there are more. */
 export function searchCount(settings) {
   const recent = settings && Array.isArray(settings['search.recent']) ? settings['search.recent'].length : 0;
-  return Math.max(Number(lsGet(LS_SEARCHES)) || 0, recent);
+  return Math.max(ownSearches(), recent);
 }
 
 /**
@@ -144,6 +151,8 @@ const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.strin
 export function start(ctx, opts = {}) {
   if (current) current.stop();
   const { engine, store } = ctx;
+  const demo = Boolean(engine.info && engine.info.demo);
+  demoSearches = demo ? 0 : null;
   const now = opts.now || (() => Date.now());
   const setT = opts.setTimeout || ((f, ms) => setTimeout(f, ms));
   const clearT = opts.clearTimeout || ((t) => clearTimeout(t));
@@ -224,7 +233,7 @@ export function start(ctx, opts = {}) {
       idleTimer = null;
       const cur = store.get('firstRun');
       if (stopped || !cur || cur.phase !== 'indexing' || !idle()) return;
-      lsSet(LS_DONE, String(Math.round(now())));
+      if (!demo) lsSet(LS_DONE, String(Math.round(now())));
       setFirstRun({ ...cur, phase: 'done' });
       load();                                       // the examples and shelves of the finished index
     }, IDLE_MS);
@@ -232,13 +241,13 @@ export function start(ctx, opts = {}) {
   function onRoots(v, old) {
     const had = (old || []).filter(isRoot).length;
     const has = (v || []).filter(isRoot).length;
-    if (!had && has && !store.get('firstRun')) setFirstRun({ phase: 'indexing', at: now() });
+    if (!had && has && !store.get('firstRun')) { setSearches(0); setFirstRun({ phase: 'indexing', at: now() }); }
     if (had && !has) setFirstRun(null);
     checkIdle();
   }
   /** The app was opened (or reloaded) while the first index is still running: pick the card up again. */
   function resumeFirstRun() {
-    if (store.get('firstRun') || lsGet(LS_DONE)) return;
+    if (demo || store.get('firstRun') || lsGet(LS_DONE)) return;
     const first = Number((store.get('settings') || {})['ui.firstRunAt']) * 1000;
     if (first > 0 && now() - first < DAY_MS && liveRoots().length && store.get('queue') && !idle()) setFirstRun({ phase: 'indexing', at: first });
   }
@@ -251,7 +260,7 @@ export function start(ctx, opts = {}) {
     searchTimer = null;
     const q = r && String(r.q || '').trim();
     if (!q || q === countedQ || !(r.terms || []).length) return;
-    searchTimer = setT(() => { searchTimer = null; countedQ = q; lsSet(LS_SEARCHES, String((Number(lsGet(LS_SEARCHES)) || 0) + 1)); }, SEARCH_SETTLE_MS);
+    searchTimer = setT(() => { searchTimer = null; countedQ = q; setSearches(ownSearches() + 1); }, SEARCH_SETTLE_MS);
   }
 
   const offs = [

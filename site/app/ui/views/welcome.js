@@ -7,7 +7,8 @@
 //               than one helper to choose and the intro switch was not turned off by hand. The downloads the intro
 //               switch stands for start with the folder; a switch here starts or cancels one.
 //   3 Doing     what is happening right now, from `queue` events; closes into Home after 4 to 8 seconds.
-// Also exported for the sidebar, Home and the drop overlay: sourcesFromDrop, sourcesFromInput, addSources, addedText.
+// Also exported for the sidebar, Home and the drop overlay: sourcesFromDrop, sourcesFromInput, addSources, addedText,
+// failedText, saidByDemo.
 import { applyCapabilities } from '../../engine/contract.js';
 import { startDownload as downloadHelpers, cancelModel, stateText } from './helpers.js';
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, isWebKitBrowser, uid } from './toasts.js';
@@ -189,10 +190,15 @@ export function sourceName(src) {
   return (src && src.path ? String(src.path).split('/').filter(Boolean).pop() : (src && (src.name || (src.handle && src.handle.name)))) || 'Folder';
 }
 
-/** Add each source; one that is already a source is "already included" (a success), not an error. */
+/**
+ * Add each source → {added: Root[], already: names, failed: [{src, name, error}]}. One that is already a source is
+ * "already included" (a success), not an error. One that fails does not stop the others; when nothing at all could be
+ * added, the first error is thrown.
+ */
 export async function addSources(engine, sources) {
   const added = [];
   const already = [];
+  const failed = [];
   for (const src of sources || []) {
     try {
       added.push(await engine.addRoot(src));
@@ -200,10 +206,25 @@ export async function addSources(engine, sources) {
       if (quiet(e)) continue;
       // a folder inside one that is already added is searched too: nothing to do, and no reason for an error
       if (isSameRoot(e) || (e && e.code === 'E_CONFLICT' && e.details && e.details.reason === 'inside_root')) { already.push(sourceName(src)); continue; }
-      throw e;
+      failed.push({ src, name: sourceName(src), error: e });
+      if (saidByDemo(engine, e)) break;                  // it refuses every folder, and says so each time
     }
   }
-  return { added, already };
+  if (failed.length && !added.length && !already.length) throw failed[0].error;
+  return { added, already, failed };
+}
+
+/** The sample library refused a folder: its own notice says so already. */
+export function saidByDemo(engine, e) {
+  return Boolean(engine.info && engine.info.demo && e && e.code === 'E_UNSUPPORTED');
+}
+
+/** "Couldn't add Trips and Work. The disk is full." '' when nothing failed. */
+export function failedText(failed) {
+  if (!failed || !failed.length) return '';
+  const names = [...new Set(failed.map((f) => f.name))];
+  const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `Couldn't add ${joined}. ${[...new Set(failed.map((f) => errorText(f.error)))].join(' ')}`;
 }
 
 /** What to say after folders were added outside the Welcome sheet (Home, the drop overlay). '' = nothing. */
@@ -295,7 +316,8 @@ export function mount(ctx) {
       store.set({ sheet: null });
     }
     /** Folders were added (or were there already): start the helpers, then step 2 or 3. */
-    function proceed({ added, already }) {
+    function proceed({ added, already, failed }) {
+      if (failed && failed.length) pushToast(store, failedText(failed));
       if (!alive) return;
       const choices = choicesNow();
       if (wantHelpers && choices.length) startIds(choices.flatMap((c) => c.ids));
@@ -426,14 +448,17 @@ export function mount(ctx) {
         const sources = isMac ? await engine.droppedPaths() : await sourcesFromDrop(ev.dataTransfer, caps);
         if (!sources || !sources.length) { if (alive) setStatus('Drop a folder to add it.'); busy = false; return; }
         if (isMac) {
-          for (const s of sources) addExtra(s, true);
+          const drops = sources.map((s) => addExtra(s, true));
           setStatus('Adding the dropped folders…');
-          const { added, already } = await addSources(engine, sources);
+          let r;
+          try { r = await addSources(engine, sources); } catch (e) { drops.forEach(dropExtra); throw e; }
+          const { added, already, failed } = r;
           if (!alive) return;
+          for (const x of drops) if (failed.some((f) => f.src === x.src)) dropExtra(x);
           for (const r of added) { markAdded(r.name); dropped.push(r); }
           for (const n of already) markAdded(n, true);
-          setStatus([added.length ? `Added ${added.map((r) => r.name).join(', ')}.` : '', already.length ? alreadyText(already) : ''].filter(Boolean).join(' '),
-            (added.length || already.length) ? 'ok' : undefined);
+          setStatus([added.length ? `Added ${added.map((r) => r.name).join(', ')}.` : '', already.length ? alreadyText(already) : '', failedText(failed)].filter(Boolean).join(' '),
+            failed.length ? 'error' : (added.length || already.length) ? 'ok' : undefined);
         } else {
           setStatus('Adding…');
           proceed(await addSources(engine, sources));
@@ -454,8 +479,12 @@ export function mount(ctx) {
     const addExtra = (src, added) => {
       const e = { src, name: sourceName(src), on: true, added: Boolean(added) };
       extras.push(e);
-      folderGrid.insertBefore(tile(e, true), folderGrid.querySelector('.folder-add'));
+      e.tile = tile(e, true);
+      folderGrid.insertBefore(e.tile, folderGrid.querySelector('.folder-add'));
+      return e;
     };
+    /** A dropped folder that could not be added leaves the list (it can be dropped or picked again). */
+    const dropExtra = (e) => { extras.splice(extras.indexOf(e), 1); e.tile.remove(); };
     /** Mark a tile (standard or extra) as added, or as already included. */
     const markAdded = (name, already) => {
       const e = extras.find((x) => x.name === name);

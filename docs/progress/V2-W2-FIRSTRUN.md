@@ -1,9 +1,19 @@
 # V2 W2-FIRSTRUN: splash, Welcome, Home, drop anywhere
 
-Status: done. CI run 51019961859 (46ec1bd, contains 6cdf036): all 30 specs of this package pass (11 sheets-welcome, 19
-v2-firstrun). That `web` job is still red on 3 specs of other packages (v2-results.spec 175 and 279, v2-search.spec 654).
-Screenshots: run 50998579553 (1376938), 28 `firstrun` pictures; the first-run card and shelves stay in place while a helper
-downloads. There are no pictures of the Mac engine; it is covered by specs and mac-e2e.
+Status: done; the review fixes below wait for a finished CI run. Before them, CI run 51019961859 (46ec1bd) passed all
+30 specs of this package. Screenshots: run 50998579553 (1376938), 28 `firstrun` pictures. There are no pictures of the Mac
+engine; it is covered by specs and mac-e2e.
+
+## Review fixes
+- The sample library (?demo) no longer writes or reads `sift.searches` / `sift.firstRunDone` (same origin as the real
+  app); its count lives in memory. The first real folder starts the count again, so a count left over from an earlier
+  visit does not hide "All set" and its examples.
+- `addSources` goes on after a folder that fails and returns `failed`; it throws only when nothing was added. Welcome,
+  Home and the drop overlay name the folders that failed (`failedText`).
+- A drop in ?demo shows only the engine's own notice (`saidByDemo`).
+- dropzone: a drag from a card that was rebuilt meanwhile no longer blocks the next real drop.
+- Specs: demo searches then a real first session, a left-over count, partial failures (browser and Mac), the drop in
+  ?demo, the rebuilt card, directory handles in `sourcesFromDrop`, and the splash text during a real service worker install.
 
 ## What exists
 - **Splash** (`index.html`, `boot.js`, `css/welcome.css`): 64 px mark, one text line, indeterminate bar. `boot.js`
