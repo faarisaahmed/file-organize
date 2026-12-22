@@ -77,4 +77,8 @@ counting). This Mac was busy (load 11-26), so wall times vary by 2x or more betw
 Old and new code back to back on the 200k workspace, twice each: 59 s and 49 s before (55,067 rows), 19 s and 29 s now
 (36,591 rows); CPU 39 s and 36 s before, 15 s and 20 s now. ("Before" is 5923ff0, which already had the new name rules.)
 
+After the review fixes (cdbb476), at load 18-28 with the test suite running beside it: 1M kept 175,835 = the oracle, walk 13-31 s
+(plain directory walk 13 s), whole first pass 198 s, counting 33 s. 200k: walk 0.8 s, whole pass 10.8 s, oracle exact.
+`tests/py`: 1446 passed, 14 skipped.
+
 Names-only by name: 41 of the oracle's 47 files (and `.envrc`, a private name); the others need their content (`sniff_generated`, text stage).
