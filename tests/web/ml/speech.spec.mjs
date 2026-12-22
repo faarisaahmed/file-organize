@@ -1,17 +1,163 @@
-// P09 models + speech (docs/SPEC.md §7.1 speech, §10.7, §14.1 P09): the in-app downloader fetches whisper-tiny.en
-// from this origin through the service worker's model rule, hashes it, caches it in sift-models-v1; whisper then
-// transcribes the `say` fixture (WER <= 25%), still works with the network fully blocked, long audio runs in 30 s
-// windows through mediabunny + WebCodecs, cancel is instant, and no request leaves the origin.
+// P09 models + speech (docs/SPEC.md §7.1 speech, §10.7, §14.1 P09), v2 W3-SPEECH (docs/V2-PLAN.md §5.3).
+//   units     (no browser) VAD segments on synthetic audio, sentence times, which model runs, the language takeover
+//   whisper   whisper-tiny.en, the helper of people who installed speech before Moonshine: the in-app downloader fetches
+//             it from this origin through the service worker's model rule, hashes it, caches it in sift-models-v1; it
+//             transcribes the `say` fixture (WER <= 25%), still works with the network fully blocked, long audio runs in
+//             30 s windows through mediabunny + WebCodecs, cancel is instant, and no request leaves the origin
+//   moonshine the real speech worker with Moonshine base + Silero VAD: WER, times after long silences, nothing for silence and music
 import { test, expect } from 'playwright/test';
-import { setup, openHarness, call, callWithFile, modelAvailable, wer, SPEECH_TEXT } from './_setup.mjs';
+import { setup, openHarness, call, callWithFile, ensureModels, wer, SPEECH_TEXT } from './_setup.mjs';
+import { FRAME, SR, createScorer, segmentsOf } from '../../../site/app/engine/web/ml/vad.js';
+import { createSpeechTranscriber, speechRoute, timeSentences } from '../../../site/app/engine/web/ml/moonshine.js';
+import { createTranscriber, pickLanguage } from '../../../site/app/engine/web/ml/whisper.js';
 
+// ------------------------------------------------------------------ units (no page)
+const frames = (sec) => Math.round((sec * SR) / FRAME);
+/** Probabilities of alternating stretches: [[seconds, p], ...]. */
+const probs = (...parts) => parts.flatMap(([sec, p]) => Array(frames(sec)).fill(p));
+const secs = (list) => list.map((s) => [s.start / SR, s.end / SR]);
+const near = (got, want, tol = 0.05) => {
+  expect(got.length, JSON.stringify(got)).toBe(want.length);
+  got.forEach((g, i) => g.forEach((v, j) => expect(Math.abs(v - want[i][j]), `${JSON.stringify(got)} vs ${JSON.stringify(want)}`).toBeLessThanOrEqual(tol)));
+};
+/** A recording: [[seconds, amplitude], ...] of a 200 Hz tone. */
+function tone(...parts) {
+  const out = new Float32Array(parts.reduce((n, [s]) => n + Math.round(s * SR), 0));
+  let at = 0;
+  for (const [s, a] of parts) { const n = Math.round(s * SR); for (let i = 0; i < n; i++) out[at + i] = a * Math.sin((2 * Math.PI * 200 * i) / SR); at += n; }
+  return out;
+}
+/** A stand-in for Silero: loud frames are speech. */
+const loud = async (f) => (f.some((v) => Math.abs(v) > 0.05) ? 0.95 : 0.02);
+async function run(tr, pcm, size = 5000) {
+  for (let i = 0; i < pcm.length; i += size) await tr.push(pcm.subarray(i, i + size));
+  return tr.end();
+}
+
+test.describe('speech units', () => {
+  test('VAD segments: padding, short bursts, short dips, near segments joined', () => {
+    near(secs(segmentsOf(probs([2, 0], [3, 0.9], [2, 0]))), [[1.8, 5.2]]);
+    near(secs(segmentsOf(probs([1, 0], [0.16, 0.9], [2, 0]))), []);                              // under 250 ms: a click
+    near(secs(segmentsOf(probs([1, 0], [1, 0.9], [0.2, 0.1], [1, 0.9], [2, 0]))), [[0.8, 3.4]]);   // a dip under 300 ms
+    near(secs(segmentsOf(probs([1, 0], [1, 0.9], [0.6, 0.1], [1, 0.9], [2, 0]))), [[0.8, 3.8]]);   // 0.2 s apart once padded
+    near(secs(segmentsOf(probs([1, 0], [1, 0.9], [1, 0.1], [1, 0.9], [2, 0]))), [[0.8, 2.2], [2.8, 4.2]]);
+    near(secs(segmentsOf(probs([1, 0], [1, 0.9], [1, 0.4], [1, 0.9], [2, 0]))), [[0.8, 4.2]]);     // 0.4 keeps speech going
+    near(secs(segmentsOf(probs([2, 0.4]))), []);                                                  // ... but does not start it
+    const total = Math.round(1.5 * SR);
+    expect(segmentsOf(probs([1.504, 0.9]), {}, total)).toEqual([{ start: 0, end: total }]);        // never past the end
+  });
+
+  test('VAD segments: more than 25 s without a pause is cut at the least speech-like place, nothing lost', () => {
+    const p = probs([60, 0.95]);
+    p[frames(18)] = 0.6;
+    const s = segmentsOf(p);
+    near(secs(s.slice(0, 1)), [[0, 18]]);
+    for (const x of s) expect((x.end - x.start) / SR).toBeLessThanOrEqual(25.3);
+    for (let i = 1; i < s.length; i++) expect(s[i].start).toBe(s[i - 1].end);
+    expect(s.at(-1).end / SR).toBeGreaterThan(59.9);
+    // two long stretches with a short pause are not joined past 25 s
+    const two = segmentsOf(probs([15, 0.9], [0.5, 0], [15, 0.9], [1, 0]));
+    expect(two.length).toBe(2);
+    expect(two[1].start).toBeGreaterThanOrEqual(two[0].end);
+  });
+
+  test('VAD scorer: 64 samples of context and the state go from frame to frame; quiet audio skips the model', async () => {
+    const seen = [];
+    const score = createScorer(async (input, state) => { seen.push({ n: input.length, ctx: input[63], first: input[64], state: state[0] }); return { p: 0.7, state: state.map((v) => v + 1) }; });
+    const f = (v) => new Float32Array(FRAME).fill(v);
+    expect(await score(f(0.1))).toBe(0.7);
+    await score(f(0.2));
+    expect(seen).toEqual([{ n: 576, ctx: 0, first: Math.fround(0.1), state: 0 }, { n: 576, ctx: Math.fround(0.1), first: Math.fround(0.2), state: 1 }]);
+    let last = 1;
+    for (let i = 0; i < 40; i++) last = await score(f(0.001));
+    expect(last).toBe(0);
+    expect(seen.length).toBe(18);                                      // 0.5 s of quiet, then no more model runs
+    await score(f(0.3));
+    expect(seen.at(-1).state).toBe(0);                                 // and a fresh start after it
+  });
+
+  test('segments become transcript times; the model never hears the silence; pieces of any size', async () => {
+    const pcm = tone([1, 0], [2, 0.3], [52, 0], [1.5, 0.3], [1, 0]);
+    for (const size of [333, 16000, pcm.length]) {
+      const heard = [];
+      const r = await run(createSpeechTranscriber({ score: loud, transcribe: async (p) => { heard.push(p.length / SR); return ` said ${heard.length} `; } }), pcm, size);
+      expect(r.segments.map((s) => s.text)).toEqual(['said 1', 'said 2']);
+      near(r.segments.map((s) => [s.start, s.end]), [[0.8, 3.2], [54.8, 56.7]]);
+      expect(Math.max(...heard)).toBeLessThan(2.6);
+      expect(r).toMatchObject({ cancelled: false, taken: false });
+      expect(r.seconds).toBeCloseTo(57.5, 2);
+    }
+    const none = await run(createSpeechTranscriber({ score: loud, transcribe: async () => { throw new Error('not for silence'); } }), tone([20, 0]));
+    expect(none.segments).toEqual([]);
+    expect((await run(createSpeechTranscriber({ score: loud, transcribe: async () => ' ' }), tone([2, 0.3]))).segments).toEqual([]);
+  });
+
+  test('maxSec stops reading; abort ends without a transcript', async () => {
+    const tr = createSpeechTranscriber({ score: loud, transcribe: async (p) => `${Math.round(p.length / SR)} s` }, { maxSec: 3 });
+    const r = await run(tr, tone([10, 0.3]));
+    expect(tr.full).toBe(true);
+    expect(r.seconds).toBe(3);
+    expect(r.segments).toEqual([{ start: 0, end: 3, text: '3 s' }]);
+    const ac = new AbortController();
+    const c = await run(createSpeechTranscriber({ score: loud, transcribe: async () => { ac.abort(); return 'x'; } }, { signal: ac.signal }), tone([1, 0.3], [2, 0], [1, 0.3], [2, 0]));
+    expect(c).toMatchObject({ cancelled: true, segments: [] });
+  });
+
+  test('a long segment is timed sentence by sentence, at the pauses', () => {
+    const pcm = tone([4, 0.3], [0.15, 0], [6, 0.3], [0.15, 0], [3, 0.3]);
+    const text = `${'word '.repeat(8).trim()}. ${'word '.repeat(12).trim()}. ${'word '.repeat(6).trim()}.`;
+    const t = timeSentences(text, pcm);
+    near(t.map((x) => [x.start, x.end]), [[0, 4.07], [4.07, 10.22], [10.22, 13.3]], 0.1);
+    expect(t.map((x) => x.text).join(' ')).toBe(text);
+    expect(timeSentences('Short one. Really.', tone([3, 0.3]))).toEqual([{ start: 0, end: 3, text: 'Short one. Really.' }]);
+    const plain = timeSentences('word '.repeat(60).trim(), tone([24, 0.3]));    // no punctuation, no pause
+    expect(plain.length).toBeGreaterThanOrEqual(3);
+    for (const x of plain) expect(x.end).toBeGreaterThan(x.start);
+  });
+
+  test('which model runs: Moonshine with its VAD, else whisper-base, else whisper-tiny.en', () => {
+    const route = (...ids) => speechRoute((id) => ids.includes(id));
+    expect(route('moonshine-base', 'silero-vad')).toEqual({ model: 'moonshine-base', needs: ['moonshine-base', 'silero-vad'], detect: null });
+    expect(route('moonshine-base', 'silero-vad', 'whisper-tiny.en').model).toBe('moonshine-base');
+    expect(route('whisper-tiny.en')).toMatchObject({ model: 'whisper-tiny.en', needs: ['whisper-tiny.en'] });
+    expect(route('whisper-tiny.en', 'moonshine-base').model).toBe('whisper-tiny.en');       // the VAD is still missing
+    expect(route('whisper-tiny.en', 'whisper-base').model).toBe('whisper-base');
+    expect(route('moonshine-base', 'silero-vad', 'whisper-base')).toEqual({ model: 'moonshine-base', needs: ['moonshine-base', 'silero-vad', 'whisper-base'], detect: 'whisper-base' });
+    expect(route()).toMatchObject({ model: null, missing: 'moonshine-base' });
+    expect(route('moonshine-base')).toMatchObject({ model: null, missing: 'silero-vad' });
+  });
+
+  test('another language: whisper-base takes over from the first word, English stays with Moonshine', async () => {
+    const pcm = tone([5, 0], [2, 0.3], [2, 0], [2, 0.3], [2, 0], [3, 0.3], [1, 0]);
+    const whisper = (startSec) => createTranscriber(async (win) => ({ chunks: [{ timestamp: [0, win.length / SR], text: 'hola' }] }), { startSec });
+    const heard = [];
+    const es = await run(createSpeechTranscriber({ score: loud, transcribe: async () => { throw new Error('Moonshine is English only'); },
+      other: async (p) => { heard.push(p.length / SR); return whisper; } }), pcm);
+    expect(es.taken).toBe(true);
+    expect(heard.length).toBe(1);
+    expect(heard[0]).toBeGreaterThan(6);                               // speech only, without the pauses
+    expect(es.segments[0].text).toBe('hola');
+    expect(Math.abs(es.segments[0].start - 4.8)).toBeLessThan(0.1);      // in the recording's time
+    expect(es.seconds).toBeCloseTo(17, 1);
+    const en = await run(createSpeechTranscriber({ score: loud, transcribe: async () => 'hello', other: async () => null }), pcm);
+    expect(en.segments.map((s) => s.text)).toEqual(['hello', 'hello', 'hello']);
+    near(en.segments.map((s) => [s.start]), [[4.8], [8.8], [12.8]]);
+    expect(pickLanguage([0, 1, 9, 2], { '<|en|>': 1, '<|es|>': 2, '<|fr|>': 3 })).toMatchObject({ language: 'es' });
+    expect(pickLanguage([0, 1, 9, 2], { '<|en|>': 1, '<|es|>': 2, '<|fr|>': 3 }).p).toBeGreaterThan(0.99);
+  });
+});
+
+// ------------------------------------------------------------------ the real models
 const MODEL = 'whisper-tiny.en';
+const MOONSHINE = ['moonshine-base', 'silero-vad'];
+test.describe('speech models', () => {
 let env; let context; let page; let log;
 test.describe.configure({ mode: 'serial' });
-// one browser context for the whole file: the model cache (sift-models-v1) must survive from test to test
+// one browser context for the whole block: the model cache (sift-models-v1) must survive from test to test
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(120000);
-  env = await setup({ models: [MODEL] });
+  test.setTimeout(10 * 60000);
+  await ensureModels([MODEL, ...MOONSHINE]);
+  env = await setup({ models: [MODEL, ...MOONSHINE] });
   context = await browser.newContext();
   page = await context.newPage();
   log = await openHarness(page, env);
@@ -19,7 +165,6 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => { if (context) await context.close(); if (env) await env.close(); });
 // every test starts a fresh MlClient (as a new session would: installed models are re-verified on start)
 const fresh = async () => { await call(page, 'configure', {}); await page.evaluate(() => { window.__p09.decodeAudioCalls = 0; }); };
-test.skip(!modelAvailable(MODEL), `${MODEL} is not in the model cache (run node tools/build-site.mjs --models once)`);
 
 test('download whisper-tiny.en in-app: states, hashes, cache, SW model rule', async () => {
   test.setTimeout(180000);
@@ -136,4 +281,57 @@ test('the speech worker ends after web.speechIdleKillSec idle (shortened here) a
   const r = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4 });
   expect(r.text.toLowerCase()).toContain('passport');
   expect((await call(page, 'debug')).speech.spawned).toBe(2);
+});
+
+/** Run the real speech worker on a fixture: decoded by Web Audio in the page (`pcm`) or by the worker itself. */
+const worker = (rel, { pcm = true, silence = 0, opts = {} } = {}) => page.evaluate(async ([r, viaPage, quiet, o]) => {
+  const at = (p) => new URL(p, location.href).href;
+  if (!window.__speech) {
+    const { spawnWorker } = await import(at('../engine/web/worker-boot.js'));
+    const { createRpc } = await import(at('../engine/rpc.js'));
+    window.__speech = createRpc(spawnWorker(at('../engine/web/ml/speech-worker.js'), { name: 'speech-spec' }));
+  }
+  const opts = { model: 'moonshine-base', ...o };
+  if (quiet) return window.__speech.call('transcribePcm', [new Float32Array(quiet * 16000), opts]);
+  const file = await window.__p09.file(r);
+  if (!viaPage) return window.__speech.call('transcribeFile', [file, opts]);
+  const { decodeAudio } = await import(at('../engine/web/host.js'));
+  const { samples } = await decodeAudio({ file });
+  return window.__speech.call('transcribePcm', [samples, opts]);
+}, [rel, pcm, silence, opts]);
+
+test('Moonshine + Silero VAD: the say fixture, sentences after a long silence, nothing for silence and music', async () => {
+  test.setTimeout(300000);
+  await fresh();
+  await call(page, 'ready');
+  const after = await call(page, 'download', MOONSHINE);
+  for (const id of MOONSHINE) expect(after.find((m) => m.id === id), id).toMatchObject({ state: 'ready' });
+  const note = await worker('audio/voice note.webm');
+  expect(wer(SPEECH_TEXT, note.text)).toBeLessThanOrEqual(0.1);
+  expect(note.language).toBe('en');
+  expect(note.segments[0].start).toBeLessThan(0.5);
+  // 95 s with the sentence at 2 s, 28 s and 70 s: every one is there once, where it is said
+  await page.evaluate(() => window.__p09.longWav('audio/voice note.webm', [2, 28, 70], 95));
+  const long = await worker('long.wav', { pcm: false });
+  expect((long.text.match(/passport/gi) || []).length).toBe(3);
+  const starts = long.segments.filter((s) => /passport/i.test(s.text)).map((s) => s.start);
+  [2, 28, 70].forEach((t, i) => expect(Math.abs(starts[i] - t), `${starts}`).toBeLessThanOrEqual(1));
+  const cut = await worker('long.wav', { pcm: false, opts: { maxSec: 20 } });
+  expect((cut.text.match(/passport/gi) || []).length).toBe(1);
+  // no words where nobody speaks
+  expect((await worker(null, { silence: 40 })).segments).toEqual([]);
+  expect((await worker('audio/song.mp3')).segments).toEqual([]);
+  expect(log.requests.external()).toEqual([]);
+});
+
+test('the lecture: Moonshine is not worse than whisper-tiny.en and keeps the sentence after 52 s of room tone', async () => {
+  test.setTimeout(300000);
+  const said = 'Welcome to the second lecture on coastal erosion. Your homework is to measure the shingle beach at low tide.';
+  const m = await worker('audio/Lecture part 2.m4a');
+  const w = await worker('audio/Lecture part 2.m4a', { opts: { model: MODEL } });
+  console.log(`lecture WER: moonshine-base ${wer(said, m.text).toFixed(3)}, ${MODEL} ${wer(said, w.text).toFixed(3)}; ${JSON.stringify(m.segments)}`);
+  expect(wer(said, m.text)).toBeLessThanOrEqual(wer(said, w.text));
+  const late = m.segments.find((s) => /homework|shingle/i.test(s.text));
+  expect(late && late.start).toBeGreaterThan(50);
+});
 });

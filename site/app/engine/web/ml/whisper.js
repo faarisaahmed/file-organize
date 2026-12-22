@@ -3,6 +3,9 @@
 // a stream so long files decoded piecewise by mediabunny never sit in memory whole: decode one 30 s window, keep the
 // segments that finished inside it, and start the next window where the last finished segment ended (a segment cut
 // by the window edge is decoded again in the next window). Pure: `asr(window)` is injected (Node-testable).
+// v2 (W3-SPEECH): whisper-tiny.en is the legacy English helper and whisper-base (fp16 encoder) the one for other
+// languages; transformers.js decodes a multilingual Whisper as English unless it is told the language, so
+// detectLanguage() asks the model first (loadWhisper).
 export const SR = 16000;
 export const WINDOW_S = 30;
 const SILENCE_PEAK = 0.004;          // a window this quiet is skipped (Whisper invents words in silence)
@@ -64,16 +67,17 @@ export function settleWindow(chunks, { offset, winS, isLast }) {
 
 /**
  * Push-style windowed transcriber over 16 kHz mono PCM pieces.
- *   const tr = createTranscriber(asr, {signal, onWindow, maxSec}); await tr.push(pcm) …; const r = await tr.end();
- * push() runs every full window before it resolves (back-pressure for a streaming decoder).
+ *   const tr = createTranscriber(asr, {signal, onWindow, maxSec, startSec}); await tr.push(pcm) …; const r = await tr.end();
+ * push() runs every full window before it resolves (back-pressure for a streaming decoder). startSec is where the first
+ * pushed sample is in the recording (a transcriber that takes over in the middle).
  * @param {(win:Float32Array)=>Promise<{chunks?:object[], text?:string}>} asr
- * @param {{signal?:AbortSignal, onWindow?:(segs:object[], processedSec:number)=>void, maxSec?:number}} [o]
+ * @param {{signal?:AbortSignal, onWindow?:(segs:object[], processedSec:number)=>void, maxSec?:number, startSec?:number}} [o]
  */
 export function createTranscriber(asr, o = {}) {
   const WIN = WINDOW_S * SR;
   const buf = new Float32Array(WIN * 2);
   let len = 0;                 // samples in buf
-  let offset = 0;              // seconds at buf[0]
+  let offset = Number(o.startSec) || 0;   // seconds at buf[0]
   let total = 0;               // samples received
   let full = false;            // maxSec reached
   const all = [];
@@ -145,4 +149,57 @@ export async function transcribeStream(pcmPieces, asr, o = {}) {
 /** Split one PCM buffer into window-sized pieces (no copies). */
 export function* pieces(pcm, size = WINDOW_S * SR) {
   for (let i = 0; i < pcm.length; i += size) yield pcm.subarray(i, Math.min(pcm.length, i + size));
+}
+
+// ------------------------------------------------------------------ the models
+const LANGUAGE_MIN_P = 0.5;          // less sure than this: the language of this window only, asked again for the next
+
+/** The likeliest language of a multilingual Whisper's first decoder step: {language, p} (p over the languages only). */
+export function pickLanguage(logits, langToId) {
+  const all = Object.entries(langToId || {}).map(([token, id]) => ({ language: token.replace(/^<\|(.+)\|>$/, '$1'), v: logits[id] }));
+  if (!all.length) return { language: null, p: 0 };
+  const top = all.reduce((a, b) => (b.v > a.v ? b : a));
+  const sum = all.reduce((n, x) => n + Math.exp(x.v - top.v), 0);
+  return { language: top.language, p: 1 / sum };
+}
+
+/**
+ * Load a Whisper model: {multilingual, detect(pcm) -> {language, p}, session() -> {asr(win, extra), language()}, dispose()}.
+ * A session keeps the language of one recording: decided by the first window the model is sure about.
+ */
+export async function loadWhisper(T, id, { device = 'wasm' } = {}) {
+  const multilingual = !/\.en$/.test(id);
+  // the fp16 encoder is what makes whisper-base better (docs/v2-audit/web-power.md section 5)
+  const dtype = multilingual ? { encoder_model: 'fp16', decoder_model_merged: 'q8' } : 'q8';
+  const pipe = await T.pipeline('automatic-speech-recognition', id, { dtype, device });
+
+  async function detect(pcm) {
+    if (!multilingual) return { language: 'en', p: 1 };
+    const { input_features } = await pipe.processor(pcm.length > WINDOW_S * SR ? pcm.subarray(0, WINDOW_S * SR) : pcm);
+    const conf = pipe.model.generation_config;
+    const start = new T.Tensor('int64', [BigInt(conf.decoder_start_token_id)], [1, 1]);
+    const { logits } = await pipe.model({ input_features, decoder_input_ids: start });
+    return pickLanguage(logits.data, conf.lang_to_id);
+  }
+
+  return {
+    multilingual,
+    detect,
+    session(known = null) {
+      let sure = multilingual ? known : 'en';
+      let last = sure;
+      return {
+        language: () => last,
+        async asr(win, extra = {}) {
+          if (!sure) {
+            const d = await detect(win);
+            last = d.language || last;
+            if (d.p >= LANGUAGE_MIN_P) sure = d.language;
+          }
+          return pipe(win, { return_timestamps: true, ...(multilingual ? { language: sure || last || 'en', task: 'transcribe' } : {}), ...extra });
+        },
+      };
+    },
+    async dispose() { await pipe.dispose(); },
+  };
 }
