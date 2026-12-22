@@ -20,7 +20,7 @@
 - **512 px thumbnails** in the browser engine; a request gets the smallest size that is big enough.
 
 ## Checks (local, no browser)
-- Node specs in tests/web/engine (pools, providers, writer, services, core-fixes, fs, review-web): 99 passed, pools now 24 of 24. `npm run test:js`: 207 passed.
+- Node specs in tests/web/engine (pools, providers, writer, services, core-fixes, fs, review-web): 99 passed, pools now 25 of 25. `npm run test:js`: 207 passed.
   lint_mutations clean; vendor --check, build-site and its URL scan clean.
 - Micro benchmark (Node, sqlite-wasm in memory, stages that do nothing, 12,000 files): 143 -> 738 tasks/s, status 21.5 -> 0.4 ms.
   It measures only the scheduler and the writer, not real reading. The old run was stopped at 60 s, unfinished.
@@ -105,8 +105,10 @@ Every engine spec passed in each full `web` run; what failed in them are UI and 
 | 51100305265 (Linux) | 26ec03d | 484 passed, 2 failed, 4 flaky | lifecycle:74, :86 (the tab-crash tests: see below) | live-settings:21, pools "the leader sizes every pool", tabs-wipe:85 |
 | 51102489659 (Linux) | 3d5ac3e | 486 passed, 0 failed, 2 flaky; lifecycle in Google Chrome: 5 of 5 | none | pools "the leader sizes every pool" |
 
-- **f0ff42d (nothing starts between keystrokes) and the fix after it are covered by 51102489659**: `web`, `web-e2e`, `network-audit`, lint, build and unit-js are green.
-  Runs 51065718143, 51078263034 and 51095701765 never reached `web`: GitHub had no Mac for their fixtures job.
+- **f0ff42d (nothing starts between keystrokes) and the fix after it are covered by 51102489659**: `web`, `web-e2e`, `network-audit`, lint, build, unit-js and mac-e2e are green.
+  unit-py got no Mac there; it passed at f0ff42d (51065718143) and no Python file has changed since.
+  Runs 51065718143, 51078263034, 51095701765 and 51100306481 never reached `web`: GitHub had no Mac for their fixtures job.
+  So there is no `web` run on a Mac with these changes yet; the last one is 51058976571 (1ad335b).
 - **Without a Mac**: `gh workflow run ci.yml --ref main -f shots_only=false -f web_runner=ubuntu-24.04 -f fixtures_run=<run id>` takes the fixtures
   of an earlier run (made on a Mac, kept 3 days) and runs the browser jobs on Linux. The headless shell on Linux never reports a renderer killed
   by CDP `Page.crash` ("Timeout waiting for event crash"), so there the two tab-crash tests are left out of it and all of
