@@ -34,10 +34,13 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
   `engine/lifecycle` "reloading the tab during OCR" and `ml/photos` "without the helper nothing changes" (not this package).
 - Screenshots of run 51039790058: no failed step; "typing ha" and the progress line now also in dark.
 - After the last review (a0a2fbf): the status also covers the browser's last stage, `embed` ("Finishing up · N left"), and
-  any stage it does not know, so it never says "Up to date" while the progress line moves. The `indexing-progress` step
-  now fails in `report.json` when no line shows. Run 51059198427 got no macOS runner from GitHub (no pictures);
-  run 51066647680 (`sets=search`, all jobs, `web_runner=macos-15-intel`) is its replacement: look at
-  `indexing-progress-light.png` in its `screenshots` artifact.
+  any stage it does not know, so it never says "Up to date" while the progress line moves. The status test passes
+  (it needs no browser). The `indexing-progress` step now fails in `report.json` when no line shows.
+- Run 51059198427 (a0a2fbf, `sets=search`): `01-indexing-progress-light.png` shows the line (2 px high, 36 px wide), as
+  dark does. The other pictures of that run are missing: its setup waited 15 min for an `embed` task that stayed
+  blocked (see Requests). They were last taken and looked at in run 51039790058; since then only the status changed.
+- Not confirmed yet: the browser specs of `v2-search` and `main-flow` at a0a2fbf. GitHub had no free macOS runners, so no
+  `web` job ran on that code. They last passed in run 51052212556 (7669d00). Run 51084056299 (all jobs) is queued.
 - Screenshots looked at in light and dark, desktop and phone. Fixed from them: "ha" lost its name matches once it
   settled, Photos twice in the Type menu, the old mark in the toolbar, filter counts that ignored hits found by meaning.
 - Fixed from the specs: opening Sift wrote a history entry's state; the counts were dropped when "passport type:pdf"
@@ -48,6 +51,11 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
 - `waitingOnModel(queue, models)`, `hitNeeds(hit, queue, models)`: pass `store.get('models')` where it is at hand.
 
 ## Requests
+- Engine (`engine/web/scheduler.js`, not this package): a task can stay blocked on a helper that is ready. `run()` decides
+  `needs_model:<id>` (or `stages/embed.js` returns it), `modelReady(id)` releases the blocked rows, and only then is this
+  row's block stored: nothing releases it again. Seen in run 51059198427: `needs_model:potion-base-8M` 1 for 15 min with
+  `potion-base-8M:ready`. That ordering is read from the code, not reproduced. Suggested fix: after storing a
+  `needs_model:` block, check the model again and release the row when it is ready.
 - W3-SHEETS: the Settings switch for `search.rememberRecent` can say that turning it off deletes the recent searches.
 - Done here, although the file is W1-SHELL's: the inspector test in `tests/web/ui/v2-shell.spec.mjs` now expects the
   previewed top hit (it kept the `web` CI job red).
