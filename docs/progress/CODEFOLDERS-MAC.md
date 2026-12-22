@@ -91,4 +91,10 @@ After the review fixes (cdbb476), at load 18-28 with the test suite running besi
 (plain directory walk 13 s), whole first pass 198 s, counting 33 s. 200k: walk 0.8 s, whole pass 10.8 s, oracle exact.
 `tests/py`: 1446 passed, 14 skipped.
 
+After the second review's fixes, same tool: 1M kept 175,835 = the oracle, 324 folders listed, walk 9-19 s and 3.9 s when cached
+(plain directory walk 9-10 s), whole first pass 134 s (load 13-20; 359 s in a run at load 20-25), counting 24-44 s. 200k, old
+(a06bae6) and new code in turn, twice each: 12.2 / 12.0 s before, 11.2 / 11.0 s now. `tests/py`: 1454 passed, 14 skipped.
+`test_fixtures_generate_and_are_deterministic` failed 3 of 3 times for the reviewer on this Mac and passed 2 of 2 times now with
+the generator unchanged: two files with `say` speech differed, cause not found.
+
 Names-only by name: 41 of the oracle's 47 files (and `.envrc`, a private name); the others need their content (`sniff_generated`, text stage).
