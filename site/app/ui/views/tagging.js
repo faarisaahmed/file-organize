@@ -121,6 +121,8 @@ export function mount(ctx) {
     input.addEventListener('input', () => { active = input.value.trim() ? 0 : -1; renderSuggest(); });
     input.addEventListener('focus', renderSuggest);
     input.addEventListener('blur', () => { sugg.hidden = true; input.setAttribute('aria-expanded', 'false'); });
+    // pressing a chip leaves the focus in the field: losing it hides the list, and the chip would move away under the press
+    chips.addEventListener('mousedown', (ev) => ev.preventDefault());
     // the pointer and the arrow keys share one highlight, as in a menu
     sugg.addEventListener('mousemove', (ev) => {
       const li = ev.target.closest('.tag-opt');

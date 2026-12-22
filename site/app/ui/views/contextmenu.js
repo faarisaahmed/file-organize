@@ -123,6 +123,8 @@ export function mount(ctx) {
     if (!menu || menu.contains(ev.target)) return;
     dismiss();
     if (ev.button !== 0) return;
+    ev.preventDefault();                                  // no focus for what is under the pointer either
+    ev.stopPropagation();
     const stop = (e) => { e.stopPropagation(); e.preventDefault(); off(); };
     const up = () => setTimeout(off, 0);
     const off = () => { document.removeEventListener('click', stop, true); document.removeEventListener('mouseup', up, true); };

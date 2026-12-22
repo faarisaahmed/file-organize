@@ -357,7 +357,8 @@ export function mount(ctx) {
         focusPrimary();
       }, { disabled: true });
       group.addEventListener('change', measure);
-      measure();
+      show();
+      queueMicrotask(() => { if (alive) measure(); });        // the sheet renders once per store key: plan for the last one
     };
 
     // -- step: the plan preview
