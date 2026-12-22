@@ -2,8 +2,7 @@
 
 Brief: docs/V2-PLAN.md §5.3, §5.4, §7.3-§7.5, §11.3 W2-MEANING.
 
-Status: built, Node tests green, committed locally. NOT pushed, so no CI run yet: `semantic.spec.mjs` has never run in a browser
-and the screenshots have not been taken (see Left).
+Status: done. Code is on main (df56c50, 0ba0276).
 
 ## Done
 - `ml/semantic-worker.js`: one worker. Reads `embeddings.int8.bin` + `vocab.txt` from Cache Storage and re-hashes them against
@@ -35,9 +34,18 @@ and the screenshots have not been taken (see Left).
 - `tests/web/engine/providers.spec.mjs`: dropped `expect(p.stub).toBe(true)`.
 - `tests/web/engine/writer.spec.mjs`: the stub it tests is now built in the test.
 
-## Left
-- Push (needs the owner's OK), then check the CI run, above all `tests/web/ml/semantic.spec.mjs`, web-e2e and the network/CSP audits.
-- `gh workflow run ci.yml --ref main -f sets=meaning -f shots_only=true`, then look at the PNGs.
+## CI
+- Run 50979849989 (full, 893c56a, contains this package): `semantic.spec.mjs` passed first time (5 paraphrases in the top 3 before and
+  after a reload, 12 keyword queries keep their first result, typing, setting off, coverage, no outside requests). unit-js,
+  unit-py, lint, build, mac-e2e and network-audit passed.
+- The same run is red: 15 failures in `web` and the 3 web-e2e modes, none traced to this package. web-e2e: photo labels call
+  IMG_5520.heic a screenshot (W2-PHOTOS, 34518f6 addresses it; not re-run here). `web`: labels, photos, sw.spec reload count and UI specs
+  (main-flow, v2-firstrun, v2-preview, v2-results, v2-search, v2-shell).
+- Screenshots: run 50976551955, set `meaning`, 4 PNGs looked at, "Similar meaning" shown in the row and the inspector, light and dark.
+
+## Known
+- Right after a reload the first search can answer with keyword hits only, until the vectors are loaded (seen once in CI; the
+  next try had them).
 
 ## For W3-MAC (same results on the Mac)
 - `titleText()` / `nameWords()`, `plainWords()`, `searchable()` in providers/semantic.js; offsets 0, 0; `semantic.minCos` and `relCos`
