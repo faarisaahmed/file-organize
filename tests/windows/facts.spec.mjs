@@ -8,7 +8,6 @@ import { startServer } from '../web/lib.mjs';
 import { FULL, dropFolder, isWin, plainPage, powershell, tempDir } from './_win.mjs';
 
 test.skip(!isWin, 'needs a real Windows disk');
-test.describe.configure({ mode: 'serial' });
 
 let tmp;
 test.beforeAll(() => { tmp = tempDir('sift-facts-'); });
@@ -53,6 +52,7 @@ test('names with a tilde, and paths past the Windows limit', async () => {
 });
 
 test('move(): the modified date and the mark of the web, by extension', async () => {
+  test.skip(FULL === 'msedge', 'headless Edge never answers the question for write access; desktop.spec.mjs does this in a window');
   const dir = path.join(tmp, 'Dates');
   fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
   const when = new Date(Date.UTC(2024, 2, 3, 10));
@@ -168,6 +168,7 @@ test('online-only files', async () => {
 });
 
 test('names, moves and long paths when writing', async () => {
+  test.skip(FULL === 'msedge', 'headless Edge never answers the question for write access; desktop.spec.mjs does this in a window');
   const dir = path.join(tmp, 'Write');
   fs.mkdirSync(dir);
   for (const n of ['a.txt', 'b.txt', 'c.txt', 'locked.txt', 'Case.txt', 'open.txt']) fs.writeFileSync(path.join(dir, n), n);
