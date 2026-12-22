@@ -497,7 +497,8 @@ test('catalog: models-web.json parses, every file pinned (sha256 + bytes), commi
   const { parseCatalog } = await mod('engine/web/ml/catalog.js');
   const doc = json('shared/models-web.json');
   const cat = parseCatalog(doc);
-  assert.deepEqual(cat.map((m) => m.id), ['whisper-tiny.en', 'whisper-base', 'mobileclip-s0']);
+  assert.deepEqual(cat.map((m) => m.id), ['potion-base-8M', 'tinyclip-39m', 'moonshine-base', 'silero-vad', 'ppocr-v5',
+    'whisper-tiny.en', 'whisper-base', 'mobileclip-s0']);
   for (const m of cat) assert.equal(m.complete, true, m.id);
   assert.equal(cat.find((m) => m.id === 'mobileclip-s0').publish, false);
   const text = JSON.stringify(doc);

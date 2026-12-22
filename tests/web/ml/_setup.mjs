@@ -53,7 +53,7 @@ export function modelAvailable(id) {
  */
 export async function setup(o = {}) {
   const dist = mkdtempSync(path.join(os.tmpdir(), 'sift-p09-dist-'));
-  execFileSync(process.execPath, [path.join(ROOT, 'tools/build-site.mjs'), '--out', dist, '--no-vendor-check'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/build-site.mjs'), '--out', dist, '--no-vendor-check', '--unpublished'], { cwd: ROOT, stdio: 'pipe' });
   const p09 = path.join(dist, 'app/__p09__');
   mkdirSync(p09, { recursive: true });
   for (const f of ['harness.html', 'harness.js', 'mlhost.js']) copyFileSync(path.join(HERE, 'fixtures', f), path.join(p09, f));

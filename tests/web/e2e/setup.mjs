@@ -79,7 +79,7 @@ function walk(dir, base = '') {
  */
 export async function setupSite(o = {}) {
   const dist = mkdtempSync(path.join(os.tmpdir(), 'sift-e2e-dist-'));
-  execFileSync(process.execPath, [path.join(ROOT, 'tools/build-site.mjs'), '--out', dist], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/build-site.mjs'), '--out', dist, '--unpublished'], { cwd: ROOT, stdio: 'pipe' });
   const src = fixturesDir();
   const fxTmp = mkdtempSync(path.join(os.tmpdir(), 'sift-e2e-fx-'));
   const fxDir = path.join(fxTmp, 'Sift fixtures');

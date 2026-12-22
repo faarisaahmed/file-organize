@@ -3,8 +3,9 @@
 # Publishes https://faarisaahmed.github.io/file-organize/ on version tags (v*) and on manual dispatch
 # (`gh workflow run pages.yml --ref main`). The deploy runs only when the build and the network audit are green:
 #   build          vendor --check → build-site --models (self-hosted models fetched at build time from the commit-pinned
-#                  URLs in models-web.json, SHA-256 verified, cached by the manifest's hash; every file < 95 MB,
-#                  dist < 600 MB, shell < 3 MB gzip, no third-party URLs) → dist artifact + Pages artifact.
+#                  URLs in models-web.json, SHA-256 verified, cached by the hash of the manifest, derive_model.py and
+#                  requirements-build.txt; every file < 95 MB,
+#                  dist < 700 MB, shell < 3 MB gzip, no third-party URLs) → dist artifact + Pages artifact.
 #                  On a tag with a release tarball (release.yml), dist/install.sh is rendered with its tag and SHA-256.
 #   network-audit  tests/audit/network-audit.mjs and tests/audit/csp.mjs on exactly that dist/
 #   deploy         actions/deploy-pages
@@ -36,16 +37,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # tools/derive_model.py runs in a venv built from the hash-pinned requirements-build.txt (as in ci.yml)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
       - run: npm ci --no-audit --no-fund
       - name: Vendor (pinned npm packages + SHA-256-pinned downloads) and check
         run: |
           node tools/vendor.mjs
           node tools/vendor.mjs --check
-      - name: Model cache (keyed by models-web.json)
+      - name: Model cache (keyed by models-web.json, derive_model.py, requirements-build.txt)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/sift-models
-          key: sift-models-${{ hashFiles('site/app/shared/models-web.json') }}
+          key: sift-models-${{ hashFiles('site/app/shared/models-web.json', 'tools/derive_model.py', 'requirements-build.txt') }}
       - name: Release tarball for install.sh (tags only, when release.yml published one)
         id: release
         if: github.ref_type == 'tag' && hashFiles('site/install.sh.tmpl') != ''
