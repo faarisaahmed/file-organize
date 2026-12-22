@@ -19,6 +19,8 @@ export async function run(t) {
     await store({ toasts: [] });
     await t.search(q);
     await page.locator('#results-list [role=option]').first().waitFor({ timeout: 15000 });
+    // Enter closes the suggestions; still open means the page gets no key presses (a browser prompt), so fail here
+    await page.locator('#suggest-list').waitFor({ state: 'hidden', timeout: 5000 });
     await store({ layout, previewId: null, selection: [] });
     await page.mouse.move(5, 5);
     await t.waitThumbs();
