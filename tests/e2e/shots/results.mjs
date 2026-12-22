@@ -6,7 +6,9 @@ export async function run(t) {
   const { page } = t;
   const layout = async (name) => {
     const btn = page.locator(`#results-tools [data-layout="${name}"]`);
-    if (await btn.getAttribute('aria-pressed') !== 'true') await btn.click();
+    // phones have no list/grid buttons (the choice is in ⋯)
+    if (await btn.getAttribute('aria-pressed') === 'true') return;
+    if (await btn.isVisible()) await btn.click(); else await page.evaluate((l) => globalThis.__sift.store.set({ layout: l }), name);
     await page.waitForTimeout(300);
   };
   const results = () => page.locator('#results-list [role=option]').first().waitFor({ timeout: 15000 });
@@ -20,7 +22,7 @@ export async function run(t) {
   await t.step('list', async () => {
     await list('wifi password');
     await t.shoot('list-wifi');
-    await page.locator('#results-list .hit-row').nth(1).hover();
+    await page.locator('#results-list .hit-row').first().hover();
     await t.shoot('list-hover', { themes: ['light'] });
     await page.locator('#results-list .hit-row').first().click();
     await page.waitForTimeout(1200);

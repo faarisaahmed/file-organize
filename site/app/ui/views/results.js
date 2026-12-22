@@ -289,7 +289,6 @@ export function mount(ctx) {
       hit.kind === 'video' ? h('span', { class: 'thumb-dur' }, icon('play'), hit.duration ? fmt.duration(hit.duration) : null) : null,
       hit.error ? h('span', { class: 'tile-warn', role: 'img', 'aria-label': errorText(hit), title: errorText(hit) }, icon('warning'), "Couldn't read") : null,
       checkButton(hit), starButton(hit));
-    if (!hit.hasThumb) media.classList.add('no-pic');
     const sub = hit.kind === 'audio' && hit.duration ? fmt.duration(hit.duration) : hit.date ? fmt.relDate(hit.date) : '';
     return [media,
       h('div', { class: 'tile-cap', title: hit.name }, smartMark(hit), h('span', { class: 'tile-title' }, highlightTerms(titleOf(hit), terms))),
@@ -298,7 +297,7 @@ export function mount(ctx) {
 
   function build(hit, i, terms) {
     const el = h('div', {
-      class: isGrid() ? 'tile' : 'hit-row', role: 'option', id: `hit-${hit.id}`, 'data-id': String(hit.id), 'data-index': String(i),
+      class: isGrid() ? 'tile' : ['hit-row', !hit.reason && 'two'], role: 'option', id: `hit-${hit.id}`, 'data-id': String(hit.id), 'data-index': String(i),
       'aria-label': accessibleName(hit), 'aria-selected': 'false',
     }, isGrid() ? buildTile(hit, terms) : buildRow(hit, terms));
     el.__hit = hit;
@@ -523,7 +522,7 @@ export function mount(ctx) {
     if (typing) {
       empty.append(...(namesOnly(res)
         ? emptyState('search', h('h2', { class: 'empty-title' }, 'Keep typing to search inside files'),
-          ['No file name has ', h('strong', null, words.join(' ')), ' in it so far.'])
+          ['Nothing matches the whole word ', h('strong', null, words.join(' ')), ' yet.'])
         : emptyState('search', h('h2', { class: 'empty-title' }, 'Nothing so far'), 'Keep typing, or press Return to search now.')));
       return;
     }

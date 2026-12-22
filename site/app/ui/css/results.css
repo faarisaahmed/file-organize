@@ -111,6 +111,7 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 
 /* star, file menu and status at the right of line 2 */
 .hit-right { position: absolute; right: 10px; top: 23px; display: flex; align-items: center; gap: 2px; height: 20px; }
+.hit-row.two .hit-right { top: 32px; }             /* no reason line: line 2 sits lower */
 .hit-star {
   display: inline-grid; place-items: center; width: var(--h-control-sm); height: var(--h-control-sm); border-radius: var(--r-s);
   color: var(--text-2); transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
@@ -145,7 +146,7 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .tile-media::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px var(--line); pointer-events: none;
 }
-.tile-media.no-pic { background: var(--bg-sunk); background: color-mix(in srgb, var(--k) 6%, var(--bg-sunk)); }
+.tile-media:not(:has(.has-img)) { background: color-mix(in srgb, var(--k) 6%, var(--bg-sunk)); }
 .tile.selected .tile-media { outline-color: var(--accent-fill); }
 .tile.active:not(.selected) .tile-media { outline-color: var(--line-strong); }
 .view-results .thumb-l { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: transparent; }
@@ -175,7 +176,7 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .mini-doc .mini-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .mini-doc .mini-line:first-child { color: var(--text); font-weight: var(--fw-semibold); }
 .tk-c { color: var(--syn-comment); } .tk-s { color: var(--syn-string); } .tk-n { color: var(--syn-number); } .tk-k { color: var(--syn-keyword); }
-.badge.tile-badge { position: absolute; right: var(--s2); bottom: var(--s2); background: var(--material-solid); box-shadow: var(--shadow-1); color: var(--k, var(--text-2)); font-family: var(--mono); }
+.badge.tile-badge { position: absolute; right: var(--s2); bottom: var(--s2); background: var(--material-solid); box-shadow: var(--shadow-1); color: color-mix(in srgb, var(--k) 65%, var(--text)); font-family: var(--mono); }
 /* over the picture: video duration, reason, status */
 .thumb-dur {
   position: absolute; right: var(--s2); bottom: var(--s2); z-index: 1; display: inline-flex; align-items: center; gap: 3px; height: 18px;
@@ -189,6 +190,8 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
   pointer-events: none; transition: opacity var(--dur-2) var(--ease-out);
 }
 .tile-reason :is(.hit-ricon, .hit-rlabel, .hit-snippet, .code-no) { color: inherit; font-size: var(--fs-meta); }
+.tile-reason .hit-snippet:not(:empty) { flex: 1; }
+.tile-reason .hit-rlabel:has(+ .hit-snippet:not(:empty)) { display: none; }      /* the icon says it; the words need the room */
 .tile:is(:hover, .active) .tile-reason { opacity: 1; }
 .tile:is(:hover, .active):has(.tile-reason) :is(.thumb-dur, .tile-badge) { opacity: 0; }
 .tile-warn {

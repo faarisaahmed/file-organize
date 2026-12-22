@@ -182,6 +182,10 @@ test('rows: language tiles and names, extension badges, durations, never the wor
   await search(page, 'type:documents');
   await setLayout(page, 'list');
   for (const [id, ext] of [[12, 'DOCX'], [13, 'XLSX'], [16, 'ODT']]) await expect(row(page, id).locator('.kt-ext')).toHaveText(ext);
+  // two-line rows: the star and the file menu stay on line 2, clear of the date
+  await row(page, 12).hover();
+  const [date, star] = [await row(page, 12).locator('.hit-date').boundingBox(), await row(page, 12).locator('.hit-star').boundingBox()];
+  expect(star.y).toBeGreaterThanOrEqual(date.y + date.height - 2);
   // PDFs and slides with a picture keep a page shape
   await expect(row(page, 4).locator('.thumb.is-page.has-img img')).toBeVisible();
   await search(page, 'type:audio');
@@ -373,8 +377,7 @@ test('nothing found: names only, without the filter, did you mean', async ({ pag
   await empty.getByRole('button', { name: 'Search everywhere' }).click();
   await expect(page.locator('.qpill.scope')).toHaveCount(0);
   // a filter hides the only match: its button says how many files come back
-  // (the filter first: _search.js drops the facets when absorbing a filter reorders the query, see the progress note)
-  await search(page, 'type:pdf passport');
+  await search(page, 'passport type:pdf');
   const drop = empty.locator('[data-suggest="remove"]');
   await expect(drop).toContainText('2 files');
   await expect(empty.locator('.btn.primary')).toHaveCount(1);

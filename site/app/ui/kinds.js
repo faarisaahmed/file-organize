@@ -33,7 +33,7 @@ export const LANG_ABBR = Object.freeze({
   elixir: 'EX', erlang: 'ERL', clojure: 'CLJ', zig: 'ZIG', julia: 'JL', matlab: 'M', powershell: 'PS',
   batchfile: 'BAT', css: 'CSS', scss: 'CSS', less: 'CSS', vue: 'VUE', svelte: 'SV', json: '{}', yaml: 'YML',
   toml: 'TML', xml: 'XML', markdown: 'MD', makefile: 'MK', dockerfile: 'DKR', groovy: 'GVY', 'f#': 'F#',
-  fsharp: 'F#', ocaml: 'ML', nim: 'NIM', crystal: 'CR', assembly: 'ASM', 'vim-script': 'VIM', 'emacs-lisp': 'EL',
+  fsharp: 'F#', ocaml: 'ML', nim: 'NIM', crystal: 'CR', assembly: 'ASM', 'vim-script': 'VIM', 'emacs-lisp': 'EL', dotenv: 'ENV',
 });
 /** Language id → display name where capitalising the id is not enough (names as in shared/languages.json). */
 export const LANG_NAMES = Object.freeze({
