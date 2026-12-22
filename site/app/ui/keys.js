@@ -6,6 +6,8 @@
 // Scope 'list' keys fire only while focus is inside an element with data-key-scope="list" (results, preview);
 // 'global' keys fire anywhere, except that keys without Mod/Ctrl/Alt never fire while typing in a field.
 
+import { isWindows as onWindows } from '../engine/web/platform.js';
+
 const MOD_ORDER = ['Mod', 'Ctrl', 'Alt', 'Shift'];
 const NAMED = { esc: 'Escape', escape: 'Escape', space: 'Space', ' ': 'Space', enter: 'Enter', return: 'Enter',
   backspace: 'Backspace', delete: 'Delete', tab: 'Tab', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft',
@@ -16,6 +18,8 @@ export const isMac = (() => {
   const p = (globalThis.navigator && (navigator.userAgentData?.platform || navigator.platform)) || '';
   return /mac|iphone|ipad/i.test(p);
 })();
+
+export const isWindows = !isMac && onWindows();
 
 function normKey(k) {
   if (k.length === 1) return k === ' ' ? 'Space' : k.toLowerCase();
@@ -44,6 +48,8 @@ export function normalize(combo) {
 /** Combo of a KeyboardEvent, in canonical form. */
 export function comboOf(ev) {
   const mods = [];
+  // Windows: AltGr types a character ("ś", "[", "@") and is reported as Ctrl+Alt; it is typing, not a shortcut
+  if (!isMac && typeof ev.getModifierState === 'function' && ev.getModifierState('AltGraph')) return normKey(ev.key || '');
   const mod = isMac ? ev.metaKey : ev.ctrlKey;
   if (mod) mods.push('Mod');
   if (isMac && ev.ctrlKey) mods.push('Ctrl');
@@ -90,10 +96,12 @@ function isTyping(el) {
 /** Dispatch one keydown; returns true when a handler ran. */
 export function handle(ev) {
   if (ev.defaultPrevented || ev.isComposing) return false;
-  const c = comboOf(ev);
+  let c = comboOf(ev);
+  if (isWindows && c === 'Alt+Space') return false;       // the window menu; K plays and pauses too
   const target = ev.target;
   const typing = isTyping(target);
   const plain = !c.includes('Mod+') && !c.includes('Ctrl+') && !c.includes('Alt+');
+  if (!isMac && c === 'Delete') c = 'Mod+Backspace';       // the delete key of a PC keyboard
   const inList = Boolean(target && target.closest && target.closest('[data-key-scope="list"]'));
   const order = inList ? ['list', 'global'] : ['global'];
   for (const s of order) {

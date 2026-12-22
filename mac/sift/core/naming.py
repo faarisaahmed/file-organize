@@ -34,12 +34,13 @@ def split_name(name: str) -> tuple[str, str]:
 
 def windows_problems(name: str) -> dict:
     """What Windows (or a browser on it) refuses in this file or folder name: {'chars': the forbidden characters in order of
-    appearance, 'ends': it starts with a space or ends with a dot or space, 'reserved': a name Windows keeps for itself}."""
+    appearance, 'ends': it starts with a space or ends with a dot or space, 'reserved': a name Windows keeps for itself,
+    'tilde': it looks like a short 8.3 name or a temporary file, which browsers on Windows neither list nor make}."""
     name = name or ""
     bare = _WIN_CHARS.sub("", name)
     kept = _win_ends(bare)
     return {"chars": "".join(dict.fromkeys(_WIN_CHARS.findall(name))), "ends": kept != bare,
-            "reserved": _win_reserved(kept)}
+            "reserved": _win_reserved(kept), "tilde": _win_tilde(kept)}
 
 
 def _win_ends(s: str) -> str:
@@ -50,14 +51,22 @@ def _win_reserved(s: str) -> bool:
     return bool(_WIN_DEVICE.fullmatch(s.split(".", 1)[0].rstrip(" "))) or s.lower() in _WIN_FILES
 
 
+def _win_tilde(s: str) -> bool:
+    # measured (tests/windows/facts.spec.mjs): hidden at 12 characters, shown at 14
+    return "~" in s and (s[0] == "~" or s[-1] == "~" or utf16_len(s) <= 13)
+
+
 def windows_name(name: str) -> str:
     """The nearest name Windows accepts, for one file or folder: forbidden characters, spaces at the start and dots and
-    spaces at the end are left out, a reserved name gets a '_' ('con.txt' -> 'con_.txt'). A name that is fine is returned
+    spaces at the end are left out, a reserved name gets a '_' ('con.txt' -> 'con_.txt'), '~' becomes
+    '-' where browsers on Windows hide it ('a~1.txt'). A name that is fine is returned
     as it is; '_' when nothing is left of a name that had something."""
     kept = _win_ends(_WIN_CHARS.sub("", name or ""))
     if _win_reserved(kept):
         first = kept.split(".", 1)[0]
         kept = f"{first.rstrip(' ')}_{kept[len(first):]}"
+    if _win_tilde(kept):
+        kept = kept.replace("~", "-")
     return kept or ("_" if name else "")
 
 

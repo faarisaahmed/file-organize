@@ -3,7 +3,8 @@
 
 classify(rel_path, is_dir, root_settings, sensitive_defaults) -> 'skip' | 'names_only' | 'index'
   rel_path: NFC, '/'-separated, relative to the root ('' = the root itself).
-  root_settings: {"exclude": [glob], "namesOnly": [glob], "atHome": bool?}
+  root_settings: {"exclude": [glob], "namesOnly": [glob], "atHome": bool?, "windows": bool?}
+  (`windows`: the engine says that the folder is on a Windows computer; its own files and folders are skipped too)
 Globs: '*' within one component, '**' across components, '?' one char, matched case-insensitively against the
 whole relative path; a glob without '/' also matches any single component (and so everything below it).
 SPEC-GAP: 'Library/' is skipped only "inside home"; the root setting `atHome` (true when the root IS the user's
@@ -22,6 +23,10 @@ SKIP_DIRS = frozenset(x.casefold() for x in (
     ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", ".tox", ".cache", "Caches",
     "DerivedData", ".Trash", ".Trashes", ".Spotlight-V100", ".fseventsd", ".DocumentRevisions-V100",
     "_Sift Trash"))
+WIN_SKIP_DIRS = frozenset(("$recycle.bin", "system volume information", "appdata", "$windows.~bt", "$windows.~ws",
+                           "$winreagent", "msocache", "found.000"))
+WIN_SKIP_FILE_GLOBS = ("desktop.ini", "thumbs.db", "ehthumbs*.db", "ntuser.*", "pagefile.sys", "swapfile.sys",
+                       "hiberfil.sys", "*.lnk")
 BUNDLE_EXTS = frozenset(("app", "photoslibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle",
                          "logicx", "bundle", "framework", "xcodeproj", "xcworkspace"))
 SKIP_FILE_NAMES = frozenset((".ds_store", "icon\r"))
@@ -99,7 +104,7 @@ def classify(rel_path: str, is_dir: bool, root_settings: Optional[dict] = None,
     # always skipped directories (anywhere on the path)
     for i, comp in enumerate(dirs):
         cf = comp.casefold()
-        if cf in SKIP_DIRS:
+        if cf in SKIP_DIRS or (rs.get("windows") and cf in WIN_SKIP_DIRS):
             return "skip"
         if i == 0 and cf == "library" and rs.get("atHome"):
             return "skip"
@@ -111,6 +116,8 @@ def classify(rel_path: str, is_dir: bool, root_settings: Optional[dict] = None,
         if name.casefold() in SKIP_FILE_NAMES:
             return "skip"
         if any(_fnmatch_ci(g, name) for g in SKIP_FILE_GLOBS):
+            return "skip"
+        if rs.get("windows") and any(_fnmatch_ci(g, name) for g in WIN_SKIP_FILE_GLOBS):
             return "skip"
     for g in rs.get("exclude") or []:
         if glob_match(str(g), p):

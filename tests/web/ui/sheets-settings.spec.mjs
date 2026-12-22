@@ -2,7 +2,7 @@
 // add), Helpers, Reading, Privacy (locations, auto backup, export/import, wipe, Technical details), History
 // (undo, Sift Trash), About — and the shortcuts sheet. Search, Tags and the helper cards: v2-sheets.spec.mjs (W3-SHEETS).
 import { test, expect } from 'playwright/test';
-import { startServer, open, calls, planReqs, root, setRoots } from './sheets-util.mjs';
+import { startServer, open, calls, planReqs, root, setRoots, onPlatform } from './sheets-util.mjs';
 
 let srv;
 test.beforeAll(async () => { srv = await startServer(); });
@@ -74,6 +74,7 @@ test('Sources: TCC root shows Open Privacy Settings; snapshot roots get the live
   await expect.poll(async () => (await calls(page, 'reconnectRoot')).length).toBe(1);
 
   const p2 = await browser.newPage();
+  await onPlatform(p2, 'macOS');
   await open(p2, srv, { kind: 'web', caps: { directoryPicker: false, snapshotRoots: true, organize: false } });
   await p2.evaluate((r) => __sift.engine.emit('roots', [r]), root({ kind: 'snapshot', path: null, snapshotAt: 1797700000 }));
   await openSettings(p2);
@@ -189,6 +190,7 @@ test('About: version, install command (Mac) or Mac-app link (browser), licences,
   await expect(page.locator('.shortcuts-sheet')).toBeVisible();
 
   const p2 = await browser.newPage();
+  await onPlatform(p2, 'macOS');
   await open(p2, srv, { kind: 'web' });
   await openSettings(p2, 'about');
   await expect(panel(p2).getByRole('link', { name: 'Get the Mac app →' })).toHaveAttribute('href', '../#mac');
@@ -196,6 +198,7 @@ test('About: version, install command (Mac) or Mac-app link (browser), licences,
 });
 
 test('shortcuts sheet: ? toggles it, not while typing; keys follow the platform', async ({ page }) => {
+  await onPlatform(page, 'Linux');
   await open(page, srv, { kind: 'mac' });
   const isMac = (await mod(page)) === 'Meta';
   await page.locator('body').click({ position: { x: 5, y: 400 } });

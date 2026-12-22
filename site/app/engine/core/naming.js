@@ -29,17 +29,22 @@ export function splitName(name) {
 const winEnds = (s) => s.replace(/^ +/, '').replace(/[. ]+$/, '');
 const winReserved = (s) => WIN_DEVICE.test(s.split('.')[0].replace(/ +$/, '')) || WIN_FILES.has(s.toLowerCase());
 
+// measured (tests/windows/facts.spec.mjs): hidden at 12 characters, shown at 14
+const winTilde = (s) => s.includes('~') && (s.startsWith('~') || s.endsWith('~') || s.length <= 13);
+
 /** What Windows (or a browser on it) refuses in this file or folder name: {chars: the forbidden characters in order of
- * appearance, ends: it starts with a space or ends with a dot or space, reserved: a name Windows keeps for itself}. */
+ * appearance, ends: it starts with a space or ends with a dot or space, reserved: a name Windows keeps for itself,
+ * tilde: it looks like a short 8.3 name or a temporary file, which browsers on Windows neither list nor make}. */
 export function windowsProblems(name) {
   name = name || '';
   const bare = name.replace(WIN_CHARS, '');
   const kept = winEnds(bare);
-  return { chars: [...new Set(name.match(WIN_CHARS) || [])].join(''), ends: kept !== bare, reserved: winReserved(kept) };
+  return { chars: [...new Set(name.match(WIN_CHARS) || [])].join(''), ends: kept !== bare, reserved: winReserved(kept), tilde: winTilde(kept) };
 }
 
 /** The nearest name Windows accepts, for one file or folder: forbidden characters, spaces at the start and dots and spaces
- * at the end are left out, a reserved name gets a '_' ('con.txt' -> 'con_.txt'). A name that is fine is returned as it is;
+ * at the end are left out, a reserved name gets a '_' ('con.txt' -> 'con_.txt'), '~' becomes '-' where browsers on Windows
+ * hide it ('a~1.txt'). A name that is fine is returned as it is;
  * '_' when nothing is left of a name that had something. */
 export function windowsName(name) {
   let kept = winEnds((name || '').replace(WIN_CHARS, ''));
@@ -47,6 +52,7 @@ export function windowsName(name) {
     const first = kept.split('.')[0];
     kept = `${first.replace(/ +$/, '')}_${kept.slice(first.length)}`;
   }
+  if (winTilde(kept)) kept = kept.replace(/~/g, '-');
   return kept || (name ? '_' : '');
 }
 

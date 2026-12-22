@@ -36,3 +36,12 @@ export function root(over = {}) {
 export async function setRoots(page, roots) {
   await page.evaluate((rs) => { __siftFake.state.roots = rs; __sift.engine.emit('roots', JSON.parse(JSON.stringify(rs))); }, roots);
 }
+
+/** Make the page say that it runs on this computer ('Windows' | 'macOS' | 'Linux'); before open(). The "Desktop Chrome"
+ *  device of the specs says Windows on every runner. */
+export async function onPlatform(page, platform) {
+  await page.addInitScript((p) => {
+    Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get: () => ({ Windows: 'Win32', macOS: 'MacIntel', Linux: 'Linux x86_64' })[p] });
+    Object.defineProperty(Navigator.prototype, 'userAgentData', { configurable: true, get: () => ({ platform: p, mobile: false, brands: [] }) });
+  }, platform);
+}

@@ -25,7 +25,7 @@ const slowEngine = (page, ms) => page.evaluate((wait) => {
   let want = '';
   document.querySelector('#search-input').addEventListener('input', (ev) => { from = performance.now(); want = ev.target.value; }, true);
   const look = () => {
-    if (document.querySelector('.res-empty') && want) S.empty++;
+    if (document.querySelector('.res-empty:not([hidden])') && want) S.empty++;
     const row = document.querySelector('#results-list [role=option]');
     if (want && row && row.textContent.includes(`${want} 0`)) { S.rows.push(performance.now() - from); want = ''; }
     requestAnimationFrame(look);

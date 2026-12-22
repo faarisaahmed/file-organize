@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, expect } from 'playwright/test';
-import { startServer, open, calls } from './sheets-util.mjs';
+import { startServer, open, calls, onPlatform } from './sheets-util.mjs';
 
 let srv;
 test.beforeAll(async () => { srv = await startServer(); });
@@ -91,6 +91,7 @@ test('Mac Welcome: a drop asks the shell for the paths (droppedPaths) and adds t
 });
 
 test('browser Welcome: download size from the models, Choose a folder, and restore from a backup', async ({ page }) => {
+  await onPlatform(page, 'macOS');
   const app = await open(page, srv, { kind: 'web', empty: true });
   await spyAddRoot(page);
   const w = sheet(page);
@@ -210,6 +211,7 @@ test('Mac Welcome: dropping a folder that is already a source marks it "Already 
 });
 
 test('browser Welcome: §3.9 "folder blocked" when the picker refuses a system folder, with Choose a folder', async ({ page }) => {
+  await onPlatform(page, 'macOS');
   const app = await open(page, srv, { kind: 'web', empty: true });
   await spyAddRoot(page);
   await page.evaluate(() => {

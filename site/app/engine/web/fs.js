@@ -17,6 +17,7 @@ import { classify as classifyType } from '../core/filetypes.js';
 import { quickHash } from '../core/sha256.js';
 import { baseName } from './writer.js';
 import { childHandle } from './names.js';
+import { isWindows, isCloudFolderName, WIN_MAX_PATH } from './platform.js';
 
 export const IDB_NAME = 'sift';
 export const IDB_STORES = Object.freeze(['handles', 'backup']);
@@ -86,14 +87,62 @@ async function dirAt(root, relDir) {
   return d;
 }
 
+/** What a folder lists, as one string, plus a few files of it (to compare size and date). '' for an empty folder. */
+async function listing(dir) {
+  const names = [];
+  const some = [];
+  for await (const [n, h] of dir.entries()) {
+    names.push(`${h.kind === 'directory' ? 'd' : 'f'}${n}`);
+    if (h.kind === 'file' && some.length < 3) some.push(h);
+  }
+  const dates = await Promise.all(some.map((h) => h.getFile().then((f) => `${h.name}|${f.size}|${f.lastModified}`, () => h.name)));
+  return names.length ? `${names.sort().join('/')}//${dates.sort().join('/')}` : '';
+}
+
+const LOOP_CHECKS = 4;
+
 /**
- * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle}], failedDirs:[rel], truncated}.
+ * Windows: is this folder a link (junction) back to a folder above it? The browser follows links and does not tell, so a
+ * folder linked to its own parent goes on for as long as a path may be, and its files would be found again each time.
+ * It is a link when it lists the same as an ancestor and so does every further step along the same way down: a real copy
+ * of a folder inside itself ends after one or two.
+ * @param {{sig:string, name:string}[]} above the open folders from the root down, each with its listing
+ */
+async function linksUp(dir, sig, name, above) {
+  if (!sig) return false;
+  for (let i = above.length - 1; i >= 0; i--) {
+    if (above[i].sig !== sig) continue;
+    const way = [...above.slice(i + 1).map((a) => a.name), name];
+    let at = dir;
+    let n = 0;
+    for (let same = true; same && n < LOOP_CHECKS; n += same ? 1 : 0) {
+      for (const part of way) {
+        const next = await childHandle(at, part, 'directory').catch(() => null);
+        if (next) { at = next; continue; }
+        // listed but not to be opened: the path got too long for Windows, which only a loop does this regularly
+        const names = await listing(at).catch(() => null);
+        if (names === null || names.split('/').includes(`d${part}`)) return true;
+        same = false;
+        break;
+      }
+      if (same) same = (await listing(at).catch(() => sig)) === sig;
+    }
+    if (n === LOOP_CHECKS) return true;
+  }
+  return false;
+}
+
+/**
+ * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle}], failedDirs:[rel], truncated, links:[rel]}
+ * (links: with `followsLinks`, folders that lead back to a folder above them; they are left out).
  * @param {{classify:Function, isBundle:Function, settings:object, sensitive:boolean, maxFiles:number,
- *   onProgress?:(n:number)=>void, signal?:AbortSignal}} o
+ *   onProgress?:(n:number)=>void, signal?:AbortSignal, followsLinks?:boolean}} o
  */
 export async function walkHandle(root, o) {
   const files = [];
   const failedDirs = [];
+  const links = [];
+  const above = [];                                     // open folders from the root down (followsLinks only)
   const pending = new Set();
   let truncated = false;
   const stop = () => truncated || (o.signal && o.signal.aborted);
@@ -108,9 +157,14 @@ export async function walkHandle(root, o) {
     pending.add(p);
     if (pending.size >= SCAN_CONCURRENCY) await Promise.race(pending);
   }
-  async function walk(dir, prefix) {
+  async function walk(dir, prefix, own = '') {
     let it;
     try {
+      if (o.followsLinks) {
+        const sig = await listing(dir);
+        if (await linksUp(dir, sig, own, above)) { links.push(prefix.replace(/\/$/, '')); return; }
+        above.push({ sig, name: own });
+      }
       it = dir.entries();
       for await (const [rawName, h] of it) {
         if (stop()) return;
@@ -120,7 +174,9 @@ export async function walkHandle(root, o) {
           const c = o.classify(rel, true, o.settings, o.sensitive);
           if (c === 'skip') continue;
           if (o.isBundle(name)) { await add({ rel, size: 0, mtime: 0, sens: c === 'names_only' ? 1 : 0, bundle: true }, null); continue; }
-          await walk(h, rel + '/');
+          const depth = above.length;
+          await walk(h, rel + '/', name);
+          above.length = depth;
         } else {
           const c = o.classify(rel, false, o.settings, o.sensitive);
           if (c === 'skip') continue;
@@ -134,7 +190,7 @@ export async function walkHandle(root, o) {
   }
   await walk(root, '');
   await Promise.all(pending);
-  return { files: files.filter((f) => !f.error || f.bundle), failedDirs, truncated, unreadable: files.filter((f) => f.error && !f.bundle).map((f) => f.rel) };
+  return { files: files.filter((f) => !f.error || f.bundle), failedDirs, truncated, links, unreadable: files.filter((f) => f.error && !f.bundle).map((f) => f.rel) };
 }
 
 /** Snapshot entries from File objects (no reads). */
@@ -228,6 +284,7 @@ export function createFs(o) {
   // hold back the rows after them; it starts over when it reaches the end or the set of live roots changes
   const qh = { cursor: 0, rootsKey: null };
 
+  const windows = o.windows ?? isWindows();
   const sensitiveDefaults = () => o.settings()['privacy.sensitiveDefaults'] !== false;
 
   function rootSettings(row) {
@@ -235,6 +292,21 @@ export function createFs(o) {
     try { s = JSON.parse(row.settings || '{}') || {}; } catch { s = {}; }
     return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [] };
   }
+
+  /** The settings core/exclusions.js goes by. */
+  const rules = (row) => ({ ...rootSettings(row), ...(windows ? { windows: true } : {}) });
+
+  /** A folder of online storage (OneDrive, Dropbox ...) starts with names only: reading a file that is only online would
+   *  download it, and the browser cannot tell which ones are. The banner offers to read them all the same. */
+  const startSettings = (name) => (windows && isCloudFolderName(name) ? JSON.stringify({ exclude: [], namesOnly: ['*'] }) : null);
+  const cloudId = (rootId) => `cloud_folder:${rootId}`;
+  function cloudNotice(rootId, name) {
+    if (!o.notice) return;
+    o.notice({ id: cloudId(rootId), level: 'warn', code: 'cloud_folder', data: { rootId },
+      message: `Sift finds the files in ${name} by name only. To search inside them it has to read them, and Windows then downloads the ones that are only online.`,
+      actions: [{ label: 'Read them too', method: 'setRootSettings', args: [rootId, { namesOnly: [] }] }] });
+  }
+  const readsAll = (s) => !s.namesOnly.includes('*');
 
   function toRoot(row) {
     return { id: row.id, kind: row.kind, name: row.name, path: null, state: row.state, fileCount: row.file_count,
@@ -336,7 +408,7 @@ export function createFs(o) {
     let dir;
     try { dir = await dirAt(h, rel); } catch (e) { throw permErr(e, 'That folder'); }
     const out = [];
-    const settings = rootSettings(row);
+    const settings = rules(row);
     try {
       for await (const [rawName, child] of dir.entries()) {
         if (child.kind !== 'directory') continue;
@@ -376,10 +448,16 @@ export function createFs(o) {
       if (!h || h.kind !== 'directory') throw new SiftError(ERR.BAD_REQUEST, 'not a folder handle');
       const absorb = await checkOverlap(h);
       const name = uniqueName(h.name);
-      const id = await writer.submit((d) => d.run("INSERT INTO roots(kind, path, name, state, added_at) VALUES ('handle', NULL, ?, 'scanning', ?)", [name, t]).lastId, { urgent: true });
+      const start = startSettings(h.name);
+      const id = await writer.submit((d) => {
+        const rid = d.run("INSERT INTO roots(kind, path, name, state, added_at) VALUES ('handle', NULL, ?, 'scanning', ?)", [name, t]).lastId;
+        if (start) d.run('UPDATE roots SET settings = ? WHERE id = ?', [start, rid]);
+        return rid;
+      }, { urgent: true });
       await idb.put('handles', id, h);
       handles.set(id, h);
       if (absorb.length) await absorbRoots(id, name, absorb);
+      if (start) cloudNotice(id, name);
       await firstRootSideEffects();
       watch(id, h);
       rootsChanged();
@@ -488,6 +566,7 @@ export function createFs(o) {
     };
     const next = { exclude: clean(s && s.exclude) ?? cur.exclude, namesOnly: clean(s && s.namesOnly) ?? cur.namesOnly };
     await writer.submit((d) => d.run('UPDATE roots SET settings = ? WHERE id = ?', [JSON.stringify(next), row.id]), { urgent: true });
+    if (readsAll(next) && o.clearNotice) o.clearNotice(cloudId(row.id));
     rootsChanged();
     scheduleScan(row.id, {});              // re-evaluates exclusions
     return toRoot(rootRow(row.id));
@@ -552,8 +631,8 @@ export function createFs(o) {
     const maxFiles = Number(K.web.maxFiles);
     const warnFiles = Number(K.web.warnFiles);
     const others = db.value("SELECT count(*) FROM files WHERE root_id <> ? AND status IN ('ok', 'offline')", [row.id]) || 0;
-    const settings = rootSettings(row);
-    const walkOpts = { classify: deps.classify, isBundle: deps.isBundle, settings, sensitive: sensitiveDefaults(),
+    const settings = rules(row);
+    const walkOpts = { classify: deps.classify, isBundle: deps.isBundle, settings, followsLinks: windows, sensitive: sensitiveDefaults(),
       maxFiles: Math.max(0, maxFiles - others), onProgress: (n) => { scanning.set(row.id, { found: n }); progress(); } };
     let res;
     scanning.set(row.id, { found: 0 });
@@ -582,18 +661,30 @@ export function createFs(o) {
       await reconcile(row, res, opts || {});
       if (res.truncated) {
         o.notice && o.notice({ id: 'too_many_files', level: 'warn', code: 'too_many_files',
-          message: `Sift stopped at ${maxFiles.toLocaleString('en-US')} files. Pick a smaller folder or use the Mac app.`, data: { rootId: row.id, maxFiles } });
+          message: `Sift stopped at ${maxFiles.toLocaleString('en-US')} files. Pick a smaller folder${windows ? '' : ' or use the Mac app'}.`, data: { rootId: row.id, maxFiles } });
       }
+      if (windows && row.kind === 'handle') foldersNotice(row, res.failedDirs);
       const total = others + res.files.length;
       if (total >= warnFiles && !res.truncated) {
         o.notice && o.notice({ id: 'large_folder', level: 'info', code: 'large_folder',
-          message: `${total.toLocaleString('en-US')} files: this may get slow in a browser. The Mac app handles 200k+.`, data: { files: total } });
+          message: `${total.toLocaleString('en-US')} files: this may get slow in a browser.${windows ? '' : ' The Mac app handles 200k+.'}`, data: { files: total } });
       }
     } finally {
       scanning.delete(row.id);
       progress();
     }
     if (o.onScanDone) { try { await o.onScanDone(row.id); } catch { /* best effort */ } }
+  }
+
+  /** Windows: folders the browser could not open are said, not left out in silence (too deep, or protected). */
+  function foldersNotice(row, failed) {
+    const id = `folders_unread:${row.id}`;
+    if (!failed.length) { if (o.clearNotice) o.clearNotice(id); return; }
+    if (!o.notice) return;
+    const first = failed[0].split('/').slice(-1)[0];
+    const n = failed.length;
+    o.notice({ id, level: 'warn', code: 'folders_unread', data: { rootId: row.id, folders: failed.slice(0, 20) },
+      message: `Sift could not open ${n === 1 ? `the folder \u201c${first}\u201d` : `${n.toLocaleString('en-US')} folders`} in ${row.name}. Windows protects some folders, and a browser cannot use a path of more than ${WIN_MAX_PATH} characters. A folder that is too deep can be added on its own.` });
   }
 
   let progressTimer = null;
@@ -627,7 +718,7 @@ export function createFs(o) {
     const added = [];
     for (const f of diff.added) {
       const cands = goneBySize.get(f.size);
-      if (cands && cands.length && !f.bundle) {
+      if (cands && cands.length && !f.bundle && readsAll(rootSettings(row))) {
         let qh = null;
         try { qh = await quickHash(f.file || (await fileForRel(row, f.rel))); } catch { qh = null; }
         f.quick_hash = qh;
@@ -638,7 +729,7 @@ export function createFs(o) {
     }
     const movedIds = new Set(moves.map((m) => m.g.id));
     // rows now excluded by the (possibly edited) rules are deleted, not "vanished"
-    const rs = rootSettings(row);
+    const rs = rules(row);
     const skippedIds = new Set(known.filter((k) => k.status !== 'trashed' && !movedIds.has(k.id) &&
       deps.classify(k.rel_path, false, rs, sensitiveDefaults()) === 'skip').map((k) => k.id));
     const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id));
@@ -694,7 +785,7 @@ export function createFs(o) {
           d.run('DELETE FROM segments WHERE file_id = ?', [k.id]);
           d.run('DELETE FROM tasks WHERE file_id = ?', [k.id]);
           repo.setFlags(d, k.id);
-        } else repo.enqueue(d, k.id, { meta: prio }, null, { reset: true });
+        } else { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
       });
       changedIds.push(k.id);
     }

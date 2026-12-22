@@ -85,7 +85,7 @@ test('query, naming and derive vectors in Chromium (Intl time zones, regex /u)',
     const shared = Object.fromEntries(await Promise.all(['constants', 'filetypes', 'languages', 'labels']
       .map(async (n) => [n, await json(app + `shared/${n}.json`)])));
     const bad = [];
-    const same = (a, b) => JSON.stringify(harness.norm(a)) === JSON.stringify(b);
+    const same = (a, b) => JSON.stringify(sortKeys(harness.norm(a))) === JSON.stringify(sortKeys(b));
     let n = 0;
     for (const e of (await json(base + 'vectors/query.json')).entries) {
       n++;
@@ -100,7 +100,15 @@ test('query, naming and derive vectors in Chromium (Intl time zones, regex /u)',
       else if (e.fn === 'name_key') got = naming.nameKey(e.in);
       else if (e.fn === 'suggest_name') got = naming.suggestName(e.file, e.smartTitle, e.tz);
       else if (e.fn === 'resolve_conflict') got = naming.resolveConflict(e.in, new Set(e.taken));
-      else got = naming.expandTemplate(e.tpl, e.file, e.tz);
+      else if (e.fn === 'sanitize_windows') got = naming.sanitize(e.in, true);
+      else if (e.fn === 'windows_name') got = naming.windowsName(e.in);
+      else if (e.fn === 'windows_problems') got = naming.windowsProblems(e.in);
+      else if (e.fn === 'windows_path') got = naming.windowsPath(e.in);
+      else if (e.fn === 'shorten_name') got = naming.shortenName(e.in, e.max);
+      else if (e.fn === 'suggest_name_windows') got = naming.suggestName(e.file, e.smartTitle, e.tz, true);
+      else if (e.fn === 'expand_template_windows') got = naming.expandTemplate(e.tpl, e.file, e.tz, true);
+      else if (e.fn === 'expand_template') got = naming.expandTemplate(e.tpl, e.file, e.tz);
+      else got = `no check for ${e.fn}`;           // a new kind of vector needs its line here
       if (!same(got, e.out)) bad.push(['naming', e.fn, got, e.out]);
     }
     for (const e of (await json(base + 'vectors/derive.json')).entries) {

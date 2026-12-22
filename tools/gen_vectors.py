@@ -814,6 +814,14 @@ def gen_exclusions() -> list:
         ("proj/dist/x.js", False, plain), ("Pictures/Photo Booth Library/x", False, plain),
         ("Movies/iMovie Library.imovielibrary/x", False, plain), ("Applications/Xcode.app", True, home_rs),
     ]
+    win = {"windows": True, "exclude": [], "namesOnly": ["*.secret"]}
+    for rel, is_dir in [("$RECYCLE.BIN", True), ("$Recycle.Bin/S-1-5/x.pdf", False), ("System Volume Information", True),
+                        ("AppData/Local/x.json", False), ("me/appdata", True), ("appdata", False), ("Photos/Thumbs.db", False),
+                        ("desktop.ini", False), ("Photos/ehthumbs_vista.db", False), ("NTUSER.DAT", False), ("ntuser.ini", False),
+                        ("pagefile.sys", False), ("Report.lnk", False), ("Report.lnk", True), ("notes.txt", False), ("a.secret", False),
+                        ("Photos", True), ("driver.sys", False), ("$WINDOWS.~BT", True)]:
+        cases.append((rel, is_dir, win))
+        cases.append((rel, is_dir, {**win, "windows": False}))
     res = []
     for rel, is_dir, rs in cases:
         for sd in ((True, False) if (".ssh" in rel or ".env" in rel or ".key" in rel or ".pem" in rel) else (True,)):
@@ -996,7 +1004,7 @@ def gen_naming() -> list:
     # names for Windows (`windows`: the engine's choice)
     win = ["report.pdf", "a?b*c.txt", "What <is> \"this\"|now.pdf", "back\\slash.txt", "a:b.txt", "tab\tname.txt", "CON", "con.txt",
            "Nul.tar.gz", "aux .txt", "COM1.log", "com0", "com10.txt", "LPT9", "lpt\u00b2.txt", "CONIN$", "Clock$.md", "console.txt",
-           "context", "trailing.", "trailing. . ", "trailing ", " lead.txt", "...", "???", "", "Thumbs.db", "DESKTOP.INI",
+           "context", "trailing.", "trailing. . ", "trailing ", " lead.txt", "...", "???", "", "a~1.txt", "~$budget 2026 plan.xlsx", "backup of the plan~", "notes ~ about the plan.txt", "12345~789.txt", "con~", "~", "Thumbs.db", "DESKTOP.INI",
            "my desktop.ini", ".gitignore", "R\u00e9sum\u00e9?.docx", "e\u0301cole\u00b7.txt", "nul?.txt", "?con", "a.b.", "x" * 300 + ".txt",
            "x" * 119 + ". tail", "???.txt", "....txt", "\U0001f600?.png", "dots....txt", "clock\u212a$"]
     for n in win:

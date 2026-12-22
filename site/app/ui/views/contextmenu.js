@@ -82,7 +82,7 @@ export function menuItems(ids, caps = {}, file = null, mac = true) {
     { act: 'tag', label: 'Tag…', icon: 'tag', key: 'T' },
     { act: 'rename', label: 'Rename…', icon: 'sparkle', cap: 'renameFiles', key: 'R' },
     { act: 'move', label: 'Move…', icon: 'folder', cap: 'moveFiles', key: 'M' },
-    { act: 'trash', label: caps.siftTrash && !caps.systemTrash ? 'Move to Sift Trash' : 'Move to Trash', icon: 'trash', cap: 'organize', danger: true, key: mac ? '⌘⌫' : '' },
+    { act: 'trash', label: caps.siftTrash && !caps.systemTrash ? 'Move to Sift Trash' : 'Move to Trash', icon: 'trash', cap: 'organize', danger: true, key: mac ? '⌘⌫' : 'Del' },
     { sep: true },
     // only the Mac has real paths; the browser never learns them
     { act: 'copypath', label: many ? `Copy ${ids.length} paths` : 'Copy path', icon: 'copy', cap: 'revealInFileManager' },

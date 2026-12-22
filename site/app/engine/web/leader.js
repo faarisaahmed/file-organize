@@ -485,6 +485,7 @@ export function startLeader({ port }) {
     fs = createFs({ db, writer, repo, deps, shared, now, emit, scheduler,
       settings: () => settingsCache,
       notice: (n) => notices.raise(n),
+      clearNotice: (id) => notices.clear(id),
       onRootRemoved: (rootId) => clearRootNotices({ db, constants: K, notices }, rootId),
       onFilesChanged: (ids) => { render.invalidate(ids); },
       onScanDone: async () => { await userdata.retryPending(); },

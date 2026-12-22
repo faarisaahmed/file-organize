@@ -2,6 +2,7 @@
 // Frame-buster first (a <meta> CSP cannot set frame-ancestors and GitHub Pages sends no headers), then
 // detectEngine(); web: boot.js sets up the service worker; Mac: stale service workers are removed; then the UI.
 import { detectEngine } from './engine/index.js';
+import { watch as watchInstall } from './ui/install.js';
 
 const splash = document.getElementById('splash');
 if (window.top !== window.self) {
@@ -9,6 +10,7 @@ if (window.top !== window.self) {
   throw new Error('framed');
 }
 
+watchInstall();                    // before any await: the browser says once, and early, that Sift can be installed
 const cfg = await detectEngine();
 const qs = new URLSearchParams(location.search);
 let sw = { supported: false, isolated: globalThis.crossOriginIsolated === true, controlled: false, reason: 'not used' };
