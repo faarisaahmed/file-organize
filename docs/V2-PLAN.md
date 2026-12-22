@@ -980,6 +980,9 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
 | W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
 | W3-OCR | `engine/web/scheduler.js`, `engine/web/leader.js` (start-up / `modelReady` call only), their specs in `tests/web/engine/` | reading photos again with `ppocr-v5`, by the rules below; no other stage, lane or model |
+| W3-QUERY | `ui/views/preview/_query.js`, `tests/web/ui/main-units.spec.mjs` | YES: `absorb()` step 1, a natural pill the engine no longer reports becomes plain text again, plus its unit test |
+| W3-QUERY | `ui/views/topbar.js` | YES: the tooltip text of natural pills |
+| TITLES (separate agent, 2026-12-22) | new `engine/web/retitle.js`, new `mac/sift/pipeline/retitle.py`, their new specs, one start-up call each in `engine/web/leader.js` and the Mac engine's start-up | stored titles are worked out again once after an update, so no old title keeps a password |
 | W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
 | W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
@@ -1002,6 +1005,11 @@ for the build, review and continue rounds alike:
 - `mac/sift/search/service.py` belongs to W3-MAC: W3-QUERY changes only the sort check, when `git status` shows the file clean, and
   commits it at once. W3-MAC keeps that change.
 - `demo-engine.js` belongs to W3-SHOWCASE (runs later): it must accept the two new sort values as well.
+- W3-QUERY, `absorb()`: only for a result that belongs to exactly this query and carries a `chips` list (a failed, cancelled or superseded search changes
+  nothing). The words go back where they stood (`in 2023 report.docx`), the caret stays put, and pills the user picked from a menu or typed as
+  `key:value` are never turned into text. Add the key-by-key case to `v2-query.spec.mjs`.
+- W3-QUERY, titles: also cover 'WPA key: ...', 'Security code 991', 'Contraseña: ...' and a card number without a label (13 to 19 digits that pass the
+  Luhn check), both ports, with vectors. Phone numbers, order numbers and ISBNs must not be caught.
 - W3-OCR, reading photos again (approved 2026-12-22). When `ppocr-v5` becomes ready, finished `ocr` tasks of IMAGES whose producer is Tesseract are
   queued again at `polish` priority, each at most once per install; the mark survives a reload. Photos Tesseract read only because
   the heavy slot was taken go again when it is free. Each rule needs a spec:
