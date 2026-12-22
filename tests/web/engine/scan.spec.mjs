@@ -300,3 +300,19 @@ test('SkipCounter counts in slices and never opens a folder twice', async () => 
   expect(new Set(h.log.listed).size).toBe(81);
   expect(X.HARD_REASONS.has('deps')).toBe(false);
 });
+
+test('hash tasks: one pass per size after the rows; a scan cut short before it is made good at the next start', async () => {
+  const { db, fs, store } = mkFs();
+  const tree = { 'a.bin': 'same', 'b.bin': 'same', 'c.bin': 'other', 'package-lock.json': 'same' };
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree) });
+  await fs.idle();
+  const hashed = () => db.all("SELECT f.name FROM tasks t JOIN files f ON f.id = t.file_id WHERE t.stage = 'hash' ORDER BY f.name").map((r) => r.name);
+  expect(hashed()).toEqual(['a.bin', 'b.bin']);
+  db.run("DELETE FROM tasks WHERE stage = 'hash'");
+  db.run("UPDATE roots SET state = 'scanning' WHERE id = ?", [root.id]);
+  fs.close();
+  const next = mkFs({ store }).fs;
+  await next.startup();
+  await next.idle();
+  expect(hashed()).toEqual(['a.bin', 'b.bin']);
+});

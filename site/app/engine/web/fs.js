@@ -702,21 +702,26 @@ export function createFs(o) {
       d.run('UPDATE files SET mtime = ? WHERE id = ?', [m.f.mtime, m.g.id]);
     });
     // 3. new files: rows + meta (names-only: no content tasks); hash for size collisions
+    const sizes = new Map();
     for (let i = 0; i < added.length; i += CHUNK) {
       const part = added.slice(i, i + CHUNK);
       await writer.submit((d) => {
-        const sizes = new Map();              // one enqueueHashes() per size covers every file of that size
         for (const f of part) {
           const rec = rowRecord(row, f, row.name);
           if (f.quick_hash) rec.quick_hash = f.quick_hash;
           const id = repo.upsertFile(d, rec);
           if (f.sens || f.bundle) continue;
           repo.enqueue(d, id, { meta: prio });
-          sizes.set(f.size, id);
+          if (f.size > 0) sizes.set(f.size, id);
         }
-        for (const id of sizes.values()) repo.enqueueHashes(d, id);
       }, { weight: part.length });
     }
+    // hashes for size collisions: one enqueueHashes() per size covers every file of that size. A scan that was cut short
+    // before this point (the root is still 'scanning' at the next start) left rows without: then every size of the root
+    if (row.state === 'scanning' && known.length) {
+      for (const r of db.all("SELECT size, max(id) AS id FROM files WHERE root_id = ? AND status = 'ok' AND sensitivity = 0 AND size > 0 GROUP BY size", [row.id])) sizes.set(r.size, r.id);
+    }
+    await inChunks([...sizes.values()], (d, id) => repo.enqueueHashes(d, id));
     // 4. changed files: same size + quick_hash -> mtime only; else content changed -> tasks reset
     const changed = diff.changed.filter((c) => c.row.status !== 'trashed');
     for (let i = 0; i < changed.length; i += CHUNK) {
