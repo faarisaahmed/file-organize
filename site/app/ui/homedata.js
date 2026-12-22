@@ -1,4 +1,4 @@
-// Home data (docs/V2-PLAN.md §7.8): owns the store key `home`. Owner: W1-SHELL (W2-FIRSTRUN later).
+// Home data (docs/V2-PLAN.md §7.8): owns the store keys `home` and `firstRun`. Owner: W2-FIRSTRUN (was W1-SHELL).
 // engine.home() on boot, on `libraryTick` (debounced 2 s, but at least every 5 s while ticks keep coming: the web
 // leader emits 'library' about once a second during a long index), on `roots` and on the settings that change what
 // Home shows (saved.seenAt → "N new", examples, first run).
@@ -6,7 +6,13 @@
 // read STARTED after the trigger: homedata wraps engine.home to note when each call started, and a scheduled read
 // is skipped only if `home` was last set from a call that began after the latest trigger. So the engine is not asked
 // twice for the same state, and a read that began before a change never stands in for one after it. The sidebar
-// calls refreshHome({now:true}) after it renames or deletes a tag or saved search.
+// calls refreshHome({now:true}) after it renames or deletes a tag or saved search; so does Home when it is shown again.
+//
+// First run (§3.5.11): `firstRun` is null | {phase: 'indexing' | 'done', at: ms}. It starts when the first folder is
+// added (roots go from none to some) or when the app opens while that first index is still running (ui.firstRunAt
+// less than a day old), and turns 'done' when the engine has been idle for IDLE_MS. Home shows the card for both
+// phases and clears the key on dismissal. The pure helpers below (queueIdle, firstRunStages, firstRunCounts,
+// examplesVisible) are shared by Home and the Welcome sheet's last step.
 
 export const TICK_DEBOUNCE_MS = 2000;
 export const TICK_MAX_WAIT_MS = 5000;
@@ -15,7 +21,106 @@ export const CHANGE_DELAY_MS = 400;
 /** Settings whose change alters engine.home(). */
 export const HOME_SETTINGS = Object.freeze(['saved.seenAt', 'home.examplesDismissed', 'ui.firstRunAt', 'privacy.sensitiveDefaults']);
 
+/** The engine must stay idle this long before the first run counts as finished (scan → enqueue gaps, model → queue). */
+export const IDLE_MS = 1200;
+/** The "Try searching" examples stay until this many searches were made (or they are dismissed). */
+export const EXAMPLE_SEARCHES = 5;
+const SEARCH_SETTLE_MS = 1500;
+const LS_DONE = 'sift.firstRunDone';
+const LS_SEARCHES = 'sift.searches';
+const DAY_MS = 86400000;
+
 let current = null;
+
+function lsGet(k) { try { return globalThis.localStorage ? localStorage.getItem(k) : null; } catch { return null; } }
+function lsSet(k, v) { try { if (globalThis.localStorage) localStorage.setItem(k, v); } catch { /* storage blocked */ } }
+
+// ------------------------------------------------------------------------------------------------ pure helpers
+const isRoot = (r) => Boolean(r && typeof r === 'object');
+const MOVING = ['downloading', 'verifying', 'preparing'];
+
+/** {total, done, active, blocked} of one QueueStatus stage (or lane). */
+export function stageCounts(l) {
+  const n = (k) => Math.max(0, Number(l && l[k]) || 0);
+  const active = n('queued') + n('running');
+  const done = n('done') + n('failed');
+  return { total: active + done, done, active, blocked: n('blocked') };
+}
+
+/** Folders are still being listed (names not complete yet). */
+export function isScanning(queue, roots) {
+  if (queue && Array.isArray(queue.scanning) && queue.scanning.length) return true;
+  return (roots || []).filter(isRoot).some((r) => r.state === 'scanning' || (r.state === 'ok' && r.lastScanAt == null));
+}
+
+/**
+ * True when the first read is over: folders listed, nothing queued or running, no helper on its way. Work blocked on
+ * a helper the user did not ask for does not count.
+ */
+export function queueIdle(queue, roots, models) {
+  if (!queue || isScanning(queue, roots)) return false;
+  if (!(roots || []).filter(isRoot).length) return false;
+  if ((models || []).some((m) => m && MOVING.includes(m.state))) return false;
+  const src = queue.stages && Object.keys(queue.stages).length ? queue.stages : queue.lanes;
+  return Object.values(src || {}).every((l) => stageCounts(l).active === 0);
+}
+
+/** The stages the first-run card and the Welcome sheet show, always in this order (a fixed set never reflows). */
+export const FIRST_RUN_STAGES = Object.freeze([['text', 'Documents and code'], ['ocr', 'Text in photos'],
+  ['speech', 'Recordings'], ['video', 'Videos']]);
+
+/**
+ * [{id, label, state, done, total, frac}] for FIRST_RUN_STAGES. state: 'wait' (nothing yet), 'run', 'done',
+ * 'helper' (its helper is downloading), 'off' (waits for a helper that is not coming), 'none' (no such files).
+ */
+export function firstRunStages(queue, roots, models) {
+  const scanning = isScanning(queue, roots);
+  const moving = (models || []).some((m) => m && MOVING.includes(m.state));
+  return FIRST_RUN_STAGES.map(([id, label]) => {
+    const c = stageCounts(queue && queue.stages && queue.stages[id]);
+    let state;
+    if (c.active) state = 'run';
+    else if (c.blocked) state = moving ? 'helper' : 'off';
+    else if (c.total) state = scanning ? 'run' : 'done';
+    else state = scanning || !queue ? 'wait' : 'none';
+    const total = c.total + c.blocked;
+    const frac = state === 'done' ? 1 : total ? Math.min(1, c.done / total) : 0;
+    return { id, label, state, done: c.done, total, frac };
+  });
+}
+
+const kindCount = (home, group) => {
+  const k = ((home && home.kinds) || []).find((x) => x && (x.value === group || x.raw === `type:${group}`));
+  return k ? Number(k.count) || 0 : 0;
+};
+
+/** The four count-ups: {files, photos (with text), recordings, languages}. */
+export function firstRunCounts(queue, home) {
+  const cov = (queue && queue.coverage) || {};
+  const found = ((queue && queue.scanning) || []).reduce((n, s) => n + (Number(s && s.found) || 0), 0);
+  return {
+    files: Math.max(Number(cov.files) || 0, found),
+    photos: Number(cov.ocr) || 0,
+    recordings: Math.max(kindCount(home, 'audio'), 0),
+    languages: ((home && home.langs) || []).filter((l) => l && Number(l.count) > 0).length,
+  };
+}
+
+/** Searches made so far: this browser's own count, or the stored recent searches when there are more. */
+export function searchCount(settings) {
+  const recent = settings && Array.isArray(settings['search.recent']) ? settings['search.recent'].length : 0;
+  return Math.max(Number(lsGet(LS_SEARCHES)) || 0, recent);
+}
+
+/**
+ * "Try searching" shows whenever the engine has examples, until EXAMPLE_SEARCHES searches or dismissal. It does not
+ * depend on ui.firstRunAt (B1: that setting may still be null in the very first session).
+ */
+export function examplesVisible(home, settings, searches = searchCount(settings)) {
+  if (!home || !Array.isArray(home.examples) || !home.examples.length) return false;
+  if (settings && settings['home.examplesDismissed']) return false;
+  return searches < EXAMPLE_SEARCHES;
+}
 
 const quiet = (e) => e && (e.code === 'E_CANCELLED' || e.code === 'E_SUPERSEDED' || e.code === 'E_NOT_IMPLEMENTED' || e.name === 'AbortError');
 const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
@@ -90,7 +195,51 @@ export function start(ctx, opts = {}) {
     }, Math.max(0, due - t));
   }
 
+  // ---------------------------------------------------------------- first run
+  let idleTimer = null;
+  const setFirstRun = (v) => { if (!stopped) store.set({ firstRun: v }); };
+  const liveRoots = () => (store.get('roots') || []).filter(isRoot);
+  const idle = () => queueIdle(store.get('queue'), store.get('roots'), store.get('models'));
+  function checkIdle() {
+    const fr = store.get('firstRun');
+    if (!fr || fr.phase !== 'indexing' || !idle()) { if (idleTimer) clearT(idleTimer); idleTimer = null; return; }
+    if (idleTimer) return;
+    idleTimer = setT(() => {
+      idleTimer = null;
+      const cur = store.get('firstRun');
+      if (stopped || !cur || cur.phase !== 'indexing' || !idle()) return;
+      lsSet(LS_DONE, String(Math.round(now())));
+      setFirstRun({ ...cur, phase: 'done' });
+      load();                                       // the examples and shelves of the finished index
+    }, IDLE_MS);
+  }
+  function onRoots(v, old) {
+    const had = (old || []).filter(isRoot).length;
+    const has = (v || []).filter(isRoot).length;
+    if (!had && has && !store.get('firstRun')) setFirstRun({ phase: 'indexing', at: now() });
+    if (had && !has) setFirstRun(null);
+    checkIdle();
+  }
+  /** The app was opened (or reloaded) while the first index is still running: pick the card up again. */
+  function resumeFirstRun() {
+    if (store.get('firstRun') || lsGet(LS_DONE)) return;
+    const first = Number((store.get('settings') || {})['ui.firstRunAt']) * 1000;
+    if (first > 0 && now() - first < DAY_MS && liveRoots().length && store.get('queue') && !idle()) setFirstRun({ phase: 'indexing', at: first });
+  }
+
+  // count searches with words in them once they settle (typing "inv" on the way to "invoice" is one search)
+  let searchTimer = null;
+  let countedQ = null;
+  function onResult(r) {
+    if (searchTimer) clearT(searchTimer);
+    searchTimer = null;
+    const q = r && String(r.q || '').trim();
+    if (!q || q === countedQ || !(r.terms || []).length) return;
+    searchTimer = setT(() => { searchTimer = null; countedQ = q; lsSet(LS_SEARCHES, String((Number(lsGet(LS_SEARCHES)) || 0) + 1)); }, SEARCH_SETTLE_MS);
+  }
+
   const offs = [
+    store.on('roots', onRoots), store.on('queue', checkIdle), store.on('models', checkIdle), store.on('result', onResult),
     store.on('home', () => { homeFrom = wrapped && engine.home === wrapped ? resolvedStart : 0; }),
     store.on('libraryTick', () => schedule(TICK_DEBOUNCE_MS, TICK_MAX_WAIT_MS)),
     store.on('roots', () => schedule(CHANGE_DELAY_MS)),
@@ -99,6 +248,7 @@ export function start(ctx, opts = {}) {
     }),
   ];
   schedule(BOOT_DELAY_MS);
+  resumeFirstRun();
 
   const api = {
     /** Re-read now ({now:true}) or after the short change delay. */
@@ -111,6 +261,8 @@ export function start(ctx, opts = {}) {
       stopped = true;
       if (timer) clearT(timer);
       timer = null;
+      if (idleTimer) clearT(idleTimer);
+      if (searchTimer) clearT(searchTimer);
       offs.forEach((f) => f());
       if (wrapped && engine.home === wrapped) { try { if (hadOwn) engine.home = orig; else delete engine.home; } catch { /* ignore */ } }
       if (current === api) current = null;

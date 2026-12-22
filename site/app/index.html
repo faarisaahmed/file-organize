@@ -44,7 +44,13 @@
 <script type="module" src="./app.js"></script>
 </head>
 <body data-sidebar="shown" data-pane="closed">
-<div id="splash" class="splash" role="status">Starting Sift…</div>
+<div id="splash" class="splash" role="status">
+  <div class="splash-in">
+    <img class="splash-mark app-mark" src="./icons/icon.svg" alt="" width="64" height="64">
+    <p id="splash-text" class="splash-text">Starting Sift…</p>
+    <div class="progress indeterminate splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
 <div id="app" class="app" hidden>
   <nav id="view-sidebar" class="view view-sidebar app-sidebar" aria-label="Sidebar"></nav>
   <div id="sidebar-scrim" class="app-scrim" aria-hidden="true"></div>

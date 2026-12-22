@@ -1,0 +1,399 @@
+// W2-FIRSTRUN (docs/V2-PLAN.md §3.5.11, §3.5.12, §4.3): the splash, the Welcome steps (folder, helper switches, "Here's
+// what Sift is doing"), Home (first-run card → All set, examples, story shelves, saved searches, tags, tidy up,
+// folders) and the window-wide folder drop, on the FakeEngine. The folder step itself: sheets-welcome.spec.mjs.
+import { test, expect } from 'playwright/test';
+import { startServer, open, calls } from './sheets-util.mjs';
+import { visibleShelves, stableOrder, captionLine, firstSentence } from '../../../site/app/ui/views/home.js';
+import { examplesVisible, queueIdle, firstRunStages, firstRunCounts } from '../../../site/app/ui/homedata.js';
+import { featureChoices, downloadLine, helpersDefaultOn } from '../../../site/app/ui/views/welcome.js';
+
+let srv;
+test.beforeAll(async () => { srv = await startServer(); });
+test.afterAll(async () => { await srv.close(); });
+
+const sheet = (page) => page.locator('.welcome-sheet');
+const home = (page) => page.locator('.view-home .home');
+const card = (page) => page.locator('.home-first');
+const args = async (page, method) => (await calls(page, method)).map((c) => c.args);
+const M = (id, feature, mb, over = {}) => ({ id, label: id, purpose: 'p', bytes: mb * 1e6, downloadBytes: mb * 1e6, host: 'this site',
+  licence: 'MIT', bundle: true, state: 'absent', feature, auto: false, role: 'primary', ...over });
+const MODELS = [M('whisper-tiny.en', 'speech', 41), M('silero-vad', 'speech', 2), M('tinyclip', 'photos', 39),
+  M('potion', 'meaning', 8, { bundle: false, auto: true }), M('whisper-old', 'speech', 90, { role: 'legacy' })];
+const lane = (queued, running, done, blocked = 0) => ({ queued, running, done, failed: 0, blocked, ratePerMin: null, etaSec: null });
+const queue = (stages = {}, over = {}) => ({ paused: false, pauseReason: null, pausedUntil: null, throttled: false,
+  lanes: { light: lane(0, 0, 0), heavy: lane(0, 0, 0) },
+  stages: { text: lane(0, 0, 0), ocr: lane(0, 0, 0), speech: lane(0, 0, 0), video: lane(0, 0, 0), ...stages },
+  coverage: { files: 25, text: 20, ocr: 5, speech: 2, video: 1, labels: 4 }, failed: 0, failedByReason: {}, blockedByReason: {},
+  current: null, scanning: [], keptPrivate: 0, ...over });
+const IDLE = queue({ text: lane(0, 0, 20), ocr: lane(0, 0, 5), speech: lane(0, 0, 2), video: lane(0, 0, 1) });
+const emit = (page, type, data) => page.evaluate(([t, d]) => __sift.engine.emit(t, d), [type, data]);
+/** Scanning is over: every folder is ok and has a scan date. */
+const scanned = (page) => page.evaluate(() => {
+  for (const r of __siftFake.state.roots) Object.assign(r, { state: 'ok', lastScanAt: 1797700000, fileCount: 25 });
+  __sift.engine.emit('roots', JSON.parse(JSON.stringify(__siftFake.state.roots)));
+});
+/** What the fake engine lacks: v2 Home fields (kinds, langs, added, counts) and has:ocr. */
+async function v2Home(page, over = {}) {
+  await page.evaluate(async (o) => {
+    const e = __siftFake;
+    const orig = e.home.bind(e);
+    const ok = e._filterOk.bind(e);
+    e._filterOk = (f, flt) => (flt.key === 'has' && flt.value === 'ocr' ? Boolean(f.text.ocr) : ok(f, flt));
+    e.home = async () => {
+      const h = await orig();
+      return { ...h, added: h.recent, saved: h.saved.map((s) => ({ ...s, count: 2, newCount: 1 })),
+        kinds: h.shelves.filter((s) => /^type:/.test(s.query)).map((s) => ({ value: s.id, label: s.label, count: s.count, raw: s.query })),
+        langs: [{ value: 'python', label: 'Python', count: 1, raw: 'lang:python' }, { value: 'go', label: 'Go', count: 1, raw: 'lang:go' }], ...o };
+    };
+    const m = await import(new URL('ui/homedata.js', document.baseURI).href);
+    await m.refreshHome({ now: true });
+  }, over);
+}
+/** Dispatch a drag event with files (or text) on the element. */
+const drag = (page, type, { selector = '.view-home', kind = 'file' } = {}) => page.locator(selector).first().evaluate((el, [t, k]) => {
+  const dt = new DataTransfer();
+  if (k === 'file') dt.items.add(new File(['hello'], 'notes.txt', { type: 'text/plain' })); else dt.setData('text/plain', 'words');
+  el.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true }));
+}, [type, kind]);
+
+// ------------------------------------------------------------------------------------------------ pure helpers
+test('helpers: shelves never move while busy, card order is stable, captions keep secrets, idle and examples rules', () => {
+  const order = ['added', 'names', 'shots', 'said'];
+  const all = () => true;
+  expect([...visibleShelves(order, new Set(['added', 'said']), all, true)]).toEqual(['added', 'said']);           // nothing pushed in above "said"
+  expect([...visibleShelves(order, new Set(['added', 'names']), all, true)]).toEqual(order);                       // below is fine
+  expect([...visibleShelves(order, new Set(['added', 'names']), (id) => id === 'added', true)]).toEqual(['added', 'names']);   // stays while busy
+  expect([...visibleShelves(order, new Set(['added', 'names']), (id) => id === 'added', false)]).toEqual(['added']);
+  expect(stableOrder([3, 1], [9, 1, 2, 3], true)).toEqual([3, 1, 9, 2]);
+  expect(stableOrder([3, 1], [9, 1, 2, 3], false)).toEqual([9, 1, 2, 3]);
+  expect(captionLine('9:41\nWiFi Password: lighthouse4821\nNetwork')).toBe('WiFi Password');
+  expect(captionLine('  \n12\nQuota exceeded for project')).toBe('Quota exceeded for project');
+  expect(firstSentence('The passport is in the blue drawer. Then more.')).toBe('The passport is in the blue drawer.');
+  expect(firstSentence('word '.repeat(60)).length).toBeLessThanOrEqual(90);
+
+  const roots = [{ id: 1, state: 'ok', lastScanAt: 5 }];
+  expect(queueIdle(IDLE, roots, [])).toBe(true);
+  expect(queueIdle(IDLE, [], [])).toBe(false);
+  expect(queueIdle(IDLE, [{ id: 1, state: 'scanning', lastScanAt: null }], [])).toBe(false);
+  expect(queueIdle(IDLE, roots, [{ id: 'm', state: 'downloading' }])).toBe(false);
+  expect(queueIdle(queue({ ocr: lane(2, 0, 1) }), roots, [])).toBe(false);
+  expect(queueIdle(queue({ speech: lane(0, 0, 0, 4) }), roots, [])).toBe(true);                                    // blocked on a helper nobody asked for
+  expect(firstRunStages(queue({ ocr: lane(3, 1, 4), speech: lane(0, 0, 0, 2) }), roots, []).map((s) => s.state)).toEqual(['none', 'run', 'off', 'none']);
+  expect(firstRunStages(queue({ ocr: lane(3, 1, 4) }), roots, [])[1].frac).toBe(0.5);
+  expect(firstRunCounts(queue({}, { scanning: [{ rootId: 1, found: 900 }] }), { kinds: [{ value: 'audio', count: 3 }], langs: [{ count: 1 }, { count: 0 }] }))
+    .toEqual({ files: 900, photos: 5, recordings: 3, languages: 1 });
+
+  const h = { examples: [{ kind: 'code', label: 'l', query: 'q' }] };
+  expect(examplesVisible(h, { 'ui.firstRunAt': null }, 0)).toBe(true);                                             // B1
+  expect(examplesVisible(h, {}, 4)).toBe(true);
+  expect(examplesVisible(h, {}, 5)).toBe(false);
+  expect(examplesVisible(h, { 'home.examplesDismissed': true }, 0)).toBe(false);
+  expect(examplesVisible({ examples: [] }, {}, 0)).toBe(false);
+});
+
+test('helpers: the switches come from listModels by feature, bundle and role', () => {
+  const cs = featureChoices(MODELS);
+  expect(cs.map((c) => [c.id, c.label, c.ids])).toEqual([
+    ['speech', "What's said in recordings and videos", ['whisper-tiny.en', 'silero-vad']], ['photos', "What's in your photos", ['tinyclip']]]);
+  expect(downloadLine(cs, (n) => `${n / 1e6} MB`)).toBe('Downloads in the background from this site · 82 MB · nothing is uploaded');
+  expect(featureChoices(MODELS.map((m) => ({ ...m, state: 'ready' })))).toEqual([]);
+  expect(featureChoices(MODELS, { caps: { transcribeAudio: false } }).map((c) => c.id)).toEqual(['photos']);
+  // Mac: one switch for the whole bundle
+  expect(featureChoices([M('whisper-base', 'speech', 148)], { mac: true }).map((c) => c.ids)).toEqual([['bundle']]);
+  expect(helpersDefaultOn({ connection: { saveData: true } })).toBe(false);
+  expect(helpersDefaultOn({})).toBe(true);
+});
+
+// ------------------------------------------------------------------------------------------------ splash
+test('splash: the app mark, one line of text and a progress bar; the first install says what it waits for', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web' });
+  await page.evaluate(() => { document.getElementById('splash').hidden = false; });
+  const mark = page.locator('#splash .splash-mark');
+  await expect(mark).toHaveJSProperty('offsetWidth', 64);
+  await expect(page.locator('#splash .progress.indeterminate')).toBeVisible();
+  await expect(page.locator('#splash-text')).toHaveText('Starting Sift…');
+  expect(await page.evaluate(async () => (await import(new URL('boot.js', document.baseURI).href)).FIRST_INSTALL_TEXT))
+    .toBe('Getting Sift ready for offline use. This happens once.');
+  expect(app.errors).toEqual([]);
+});
+
+// ------------------------------------------------------------------------------------------------ Welcome
+test('Welcome step 1: headline, four glyphs, a 160 px drop target, the sample link and one switch', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', empty: true, models: MODELS });
+  const w = sheet(page);
+  await expect(w.getByRole('heading', { name: "Find any file by what's in it" })).toBeVisible();
+  await expect(w.locator('.welcome-glyphs .wg')).toHaveCount(4);
+  await expect.poll(async () => Math.round((await w.boundingBox()).width)).toBe(560);
+  expect((await w.locator('.drop-zone').boundingBox()).height).toBeGreaterThanOrEqual(160);
+  await expect(w.getByRole('link', { name: /Look around with sample files/ })).toHaveAttribute('href', './?demo');
+  await expect(w.getByRole('checkbox')).toHaveCount(1);
+  await expect(w.getByRole('checkbox', { name: /Also understand speech and photos/ })).toBeChecked();
+  await expect(w).toContainText('Downloads in the background from this site · 82 MB · nothing is uploaded');
+  await expect(w.getByRole('button', { name: /Restore tags/ })).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test('Welcome steps 2 and 3: a switch per feature downloads its models, the last step follows the queue and closes', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', empty: true, models: MODELS, downloadMs: 60000 });
+  const w = sheet(page);
+  await w.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(w.getByRole('heading', { name: 'What should Sift understand?' })).toBeVisible();
+  await expect.poll(() => args(page, 'downloadModels')).toEqual([[['whisper-tiny.en', 'silero-vad', 'tinyclip']]]);
+  const speech = w.getByRole('checkbox', { name: /What's said in recordings and videos/ });
+  const photos = w.getByRole('checkbox', { name: /What's in your photos/ });
+  await expect(speech).toBeChecked();
+  await expect(photos).toBeChecked();
+  await expect(w.locator('.welcome-feature[data-feature="photos"]')).toContainText('39 MB');
+  await expect(w.locator('.welcome-total')).toContainText('82 MB');
+  await photos.uncheck();
+  await expect(w.locator('.welcome-total')).toContainText('43 MB');
+  await expect.poll(() => args(page, 'cancelDownload')).toEqual([['tinyclip']]);
+  await photos.check();
+  await expect.poll(async () => (await args(page, 'downloadModels')).at(-1)).toEqual([['tinyclip']]);
+  await w.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(w.getByRole('heading', { name: "Here's what Sift is doing" })).toBeVisible();
+  await expect(w).toContainText('Finding files in Projects');
+  await scanned(page);
+  await emit(page, 'queue', queue({ text: lane(0, 0, 20), ocr: lane(3, 1, 4) }));
+  await expect(w.locator('li[data-stage="scan"]')).toHaveClass(/is-done/);
+  await expect(w.locator('li[data-stage="text"]')).toHaveClass(/is-done/);
+  await expect(w.locator('li[data-stage="ocr"]')).toHaveClass(/is-run/);
+  await expect(w.locator('li[data-stage="ocr"]')).toContainText('4 of 8');
+  // busy: it closes by itself after 8 s at the latest
+  await expect(w).toHaveCount(0, { timeout: 12000 });
+  await expect(home(page)).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test('Welcome: unticking the switch downloads nothing and skips the choice; data saver starts unticked', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, addEventListener() {}, removeEventListener() {} } }));
+  await open(page, srv, { kind: 'web', empty: true, models: MODELS });
+  const w = sheet(page);
+  const box = w.getByRole('checkbox', { name: /Also understand/ });
+  await expect(box).not.toBeChecked();
+  await expect(w).toContainText('Nothing is downloaded');
+  await box.check();
+  await box.uncheck();
+  await w.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(w.getByRole('heading', { name: "Here's what Sift is doing" })).toBeVisible();
+  await w.getByRole('button', { name: 'Start searching' }).click();
+  await expect(w).toHaveCount(0);
+  expect(await args(page, 'downloadModels')).toEqual([]);
+});
+
+// ------------------------------------------------------------------------------------------------ first run on Home
+test('Home: the first-run card counts up from the queue and becomes All set with examples; hiding it sticks', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', queue: IDLE, settings: { 'ui.firstRunAt': null } });
+  // a first session: no folders, then one is added
+  await page.evaluate(() => { __siftFake.__roots = __siftFake.state.roots; __siftFake.state.roots = []; __sift.engine.emit('roots', []); __sift.store.set({ sheet: null }); });
+  await v2Home(page);
+  await page.evaluate(() => {
+    __siftFake.state.roots = __siftFake.__roots;
+    Object.assign(__siftFake.state.roots[0], { name: 'Projects', state: 'scanning', lastScanAt: null });
+    __sift.engine.emit('roots', JSON.parse(JSON.stringify(__siftFake.state.roots)));
+  });
+  await emit(page, 'queue', queue({ text: lane(10, 1, 9) }, { scanning: [{ rootId: 1, found: 12 }] }));
+  const c = card(page);
+  await expect(c).toHaveAttribute('data-phase', 'indexing');
+  await expect(c.getByRole('heading', { name: 'Sift is reading Projects' })).toBeVisible();
+  await expect(c.locator('.hf-hint')).not.toBeEmpty();
+  await scanned(page);
+  await emit(page, 'queue', queue({ text: lane(0, 0, 20), ocr: lane(3, 1, 4), speech: lane(0, 0, 0, 2) }, { coverage: { files: 1240, text: 20, ocr: 1, speech: 2, video: 1, labels: 4 } }));
+  await expect(c.locator('[data-stat="files"]')).toContainText('1,240');
+  await expect(c.locator('[data-stat="files"] dt')).toHaveText('files');
+  await expect(c.locator('[data-stat="photos"] dt')).toHaveText('photo with text');                              // one: singular
+  await expect(c.locator('[data-stat="languages"] dd')).toHaveText('2');
+  await expect(c.locator('li[data-stage="text"]')).toHaveClass(/is-done/);
+  await expect(c.locator('li[data-stage="ocr"]')).toContainText('4 of 8');
+  const height = (await c.boundingBox()).height;
+  await emit(page, 'queue', queue({ text: lane(0, 0, 20), ocr: lane(1, 1, 6), speech: lane(1, 0, 1) }));
+  await expect(c.locator('li[data-stage="ocr"]')).toContainText('6 of 8');
+  expect((await c.boundingBox()).height).toBe(height);                                                             // a fixed size while counting
+
+  await emit(page, 'queue', IDLE);
+  await expect(c.getByRole('heading', { name: 'All set' })).toBeVisible();
+  await expect(c.locator('.hf-check')).toBeVisible();
+  await expect(c.locator('.home-try-item')).toHaveCount(4);
+  await c.locator('.home-try-item', { hasText: 'wifi password' }).click();
+  await expect(page.locator('#results-list [role=option]').first()).toBeVisible();
+  await page.fill('#search-input', '');
+  await expect(c).toBeVisible();
+  await c.getByRole('button', { name: 'Hide these examples' }).click();
+  await expect(c).toBeHidden();
+  await expect.poll(async () => (await args(page, 'setSettings')).some((a) => a[0]['home.examplesDismissed'] === true)).toBe(true);
+  expect(app.errors).toEqual([]);
+});
+
+test('Home: examples show although ui.firstRunAt is null, and go after five searches', async ({ page }) => {
+  await open(page, srv, { kind: 'web', queue: IDLE, settings: { 'ui.firstRunAt': null } });
+  await expect(card(page)).toHaveAttribute('data-phase', 'try');
+  await expect(card(page).getByRole('heading', { name: 'Try searching' })).toBeVisible();
+  await expect(card(page).locator('.home-try-item')).toHaveCount(4);
+  await emit(page, 'settings', { 'search.recent': ['a', 'b', 'c', 'd', 'e'] });
+  await expect(card(page)).toBeHidden();
+});
+
+// ------------------------------------------------------------------------------------------------ shelves
+test('Home shelves: fixed order, 120 × 90 pictures, captions without secrets, and Rename these opens the preview', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', queue: IDLE });
+  await v2Home(page);
+  const shelf = (id) => page.locator(`.home-shelf[data-shelf="${id}"]`);
+  await expect(shelf('said')).toBeVisible();
+  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Names Sift fixed', 'Screenshots with text', 'Things you said']);
+  const media = await shelf('added').locator('.hc-media').first().boundingBox();
+  expect([Math.round(media.width), Math.round(media.height)]).toEqual([120, 90]);
+  // names: the old one struck through, the suggested one below
+  const names = shelf('names').locator('.hcard');
+  await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('s')).toHaveText('IMG_4821.JPG');
+  await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('.hc-title')).toContainText('Dog on the beach');
+  await expect(shelf('shots').locator('.hc-title')).toHaveText(['WiFi Password']);
+  await expect(shelf('said').locator('.hc-title').filter({ hasText: 'The passport is in the blue drawer' })).toHaveCount(1);
+  // opening one shows its preview
+  await shelf('added').locator('.hcard').first().click();
+  await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).not.toBeNull();
+  await page.evaluate(() => __sift.store.set({ previewId: null }));
+  const n = await names.count();
+  await shelf('names').getByRole('button', { name: `Rename these ${n}` }).click();
+  await expect(page.locator('.organize-sheet')).toBeVisible();
+  const reqs = await args(page, 'planOrganize');
+  expect(reqs[0][0].op).toBe('rename');
+  expect(reqs[0][0].items.length).toBe(n);
+  expect(app.errors).toEqual([]);
+});
+
+test('Home shelves never move while files are being read', async ({ page }) => {
+  await open(page, srv, { kind: 'web', queue: queue({ ocr: lane(5, 1, 1) }) });
+  await v2Home(page);
+  const said = page.locator('.home-shelf[data-shelf="said"]');
+  await expect(said).toBeVisible();
+  const ids = () => page.locator('.home-shelf[data-shelf="added"] .hcard').evaluateAll((els) => els.map((e) => e.dataset.id));
+  const before = await ids();
+  const y = (await said.boundingBox()).y;
+  // a new file arrives and an old shelf empties
+  await page.evaluate(async () => {
+    const e = __siftFake;
+    const h0 = await e.home();
+    e.home = async () => ({ ...h0, added: [{ ...h0.added[0], id: 24, name: 'fresh.pdf' }, ...h0.added], unnamed: { files: 0, query: 'is:unnamed' } });
+    __sift.engine.emit('library', { added: 1, changed: 0, removed: 0, ids: [24] });
+    const m = await import(new URL('ui/homedata.js', document.baseURI).href);
+    await m.refreshHome({ now: true });
+  });
+  await expect.poll(async () => (await ids()).at(-1)).toBe('24');
+  expect((await ids()).slice(0, before.length)).toEqual(before);
+  expect((await said.boundingBox()).y).toBe(y);
+});
+
+// ------------------------------------------------------------------------------------------------ browse, saved, tags, tidy up, folders
+test('Home: browse chips, tidy-up cards and folders, with correct plurals', async ({ page }) => {
+  await open(page, srv, { kind: 'web', queue: IDLE });
+  await v2Home(page, { duplicates: { files: 1, bytes: 3145728, query: 'is:duplicate' }, unnamed: { files: 1, query: 'is:unnamed' } });
+  const browse = page.locator('[data-section="browse"]');
+  await expect(browse.locator('.chip').filter({ hasText: 'Python' })).toBeVisible();
+  const tidy = page.locator('[data-section="cleanup"]');
+  await expect(tidy).toContainText('1 duplicate · 3');
+  await expect(tidy).toContainText('1 file has an unclear name');
+  await v2Home(page, { duplicates: { files: 63, bytes: 1.2e9, query: 'is:duplicate' }, unnamed: { files: 12, query: 'is:unnamed' } });
+  await expect(tidy).toContainText('63 duplicates · 1.2 GB');
+  await expect(tidy).toContainText('12 files have unclear names');
+  await expect(tidy.getByRole('button', { name: 'Name them for me' })).toBeVisible();
+  const folders = page.locator('[data-section="folders"]');
+  await expect(folders).toContainText('My files');
+  await folders.getByRole('button', { name: /Add folder/ }).click();
+  await expect.poll(() => args(page, 'addRoot')).toEqual([['files']]);
+  await expect(page.locator('.toast').last()).toContainText('Finding files in Projects');
+  await browse.locator('.chip').filter({ hasText: 'Python' }).click();
+  await expect(page.locator('#results-list [role=option]')).toHaveCount(1);
+});
+
+test('Home: saved searches and tags can be renamed and deleted', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', queue: IDLE });
+  await v2Home(page);
+  const saved = page.locator('[data-section="saved"]');
+  await expect(saved).toContainText('2 files');
+  await expect(saved).toContainText('1 new');
+  await saved.getByRole('button', { name: 'More for Tax receipts' }).click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  await saved.getByRole('textbox', { name: 'Saved search name' }).fill('Taxes');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => args(page, 'renameSaved')).toEqual([[1, 'Taxes']]);
+  await expect(saved.locator('.saved-name')).toHaveText('Taxes');
+  await saved.getByRole('button', { name: 'More for Taxes' }).click();
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => args(page, 'deleteSaved')).toEqual([[1]]);
+  await expect(saved).toBeHidden();
+
+  const tags = page.locator('[data-section="tags"]');
+  await tags.getByRole('button', { name: 'More for receipts' }).click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  const field = tags.getByRole('textbox', { name: 'Tag name' });
+  await field.press('Escape');                                             // Esc keeps the name
+  await expect(tags.locator('[data-tag="receipts"]')).toBeVisible();
+  expect(await args(page, 'renameTag')).toEqual([]);
+  await tags.getByRole('button', { name: 'More for receipts' }).click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  await field.fill('bills');
+  await field.press('Enter');
+  await expect.poll(() => args(page, 'renameTag')).toEqual([['receipts', 'bills']]);
+  await tags.getByRole('button', { name: 'More for bills' }).click();
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => args(page, 'deleteTag')).toEqual([['bills']]);
+  await expect(tags.locator('[data-tag="bills"]')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+test('Home on an engine without v2 Home fields and without rename: still complete, nothing it cannot do', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'mac', queue: IDLE, caps: { renameFiles: false } });
+  await expect(page.locator('[data-section="browse"] .chip').first()).toBeVisible();
+  await expect(page.locator('.home-shelf[data-shelf="added"] .hcard').first()).toBeVisible();
+  await expect(page.locator('.home-rename, .home-rename-these')).toHaveCount(0);
+  await expect(page.locator('[data-section="cleanup"]').getByRole('button', { name: 'Show' })).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test('Home in dark mode has no white surfaces', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page, srv, { kind: 'web', queue: IDLE });
+  await v2Home(page);
+  await expect(page.locator('.home-shelf[data-shelf="said"]')).toBeVisible();
+  const white = await page.evaluate(() => [...document.querySelectorAll('.view-home *')].filter((el) => {
+    const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
+    return m && Number(m[4] ?? 1) > 0.5 && Math.min(m[1], m[2], m[3]) > 200 && el.offsetWidth > 12;
+  }).map((el) => el.className));
+  expect(white).toEqual([]);
+});
+
+// ------------------------------------------------------------------------------------------------ drop anywhere
+test('dropping on Home shows the overlay and adds the folder; dragged text does nothing', async ({ page }) => {
+  const app = await open(page, srv, { kind: 'web', queue: IDLE });
+  const overlay = page.locator('.dzo');
+  await drag(page, 'dragover', { kind: 'text' });
+  await expect(overlay).toBeHidden();
+  await drag(page, 'dragover');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText('Drop to add to Sift');
+  await expect(overlay).toBeHidden();                                      // the drag went away without an event
+  await drag(page, 'dragover');
+  await drag(page, 'drop');
+  await expect(overlay).toBeHidden();
+  await expect.poll(() => args(page, 'addRoot')).toEqual([['files']]);
+  await expect(page.locator('.toast').last()).toContainText('Finding files in Dropped files');
+  // over another sheet a drop is refused
+  await page.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: {} }));
+  await drag(page, 'dragover', { selector: '.sheet' });
+  await expect(overlay).toBeHidden();
+  await drag(page, 'drop', { selector: '.sheet' });
+  expect((await args(page, 'addRoot')).length).toBe(1);
+  expect(app.errors).toEqual([]);
+});
+
+test('Mac: a drop on the window asks the shell for the paths', async ({ page }) => {
+  await open(page, srv, { kind: 'mac', queue: IDLE });
+  await page.evaluate(() => { __siftFake.droppedPaths = async () => [{ source: 'path', path: '/Volumes/Photos/Trips' }]; });
+  await drag(page, 'dragover');
+  await drag(page, 'drop');
+  await expect.poll(() => page.evaluate(() => __siftFake.state.roots.map((r) => r.path))).toContain('/Volumes/Photos/Trips');
+  await expect(page.locator('.toast').last()).toContainText('Finding files in Trips');
+});

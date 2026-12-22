@@ -1,1 +1,19 @@
-/* View 'dropzone' styles: window-wide folder drop (docs/V2-PLAN.md §4.3). Owner: W2-FIRSTRUN (file created empty by W1-SHELL). Tokens and the component kit only. */
+/* View 'dropzone' styles: window-wide folder drop (docs/V2-PLAN.md §4.3). Owner: W2-FIRSTRUN. Tokens and the kit only. */
+.dzo {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--s5);
+  background: var(--scrim); pointer-events: none; animation: kit-fade var(--dur-1) var(--ease-out);
+}
+.dzo[hidden] { display: none; }
+.dzo::before {
+  content: ""; position: absolute; inset: var(--s3); border: 2px dashed var(--accent); border-radius: var(--r-xl);
+  background: var(--accent-weak);
+}
+.dzo-card {
+  position: relative; display: grid; justify-items: center; gap: var(--s1); padding: var(--s5) var(--s7);
+  border-radius: var(--r-xl); box-shadow: var(--shadow-3), var(--hi); text-align: center;
+  animation: kit-pop var(--dur-2) var(--ease-spring);
+}
+.dzo-icon { color: var(--accent); }
+.dzo-icon .icon { width: 36px; height: 36px; }
+.dzo-title { font-size: var(--fs-title); font-weight: var(--fw-semibold); letter-spacing: var(--track-title); }
+.dzo-sub { color: var(--text-2); font-size: var(--fs-small); }
