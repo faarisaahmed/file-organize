@@ -260,11 +260,13 @@ export class IgnoreTree {
     this.reset();
   }
 
-  /** True when a .gitignore with at least one rule covers the folder's children (up to its repo root). */
-  hasGitignore(dir) {
+  /** True when a .gitignore with at least one rule covers the folder's children (up to its repo root).
+   * `under`: only ignore files in that folder or below. */
+  hasGitignore(dir, under = null) {
     const chain = this.chain(strip(dir));
     if (!(this.rootInRepo || chain.some((x) => x[2]))) return false;
-    for (const [, fs, isRepo] of chain) {
+    for (const [d, fs, isRepo] of chain) {
+      if (under !== null && d !== under && !d.startsWith(`${under}/`)) return false;
       if (fs && fs.has('gitignore') && fs.get('gitignore').rules.length) return true;
       if (isRepo) return false;
     }

@@ -294,12 +294,15 @@ class IgnoreTree:
         self.repos.pop(d, None)
         self._reset()
 
-    def has_gitignore(self, d: str) -> bool:
-        """True when a .gitignore with at least one rule covers the children of d (up to its repo root)."""
+    def has_gitignore(self, d: str, under: Optional[str] = None) -> bool:
+        """True when a .gitignore with at least one rule covers the children of d (up to its repo root). `under`: only
+        ignore files in that folder or below."""
         chain = self._chain(d.strip("/"))
         if not (self.root_in_repo or any(r for _, _, r in chain)):
             return False
         for _d, fs, is_repo in chain:
+            if under is not None and _d != under and not _d.startswith(under + "/"):
+                return False
             if fs and "gitignore" in fs and fs["gitignore"].rules:
                 return True
             if is_repo:
