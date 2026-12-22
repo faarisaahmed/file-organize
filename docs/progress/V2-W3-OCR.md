@@ -25,4 +25,10 @@ Brief: docs/V2-PLAN.md §5.1 (ppocr-v5), §5.3, §5.4, §11.4 W3-OCR.
   already indexed gain from the helper too.
 
 ## CI
-- Pending.
+- Run 51110479381 (e6c0f00, Linux runner for the browser specs): web, web-e2e, network-audit, build, lint and unit-js green. Its Mac jobs
+  (unit-py, mac-e2e, screenshots) were still queued and were cancelled; no Mac code changed here.
+- Recall on the pictures drawn by the spec, Tesseract -> PP-OCR: upright 1.00 -> 1.00, rotated 90/180/270 0.03/0.00/0.09 -> 1.00,
+  skewed 20 degrees 0.29 -> 1.00, noisy 0.21 -> 1.00, 11 px UI text 1.00 -> 1.00 (Tesseract already reads this one, because the app
+  enlarges small pictures for it; the spike's 0.70 was without that). 0.5 to 1.3 s a picture there, 3.5 s for the first with the load.
+- Box edges are held to 0.9 of the letter size + 3 px in every case.
+- Five specs of other packages passed on retry: the test browser closed under them, as in earlier runs.
