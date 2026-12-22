@@ -26,9 +26,10 @@ function rectOf(anchorEl) {
   if (typeof anchorEl.getBoundingClientRect === 'function') {
     const r = anchorEl.getBoundingClientRect();
     // a button of the capsule: centred on the button, but clear of the whole capsule
-    const bar = anchorEl.closest && anchorEl.closest('.selbar');
-    if (!bar) return r;
-    const b = bar.getBoundingClientRect();
+    // (measured on its strip, which stays put while the capsule springs in)
+    const strip = anchorEl.closest && anchorEl.closest('.selbar') && anchorEl.closest('.capsule-anchor');
+    if (!strip) return r;
+    const b = strip.getBoundingClientRect();
     return { left: r.left, right: r.right, width: r.width, top: b.top, bottom: b.bottom, height: b.height };
   }
   if (Number.isFinite(anchorEl.left)) return anchorEl;

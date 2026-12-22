@@ -76,7 +76,7 @@ export function mount(ctx) {
   const starBtn = button('star', 'Star', 'star', 'Star (S)', () => toggleStar());
   const bar = h('div', { class: 'selbar', role: 'toolbar', 'aria-label': 'Selected files', hidden: true },
     // the word "files" is read out, not shown
-    h('span', { class: 'selbar-count', 'aria-live': 'polite' }, count, h('span', { class: 'sr-only' }, ' files'), ' selected'),
+    h('span', { class: 'selbar-count', 'aria-live': 'polite' }, count, h('span', { class: 'sr-only' }, ' files'), h('span', { class: 'selbar-word' }, ' selected')),
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
     button('tag', 'Tag', 'tag', 'Tag (T)', (ev) => actions.tag(selected(), ev.currentTarget)),
     starBtn,

@@ -166,6 +166,7 @@ export async function run(t) {
       t.data.longPress = await page.locator('.ctx-menu').count();
       await t.shoot('phone-menu', { themes: ['light'] });
       await store({ popover: null });
+      await results('type:photo');              // files with better names to offer
       await act('rename', await ids(4));
       await sheet.waitFor({ timeout: 15000 });
       await page.waitForTimeout(1200);
