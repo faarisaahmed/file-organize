@@ -36,10 +36,11 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - 51009239009 (2575e68, `sets=results`, 34 pictures, no failed step, console error or external request): at DPR 2 every
   picture has more pixels than it covers (0.34-0.71 of its own size in tiles, rows and pages) except two fixtures whose
   originals are 64x64 and 320x240 (`sharpGrid`, `sharpList`, `sharpDocuments` in report.json).
-- 51029391386 (dec1e9f, `sets=results`): 34 pictures, clean; crops centred. Its `web` job never got a macOS runner.
-- 51019961859 (46ec1bd): the last finished `web` job with this package's code. `thumbs`, `main-units`, `review-ui` and
+- 51029391386 (dec1e9f, `sets=results`): 34 pictures, clean; crops centred. `web` (second attempt): `v2-results` 20/20, `thumbs`,
+  `main-units` and `review-ui` pass; the job is red for `ml/photos` only. mac-e2e and unit-py got no macOS runner.
+- 51019961859 (46ec1bd): `thumbs`, `main-units`, `review-ui` and
   `v2-results` pass except two `v2-results` tests with faults of their own (sizes cleared too late; a row measured
-  while it rises), fixed in dec1e9f. The fixed tests have not run in CI yet.
+  while it rises), fixed in dec1e9f.
 
 ## Contracts for others
 - Sort menu entries: exported `SORTS` in results.js (`{id, label, words}`); W3-QUERY appends to it.
