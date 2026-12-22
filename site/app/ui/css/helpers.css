@@ -1,25 +1,36 @@
-/* Helpers card on Home, helpers sheet and model rows (docs/SPEC.md §3.8, §3.9). Owner: P12. */
-.helpers-card { max-width: 920px; width: 100%; margin: 0 auto var(--s2); box-sizing: border-box; display: flex; align-items: center; gap: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r);
-  background: var(--bg-raised); box-shadow: 0 1px 0 var(--line); }
-.card-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r); background: var(--accent-weak); color: var(--accent); }
-.card-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.card-title { font-weight: 600; }
+/* Helpers: the card above Home, the cards of the Helpers sheet and Settings, and the offers in Activity
+   (docs/V2-PLAN.md §5.2). Owner: W3-SHEETS (was P12). Tokens and the kit only. */
+.helpers-card, .offer-card {
+  display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-l);
+  background: var(--bg-raised); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow-1);
+}
+.helpers-card { width: 100%; max-width: 920px; margin: 0 auto var(--s2); }
+.offer-card { background: var(--accent-weak); box-shadow: none; }
+.card-main { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.card-title { font-size: var(--fs-small); font-weight: var(--fw-semibold); }
 .card-text { color: var(--text-2); font-size: var(--fs-meta); }
 .card-text.is-error { color: var(--danger); }
-.card-actions { display: flex; gap: var(--s2); flex: none; }
-.helpers-card .bar { margin: 2px 0; }
-.model-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.model-row { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
-.model-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--bg-sunk); color: var(--text-2); }
-.model-row.is-ready .model-icon { background: var(--accent-weak); color: var(--accent); }
-.model-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.model-label { font-weight: 600; }
-.model-purpose { color: var(--text); }
-.model-facts { color: var(--text-2); font-size: var(--fs-meta); }
-.model-state { font-size: var(--fs-meta); color: var(--text-2); }
+.card-actions { display: flex; flex: none; gap: var(--s2); }
+.helpers-card .bar, .offer-card .bar { margin: var(--s1) 0; }
+
+.model-list { display: grid; gap: var(--s2); margin-bottom: 0; padding: 0; list-style: none; }
+.model-row {
+  display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-l);
+  background: var(--bg-raised); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow-1);
+}
+.model-main { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.model-label { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-body); font-weight: var(--fw-medium); }
+.model-purpose { color: var(--text); font-size: var(--fs-small); }
+.model-facts, .model-state { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.model-state { display: flex; align-items: center; gap: var(--s1); }
+.model-state .icon { width: 14px; height: 14px; color: var(--ok); }
 .model-state.is-ready { color: var(--text); }
 .model-state.is-failed { color: var(--danger); }
-.model-main .bar { margin-top: 4px; }
-.model-actions { flex: none; align-self: center; }
-.helpers-note { font-size: var(--fs-meta); }
-@media (max-width: 640px) { .helpers-card { flex-wrap: wrap; } .card-actions { width: 100%; justify-content: flex-end; } }
+.model-main .bar { margin: var(--s15) 0 var(--s05); }
+.model-actions { align-self: center; flex: none; }
+.helpers-note { display: flex; align-items: center; gap: var(--s15); }
+.helpers-note .icon { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .helpers-card, .offer-card { flex-wrap: wrap; }
+  .helpers-card .card-actions, .offer-card .card-actions { justify-content: flex-end; width: 100%; }
+}

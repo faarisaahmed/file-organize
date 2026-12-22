@@ -1,24 +1,27 @@
 // View 'shortcuts' (docs/SPEC.md §3.8 "Shortcuts (?)", §3.10): the keyboard table plus a short list of search tips.
-// Owner: P12. ⌘ is shown as Ctrl and ⌥ as Alt outside macOS (keys.isMac).
-import { put, bind, sheetFrame, bindSheet, typingIn } from './toasts.js';
+// Owner: W3-SHEETS (was P12). ⌘ is shown as Ctrl and ⌥ as Alt outside macOS (keys.isMac).
+import { put, bind, bindSheet, typingIn } from './toasts.js';
+import { kitSheet } from './helpers.js';
 
 export const KEYS = [{ combo: '?', scope: 'global', label: 'Shortcuts' }];
 
-/** §3.10, grouped for reading. Each key: tokens ('Mod' → ⌘/Ctrl, 'Alt' → ⌥/Alt). */
+/** §3.10, grouped for reading. Each key: tokens ('Mod' → ⌘/Ctrl, 'Alt' → ⌥/Alt, 'Shift' → ⇧/Shift). */
 export const TABLE = [
   ['Search', [
-    [[['Mod', 'K'], ['/']], 'Focus the search field'],
+    [[['Mod', 'K']], 'Search, with suggestions and commands'],
+    [[['/']], 'Focus the search field'],
     [[['Esc']], 'Clear the search, close a sheet or the preview'],
     [[['↓'], ['↑']], 'Move through results'],
     [[['Mod', '['], ['Mod', ']']], 'Back / forward through searches'],
-    [[['F']], 'More filters…'],
+    [[['F']], 'More filters'],
     [[['G']], 'List or grid'],
     [[['Mod', 'S']], 'Save this search'],
   ]],
   ['Files', [
     [[['Enter']], 'Open'],
-    [[['Space']], 'Quick Look (Mac) or large preview'],
-    [[['Mod', 'Enter']], 'Reveal in Finder (Mac)'],
+    [[['Space']], 'Quick Look'],
+    [[['Shift', 'F10']], 'Menu for this file'],
+    [[['Mod', 'Enter']], 'Show in Finder (Mac app)'],
     [[['→'], ['←']], 'Open / close the preview (narrow windows)'],
     [[['['], [']']], 'Previous / next match in the preview'],
     [[['K'], ['Alt', 'Space']], 'Play / pause'],
@@ -33,6 +36,7 @@ export const TABLE = [
     [[['Mod', 'Z']], 'Undo the last change'],
   ]],
   ['Sift', [
+    [[['Alt', 'Mod', 'S']], 'Show or hide the sidebar'],
     [[['Mod', ',']], 'Settings'],
     [[['?']], 'This list'],
   ]],
@@ -60,11 +64,14 @@ export function mount(ctx) {
   dom.clear(root);
   const mod = keys.isMac ? '⌘' : 'Ctrl';
   const alt = keys.isMac ? '⌥' : 'Alt';
+  const shift = keys.isMac ? '⇧' : 'Shift';
+  // macOS writes ⌥⌘S, everyone else Ctrl Alt S
+  const ordered = (t) => (keys.isMac ? t : [...t.filter((x) => x === 'Mod'), ...t.filter((x) => x !== 'Mod')]);
 
-  const kbd = (tokens) => h('span', { class: 'combo' }, tokens.map((t) => h('kbd', null, t === 'Mod' ? mod : t === 'Alt' ? alt : t)));
+  const kbd = (tokens) => h('span', { class: 'combo' }, ordered(tokens).map((t) => h('kbd', { class: 'kbd' }, t === 'Mod' ? mod : t === 'Alt' ? alt : t === 'Shift' ? shift : t)));
 
   const off = bindSheet(ctx, 'shortcuts', root, () => {
-    const frame = sheetFrame(ctx, { name: 'shortcuts', title: 'Keyboard shortcuts', size: 'lg', className: 'shortcuts-sheet' });
+    const frame = kitSheet(ctx, { name: 'shortcuts', title: 'Keyboard shortcuts', size: 'lg', className: 'shortcuts-sheet' });
     const cols = h('div', { class: 'shortcut-cols' });
     for (const [title, rows] of TABLE) {
       put(cols, h('section', { class: 'shortcut-group' }, h('h2', { class: 'section-title' }, title),

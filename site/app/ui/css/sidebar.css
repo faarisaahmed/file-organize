@@ -1,0 +1,122 @@
+/* Sidebar (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL). Tokens and the kit only.
+   The translucent material and the drawer behaviour live in shell.css (#view-sidebar.app-sidebar). */
+.sb { display: flex; flex-direction: column; width: var(--sidebar-w); max-width: 100%; height: 100%; min-height: 0; }
+
+/* header: app mark + name + hide button, aligned with the 52 px toolbar */
+.sb-head {
+  flex: none; display: flex; align-items: center; gap: var(--s2); height: var(--h-toolbar);
+  padding: 0 var(--s2) 0 var(--s4);
+}
+/* .sb-head raises the specificity above the kit's `.cont { border-radius: var(--r-l) }` (linked later), which would
+   clip the 20 px mark to a circle in engines without corner-shape (Safari, WKWebView, Firefox) */
+.sb-head .sb-mark { width: 20px; height: 20px; flex: none; border-radius: 22.4%; box-shadow: var(--shadow-1); }
+.sb-brand {
+  flex: 1; min-width: 0; font-family: var(--font-display); font-size: var(--fs-headline); font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em; color: var(--text);
+}
+.sb-toggle { color: var(--text-2); }
+
+/* scrolling list */
+.sb-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: var(--s1) var(--s2) var(--s3);
+  overscroll-behavior: contain;
+}
+.sb-sec + .sb-sec { margin-top: var(--s3); }
+.sb-top { display: grid; gap: 1px; }
+.sb-list { display: grid; gap: 1px; }
+.sb-li { min-width: 0; }
+
+.sb-label {
+  display: flex; align-items: center; gap: var(--s1); width: 100%; height: 26px; padding: 0 var(--s2);
+  border-radius: var(--r-s); color: var(--text-2); text-align: left;
+}
+.sb-label .sb-chev { width: 12px; height: 12px; margin-left: auto; opacity: 0; color: var(--text-3); transition: opacity var(--dur-1) var(--ease-out); }
+.sb-label:hover .sb-chev, .sb-label:focus-visible .sb-chev, .sb-label[aria-expanded="false"] .sb-chev { opacity: 1; }
+.sb-label:hover { color: var(--text); }
+
+/* rows */
+.sb-row {
+  position: relative; display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--h-side-row);
+  padding: 0 var(--s2); border-radius: var(--r-s); color: var(--text); font-size: var(--fs-small);
+  font-weight: var(--fw-medium); text-align: left; white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.sb-row > .icon { color: var(--accent); }
+.sb-row:hover { background: var(--bg-hover); }
+.sb-row:active { background: var(--bg-active); }
+.sb-row[aria-current="page"] { background: var(--side-selected); }
+.sb-row:focus-visible { box-shadow: var(--focus); }
+.sb-row.is-sub { padding-left: calc(var(--s2) + 24px); font-weight: var(--fw-regular); }
+.sb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-count { flex: none; margin-left: auto; color: var(--text-2); font-size: var(--fs-meta); font-weight: var(--fw-regular); font-variant-numeric: tabular-nums; }
+.sb-new { flex: none; margin-left: auto; }
+
+/* rows with a ⋯ button (tags, saved searches) and the Code disclosure */
+.sb-item { position: relative; }
+.sb-item.has-more .sb-row { padding-right: 30px; }
+.sb-item.has-more .sb-count, .sb-item.has-more .sb-new { margin-right: -22px; transition: opacity var(--dur-1) var(--ease-out); }
+.sb-more {
+  position: absolute; top: 3px; right: 3px; opacity: 0; color: var(--text-2);
+  transition: opacity var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.sb-item:hover .sb-more, .sb-more:focus-visible, .sb-item:focus-within .sb-more { opacity: 1; }
+.sb-item.has-more:hover .sb-count, .sb-item.has-more:focus-within .sb-count,
+.sb-item.has-more:hover .sb-new, .sb-item.has-more:focus-within .sb-new { opacity: 0; }
+/* touch: the ⋯ button is always there, so counts and "N new" sit left of it instead of under it */
+@media (hover: none) {
+  .sb-more { opacity: 1; }
+  .sb-item.has-more .sb-count, .sb-item.has-more .sb-new,
+  .sb-item.has-more:hover .sb-count, .sb-item.has-more:focus-within .sb-count,
+  .sb-item.has-more:hover .sb-new, .sb-item.has-more:focus-within .sb-new { opacity: 1; margin-right: 0; }
+}
+.sb-disclose {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: var(--r-xs); color: var(--text-3);
+}
+.sb-disclose .icon { width: 12px; height: 12px; }
+.sb-disclose:hover { background: var(--bg-hover); color: var(--text-2); }
+.sb-item:has(> .sb-disclose) .sb-row { padding-right: 30px; }
+.sb-langs { display: grid; gap: 1px; margin-top: 1px; }
+
+.sb-showall {
+  height: 24px; padding: 0 var(--s2) 0 calc(var(--s2) + 24px); border-radius: var(--r-s); color: var(--text-2);
+  font-size: var(--fs-meta); text-align: left;
+}
+.sb-showall:hover { color: var(--text); background: var(--bg-hover); }
+
+/* inline rename */
+.sb-rename-form { display: flex; align-items: center; gap: var(--s2); height: var(--h-side-row); padding: 0 var(--s1) 0 var(--s2); }
+.sb-rename-form > .icon { color: var(--accent); }
+.sb-rename.field { height: 24px; padding: 0 var(--s15); font-size: var(--fs-small); background: var(--bg); border-color: var(--line-strong); }
+.sb-rename-error { padding: 2px var(--s2) var(--s1) calc(var(--s2) + 24px); color: var(--danger); font-size: var(--fs-meta); }
+.sb-rename-error:empty { display: none; }
+
+/* footer */
+.sb-foot {
+  flex: none; display: grid; gap: 1px; padding: var(--s2); box-shadow: inset 0 .5px 0 var(--line);
+}
+.sb-foot-row {
+  display: flex; align-items: center; gap: var(--s2); height: var(--h-side-row); padding: 0 var(--s2);
+  border-radius: var(--r-s); color: var(--text-2); font-size: var(--fs-small); text-align: left;
+}
+.sb-foot-row:hover { background: var(--bg-hover); color: var(--text); }
+.sb-add { color: var(--text); font-weight: var(--fw-medium); }
+.sb-add .icon { color: var(--accent); }
+.sb-lock { font-size: var(--fs-meta); }
+.sb-lock .icon { width: 14px; height: 14px; color: var(--ok); }
+
+/* tag / saved-search menu and delete confirmation (rendered at body level) */
+.sb-pophost { display: contents; }
+.sb-menu, .sb-confirm { position: fixed; z-index: 80; right: auto; bottom: auto; }   /* v1 .menu sets right: 0 */
+.sb-menu { min-width: 180px; max-width: min(280px, calc(100vw - 16px)); }
+.sb-confirm { width: min(300px, calc(100vw - 16px)); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
+.sb-confirm-title { font-size: var(--fs-small); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.sb-confirm-note { font-size: var(--fs-meta); color: var(--text-2); }
+.sb-confirm-status { font-size: var(--fs-meta); color: var(--danger); }
+.sb-confirm-status:empty { display: none; }
+.sb-confirm-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s1); }
+
+@media (pointer: coarse) {
+  .sb-row, .sb-foot-row { height: 40px; }
+  .sb-more { top: 0; }
+}

@@ -23,6 +23,7 @@ node_modules/
 *.db-wal
 *.db-shm
 models/
+!LICENSES/models/
 .cache/
 tests/_generated/
 *.log

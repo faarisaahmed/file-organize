@@ -95,6 +95,35 @@ def pick(stem: str, rows: list) -> Optional[str]:
     return best[2] if best else None
 
 
+def prefix_stems_sql(word: str, min_len: int = 4) -> Optional[tuple[str, list]]:
+    """Vocab stems that are proper prefixes of the (lower-cased) word, at least min_len letters (v2: a typo after the
+    stem, 'timetabel' -> stem 'timet' of 'timetable', is out of reach of the stem distance). None if there are none."""
+    w = (word or "").lower()
+    pre = [w[:n] for n in range(max(1, int(min_len)), len(w))]
+    if not pre:
+        return None
+    return f"SELECT term, docs FROM vocab WHERE term IN ({', '.join('?' * len(pre))})", pre
+
+
+def prefix_order(rows: list) -> list[str]:
+    """Prefix-stem candidates to try, longest first, then more documents, then alphabetical."""
+    out = []
+    for r in rows or []:
+        term, docs = (r["term"], r["docs"]) if isinstance(r, dict) else (r[0], r[1])
+        if term:
+            out.append((-len(term), -int(docs or 0), term))
+    return [t for _, _, t in sorted(out)]
+
+
+def surface_close(word: str, surface: Optional[str]) -> bool:
+    """A surface word found through a prefix stem is a correction only within the usual edit distance of the word."""
+    w = (word or "").lower()
+    if not surface or surface == w:
+        return False
+    cap = max_distance(w)
+    return damerau(w, surface, cap) <= cap
+
+
 def surface_sql(stem: str) -> tuple[str, list]:
     return ("SELECT snippet(fts_docs, -1, char(2), char(3), '', 1) AS s FROM fts_docs WHERE fts_docs MATCH ? "
             "LIMIT 1", [_q(stem)])

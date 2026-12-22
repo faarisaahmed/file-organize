@@ -10,10 +10,17 @@ docs/spikes/shell/run_demo.py. Blocks the main thread in the Cocoa run loop.
   Dock -> Quit) or a ⌘Q key event; everything else is a window close. Dock-icon clicks re-show the window via an
   `applicationShouldHandleReopen:hasVisibleWindows:` method added to pywebview's app delegate.
 - No window-state restore files (ApplePersistenceIgnoreState, setRestorable_(False)).
+- Vibrancy (docs/V2-PLAN.md §8, macOS 13+): pywebview puts an NSVisualEffectView under the page (vibrancy=True);
+  `apply_vibrancy` gives it the sidebar material, lets the web view stop drawing its own background and adds
+  VIBRANCY_JS, a WKUserScript (the page's CSP does not apply to it), which sets class `mac-vibrancy` on <html> before
+  the first paint and makes the page see-through behind the sidebar only. Whatever is missing or fails: the class is
+  not set, the page paints its own backdrop and the sidebar keeps its CSS look.
 """
 from __future__ import annotations
 
+import json
 import os
+import platform
 import subprocess
 import threading
 from typing import Any, Callable, Optional
@@ -22,6 +29,22 @@ from sift import log
 from sift.shell import native
 
 _LOG = log.get("window")
+MIN_SIZE = (760, 480)               # docs/V2-PLAN.md §3.4: under 1,000 px the sidebar is a drawer
+VIBRANCY_MACOS = 13
+# Under 1,000 px the sidebar is a drawer over the content and keeps its own frosted background (shell.css).
+VIBRANCY_CSS = (
+    "html.mac-vibrancy,html.mac-vibrancy body{background:transparent!important}"
+    "@media (min-width:1000px){html.mac-vibrancy #view-sidebar.app-sidebar"
+    "{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}}"
+)
+VIBRANCY_JS = """(() => {
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(%s);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    document.documentElement.classList.add('mac-vibrancy');
+  } catch { /* an older WebKit: the CSS look */ }
+})();""" % json.dumps(VIBRANCY_CSS)
 
 
 def open_browser(url: str) -> None:
@@ -81,6 +104,38 @@ def _install_reopen(on_reopen: Callable[[], None]) -> None:
         _LOG.info("dock reopen hook unavailable: %s", type(e).__name__)
 
 
+def vibrancy_supported() -> bool:
+    try:
+        import AppKit  # type: ignore
+        import WebKit  # type: ignore
+        return (int(platform.mac_ver()[0].split(".")[0]) >= VIBRANCY_MACOS and hasattr(AppKit, "NSVisualEffectView")
+                and bool(WebKit.WKWebView.instancesRespondToSelector_("_setDrawsBackground:")))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def apply_vibrancy(window: Any) -> bool:
+    """`before_show` handler: runs on the main thread when the native window exists and before the page loads."""
+    try:
+        import AppKit  # type: ignore
+        import WebKit  # type: ignore
+        from webview.platforms.cocoa import BrowserView  # type: ignore
+        view = BrowserView.instances[window.uid].webview
+        effect = next(v for v in view.subviews() if v.isKindOfClass_(AppKit.NSVisualEffectView))
+        effect.setMaterial_(AppKit.NSVisualEffectMaterialSidebar)
+        effect.setState_(AppKit.NSVisualEffectStateFollowsWindowActiveState)
+        script = WebKit.WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
+            VIBRANCY_JS, WebKit.WKUserScriptInjectionTimeAtDocumentStart, True)
+        view.setValue_forKey_(False, "drawsBackground")
+        window.native.setOpaque_(False)
+        window.native.setBackgroundColor_(AppKit.NSColor.clearColor())
+        view.configuration().userContentController().addUserScript_(script)       # last: the class only when all worked
+        return True
+    except Exception as e:  # noqa: BLE001
+        _LOG.info("window vibrancy unavailable: %s", type(e).__name__)
+        return False
+
+
 def run_window(url: str, state: Any) -> None:
     import webview  # type: ignore
     from Foundation import NSBundle, NSUserDefaults  # type: ignore
@@ -98,10 +153,13 @@ def run_window(url: str, state: Any) -> None:
         pass
     kw: dict = {"width": 1200, "height": 800}
     if isinstance(geo, dict):
-        kw = {"width": int(geo.get("w", 1200)), "height": int(geo.get("h", 800))}
+        kw = {"width": max(MIN_SIZE[0], int(geo.get("w", 1200))), "height": max(MIN_SIZE[1], int(geo.get("h", 800)))}
         if "x" in geo and "y" in geo:
             kw.update(x=int(geo["x"]), y=int(geo["y"]))
-    window = webview.create_window("Sift", url, min_size=(720, 480), text_select=True, **kw)
+    vibrancy = vibrancy_supported()
+    window = webview.create_window("Sift", url, min_size=MIN_SIZE, text_select=True, vibrancy=vibrancy, **kw)
+    if vibrancy:
+        window.events.before_show += lambda: apply_vibrancy(window) and None    # a False would cancel the show
     state.window = window
     native.set_window(window)
 

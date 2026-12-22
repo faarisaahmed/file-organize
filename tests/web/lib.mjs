@@ -37,7 +37,8 @@ const ERRS = {
   BAD_REQUEST: 'E_BAD_REQUEST', NOT_FOUND: 'E_NOT_FOUND', CONFLICT: 'E_CONFLICT', UNSUPPORTED: 'E_UNSUPPORTED',
   SUPERSEDED: 'E_SUPERSEDED', CANCELLED: 'E_CANCELLED', PLAN_STALE: 'E_PLAN_STALE',
 };
-const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye'];
+const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
+  'capabilities'];
 const MAC_UNSUPPORTED = ['emptySiftTrash'];
 const WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook'];
 const GROUPS = {
@@ -166,7 +167,7 @@ const DEFAULT_SETTINGS = {
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
 };
 const SETTING_CHECKS = {
-  'ui.sort': (v) => v === 'relevance' || v === 'newest', 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
+  'ui.sort': (v) => ['relevance', 'newest', 'largest', 'name'].includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
   'log.level': (v) => ['debug', 'info', 'warning', 'error'].includes(v),
   'reading.ocrLanguages': (v) => Array.isArray(v) && v.length > 0 && v.length <= 20,
 };
@@ -660,7 +661,9 @@ export class FakeEngine {
       if (rows.length > this.opts.rankCap) tier = 'recent';
       let list = tier === 'names' ? rows.filter((r) => r.reasons.some((x) => x.kind === 'filename')) : rows;
       const byDate = (a, b) => b.f.date - a.f.date || a.f.id - b.f.id;
-      list = [...list].sort(o.sort === 'newest' || tier === 'recent' || !terms.length ? byDate : (a, b) => b.score - a.score || byDate(a, b));
+      const byName = (a, b) => { const [x, y] = [a.f.name, b.f.name].map((s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase())); return x < y ? -1 : x > y ? 1 : a.f.id - b.f.id; };
+      const chosen = { largest: (a, b) => (b.f.size || 0) - (a.f.size || 0) || b.f.id - a.f.id, name: byName }[o.sort];
+      list = [...list].sort(chosen || (o.sort === 'newest' || tier === 'recent' || !terms.length ? byDate : (a, b) => b.score - a.score || byDate(a, b)));
       const page = list.slice(o.offset, o.offset + o.limit);
       let didYouMean = null;
       if (!rows.length && p.words.length) {

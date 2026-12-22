@@ -9,9 +9,9 @@
     "fuzzy": {"minResultsBeforeCorrect": 1, "didYouMeanBelow": 3, "didYouMeanRatio": 10, "maxCandidates": 200, "minLetters": 4},
     "facets": {"top": 5, "folderShare": 0.3},
     "reasonPriority": ["symbols", "content", "ocr", "transcript", "labels", "tags", "title", "meta", "path", "name"],
-    "rrfK": 60, "fuseWindow": 200, "extraTop": 50, "providerTimeoutMs": 600, "closestMax": 50
+    "rrfK": 60, "fuseWindow": 200, "extraTop": 50, "providerTimeoutMs": 600, "providerColdMs": 5000, "closestMax": 50
   },
-  "semantic": {"minCos": 0.35},
+  "semantic": {"minCos": 0.32, "relCos": 0.7},
   "embed": {"chunkChars": 1000, "maxChunks": 64},
   "recent": {"max": 20},
   "home": {"recentCount": 8, "examplesMax": 4, "examplesDays": 7, "examplesScanFiles": 20, "tagsShown": 5,
@@ -30,7 +30,7 @@
   "timeouts": {"textSec": 30, "ocrSecMac": 30, "ocrSecWeb": 60, "labelsSec": 30, "hashSecPerGB": 10,
                "mediaBaseSec": 120, "mediaPerSecMac": 1.0, "mediaPerSecWeb": 4.0},
   "render": {"waitSec": 10, "idleKillSec": 300},
-  "stageVersions": {"hash": 1, "meta": 1, "text": 1, "ocr": 1, "labels": 1, "video": 1, "speech": 1},
+  "stageVersions": {"hash": 1, "meta": 1, "text": 1, "ocr": 1, "labels": 1, "video": 1, "speech": 1, "embed": 1},
   "priorities": {"user": 0, "metaText": 1, "ocrScreens": 2, "hashLabels": 3, "ocrPhotos": 4, "speech": 5, "video": 6, "polish": 7},
   "retry": {"maxAttempts": 3, "backoffBaseSec": 30, "backoffFactor": 4},
   "missing": {"purgeDays": 30, "massShare": 0.2, "massMin": 50},

@@ -113,7 +113,7 @@ def test_list_shape_absent(tmp_path):
     (st,) = svc.list()
     assert st == {"id": "small", "label": "Small model", "purpose": "tests", "bytes": len(BODY),
                   "downloadBytes": len(BODY), "host": "huggingface.co", "licence": "MIT", "bundle": True,
-                  "state": "absent"}
+                  "auto": False, "role": "primary", "state": "absent"}
     assert not svc.is_ready("small")
     with pytest.raises(SiftError) as ei:
         svc.path("small")

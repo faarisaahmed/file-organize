@@ -1,9 +1,11 @@
-// Preview: video (docs/SPEC.md §3.6). Owner: P11.
-// <video> with poster = frame at the first hit; a moment strip of up to 8 hit frames (frameUrl(id, t)); a timeline
-// mixing speech rows (♪) and on-screen text rows (T). Long browser videos without on-screen text get
-// "Read on-screen text (≈ N min)" → prioritize([id], {include:['video']}). Seeks use a 1 s pre-roll.
+// Preview: video (docs/SPEC.md §3.6, docs/V2-PLAN.md §3.5.8). Owner: W2-PREVIEW.
+// <video> with poster = frame at the first hit; a strip of up to 8 hit moments (frameUrl(id, t), 128 × 72); a timeline
+// mixing what was said and what was on screen. The element is always mounted: canPlayType() is wrong about QuickTime
+// in Chrome, so the "can't play" note (with the frame as a still) appears only on the element's error event. Long
+// browser videos without on-screen text get "Read on-screen text (≈ N min)". Seeks to a match start 2 s before it.
+// In Quick Look (api.large) only the player is shown, sized by api.fit(width, height).
 
-import { canPlay, segmentRows, cantPlay, timeline, seek, firstHitT } from './_media.js';
+import { segmentRows, cantPlay, timeline, seek, firstHitT, PRE_ROLL } from './_media.js';
 import { constants } from './_common.js';
 
 const MAX_MOMENTS = 8;
@@ -34,21 +36,18 @@ export function videoTextMinutes(durationSec, lim = {}) {
 export async function render(api) {
   const { h, engine, file, caps, fmt, icon } = api;
   const parts = [];
-  const playable = canPlay('video', file.mime);
   let url = null;
-  if (playable) { try { url = await engine.mediaUrl(file.id); } catch { url = null; } }
-  if (api.dead()) return { el: h('div') };
+  try { url = await engine.mediaUrl(file.id); } catch { url = null; }
+  if (url) api.track(url);
+  if (api.dead()) { api.release(url); return { el: h('div') }; }
 
-  // text rows: transcript (♪) + on-screen text (T)
+  // text rows: what was said + on-screen text
   const rows = [];
   const stats = file.textStats || {};
-  if (stats.transcript > 0) {
-    const s = await engine.getText(file.id, { col: 'transcript', ...(api.q ? { q: api.q } : {}) });
-    for (const r of segmentRows(s)) rows.push({ ...r, kind: 'speech' });
-  }
-  if (stats.ocr > 0) {
-    const s = await engine.getText(file.id, { col: 'ocr', ...(api.q ? { q: api.q } : {}) });
-    for (const r of segmentRows(s)) rows.push({ ...r, kind: 'ocr' });
+  for (const [col, kind] of [['transcript', 'speech'], ['ocr', 'ocr']]) {
+    if (!(stats[col] > 0)) continue;
+    const s = await engine.getText(file.id, { col, ...(api.q ? { q: api.q } : {}) });
+    for (const r of segmentRows(s)) rows.push({ ...r, kind });
   }
   rows.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
   if (api.dead()) return { el: h('div') };
@@ -56,74 +55,94 @@ export async function render(api) {
   const t0 = firstHitT(api.matches, rows, file.reason);
   let video = null;
   const box = h('div', { class: 'pv-media pv-video' });
-  if (playable && url) {
-    video = h('video', { controls: true, preload: 'metadata', class: 'pv-player', playsinline: true });
-    if (caps.frameExtraction && t0 != null) {
-      try { const p = await engine.frameUrl(file.id, t0); if (p && !api.dead()) video.poster = api.track(p); } catch { /* no poster */ }
-    }
-    video.src = api.track(url);
-    video.addEventListener('error', () => { if (video) { video.replaceWith(cantPlay(api, 'file')); video = null; } });
+  const frame = async (t) => {
+    if (!caps.frameExtraction) return null;
+    try { const p = await engine.frameUrl(file.id, t); if (p && !api.dead()) return api.track(p); } catch { /* no frame */ }
+    return null;
+  };
+  /** No player: the frame at the first hit (or the start) as a still. */
+  async function still() {
+    const p = await frame(t0 ?? 0);
+    if (!p || video) return;
+    const im = h('img', { class: 'pv-still', alt: '', draggable: 'false' });
+    if (api.fit) im.addEventListener('load', () => api.fit(im.naturalWidth, im.naturalHeight));
+    im.src = p;
+    box.classList.remove('no-media');
+    box.prepend(im);
+  }
+  if (url) {
+    video = h('video', { controls: true, preload: 'metadata', class: 'pv-player', playsinline: true, 'aria-label': file.smartTitle || file.name });
+    if (file.width && file.height) { video.width = file.width; video.height = file.height; }
+    video.addEventListener('error', () => {
+      if (!video) return;
+      const gone = video;
+      video = null;
+      gone.replaceWith(cantPlay(api, 'file'));
+      box.classList.add('cant');
+      still();
+    });
+    video.addEventListener('loadedmetadata', () => {
+      if (!video || !video.videoWidth) return;
+      video.width = video.videoWidth; video.height = video.videoHeight;
+      if (api.fit) api.fit(video.videoWidth, video.videoHeight);
+    });
     box.appendChild(video);
-  } else if (!playable) {
-    box.appendChild(cantPlay(api, 'file'));
-  } else box.classList.add('no-media');
-  if (!video && caps.frameExtraction) {
-    // no player: still show the frame at the first hit (or the start) as a still
-    try {
-      const p = await engine.frameUrl(file.id, t0 ?? 0);
-      if (p && !api.dead()) {
-        box.classList.remove('no-media');
-        box.prepend(h('img', { class: 'pv-still', alt: '', src: api.track(p), draggable: 'false' }));
-      }
-    } catch { /* no still */ }
+    video.src = url;
+    frame(t0 ?? Math.min(1, (file.duration || 0) / 2)).then((p) => { if (p && video && video.paused) video.poster = p; });
+  } else {
+    box.classList.add('no-media');
+    await still();
   }
   parts.push(box);
 
   let tl = null;
-  // moment strip
-  const times = caps.frameExtraction ? momentTimes(api.matches, rows) : [];
-  if (times.length) {
-    const strip = h('div', { class: 'pv-moments', role: 'list', 'aria-label': 'Moments' });
-    for (const t of times) {
-      const img = h('img', { alt: '', draggable: 'false' });
-      const b = h('button', { type: 'button', class: 'pv-moment', role: 'listitem', 'data-t': String(t), 'aria-label': `Moment at ${fmt.duration(t)}` },
-        img, h('span', { class: 'pv-moment-t' }, fmt.duration(t)));
-      b.addEventListener('click', () => {
-        if (video) seek(video, Math.max(0, t - 1), true);
-        if (tl) tl.jumpT(t);
-      });
-      strip.appendChild(b);
-      Promise.resolve().then(() => engine.frameUrl(file.id, t)).then((u) => { if (u && !api.dead()) img.src = api.track(u); }).catch(() => {});
+  if (!api.large) {
+    // moments strip
+    const times = caps.frameExtraction ? momentTimes(api.matches, rows) : [];
+    if (times.length) {
+      const strip = h('div', { class: 'pv-moments', role: 'list', 'aria-label': 'Moments' });
+      for (const t of times) {
+        const img = h('img', { alt: '', draggable: 'false', width: '128', height: '72' });
+        const b = h('button', { type: 'button', class: 'pv-moment', 'data-t': String(t), 'aria-label': `Moment at ${fmt.duration(t)}` },
+          img, h('span', { class: 'pv-moment-t' }, fmt.duration(t)));
+        b.addEventListener('click', () => {
+          if (video) seek(video, Math.max(0, t - PRE_ROLL), true);
+          if (tl) tl.jumpT(t);
+        });
+        strip.appendChild(h('div', { role: 'listitem' }, b));
+        frame(t).then((u) => { if (u) img.src = u; });
+      }
+      parts.push(strip);
     }
-    parts.push(strip);
+
+    if (rows.length) {
+      tl = timeline(api, rows, {
+        label: 'What was said and shown', play: Boolean(video),
+        onPick: (r) => { if (video) seek(video, Math.max(0, r.t || 0), true); tl.jumpT(r.t || 0); },
+      });
+      parts.push(h('section', { class: 'pv-sec pv-kindsec' }, h('h3', { class: 'pv-h pv-subhead' }, 'Timeline'), tl.el));
+      if (video) video.addEventListener('timeupdate', () => { if (video) tl.playing(video.currentTime); });
+    }
+
+    // long browser videos: on-screen text on request (§3.6)
+    const c = await constants();
+    const lim = (c && c.limits) || {};
+    const maxWeb = lim.videoTextMaxSecWeb || 1200;
+    const engineKind = api.info && api.info.engine;
+    const videoStage = (file.stages || {}).video;
+    if (engineKind === 'web' && caps.videoText && (file.duration || 0) > maxWeb && !(stats.ocr > 0) && videoStage !== 'done' && videoStage !== 'running') {
+      const n = videoTextMinutes(file.duration, lim);
+      const label = h('span', null, `Read on-screen text (≈ ${n} min)`);
+      const btn = h('button', { type: 'button', class: 'btn pv-readvideo' }, icon('text'), label);
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try { await engine.prioritize([file.id], { include: ['video'] }); label.textContent = 'Reading on-screen text…'; } catch { btn.disabled = false; }
+      });
+      parts.push(h('div', { class: 'pv-note' }, btn));
+    }
   }
 
-  if (rows.length) {
-    tl = timeline(api, rows, {
-      label: 'What was said and shown', play: Boolean(video),
-      onPick: (r) => { if (video) seek(video, Math.max(0, (r.t || 0) - 1), true); tl.jumpT(r.t || 0); },
-    });
-    parts.push(h('div', { class: 'pv-subhead' }, 'Timeline'), tl.el);
-    if (video) video.addEventListener('timeupdate', () => tl.playing(video.currentTime));
-  }
-
-  // long browser videos: on-screen text on request (§3.6)
-  const c = await constants();
-  const lim = (c && c.limits) || {};
-  const maxWeb = lim.videoTextMaxSecWeb || 1200;
-  const engineKind = api.info && api.info.engine;
-  const videoStage = (file.stages || {}).video;
-  if (engineKind === 'web' && caps.videoText && (file.duration || 0) > maxWeb && !(stats.ocr > 0) && videoStage !== 'done' && videoStage !== 'running') {
-    const n = videoTextMinutes(file.duration, lim);
-    const btn = h('button', { type: 'button', class: 'pv-readvideo' }, icon('text'), `Read on-screen text (≈ ${n} min)`);
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      try { await engine.prioritize([file.id], { include: ['video'] }); btn.lastChild.textContent = 'Reading on-screen text…'; } catch { btn.disabled = false; }
-    });
-    parts.push(h('div', { class: 'pv-note' }, btn));
-  }
-
-  if (video && t0 != null) seek(video, Math.max(0, t0 - 1), false);
+  if (video && t0 != null) seek(video, Math.max(0, t0 - PRE_ROLL), false);
 
   return {
     el: h('div', { class: 'pv-kind-video' }, parts),
@@ -131,7 +150,7 @@ export async function render(api) {
     step: (dir) => (tl ? tl.step(dir) : false),
     jump(m) {
       if (!m || m.t == null) return false;
-      if (video) seek(video, Math.max(0, m.t - 1), true);
+      if (video) seek(video, Math.max(0, m.t - PRE_ROLL), true);
       if (tl) tl.jumpT(m.t);
       return true;
     },

@@ -1,20 +1,24 @@
-// DemoEngine: the §6.2 engine interface over a built-in SAMPLE library (docs/SPEC.md §6; docs/progress/PREVIEW.md).
-// Owner: PREVIEW (interim preview deploy).
+// DemoEngine: the §6.2 engine interface over a built-in SAMPLE library (docs/SPEC.md §6; docs/V2-PLAN.md W3-SHOWCASE).
+// Owner: W3-SHOWCASE (was PREVIEW).
 //
 // Selected by engine/index.js when the page URL has ?demo or #demo. Nothing here touches the user's computer: no
 // folder pickers, no storage, no network. The library is ~55 made-up files with badly chosen names (IMG_4821.jpg,
 // Untitled 3.docx, recording.m4a, final_v2.py…) whose smart titles, text in photos, words said in recordings,
 // on-screen text in videos, code symbols, tags and labels make them findable. Search is a small in-memory matcher
-// (AND of words, phrases, -exclusions, field prefixes, the common filters of §8.1) with why-it-matched snippets.
+// (AND of words, phrases, -exclusions, field prefixes, the common filters of §8.1) with why-it-matched snippets, plus
+// a small table of related words (RELATED) that stands in for the meaning and photo models of the real engine: a few
+// files come back as "Similar meaning" or "Looks like". Recordings and videos have no sound or moving picture, so
+// mediaUrl() gives null for them and the preview shows the frame and the timeline (never "can't play").
 // Thumbnails, page renders and video frames are SVG drawings generated from the sample text, so the OCR boxes and
-// on-screen text line up with what is drawn. Adapted from FakeEngine in tests/web/lib.mjs (P00).
-import { SiftError, ERR } from './contract.js';
+// on-screen text line up with what is drawn. The toolbar's "Sample library" chip (ui/views/topbar.js) reads
+// info.demo and info.examples. Adapted from FakeEngine in tests/web/lib.mjs (P00).
+import { SiftError, ERR, THUMB_SIZES } from './contract.js';
 import { parsePeriod, bucket as dateBucket } from './core/dates.js';
 
 const DAY = 86400;
-const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye'];
+const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
+  'capabilities'];
 const DEMO_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook', 'emptySiftTrash'];
-export const DEMO_BANNER_TEXT = 'Preview with sample files - nothing from your computer is used';
 
 const GROUPS = {
   image: 'photos', video: 'videos', audio: 'audio', pdf: 'documents', document: 'documents', spreadsheet: 'documents',
@@ -75,48 +79,48 @@ const SAMPLE = [
   // ---------------------------------------------------------------- photos & screenshots
   { rel: 'Pictures/2026/IMG_4821.jpg', kind: 'image', ext: 'jpg', size: 2871203, ago: 41, dims: [4032, 3024], junk: true,
     title: 'Guest Wi-Fi card on the fridge', camera: 'iPhone 15 Pro', gps: true, scene: 'card', cats: ['photo'],
-    ocr: ['GUEST WI-FI', 'Network: Pelican-Guest', 'WiFi password: sunflower-2291', 'Please ask before streaming'], at: [0.24, 0.3, 0.052, 0.042],
+    ocr: ['GUEST WI-FI', 'Network: Pelican-Guest', 'WiFi password: sunflower-2291', 'Please ask before streaming'], at: [0.17, 0.36, 0.076, 0.038],
     labels: [['text', 0.91], ['paper', 0.74]], tags: ['home'] },
   { rel: 'Desktop/Screenshot 2026-12-14 at 09.12.44.png', kind: 'image', ext: 'png', size: 512338, ago: 6, dims: [2880, 1800], junk: true,
-    title: 'Screenshot: Error 507 — storage quota exceeded', scene: 'screen', cats: ['screenshot'],
-    ocr: ['kestrel-staging · Deployments', 'Error 507: storage quota exceeded', 'Project kestrel-staging is using 10.2 GB of 10 GB', 'Delete old builds or upgrade your plan', 'Build 4821 failed at 09:12'], at: [0.08, 0.2, 0.06, 0.06],
+    title: 'Screenshot: Error 507 — storage quota exceeded', scene: 'console', cats: ['screenshot'],
+    ocr: ['kestrel-staging · Deployments', 'Error 507: storage quota exceeded', 'Project kestrel-staging is using 10.2 GB of 10 GB', 'Delete old builds or upgrade your plan', 'Build 4821 failed at 09:12'], at: [0.1, 0.2, 0.07, 0.045],
     tags: ['work'] },
   { rel: 'Desktop/Screenshot 2026-11-28 at 21.40.03.png', kind: 'image', ext: 'png', size: 731002, ago: 22, dims: [2880, 1800], junk: true,
-    title: 'Screenshot: Boarding pass GL 1351 Lisbon → London', scene: 'screen', cats: ['screenshot'],
-    ocr: ['Gull Air · Boarding pass', 'GL 1351  Lisbon (LIS) → London (LGW)', 'Booking reference: QX7P2L', 'Seat 14C · Boarding 06:25 · Gate 22', 'Passenger: A. SILVA'], at: [0.08, 0.2, 0.06, 0.06],
+    title: 'Screenshot: Boarding pass GL 1351 Lisbon → London', scene: 'pass', cats: ['screenshot'],
+    ocr: ['Gull Air · Boarding pass', 'GL 1351  Lisbon (LIS) → London (LGW)', 'Booking reference: QX7P2L', 'Seat 14C · Boarding 06:25 · Gate 22', 'Passenger: A. SILVA'], at: [0.1, 0.18, 0.066, 0.068],
     tags: ['travel'] },
   { rel: 'Desktop/Screen Shot 2025-06-03 at 18.20.01.png', kind: 'image', ext: 'png', size: 455120, ago: 565, dims: [2560, 1600], junk: true,
-    title: 'Screenshot: Lemon olive oil cake recipe', scene: 'screen', cats: ['screenshot'],
-    ocr: ['Lemon olive oil cake', '3 eggs · 200 g sugar · 2 lemons', '120 ml olive oil · 180 g flour', 'Bake 40 minutes at 180°C'], at: [0.08, 0.2, 0.065, 0.065],
+    title: 'Screenshot: Lemon olive oil cake recipe', scene: 'recipe', cats: ['screenshot'],
+    ocr: ['Lemon olive oil cake', '3 eggs · 200 g sugar · 2 lemons', '120 ml olive oil · 180 g flour', 'Bake 40 minutes at 180°C'], at: [0.06, 0.26, 0.07, 0.06],
     tags: ['recipes'] },
   { rel: 'Pictures/2026/IMG_5102.HEIC', kind: 'image', ext: 'heic', size: 2311840, ago: 124, dims: [4032, 3024], junk: true,
-    title: 'Dog on the beach, Aug 18, 2026', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-dog', cats: ['photo'],
+    title: 'Dog on the beach', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-dog', cats: ['photo'],
     labels: [['dog', 0.95], ['beach', 0.86], ['sea', 0.7]], suggested: ['pets'], tags: ['holiday 2026'], fav: true },
   { rel: 'Pictures/2026/IMG_5103.HEIC', kind: 'image', ext: 'heic', size: 2201002, ago: 124, dims: [4032, 3024], junk: true,
-    title: 'Sunset over the sea, Aug 18, 2026', camera: 'iPhone 15 Pro', gps: true, scene: 'sunset', cats: ['photo'],
+    title: 'Sunset over the sea', camera: 'iPhone 15 Pro', gps: true, scene: 'sunset', cats: ['photo'],
     labels: [['sunset', 0.9], ['sea', 0.78]], tags: ['holiday 2026'] },
   { rel: 'Downloads/IMG_5102 copy.HEIC', kind: 'image', ext: 'heic', size: 2311840, ago: 110, dims: [4032, 3024], junk: true,
-    title: 'Dog on the beach, Aug 18, 2026', scene: 'beach-dog', cats: ['photo'], labels: [['dog', 0.95], ['beach', 0.86]], dupOf: 'Pictures/2026/IMG_5102.HEIC' },
+    title: 'Dog on the beach', scene: 'beach-dog', cats: ['photo'], labels: [['dog', 0.95], ['beach', 0.86]], dupOf: 'Pictures/2026/IMG_5102.HEIC' },
   { rel: 'Pictures/2026/IMG_5230.jpg', kind: 'image', ext: 'jpg', size: 3001221, ago: 120, dims: [3024, 4032], junk: true,
     title: 'Menu at Tasca do Mar', camera: 'iPhone 15 Pro', gps: true, scene: 'menu', cats: ['photo'],
-    ocr: ['TASCA DO MAR', 'Grilled sardines  12.50', 'Octopus salad  9.00', 'Clams Bulhão Pato  14.00', 'Custard tart  2.00'], at: [0.2, 0.2, 0.05, 0.045],
+    ocr: ['TASCA DO MAR', 'Grilled sardines  12.50', 'Octopus salad  9.00', 'Clams Bulhão Pato  14.00', 'Custard tart  2.00'], at: [0.22, 0.24, 0.05, 0.04],
     labels: [['menu', 0.82], ['text', 0.8]], tags: ['holiday 2026'] },
   { rel: 'Pictures/2025/IMG_0412.JPG', kind: 'image', ext: 'jpg', size: 1987001, ago: 380, dims: [4032, 3024], junk: true,
     title: 'Parking sign: Level P3, Row F, Bay 117', camera: 'iPhone 13', scene: 'sign', cats: ['photo'],
-    ocr: ['LEVEL P3', 'ROW F · BAY 117', 'Pay at the machine before returning'], at: [0.3, 0.3, 0.1, 0.06], labels: [['sign', 0.77]] },
+    ocr: ['LEVEL P3', 'ROW F · BAY 117', 'Pay at the machine before returning'], at: [0.3, 0.34, 0.06, 0.05], labels: [['sign', 0.77]] },
   { rel: 'Pictures/IMG_3377.JPG', kind: 'image', ext: 'jpg', size: 2456000, ago: 33, dims: [4032, 3024], junk: true,
     title: 'Whiteboard: Q1 roadmap', camera: 'iPhone 15 Pro', scene: 'whiteboard', cats: ['photo'],
-    ocr: ['Q1 roadmap', '1. Offline search everywhere', '2. Speech in 12 languages', '3. Smart rename suggestions', 'Owner: Ana · review Jan 15'], at: [0.14, 0.18, 0.075, 0.055],
+    ocr: ['Q1 roadmap', '1. Offline search everywhere', '2. Speech in 12 languages', '3. Smart rename suggestions', 'Owner: Ana · review Jan 15'], at: [0.13, 0.15, 0.082, 0.05],
     labels: [['whiteboard', 0.88], ['text', 0.85]], tags: ['work'] },
   { rel: 'Pictures/IMG_6610.jpg', kind: 'image', ext: 'jpg', size: 1755230, ago: 9, dims: [3024, 4032], junk: true,
     title: 'Receipt — Café Pelicano, €7.90', camera: 'iPhone 15 Pro', scene: 'receipt', cats: ['photo', 'receipt'],
-    ocr: ['CAFÉ PELICANO', 'Rua Augusta 41, Lisboa', '2 x Flat white  6.40', '1 x Pastel de nata  1.50', 'TOTAL EUR  7.90', 'VISA ****2291'], at: [0.28, 0.16, 0.045, 0.04],
+    ocr: ['CAFÉ PELICANO', 'Rua Augusta 41, Lisboa', '2 x Flat white  6.40', '1 x Pastel de nata  1.50', 'TOTAL EUR  7.90', 'VISA ****2291'], at: [0.2, 0.17, 0.041, 0.028],
     labels: [['receipt', 0.93]], tags: ['receipts'] },
   { rel: 'Pictures/2026/IMG_5398.jpg', kind: 'image', ext: 'jpg', size: 2650300, ago: 70, dims: [4032, 3024], junk: true,
     title: 'Mountain lake at Serra da Estrela', camera: 'iPhone 15 Pro', gps: true, scene: 'mountain', cats: ['photo'],
     labels: [['mountain', 0.89], ['lake', 0.81]] },
   { rel: 'Design/Untitled-1.psd', kind: 'design', ext: 'psd', size: 18874368, ago: 52, junk: true, title: 'Poster: Harbour Nights — live at the Lighthouse',
-    scene: 'poster', ocr: ['HARBOUR NIGHTS', 'Pelican Brass · live at the Lighthouse', 'Friday 23 January · 21:00'], at: [0.12, 0.6, 0.07, 0.04] },
+    scene: 'poster', ocr: ['HARBOUR NIGHTS', 'Pelican Brass · live at the Lighthouse', 'Friday 23 January · 21:00'], at: [0.08, 0.64, 0.072, 0.035] },
 
   // ---------------------------------------------------------------- documents
   { rel: 'Documents/Untitled 3.docx', kind: 'document', ext: 'docx', size: 24576, ago: 0.1, junk: true, title: 'Lease agreement — draft 2',
@@ -190,7 +194,7 @@ const SAMPLE = [
     frames: [[3, 'kestrel-staging · Dashboard', 'top'], [22, 'Deploying build 4821…', 'mid'], [41, 'Error: storage quota exceeded', 'mid'], [63, 'Deleted 14 old builds · 3.1 GB freed', 'low'], [71, 'Deploy succeeded · build 4822', 'mid']],
     speech: [[1, 'So here is the staging dashboard.'], [20, 'I start the deploy of build forty eight twenty one.'], [40, 'And there it fails, storage quota exceeded.'], [60, 'After deleting the old builds it goes through.']], tags: ['work'] },
   { rel: 'Movies/IMG_5311.MOV', kind: 'video', ext: 'mov', size: 88201000, ago: 123, duration: 34, dims: [1920, 1080], junk: true,
-    title: 'Luna learning to fetch on the beach', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-dog', labels: [['dog', 0.92], ['beach', 0.8]],
+    title: 'Luna learning to fetch on the beach', camera: 'iPhone 15 Pro', gps: true, scene: 'beach-fetch', labels: [['dog', 0.92], ['beach', 0.8]],
     speech: [[2, 'Luna, fetch! Go on, fetch the ball!'], [14, 'Good girl, good girl Luna!'], [25, 'One more time.']], tags: ['holiday 2026', 'pets'] },
   { rel: 'Movies/video1.mp4', kind: 'video', ext: 'mp4', size: 152003000, ago: 58, duration: 412, dims: [1920, 1080], junk: true,
     title: 'Tutorial: replacing a bike chain', scene: 'workshop',
@@ -201,7 +205,7 @@ const SAMPLE = [
     speech: [[2, 'Okay, next we deploy the staging server and check the dashboard.'], [5.5, 'Everything is green.']], tags: ['work'] },
 
   // ---------------------------------------------------------------- code
-  { rel: 'Code/billing/final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 1822, ago: 8, junk: true, title: 'Invoice parser: turn supplier invoices into line items',
+  { rel: 'Code/billing/final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 1822, ago: 8, junk: true, title: 'Invoice parser for supplier invoices',
     content: '"""Invoice parser: turn supplier invoices into line items."""\nimport re\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass InvoiceLine:\n    description: str\n    amount_cents: int\n\n\ndef parse_invoice(text: str) -> list[InvoiceLine]:\n    """Return the line items of an invoice."""\n    out = []\n    for m in re.finditer(r"^(.+?)\\s+€([\\d,.]+)$", text, re.M):\n        out.append(InvoiceLine(m.group(1).strip(), round(float(m.group(2).replace(",", "")) * 100)))\n    return out\n\n\ndef total_cents(lines: list[InvoiceLine]) -> int:\n    return sum(line.amount_cents for line in lines)\n', tags: ['work'] },
   { rel: 'Code/billing/test_final_v2.py', kind: 'code', ext: 'py', lang: 'python', size: 640, ago: 8,
     content: 'from final_v2 import parse_invoice, total_cents\n\n\ndef test_parse_invoice_reads_two_lines():\n    lines = parse_invoice("Website redesign   €980.00\\nHosting   €260.00")\n    assert total_cents(lines) == 124000\n' },
@@ -228,8 +232,15 @@ const SAMPLE = [
   { rel: 'Downloads/Archive.zip', kind: 'archive', ext: 'zip', size: 312000000, ago: 180, junk: true, title: 'Wedding photos — Rita & João (142 files)',
     content: 'Rita & João wedding/IMG_0001.JPG\nRita & João wedding/IMG_0002.JPG\nRita & João wedding/speeches.m4a\nRita & João wedding/menu.pdf' },
   { rel: 'Downloads/backup-2024.zip', kind: 'archive', ext: 'zip', size: 52428800, ago: 700, content: 'backup-2024/contacts.vcf\nbackup-2024/photos/IMG_0001.JPG' },
-  { rel: 'Downloads/locked.pdf', kind: 'pdf', ext: 'pdf', size: 65536, ago: 80, error: 'E_ENCRYPTED' },
+  { rel: 'Downloads/tickets (2).pdf', kind: 'pdf', ext: 'pdf', size: 65536, ago: 7, junk: true, title: 'Concert tickets — Harbour Nights, 23 January',
+    content: ['Harbour Nights · 2 tickets\nPelican Brass, live at the Lighthouse\nFriday 23 January 2027 · doors 20:00\nOrder HN-20817 · Row D, seats 11 and 12'], tags: ['music'] },
 ];
+
+const SORT_VALUES = ['relevance', 'newest', 'largest', 'name'];
+/** Added to the library most recently, newest first (the rest was there from the start). */
+const ADDED = ['Pictures/2026/IMG_5102.HEIC', 'Documents/Work/final_FINAL_v3.pptx', 'Pictures/IMG_6610.jpg', 'Desktop/Screenshot 2026-11-28 at 21.40.03.png',
+  'Pictures/2026/IMG_5398.jpg', 'Movies/Screen Recording 2026-12-01 at 10.14.22.mov', 'Pictures/IMG_3377.JPG', 'Documents/Receipts/Receipt-Mercado-Azul-2026-12-01.pdf',
+  'Design/Untitled-1.psd', 'Pictures/2026/IMG_5103.HEIC', 'Voice Memos/recording.m4a', 'Desktop/Screen Shot 2025-06-03 at 18.20.01.png'];
 
 const SHELVES = [
   { id: 'starred', label: 'Starred', query: 'is:favorite' },
@@ -248,24 +259,46 @@ const EXAMPLES = [
   { kind: 'code', label: 'Code', query: 'parse_invoice' },
   { kind: 'video_text', label: 'On screen in a video', query: 'quota exceeded' },
 ];
+/** The searches the empty search field suggests in turn (info.examples). Each finds something (tests). */
+export const DEMO_QUERIES = Object.freeze(['wifi password', 'blue drawer', 'quota exceeded', 'puppy by the ocean', 'what I pay for power', 'invoice parser', 'receipts last 30 days']);
+
+// Words that mean nearly the same, standing in for the real engine's meaning and photo models. A search whose words
+// are all covered by a file's own words or by a related one finds that file too.
+const RELATED = [
+  ['power', 'energy', 'electricity', 'electric', 'kwh'], ['pay', 'paying', 'cost', 'costs', 'price', 'bill', 'bills', 'due', 'total', 'owe'],
+  ['apartment', 'lease', 'rent', 'renting'], ['contract', 'agreement', 'lease', 'signed'],
+  ['puppy', 'dog', 'doggo', 'collie', 'luna'], ['jab', 'jabs', 'shot', 'shots', 'vaccine', 'vaccination', 'rabies', 'booster'],
+  ['flight', 'plane', 'flying', 'boarding', 'airline'], ['ticket', 'tickets', 'pass'], ['ocean', 'sea', 'beach', 'seaside', 'coast'],
+  ['snowy', 'snow', 'peak', 'peaks', 'mountain', 'mountains', 'hills'], ['lake', 'water'], ['dusk', 'evening', 'sunset', 'sundown'],
+  ['car', 'vehicle', 'motor'], ['cover', 'insurance', 'policy'], ['job', 'role', 'applying', 'application', 'career'],
+  ['cake', 'dessert', 'baking', 'bake', 'pudding'], ['restaurant', 'menu', 'dinner', 'lunch', 'eating', 'grilled'], ['gig', 'concert', 'live', 'show', 'band'],
+  ['bicycle', 'bike', 'cycling'], ['repair', 'repairing', 'fixing', 'replacing', 'replace'], ['heating', 'boiler', 'radiator'],
+];
+const FILLER = new Set(['what', 'where', 'when', 'who', 'how', 'much', 'many', 'do', 'does', 'did', 'i', 'we', 'my', 'our', 'me', 'us', 'are', 'was', 'were', 'about', 'from', 'some', 'that', 'this', 'have',
+  'photo', 'photos', 'picture', 'pictures', 'file', 'files', 'find', 'show']);
 const MODELS = [
   { id: 'tesseract-eng', label: 'Text in images', purpose: 'Reads text in screenshots, photos and scans',
-    bytes: 4113088, downloadBytes: 0, host: 'this site', licence: 'Apache-2.0', bundle: true, state: 'ready' },
-  { id: 'whisper-tiny.en', label: 'Speech (English)', purpose: 'Turns speech in recordings and videos into searchable text',
-    bytes: 43534389, downloadBytes: 0, host: 'this site', licence: 'MIT', bundle: true, state: 'ready' },
-  { id: 'mobileclip-s0', label: 'Things in photos', purpose: 'Recognises things in photos (dog, beach, receipt…)',
-    bytes: 45000000, downloadBytes: 0, host: 'this site', licence: 'Apple Sample Code', bundle: false, state: 'ready' },
-];
+    bytes: 4113088, licence: 'Apache-2.0', bundle: true, feature: 'ocr' },
+  { id: 'potion-base-8M', label: 'Meaning search', purpose: 'Finds files by what they mean, not only the words they use',
+    bytes: 7898627, licence: 'MIT', bundle: false, feature: 'meaning', auto: true },
+  { id: 'tinyclip-39m', label: 'Photo search', purpose: 'Finds photos by what they show (a dog on a beach, a receipt, a whiteboard)',
+    bytes: 88383814, licence: 'MIT', bundle: true, feature: 'photos' },
+  { id: 'moonshine-base', label: 'Clearer speech (English)', purpose: 'Turns English speech in recordings and videos into searchable text',
+    bytes: 86910235, licence: 'MIT', bundle: true, feature: 'speech' },
+].map((m) => ({ downloadBytes: 0, host: 'this site', state: 'ready', auto: false, role: 'primary', ...m }));
 const DEFAULT_SETTINGS = {
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': true,
   'home.examplesDismissed': false, 'reading.ocrLanguages': ['en-US'], 'reading.pauseOnBattery': false,
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': true,
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
+  'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': [],
 };
+const isStrings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const SETTING_CHECKS = {
-  'ui.sort': (v) => v === 'relevance' || v === 'newest', 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
+  'ui.sort': (v) => SORT_VALUES.includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
   'log.level': (v) => ['debug', 'info', 'warning', 'error'].includes(v),
   'reading.ocrLanguages': (v) => Array.isArray(v) && v.length > 0 && v.length <= 20,
+  'search.recent': isStrings, 'ui.sidebarCollapsed': isStrings, 'saved.seenAt': (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v),
 };
 const MIME = { png: 'image/png', jpg: 'image/jpeg', heic: 'image/heic', psd: 'image/vnd.adobe.photoshop', pdf: 'application/pdf',
   m4a: 'audio/mp4', mp3: 'audio/mpeg', mov: 'video/quicktime', mp4: 'video/mp4', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -294,14 +327,25 @@ function symbolsOf(text, lang) {
   return out;
 }
 
-/** Normalised boxes for drawn OCR lines: first line a little larger, width from the character count. */
-function layoutLines(lines, at, aspect) {
+/** Rough width of a drawn line in em: the system sans by letter class, monospace and marker by count. Close enough (a few
+ *  per cent) for boxes that must sit on the drawn text. */
+function textWidth(line, font = 'sans', bold = false) {
+  if (font === 'mono') return cps(line).length * 0.602;
+  let w = 0;
+  for (const ch of cps(line)) {
+    w += /[iljI.,:;'|!·]/.test(ch) ? 0.27 : /[ ftr()\-]/.test(ch) ? 0.33 : /[mwMW@%→—]/.test(ch) ? 0.86 : /[A-ZÀ-Þ&€]/.test(ch) ? 0.68 : /\d/.test(ch) ? 0.6 : 0.55;
+  }
+  return w * (font === 'hand' ? 0.86 : font === 'serif' ? 0.97 : 1) * (bold ? 1.05 : 1);
+}
+
+/** Normalised boxes for drawn OCR lines: the first line a little larger and bold, widths as the text is drawn. */
+function layoutLines(lines, at, aspect, { font = 'sans', bold = false } = {}) {
   const [x0, y0, lh, gap] = at;
   const boxes = [];
   let y = y0;
   lines.forEach((line, i) => {
     const h = i === 0 ? lh * 1.25 : lh;
-    const w = Math.min(0.98 - x0, (cps(line).length * 0.56 * h) / aspect + 0.01);
+    const w = Math.min(0.99 - x0, (textWidth(line, font, bold || i === 0) * 0.78 * h) / aspect);
     boxes.push([round4(x0), round4(y), round4(w), round4(h)]);
     y += h + gap;
   });
@@ -322,13 +366,14 @@ function joinSegments(parts, extra, sep = '\n') {
   return { text, segs };
 }
 
-const FRAME_Y = { top: 0.08, mid: 0.44, low: 0.82 };
+const FRAME_Y = { top: 0.075, mid: 0.44, low: 0.82 };
 
 function buildFile(s, id, now, rootName, relToId) {
   const name = s.rel.split('/').pop();
   const folderRel = s.rel.includes('/') ? s.rel.slice(0, s.rel.lastIndexOf('/')) : '';
   const base = '/' + rootName;
   let date = Math.round(now - s.ago * DAY);
+  const added = ADDED.indexOf(s.rel);
   if (s.ago >= 1) { const d = new Date(date * 1000); d.setHours(8 + ((id * 7) % 13), (id * 17) % 60, (id * 31) % 60, 0); date = Math.floor(d.getTime() / 1000); }
   const [w, h] = s.dims || [null, null];
   const aspect = w && h ? w / h : (s.kind === 'video' ? 16 / 9 : 4 / 3);
@@ -343,14 +388,14 @@ function buildFile(s, id, now, rootName, relToId) {
     if (s.kind === 'presentation') pages = 1;
   }
   if (s.ocr) {
-    const boxes = layoutLines(s.ocr, s.at || [0.08, 0.2, 0.06, 0.05], aspect);
+    const boxes = layoutLines(s.ocr, s.at || [0.08, 0.2, 0.06, 0.05], aspect, { font: { receipt: 'mono', whiteboard: 'hand', menu: 'serif' }[s.scene] || 'sans', bold: s.scene === 'sign' || s.scene === 'poster' });
     const j = joinSegments(s.ocr, (i) => ({ box: boxes[i] }));
     text.ocr = j.text; segs.ocr = j.segs;
   }
   if (s.scan) {
     const lines = [], extra = [];
     s.scan.forEach((pg, p) => {
-      const boxes = layoutLines(pg, [0.12, 0.1, 0.035, 0.03], 1 / 1.414);
+      const boxes = layoutLines(pg, [0.12, 0.1, 0.032, 0.02], 1 / 1.414, { font: 'serif' });
       pg.forEach((line, i) => { lines.push(line); extra.push({ page: p + 1, box: boxes[i] }); });
     });
     const j = joinSegments(lines, (i) => extra[i]);
@@ -360,7 +405,7 @@ function buildFile(s, id, now, rootName, relToId) {
     const j = joinSegments(s.frames.map((f) => f[1]), (i) => {
       const [t, line, pos] = s.frames[i];
       const lh = 0.075;
-      const bw = Math.min(0.9, (cps(line).length * 0.56 * lh) / aspect + 0.01);
+      const bw = Math.min(0.9, (textWidth(line, 'sans', true) * 0.78 * lh) / aspect);
       return { t, box: [round4((1 - bw) / 2), FRAME_Y[pos] || 0.44, round4(bw), lh] };
     });
     text.ocr = j.text; segs.ocr = j.segs;
@@ -380,7 +425,7 @@ function buildFile(s, id, now, rootName, relToId) {
     suggestedTags: [...(s.suggested || [])], symbols: s.kind === 'code' ? symbolsOf(text.content, s.lang) : [],
     categories: [...(s.cats || [])], dupOf: s.dupOf ? relToId.get(s.dupOf) || null : null, scene: s.scene || null,
     meta: s.meta || [s.camera, s.duration ? null : null].filter(Boolean).join(' · '),
-    text, segs, frames: s.frames || null, mime: MIME[s.ext] || null, lastOpened: null,
+    text, segs, frames: s.frames || null, mime: MIME[s.ext] || null, lastOpened: null, firstSeen: added >= 0 ? now - 600 * (added + 1) : now - 60 * DAY - id,
   };
 }
 
@@ -568,89 +613,197 @@ export function snippet(text, ranges, max = 200, anchor = null) {
 }
 
 // ------------------------------------------------------------------ SVG art (thumbnails, originals, pages, frames)
+// Everything is drawn from the sample text, so OCR boxes and on-screen text line up with the picture. No filters and no
+// textLength tricks: soft shadows are stacked translucent shapes, and boxes come from textWidth() below.
 const FONT = "-apple-system, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', serif";
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 const HAND = "'Marker Felt', 'Comic Sans MS', 'Chalkboard SE', cursive";
+const LINE_FS = 0.78;                 // font size as a share of a line box's height
 
 function svgUrl(body, vw, vh, w, h) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="0 0 ${vw} ${round4(vh)}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-function textAt(line, box, vw, vh, { fill = '#1d1d1f', font = FONT, weight = 400, anchor = null } = {}) {
-  const [x, y, w, h] = box;
-  const fs = h * vh * 0.78;
-  return `<text x="${round4(x * vw)}" y="${round4((y + h * 0.8) * vh)}" font-family="${esc(font)}" font-size="${round4(fs)}" font-weight="${weight}" fill="${fill}" textLength="${round4(w * vw * 0.97)}" lengthAdjust="spacingAndGlyphs"${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(line)}</text>`;
+function textAt(line, box, vw, vh, { fill = '#1d1d1f', font = FONT, weight = 400 } = {}) {
+  const [x, y, , h] = box;
+  return `<text x="${round4(x * vw)}" y="${round4((y + h * 0.77) * vh)}" font-family="${esc(font)}" font-size="${round4(h * vh * LINE_FS)}" font-weight="${weight}" fill="${fill}" xml:space="preserve">${esc(line)}</text>`;
 }
 
+/** Rectangle in viewBox units. */
+const R = (x, y, w, h, fill, extra = '') => `<rect x="${round4(x)}" y="${round4(y)}" width="${round4(w)}" height="${round4(h)}" fill="${fill}" ${extra}/>`;
+const G = (id, stops, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
+const RG = (id, stops) => `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('')}</radialGradient>`;
+/** A soft drop shadow: a few translucent copies, each larger. */
+const shadow = (x, y, w, h, r = 6, s = 1) => [14, 9, 5, 2].map((d) => R(x - d * s * 0.5, y + d * s * 0.6, w + d * s, h + d * s * 0.6, '#1a1206', `rx="${r + d * s * 0.5}" opacity=".055"`)).join('');
+
+/** Border collie, sitting, seen from the side; (x, y) = ground under the front paws, s = height. */
+function dogArt(x, y, s) {
+  const p = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
+  return `<g transform="translate(${round4(x)} ${round4(y)}) scale(${round4(s / 100)})">`
+    + '<ellipse cx="-14" cy="1" rx="44" ry="5" fill="#5b4020" opacity=".28"/>'
+    + p('M-46 -4 C-66 -2 -74 -12 -70 -22 C-66 -13 -56 -12 -44 -14 Z', '#201c1d')                                      // tail
+    + p('M-72 -22 C-75 -16 -73 -10 -68 -7 C-68 -13 -69 -18 -70 -22 Z', '#f6f1ea')                                      // its white tip
+    + p('M-50 -2 C-58 -26 -40 -50 -20 -60 C-10 -66 4 -62 6 -50 C9 -36 8 -16 6 -1 L-4 -1 C-6 -10 -8 -16 -12 -18 C-14 -10 -20 -3 -26 -1 Z', '#262223') // body
+    + p('M-3 -58 C8 -56 11 -44 9 -32 C8 -22 7 -10 8 -1 L-4 -1 C-5 -18 -8 -40 -3 -58 Z', '#f6f1ea')                    // chest and front leg
+    + p('M-46 -1 C-52 -18 -36 -28 -24 -20 C-14 -13 -16 -2 -22 -1 Z', '#312b2c')                                        // thigh
+    + p('M-34 -1 C-32 -7 -20 -7 -12 -1 Z', '#f6f1ea') + p('M-5 -1 C-3 -6 8 -6 12 -1 Z', '#fffaf3')                     // paws
+    + p('M-18 -62 C-22 -80 -8 -94 6 -90 C14 -88 18 -80 20 -76 C27 -75 33 -73 33 -69 C33 -64 24 -61 16 -61 C10 -54 -10 -52 -18 -62 Z', '#262223') // head
+    + p('M10 -88 C14 -84 17 -78 20 -76 C27 -75 33 -73 33 -69 C33 -64 24 -61 16 -61 C12 -66 9 -78 10 -88 Z', '#f6f1ea') // blaze and muzzle
+    + '<ellipse cx="32" cy="-71.5" rx="3" ry="2.4" fill="#151213"/><circle cx="8.5" cy="-77" r="2.1" fill="#120e0e"/><circle cx="9.2" cy="-77.7" r=".7" fill="#fff"/>'
+    + p('M-8 -88 C-18 -98 -24 -92 -22 -78 C-20 -68 -12 -68 -8 -76 Z', '#171415')                                       // ear
+    + p('M17 -62 C22 -62 24 -57 21 -54 C18 -54 16 -57 17 -62 Z', '#e9808a')                                            // tongue
+    + p('M-17 -62 C-10 -55 6 -54 13 -60 L12 -56 C4 -50 -10 -51 -18 -58 Z', '#d8453a')                                  // collar
+    + '</g>';
+}
+
+const pine = (x, y, s, c) => `<path d="M${x} ${y - s} L${x + s * 0.22} ${y - s * 0.55} H${x + s * 0.12} L${x + s * 0.32} ${y - s * 0.2} H${x + s * 0.16} L${x + s * 0.38} ${y} H${x - s * 0.38} L${x - s * 0.16} ${y - s * 0.2} H${x - s * 0.32} L${x - s * 0.12} ${y - s * 0.55} H${x - s * 0.22} Z" fill="${c}"/>`;
+const cloud = (x, y, s, o = 0.85) => `<g fill="#fff" opacity="${o}"><ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s * 0.22}"/><ellipse cx="${x - s * 0.3}" cy="${y - s * 0.16}" rx="${s * 0.38}" ry="${s * 0.24}"/><ellipse cx="${x + s * 0.2}" cy="${y - s * 0.24}" rx="${s * 0.46}" ry="${s * 0.32}"/></g>`;
+
 function sceneArt(scene, vw, vh) {
+  const all = (fill) => R(0, 0, vw, vh, fill);
   switch (scene) {
-    case 'beach-dog': case 'beach':
-      return `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc9f2"/><stop offset="1" stop-color="#d9eefb"/></linearGradient></defs>
-<rect width="${vw}" height="${vh}" fill="url(#s)"/><circle cx="${vw * 0.8}" cy="${vh * 0.18}" r="${vh * 0.08}" fill="#fff5c2"/>
-<rect y="${vh * 0.45}" width="${vw}" height="${vh * 0.2}" fill="#3f8fc2"/><path d="M0 ${vh * 0.6} Q ${vw * 0.25} ${vh * 0.56} ${vw * 0.5} ${vh * 0.61} T ${vw} ${vh * 0.6} V ${vh} H 0 Z" fill="#e9d3a5"/>
-${scene === 'beach-dog' ? `<g fill="#3b2a20"><ellipse cx="${vw * 0.45}" cy="${vh * 0.72}" rx="${vw * 0.11}" ry="${vh * 0.06}"/><circle cx="${vw * 0.57}" cy="${vh * 0.64}" r="${vh * 0.055}"/><ellipse cx="${vw * 0.6}" cy="${vh * 0.6}" rx="${vh * 0.02}" ry="${vh * 0.04}" fill="#2a1d16"/>
-<rect x="${vw * 0.37}" y="${vh * 0.74}" width="${vw * 0.02}" height="${vh * 0.1}"/><rect x="${vw * 0.51}" y="${vh * 0.74}" width="${vw * 0.02}" height="${vh * 0.1}"/><path d="M ${vw * 0.34} ${vh * 0.7} q -${vw * 0.05} -${vh * 0.06} -${vw * 0.07} -${vh * 0.02}" stroke="#3b2a20" stroke-width="${vh * 0.02}" fill="none"/></g>
-<circle cx="${vw * 0.7}" cy="${vh * 0.82}" r="${vh * 0.025}" fill="#d8f04a"/>` : ''}`;
+    case 'beach-dog': case 'beach': case 'beach-fetch': {
+      const h = vh * 0.46;                                       // horizon
+      const fetch = scene === 'beach-fetch';
+      return `<defs>${G('s', fetch ? [[0, '#5da9e0'], [1, '#d8eefa']] : [[0, '#6fb4e6'], [0.65, '#c8e5f5'], [1, '#fdeccb']])}${G('w', [[0, '#2f86b4'], [0.7, '#59b3c8'], [1, '#a5dcd8']])}${G('b', [[0, '#d9bd88'], [0.25, '#ecd6a8'], [1, '#d6b57c']])}${RG('u', [[0, '#fffbe6', 1], [0.25, '#fff3c4', 0.85], [1, '#fff3c4', 0]])}</defs>`
+        + all('url(#s)') + `<circle cx="${vw * 0.8}" cy="${vh * 0.17}" r="${vh * 0.26}" fill="url(#u)"/>` + cloud(vw * 0.24, vh * 0.17, vh * 0.17, 0.8) + cloud(vw * 0.55, vh * 0.29, vh * 0.1, 0.55)
+        + R(0, h, vw, vh * 0.24, 'url(#w)')
+        + `<path d="M${vw * 0.68} ${h} C${vw * 0.76} ${h - vh * 0.05} ${vw * 0.86} ${h - vh * 0.075} ${vw} ${h - vh * 0.09} V${h} Z" fill="#7f9c8d"/>`
+        + `<g stroke="#fff" stroke-linecap="round" fill="none" opacity=".5" stroke-width="${vh * 0.004}">${[[0.1, 0.5, 0.1], [0.34, 0.53, 0.07], [0.58, 0.505, 0.12], [0.82, 0.54, 0.09], [0.2, 0.565, 0.09], [0.66, 0.57, 0.1]].map(([x, y, l]) => `<path d="M${vw * x} ${vh * y} h${vw * l}"/>`).join('')}</g>`
+        + `<path d="M0 ${vh * 0.64} Q${vw * 0.22} ${vh * 0.595} ${vw * 0.48} ${vh * 0.645} T${vw} ${vh * 0.625} V${vh} H0 Z" fill="#fff" opacity=".85"/>`
+        + `<path d="M0 ${vh * 0.655} Q${vw * 0.22} ${vh * 0.612} ${vw * 0.48} ${vh * 0.662} T${vw} ${vh * 0.642} V${vh} H0 Z" fill="#b99b68"/>`
+        + `<path d="M0 ${vh * 0.7} Q${vw * 0.26} ${vh * 0.65} ${vw * 0.52} ${vh * 0.7} T${vw} ${vh * 0.69} V${vh} H0 Z" fill="url(#b)"/>`
+        + `<g fill="#a98a55" opacity=".35">${[[0.12, 0.86], [0.17, 0.89], [0.22, 0.865], [0.27, 0.9], [0.72, 0.93], [0.88, 0.82], [0.93, 0.9]].map(([x, y]) => `<ellipse cx="${vw * x}" cy="${vh * y}" rx="${vh * 0.012}" ry="${vh * 0.005}"/>`).join('')}</g>`
+        + (scene === 'beach' ? '' : dogArt(vw * (fetch ? 0.4 : 0.5), vh * (fetch ? 0.9 : 0.89), vh * (fetch ? 0.44 : 0.5))
+          + `<ellipse cx="${vw * 0.73}" cy="${vh * 0.872}" rx="${vh * 0.032}" ry="${vh * 0.008}" fill="#7a5f33" opacity=".35"/><circle cx="${vw * 0.725}" cy="${vh * 0.848}" r="${vh * 0.026}" fill="#d5ea3c"/><path d="M${vw * 0.725 - vh * 0.022} ${vh * 0.838} q${vh * 0.02} ${vh * 0.012} ${vh * 0.044} ${vh * 0.004}" stroke="#fff" stroke-width="${vh * 0.005}" fill="none"/>`);
+    }
     case 'sunset':
-      return `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b2a6b"/><stop offset=".5" stop-color="#f08a4b"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs>
-<rect width="${vw}" height="${vh}" fill="url(#s)"/><circle cx="${vw * 0.5}" cy="${vh * 0.58}" r="${vh * 0.12}" fill="#fff0b3"/><rect y="${vh * 0.6}" width="${vw}" height="${vh * 0.4}" fill="#2d3e66"/>
-<g stroke="#ffcf87" stroke-width="${vh * 0.008}" opacity=".7"><line x1="${vw * 0.4}" y1="${vh * 0.66}" x2="${vw * 0.6}" y2="${vh * 0.66}"/><line x1="${vw * 0.43}" y1="${vh * 0.72}" x2="${vw * 0.57}" y2="${vh * 0.72}"/><line x1="${vw * 0.46}" y1="${vh * 0.78}" x2="${vw * 0.54}" y2="${vh * 0.78}"/></g>`;
+      return `<defs>${G('s', [[0, '#2c2352'], [0.32, '#8d3f77'], [0.62, '#f0825a'], [1, '#ffd58a']])}${G('w', [[0, '#c96a5a'], [0.2, '#6d4168'], [1, '#1c1c3c']])}${RG('u', [[0, '#fff6d8', 1], [0.2, '#ffe2a0', 0.9], [1, '#ff9e5e', 0]])}</defs>`
+        + R(0, 0, vw, vh * 0.61, 'url(#s)') + `<circle cx="${vw * 0.56}" cy="${vh * 0.56}" r="${vh * 0.34}" fill="url(#u)"/><circle cx="${vw * 0.56}" cy="${vh * 0.55}" r="${vh * 0.075}" fill="#fff4cf"/>`
+        + `<g fill="#ffb27a" opacity=".45"><path d="M0 ${vh * 0.24} q${vw * 0.2} -${vh * 0.03} ${vw * 0.42} 0 q-${vw * 0.2} ${vh * 0.028} -${vw * 0.42} 0"/><path d="M${vw * 0.5} ${vh * 0.17} q${vw * 0.24} -${vh * 0.028} ${vw * 0.5} ${vh * 0.004} q-${vw * 0.26} ${vh * 0.025} -${vw * 0.5} -${vh * 0.004}"/><path d="M${vw * 0.16} ${vh * 0.37} q${vw * 0.16} -${vh * 0.022} ${vw * 0.34} 0 q-${vw * 0.16} ${vh * 0.02} -${vw * 0.34} 0"/></g>`
+        + R(0, vh * 0.6, vw, vh * 0.4, 'url(#w)')
+        + `<g fill="#ffdca0">${[[0.12, 0.62, 0.8], [0.1, 0.655, 0.6], [0.13, 0.69, 0.5], [0.085, 0.73, 0.42], [0.11, 0.775, 0.34], [0.07, 0.82, 0.26], [0.09, 0.87, 0.18]].map(([w, y, o]) => `<rect x="${vw * (0.56 - w / 2)}" y="${vh * y}" width="${vw * w}" height="${vh * 0.011}" rx="${vh * 0.005}" opacity="${o}"/>`).join('')}</g>`
+        + `<path d="M0 ${vh * 0.42} C${vw * 0.07} ${vh * 0.42} ${vw * 0.1} ${vh * 0.5} ${vw * 0.17} ${vh * 0.52} C${vw * 0.24} ${vh * 0.54} ${vw * 0.26} ${vh * 0.6} ${vw * 0.31} ${vh * 0.605} H0 Z" fill="#241a3a"/><path d="M${vw * 0.055} ${vh * 0.425} l${vw * 0.006} -${vh * 0.12} h${vw * 0.018} l${vw * 0.006} ${vh * 0.14} Z" fill="#1b132e"/><circle cx="${vw * 0.07}" cy="${vh * 0.295}" r="${vh * 0.012}" fill="#ffe9a8"/>`
+        + `<g stroke="#2a1b3f" stroke-width="${vh * 0.006}" fill="none" stroke-linecap="round"><path d="M${vw * 0.72} ${vh * 0.3} q${vw * 0.014} -${vh * 0.018} ${vw * 0.026} 0 q${vw * 0.014} -${vh * 0.018} ${vw * 0.026} 0"/><path d="M${vw * 0.8} ${vh * 0.24} q${vw * 0.01} -${vh * 0.013} ${vw * 0.019} 0 q${vw * 0.01} -${vh * 0.013} ${vw * 0.019} 0"/></g>`;
     case 'mountain':
-      return `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7d3f5"/><stop offset="1" stop-color="#e8f4fb"/></linearGradient></defs>
-<rect width="${vw}" height="${vh}" fill="url(#s)"/><path d="M0 ${vh * 0.62} L ${vw * 0.28} ${vh * 0.22} L ${vw * 0.45} ${vh * 0.45} L ${vw * 0.62} ${vh * 0.15} L ${vw} ${vh * 0.6} Z" fill="#6c7a89"/>
-<path d="M ${vw * 0.56} ${vh * 0.24} L ${vw * 0.62} ${vh * 0.15} L ${vw * 0.69} ${vh * 0.26} Z M ${vw * 0.23} ${vh * 0.3} L ${vw * 0.28} ${vh * 0.22} L ${vw * 0.33} ${vh * 0.3} Z" fill="#fff"/>
-<rect y="${vh * 0.6}" width="${vw}" height="${vh * 0.2}" fill="#4c8fb5"/><rect y="${vh * 0.8}" width="${vw}" height="${vh * 0.2}" fill="#5b8a4a"/>`;
+      return `<defs>${G('s', [[0, '#6eaedb'], [1, '#f1f3ea']])}${G('m', [[0, '#5d7387'], [1, '#8fa5b0']])}${G('f', [[0, '#41586a'], [1, '#5f7a7f']])}${G('w', [[0, '#8fb6c1'], [0.5, '#4a8199'], [1, '#2c5a72']])}</defs>`
+        + all('url(#s)') + cloud(vw * 0.18, vh * 0.16, vh * 0.13, 0.75) + cloud(vw * 0.86, vh * 0.12, vh * 0.12, 0.6)
+        + `<path d="M0 ${vh * 0.5} L${vw * 0.14} ${vh * 0.36} L${vw * 0.24} ${vh * 0.43} L${vw * 0.4} ${vh * 0.27} L${vw * 0.56} ${vh * 0.44} L${vw * 0.8} ${vh * 0.3} L${vw} ${vh * 0.45} V${vh * 0.62} H0 Z" fill="#a9bfcb"/>`
+        + `<path d="M${vw * 0.02} ${vh * 0.62} L${vw * 0.34} ${vh * 0.24} L${vw * 0.5} ${vh * 0.45} L${vw * 0.66} ${vh * 0.14} L${vw * 1.02} ${vh * 0.62} Z" fill="url(#m)"/>`
+        + `<path d="M${vw * 0.66} ${vh * 0.14} L${vw * 0.768} ${vh * 0.285} L${vw * 0.735} ${vh * 0.275} L${vw * 0.71} ${vh * 0.325} L${vw * 0.675} ${vh * 0.262} L${vw * 0.645} ${vh * 0.31} L${vw * 0.608} ${vh * 0.24} Z M${vw * 0.34} ${vh * 0.24} L${vw * 0.415} ${vh * 0.338} L${vw * 0.375} ${vh * 0.322} L${vw * 0.35} ${vh * 0.365} L${vw * 0.32} ${vh * 0.315} L${vw * 0.285} ${vh * 0.305} Z" fill="#fbfdff"/>`
+        + `<path d="M${vw * 0.66} ${vh * 0.14} L${vw * 1.02} ${vh * 0.62} H${vw * 0.74} L${vw * 0.7} ${vh * 0.4} Z" fill="#2f4558" opacity=".22"/>`
+        + `<path d="M0 ${vh * 0.54} Q${vw * 0.2} ${vh * 0.5} ${vw * 0.36} ${vh * 0.59} T${vw} ${vh * 0.55} V${vh * 0.64} H0 Z" fill="url(#f)"/>`
+        + R(0, vh * 0.62, vw, vh * 0.38, 'url(#w)')
+        + `<path d="M${vw * 0.36} ${vh * 0.62} L${vw * 0.66} ${vh * 0.88} L${vw * 0.96} ${vh * 0.62} Z" fill="#35566b" opacity=".35"/><g stroke="#e4f2f4" stroke-width="${vh * 0.004}" opacity=".45" stroke-linecap="round">${[[0.3, 0.68, 0.18], [0.55, 0.72, 0.24], [0.2, 0.77, 0.14], [0.62, 0.8, 0.16], [0.4, 0.85, 0.2]].map(([x, y, l]) => `<path d="M${vw * x} ${vh * y} h${vw * l}"/>`).join('')}</g>`
+        + `<path d="M0 ${vh} V${vh * 0.8} Q${vw * 0.14} ${vh * 0.82} ${vw * 0.27} ${vh * 0.93} T${vw * 0.46} ${vh} Z" fill="#37543a"/>`
+        + [[0.03, 0.86, 0.34], [0.1, 0.88, 0.42], [0.17, 0.92, 0.3], [0.235, 0.96, 0.22]].map(([x, y, s]) => pine(vw * x, vh * y, vh * s, '#24402f')).join('')
+        + [[0.93, 1.02, 0.36], [0.985, 1.04, 0.5]].map(([x, y, s]) => pine(vw * x, vh * y, vh * s, '#1f382a')).join('');
     case 'workshop':
-      return `<rect width="${vw}" height="${vh}" fill="#2b2f36"/><circle cx="${vw * 0.32}" cy="${vh * 0.6}" r="${vh * 0.22}" fill="none" stroke="#9aa3ad" stroke-width="${vh * 0.02}"/>
-<circle cx="${vw * 0.68}" cy="${vh * 0.6}" r="${vh * 0.22}" fill="none" stroke="#9aa3ad" stroke-width="${vh * 0.02}"/><path d="M ${vw * 0.32} ${vh * 0.6} L ${vw * 0.45} ${vh * 0.35} L ${vw * 0.6} ${vh * 0.35} L ${vw * 0.68} ${vh * 0.6} M ${vw * 0.45} ${vh * 0.35} L ${vw * 0.5} ${vh * 0.6} L ${vw * 0.32} ${vh * 0.6}" stroke="#e05d44" stroke-width="${vh * 0.025}" fill="none"/>`;
-    case 'screen-video':
-      return `<rect width="${vw}" height="${vh}" fill="#101418"/><rect x="${vw * 0.04}" y="${vh * 0.04}" width="${vw * 0.92}" height="${vh * 0.92}" rx="${vh * 0.02}" fill="#1b222b"/>
-<g fill="#2b3644"><rect x="${vw * 0.08}" y="${vh * 0.22}" width="${vw * 0.25}" height="${vh * 0.14}" rx="6"/><rect x="${vw * 0.37}" y="${vh * 0.22}" width="${vw * 0.25}" height="${vh * 0.14}" rx="6"/><rect x="${vw * 0.66}" y="${vh * 0.22}" width="${vw * 0.25}" height="${vh * 0.14}" rx="6"/>
-<rect x="${vw * 0.08}" y="${vh * 0.62}" width="${vw * 0.83}" height="${vh * 0.12}" rx="6"/></g>`;
+      return `<defs>${G('b', [[0, '#3c4650'], [1, '#222a31']])}${G('t', [[0, '#8a6440'], [1, '#5f422a']])}</defs>` + all('url(#b)')
+        + `<g fill="#515d68">${[0.08, 0.16, 0.24, 0.8, 0.88].map((x, i) => R(vw * x, vh * 0.1, vw * 0.014, vh * (0.2 + (i % 3) * 0.05), '#6b7884', `rx="${vw * 0.005}"`)).join('')}</g>`
+        + R(0, vh * 0.86, vw, vh * 0.14, 'url(#t)')
+        + [0.33, 0.67].map((x) => `<g fill="none"><circle cx="${vw * x}" cy="${vh * 0.62}" r="${vh * 0.235}" stroke="#14181c" stroke-width="${vh * 0.026}"/><circle cx="${vw * x}" cy="${vh * 0.62}" r="${vh * 0.215}" stroke="#b9c3cc" stroke-width="${vh * 0.007}"/><g stroke="#aab4bd" stroke-width="${vh * 0.0022}" opacity=".7">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${round4(vw * x)} ${round4(vh * 0.62)} l${round4(Math.cos(a) * vh * 0.21)} ${round4(Math.sin(a) * vh * 0.21)}"/>`; }).join('')}</g><circle cx="${vw * x}" cy="${vh * 0.62}" r="${vh * 0.022}" fill="#dfe5ea"/></g>`).join('')
+        + `<g fill="none" stroke="#e8623f" stroke-width="${vh * 0.026}" stroke-linejoin="round" stroke-linecap="round"><path d="M${vw * 0.33} ${vh * 0.62} L${vw * 0.43} ${vh * 0.34} L${vw * 0.49} ${vh * 0.62} Z M${vw * 0.43} ${vh * 0.34} L${vw * 0.625} ${vh * 0.34} L${vw * 0.49} ${vh * 0.62} M${vw * 0.61} ${vh * 0.25} L${vw * 0.67} ${vh * 0.62}"/></g>`
+        + `<g stroke="#1a1e22" stroke-width="${vh * 0.024}" stroke-linecap="round" fill="none"><path d="M${vw * 0.395} ${vh * 0.265} h${vw * 0.06}"/><path d="M${vw * 0.6} ${vh * 0.25} h${vw * 0.05} q${vw * 0.02} ${vh * 0.05} -${vw * 0.012} ${vh * 0.06}"/></g><path d="M${vw * 0.43} ${vh * 0.34} l-${vw * 0.006} -${vh * 0.07}" stroke="#c9d1d8" stroke-width="${vh * 0.014}"/>`
+        + `<circle cx="${vw * 0.49}" cy="${vh * 0.62}" r="${vh * 0.052}" fill="none" stroke="#d6a640" stroke-width="${vh * 0.012}"/><path d="M${vw * 0.33} ${vh * 0.597} L${vw * 0.49} ${vh * 0.567} M${vw * 0.33} ${vh * 0.643} L${vw * 0.49} ${vh * 0.673}" stroke="#d6a640" stroke-width="${vh * 0.007}"/>`;
+    case 'screen-video': {
+      const card = (x, y, w, h) => R(vw * x, vh * y, vw * w, vh * h, '#1f2833', `rx="${vh * 0.018}" stroke="#2f3b49" stroke-width="1"`);
+      const bars = [0.3, 0.42, 0.36, 0.55, 0.5, 0.66, 0.72, 0.84, 0.95, 1];
+      return `<defs>${G('b', [[0, '#141b24'], [1, '#0d1218']])}${G('c', [[0, '#5aa9ff'], [1, '#2b6fd0']])}</defs>` + all('url(#b)')
+        + R(0, 0, vw * 0.16, vh, '#18202a') + `<circle cx="${vw * 0.04}" cy="${vh * 0.085}" r="${vh * 0.022}" fill="#5aa9ff"/>` + R(vw * 0.062, vh * 0.073, vw * 0.066, vh * 0.024, '#5a6878', 'rx="4"')
+        + [0.18, 0.25, 0.32, 0.39, 0.46].map((y, i) => (i === 1 ? R(vw * 0.014, vh * (y - 0.018), vw * 0.132, vh * 0.056, '#26384d', `rx="${vh * 0.012}"`) : '') + R(vw * 0.028, vh * y, vh * 0.02, vh * 0.02, i === 1 ? '#5aa9ff' : '#46525f', 'rx="3"') + R(vw * 0.05, vh * (y + 0.002), vw * (0.06 + (i % 3) * 0.012), vh * 0.016, i === 1 ? '#c5dcf5' : '#46525f', 'rx="3"')).join('')
+        + card(0.19, 0.2, 0.24, 0.17) + card(0.455, 0.2, 0.24, 0.17) + card(0.72, 0.2, 0.24, 0.17)
+        + [[0.19, '#3dd68c'], [0.455, '#5aa9ff'], [0.72, '#ffb340']].map(([x, c]) => R(vw * (x + 0.018), vh * 0.232, vw * 0.07, vh * 0.014, '#5a6878', 'rx="3"') + R(vw * (x + 0.018), vh * 0.268, vw * 0.1, vh * 0.036, '#dbe5ef', 'rx="4"') + R(vw * (x + 0.018), vh * 0.33, vw * 0.2, vh * 0.012, '#2f3b49', 'rx="3"') + R(vw * (x + 0.018), vh * 0.33, vw * (x > 0.7 ? 0.19 : 0.12), vh * 0.012, c, 'rx="3"')).join('')
+        + card(0.19, 0.58, 0.77, 0.34) + bars.map((b, i) => R(vw * (0.215 + i * 0.0735), vh * (0.89 - 0.27 * b), vw * 0.05, vh * 0.27 * b, i > 7 ? '#ff7a6b' : 'url(#c)', 'rx="4"')).join('');
+    }
     default:
-      return `<rect width="${vw}" height="${vh}" fill="#c9c2b6"/>`;
+      return all('#c9c2b6');
   }
 }
+
+const wood = (vw, vh, a, b, line) => `<defs>${G('wd', [[0, a], [1, b]], 1, 1)}</defs>` + R(0, 0, vw, vh, 'url(#wd)')
+  + Array.from({ length: 7 }, (_, i) => `<path d="M0 ${vh * (0.07 + i * 0.145)} C${vw * 0.3} ${vh * (0.055 + i * 0.147)} ${vw * 0.65} ${vh * (0.09 + i * 0.143)} ${vw} ${vh * (0.068 + i * 0.146)}" stroke="${line}" stroke-width="2.5" fill="none" opacity=".38"/>`).join('');
 
 /** Paper / card / sign / board under drawn OCR lines. */
 function surfaceArt(f, vw, vh) {
   const boxes = (f.segs.ocr || []).map((s) => s.box).filter(Boolean);
-  const x0 = Math.min(...boxes.map((b) => b[0])) - 0.06, y0 = Math.min(...boxes.map((b) => b[1])) - 0.06;
-  const x1 = Math.max(...boxes.map((b) => b[0] + b[2])) + 0.06, y1 = Math.max(...boxes.map((b) => b[1] + b[3])) + 0.06;
-  const r = (x, y, w, h, fill, extra = '') => `<rect x="${round4(x * vw)}" y="${round4(y * vh)}" width="${round4(w * vw)}" height="${round4(h * vh)}" fill="${fill}" ${extra}/>`;
+  const x0 = Math.min(...boxes.map((b) => b[0])) * vw, y0 = Math.min(...boxes.map((b) => b[1])) * vh;
+  const x1 = Math.max(...boxes.map((b) => b[0] + b[2])) * vw, y1 = Math.max(...boxes.map((b) => b[1] + b[3])) * vh;
+  const sheet = (l, t, r, b, fill, rx = 4, extra = '') => shadow(x0 - l, y0 - t, x1 - x0 + l + r, y1 - y0 + t + b, rx) + R(x0 - l, y0 - t, x1 - x0 + l + r, y1 - y0 + t + b, fill, `rx="${rx}" ${extra}`);
   switch (f.scene) {
     case 'card':
-      return `<rect width="${vw}" height="${vh}" fill="#dfe3e6"/>${r(0, 0, 1, 1, '#e8ecef')}<circle cx="${vw * 0.86}" cy="${vh * 0.2}" r="${vh * 0.05}" fill="#d64545"/>`
-        + r(x0, y0, x1 - x0, y1 - y0, '#fffdf6', `rx="${vh * 0.01}" transform="rotate(-1.2 ${vw / 2} ${vh / 2})" stroke="#d9d2c0"`);
+      return `<defs>${G('fr', [[0, '#eef1f3'], [0.5, '#dfe4e8'], [1, '#c9d0d6']], 1, 0.35)}${G('ph', [[0, '#8ec5ea'], [0.55, '#e8d9b0'], [1, '#d9bf8a']])}</defs>` + R(0, 0, vw, vh, 'url(#fr)')
+        + R(0, vh * 0.945, vw, 3, '#a9b1b8') + R(0, vh * 0.95, vw, vh * 0.05, '#d3d9de')
+        + R(28, vh * 0.3, 22, vh * 0.46, '#b8c0c7', 'rx="11"') + R(32, vh * 0.3, 7, vh * 0.46, '#f4f6f8', 'rx="3.5"')
+        + `<g transform="rotate(4 ${vw * 0.83} 90)">${shadow(vw * 0.755, 34, 150, 178, 3)}${R(vw * 0.755, 34, 150, 178, '#fff', 'rx="3"')}${R(vw * 0.755 + 11, 45, 128, 124, 'url(#ph)')}<path d="M${vw * 0.755 + 11} 140 q40 -22 70 -4 t58 -8 v41 h-128 Z" fill="#7aa06c"/></g><circle cx="${vw * 0.832}" cy="40" r="15" fill="#2f7d5b"/><circle cx="${vw * 0.828}" cy="35" r="5" fill="#8fd0b3"/>`
+        + sheet(62, 58, 90, 56, '#fffdf4', 5) + R(x0 - 62, y0 - 58, x1 - x0 + 152, 14, '#e4b43c', 'rx="5"')
+        + `<circle cx="${(x0 + x1) / 2 + 20}" cy="${y0 - 54}" r="21" fill="#7b1f1f" opacity=".25"/><circle cx="${(x0 + x1) / 2 + 17}" cy="${y0 - 58}" r="20" fill="#d9453d"/><circle cx="${(x0 + x1) / 2 + 11}" cy="${y0 - 65}" r="6" fill="#f59a92"/>`
+        + `<g fill="none" stroke="#2b6fb5" stroke-width="7" stroke-linecap="round"><path d="M${x1 + 18} ${y0 + 34} a34 34 0 0 1 48 0"/><path d="M${x1 + 30} ${y0 + 47} a17 17 0 0 1 24 0"/></g><circle cx="${x1 + 42}" cy="${y0 + 60}" r="6" fill="#2b6fb5"/>`;
     case 'menu':
-      return `<rect width="${vw}" height="${vh}" fill="#6b4a32"/>` + r(x0, y0, x1 - x0, y1 - y0 + 0.05, '#f6efe1', `rx="${vh * 0.008}"`);
+      return wood(vw, vh, '#7a5236', '#4e321f', '#2f1c10') + `<circle cx="${vw * 0.9}" cy="${vh * 0.1}" r="150" fill="#1a1206" opacity=".22"/><circle cx="${vw * 0.89}" cy="${vh * 0.09}" r="146" fill="#f3f0ea"/><circle cx="${vw * 0.89}" cy="${vh * 0.09}" r="98" fill="#e4dfd5"/>`
+        + sheet(90, 120, 110, 190, '#f8f1e2', 6) + R(x0 - 70, y0 - 100, x1 - x0 + 160, y1 - y0 + 250, 'none', 'rx="3" stroke="#b08a52" stroke-width="2.5"')
+        + `<path d="M${(x0 + x1) / 2 - 80} ${y0 - 52} q80 -26 160 0" stroke="#b08a52" stroke-width="3" fill="none"/><g fill="#5c86a3"><path d="M${(x0 + x1) / 2 - 70} ${y1 + 74} q60 -44 118 0 l30 -20 v40 l-30 -20 q-58 44 -118 0 Z"/></g><circle cx="${(x0 + x1) / 2 - 46}" cy="${y1 + 70}" r="4" fill="#f8f1e2"/>`;
     case 'sign':
-      return `<rect width="${vw}" height="${vh}" fill="#5a5f66"/>` + r(x0, y0, x1 - x0, y1 - y0, '#f2c230', `rx="${vh * 0.02}"`);
+      return `<defs>${G('cw', [[0, '#8b9197'], [1, '#5b6168']])}</defs>` + R(0, 0, vw, vh, 'url(#cw)') + `<g stroke="#4c5258" stroke-width="3" opacity=".5"><path d="M0 ${vh * 0.2} H${vw} M0 ${vh * 0.82} H${vw} M${vw * 0.12} 0 V${vh}"/></g>` + R(0, vh * 0.9, vw, vh * 0.1, '#3d4247') + R(0, vh * 0.885, vw, vh * 0.02, '#e8c23a')
+        + sheet(200, 56, 60, 56, '#f5c52f', 18) + R(x0 - 188, y0 - 44, x1 - x0 + 236, y1 - y0 + 88, 'none', 'rx="12" stroke="#1c1c1c" stroke-width="5"')
+        + R(x0 - 160, y0 + 6, 118, 118, '#1c1c1c', 'rx="14"') + `<text x="${x0 - 101}" y="${y0 + 101}" font-family="${esc(FONT)}" font-size="104" font-weight="700" fill="#f5c52f" text-anchor="middle">P</text>`;
     case 'whiteboard':
-      return `<rect width="${vw}" height="${vh}" fill="#b8bcc2"/>` + r(0.06, 0.08, 0.88, 0.84, '#fbfbfb', `stroke="#8c9096" stroke-width="${vh * 0.012}"`);
+      return `<defs>${G('wa', [[0, '#d9d4cb'], [1, '#c3bdb2']])}${G('wb', [[0, '#ffffff'], [1, '#eef1f4']], 1, 1)}</defs>` + R(0, 0, vw, vh, 'url(#wa)') + shadow(52, 46, vw - 104, vh - 130, 10, 1.6)
+        + R(52, 46, vw - 104, vh - 130, '#a5abb2', 'rx="10"') + R(66, 60, vw - 132, vh - 158, 'url(#wb)', 'rx="4"') + R(vw * 0.3, vh - 92, vw * 0.4, 16, '#8b9198', 'rx="4"')
+        + R(vw * 0.36, vh - 104, 74, 12, '#1f4fa3', 'rx="5"') + R(vw * 0.46, vh - 104, 74, 12, '#c8372d', 'rx="5"') + R(vw * 0.56, vh - 104, 74, 12, '#2a8a4a', 'rx="5"')
+        + [[0.76, 0.17, '#ffe27a', -3], [0.8, 0.36, '#ffb3c1', 2], [0.75, 0.55, '#b7e4c7', -1]].map(([x, y, c, a]) => `<g transform="rotate(${a} ${vw * x + 60} ${vh * y + 55})">${shadow(vw * x, vh * y, 122, 112, 2, 0.6)}${R(vw * x, vh * y, 122, 112, c)}<path d="M${vw * x + 16} ${vh * y + 34} h84 M${vw * x + 16} ${vh * y + 56} h70 M${vw * x + 16} ${vh * y + 78} h50" stroke="#5a5348" stroke-width="4" opacity=".55" stroke-linecap="round"/></g>`).join('')
+        + `<path d="M${x0} ${y0 + 78} q90 -9 190 0" stroke="#c8372d" stroke-width="5" fill="none" stroke-linecap="round"/>`;
     case 'receipt':
-      return `<rect width="${vw}" height="${vh}" fill="#8a7a66"/>` + r(x0, y0 - 0.02, x1 - x0, y1 - y0 + 0.08, '#fbfaf7');
+      return wood(vw, vh, '#c39a6d', '#96704a', '#6b4a2b')
+        + `<circle cx="${vw * 0.13}" cy="${vh * 0.83}" r="150" fill="#1a1206" opacity=".2"/><circle cx="${vw * 0.12}" cy="${vh * 0.82}" r="146" fill="#f4f2ee"/><circle cx="${vw * 0.12}" cy="${vh * 0.82}" r="92" fill="#e3ded6"/><circle cx="${vw * 0.12}" cy="${vh * 0.82}" r="80" fill="#6f4527"/><circle cx="${vw * 0.12}" cy="${vh * 0.82}" r="58" fill="#c89a6c"/><path d="M${vw * 0.12} ${vh * 0.82 + 34} c-44 -30 -34 -62 -12 -58 q10 2 12 14 q2 -12 12 -14 c22 -4 32 28 -12 58" fill="#f3e3cd"/>`
+        + `<g transform="rotate(1.2 ${vw / 2} ${vh / 2})">` + shadow(x0 - 64, y0 - 84, x1 - x0 + 128, y1 - y0 + 250, 2, 1.4)
+        + `<path d="M${x0 - 64} ${y0 - 84} H${x1 + 64} V${y1 + 166} ${Array.from({ length: 16 }, () => `l-${round4((x1 - x0 + 128) / 32)} -12 l-${round4((x1 - x0 + 128) / 32)} 12`).join(' ')} Z" fill="#fdfcf9"/></g>`
+        + `<g fill="#2b2b2b">${Array.from({ length: 34 }, (_, i) => R(x0 + 20 + i * ((x1 - x0 - 40) / 34), y1 + 60, ((i * 7) % 5) + 3, 62, '#2b2b2b')).join('')}</g>`;
     case 'poster':
-      return `<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16324f"/><stop offset="1" stop-color="#0b1a2b"/></linearGradient></defs><rect width="${vw}" height="${vh}" fill="url(#p)"/>
-<path d="M ${vw * 0.6} ${vh * 0.55} L ${vw * 0.66} ${vh * 0.12} L ${vw * 0.72} ${vh * 0.55} Z" fill="#e6e1d3"/><path d="M ${vw * 0.66} ${vh * 0.14} L ${vw} ${vh * 0.02} L ${vw} ${vh * 0.3} Z" fill="#f7d774" opacity=".35"/>`;
+      return `<defs>${G('p', [[0, '#12243d'], [0.55, '#244f70'], [0.78, '#d98a5a'], [1, '#f0b36f']])}${G('bm', [[0, '#ffe9a6', 0.75], [1, '#ffe9a6', 0]], 1, 0)}${G('sea', [[0, '#16324a'], [1, '#0a1622']])}</defs>` + R(0, 0, vw, vh * 0.56, 'url(#p)')
+        + `<g fill="#fff" opacity=".8">${[[0.08, 0.08], [0.2, 0.16], [0.31, 0.06], [0.42, 0.13], [0.15, 0.27], [0.86, 0.07], [0.52, 0.05], [0.93, 0.2]].map(([x, y], i) => `<circle cx="${vw * x}" cy="${vh * y}" r="${2 + (i % 3)}"/>`).join('')}</g>`
+        + `<path d="M${vw * 0.67} ${vh * 0.165} L${vw} ${vh * 0.03} V${vh * 0.27} Z" fill="url(#bm)"/><path d="M${vw * 0.67} ${vh * 0.165} L${vw * 0.05} ${vh * 0.1} V${vh * 0.3} Z" fill="#ffe9a6" opacity=".13"/>`
+        + R(0, vh * 0.53, vw, vh * 0.47, 'url(#sea)') + `<path d="M${vw * 0.5} ${vh * 0.55} C${vw * 0.55} ${vh * 0.47} ${vw * 0.78} ${vh * 0.46} ${vw * 0.86} ${vh * 0.55} Z" fill="#0c1a28"/>`
+        + `<path d="M${vw * 0.638} ${vh * 0.49} L${vw * 0.65} ${vh * 0.2} H${vw * 0.69} L${vw * 0.702} ${vh * 0.49} Z" fill="#f4efe3"/><path d="M${vw * 0.6455} ${vh * 0.31} h${vw * 0.049} l${vw * 0.0025} ${vh * 0.06} h-${vw * 0.054} Z" fill="#d8453a"/>` + R(vw * 0.644, vh * 0.185, vw * 0.052, vh * 0.018, '#1a2430') + R(vw * 0.655, vh * 0.135, vw * 0.03, vh * 0.05, '#ffe9a6') + `<path d="M${vw * 0.648} ${vh * 0.137} L${vw * 0.67} ${vh * 0.1} L${vw * 0.692} ${vh * 0.137} Z" fill="#d8453a"/>`
+        + `<g stroke="#f0b36f" stroke-linecap="round" opacity=".4" stroke-width="4"><path d="M${vw * 0.12} ${vh * 0.565} h130 M${vw * 0.34} ${vh * 0.55} h90 M${vw * 0.82} ${vh * 0.575} h110"/></g>`;
+    case 'pass':
+    case 'recipe':
+    case 'console':
     case 'screen':
-    default:
-      return `<rect width="${vw}" height="${vh}" fill="#f5f5f7"/><rect width="${vw}" height="${vh * 0.075}" fill="#e3e3e8"/>
-<circle cx="${vh * 0.04}" cy="${vh * 0.0375}" r="${vh * 0.012}" fill="#ff5f57"/><circle cx="${vh * 0.075}" cy="${vh * 0.0375}" r="${vh * 0.012}" fill="#febc2e"/><circle cx="${vh * 0.11}" cy="${vh * 0.0375}" r="${vh * 0.012}" fill="#28c840"/>
-<rect x="${vw * 0.06}" y="${vh * 0.14}" width="${vw * 0.88}" height="${vh * 0.78}" rx="${vh * 0.015}" fill="#fff" stroke="#e1e1e6"/>`;
+    default: {
+      const bar = vh * 0.075;
+      const chrome = R(0, 0, vw, vh, '#f3f4f7') + R(0, 0, vw, bar, '#e6e7ec') + R(0, bar, vw, 1.5, '#d5d6dc')
+        + ['#ff5f57', '#febc2e', '#28c840'].map((c, i) => `<circle cx="${22 + i * 21}" cy="${bar / 2}" r="6.5" fill="${c}"/>`).join('') + R(vw * 0.3, bar * 0.22, vw * 0.4, bar * 0.56, '#fff', 'rx="7"') + R(vw * 0.43, bar * 0.44, vw * 0.14, bar * 0.12, '#b9bbc4', 'rx="3"');
+      if (f.scene === 'pass') {
+        return chrome + `<defs>${G('sky', [[0, '#1f5fbf'], [1, '#3f9be0']], 1, 0)}</defs>` + shadow(60, 84, vw - 120, vh - 130, 18, 1.4) + R(60, 84, vw - 120, vh - 130, '#fff', 'rx="18"')
+          + `<path d="M60 ${y0 + 66} V102 a18 18 0 0 1 18 -18 H${vw - 78} a18 18 0 0 1 18 18 V${y0 + 66} Z" fill="url(#sky)"/><path d="M${vw - 190} ${y0 + 22} l70 -26 q16 -3 12 8 l-52 34 -6 26 -10 2 -2 -22 -18 4 -8 12 -7 1 4 -20 -10 -16 7 -2 14 8 Z" fill="#fff"/>`
+          + `<path d="M${vw * 0.7} ${y0 + 84} V${vh - 60}" stroke="#c9ccd4" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/>`
+          + `<g transform="translate(${vw * 0.745} ${y0 + 108})">${Array.from({ length: 121 }, (_, i) => ((i * 37 + (i >> 2) * 11) % 7 < 3 || i % 11 < 3 && i < 33) ? R((i % 11) * 15, Math.floor(i / 11) * 15, 14.5, 14.5, '#1d1d1f') : '').join('')}</g>`;
+      }
+      if (f.scene === 'recipe') {
+        return chrome + `<defs>${G('cake', [[0, '#f7d978'], [1, '#e3a83c']])}${G('pl', [[0, '#e8f0ea'], [1, '#c6d8ca']])}</defs>` + R(vw * 0.58, bar + 1, vw * 0.42, vh - bar, 'url(#pl)')
+          + `<ellipse cx="${vw * 0.79}" cy="${vh * 0.72}" rx="172" ry="50" fill="#1a1206" opacity=".14"/><ellipse cx="${vw * 0.79}" cy="${vh * 0.7}" rx="168" ry="46" fill="#fff"/><path d="M${vw * 0.67} ${vh * 0.5} v84 a120 34 0 0 0 240 0 v-84 Z" fill="url(#cake)"/><ellipse cx="${vw * 0.79}" cy="${vh * 0.5}" rx="120" ry="34" fill="#fff6dc"/><path d="M${vw * 0.67} ${vh * 0.5} q14 46 34 8 q18 44 40 14 q22 40 46 6 q24 34 46 -2 q24 30 40 -10 q22 12 34 -16 a120 34 0 0 1 -240 0" fill="#fff6dc"/>`
+          + [[-52, -4], [6, 8], [56, -6]].map(([dx, dy]) => `<ellipse cx="${vw * 0.79 + dx}" cy="${vh * 0.495 + dy}" rx="25" ry="11" fill="#f4cf3a"/><ellipse cx="${vw * 0.79 + dx}" cy="${vh * 0.495 + dy}" rx="18" ry="7.5" fill="#fdee9a"/>`).join('');
+      }
+      return chrome + R(0, bar + 1, vw * 0.045, vh, '#232a36') + [0.18, 0.27, 0.36, 0.45].map((y, i) => R(vw * 0.0135, vh * y, vw * 0.018, vw * 0.018, i === 1 ? '#5aa9ff' : '#5b6676', 'rx="4"')).join('')
+        + R(vw * 0.073, y0 - 26, vw * 0.9, y1 - y0 + 60, '#fff', 'rx="12" stroke="#e0e2e8"') + R(vw * 0.073, boxes[1][1] * vh - 9, vw * 0.9, boxes[1][3] * vh + 16, '#fdeceb') + R(vw * 0.073, boxes[1][1] * vh - 9, 6, boxes[1][3] * vh + 16, '#d3362c')
+        + R(vw * 0.073, vh * 0.87, vw * 0.9, 12, '#e8eaf0', 'rx="6"') + R(vw * 0.073, vh * 0.87, vw * 0.88, 12, '#d3362c', 'rx="6"') + R(vw * 0.835, y1 - 34, 116, 40, '#0b67dc', 'rx="9"') + R(vw * 0.86, y1 - 19, 66, 9, '#fff', 'rx="4"');
+    }
   }
 }
+
+const STYLES = { card: { fill: '#22303c', head: '#22303c' }, menu: { fill: '#3b2a1a', font: SERIF }, sign: { fill: '#161616', weight: 700 }, whiteboard: { fill: '#1f4fa3', font: HAND },
+  receipt: { fill: '#333', font: MONO }, poster: { fill: '#f7f1e3', weight: 600 }, screen: { fill: '#1d1d1f' }, console: { fill: '#1d1d1f' }, pass: { fill: '#24303f', head: '#ffffff', weight: 500 }, recipe: { fill: '#2c3a30' } };
 
 function imageArt(f, w, h) {
   const vw = 1000, vh = 1000 * (f.height && f.width ? f.height / f.width : 0.75);
   if (!f.segs.ocr) return svgUrl(sceneArt(f.scene, vw, vh), vw, vh, w, h);
-  const styles = { card: { fill: '#22303c' }, menu: { fill: '#3b2a1a', font: "Georgia, 'Times New Roman', serif" }, sign: { fill: '#111', weight: 700 },
-    whiteboard: { fill: '#1f4fa3', font: HAND }, receipt: { fill: '#333', font: MONO }, poster: { fill: '#f7f1e3', weight: 700 }, screen: { fill: '#1d1d1f' } };
-  const st = styles[f.scene] || styles.screen;
-  const lines = cps(f.text.ocr).join('').split('\n');
+  const st = STYLES[f.scene] || STYLES.screen;
+  const lines = f.text.ocr.split('\n');
   const body = surfaceArt(f, vw, vh) + f.segs.ocr.map((s, i) => textAt(lines[i], s.box, vw, vh, { ...st, weight: i === 0 ? 700 : st.weight || 400,
-    fill: f.scene === 'screen' && /error|failed/i.test(lines[i]) ? '#c4221a' : st.fill })).join('');
+    fill: f.scene === 'console' && /error|failed/i.test(lines[i]) ? '#c4221a' : i === 0 && st.head ? st.head : st.fill })).join('');
   return svgUrl(body, vw, vh, w, h);
 }
 
@@ -666,15 +819,23 @@ function pageLines(text, maxChars) {
   return out;
 }
 
+const PAGE_TINTS = ['#0b57d0', '#0e8a72', '#c2410c', '#7a5af8', '#b4530a'];
+/** Grey "body text" bars, so a sample page looks like a page. */
+const greek = (x, y, w, rows, seed) => Array.from({ length: rows }, (_, i) => R(x, y + i * 30, w * (i % 5 === 4 ? 0.55 : 0.9 + (((seed + i) * 37) % 10) / 100), 9, '#e4e5ea', 'rx="4"')).join('');
+
 function pageArt(f, page, w, h) {
+  const tint = PAGE_TINTS[f.id % PAGE_TINTS.length];
   if (f.kind === 'presentation') {
     const vw = 1600, vh = 900;
-    const slides = f.text.content.split('\n\n');
-    const sl = (slides[page - 1] || slides[0] || '').split('\n');
-    const body = `<rect width="${vw}" height="${vh}" fill="#fff"/><rect width="${vw}" height="${vh * 0.012}" y="${vh * 0.94}" fill="#e05d44"/>`
-      + `<text x="110" y="${page === 1 ? 420 : 200}" font-family="${esc(FONT)}" font-size="${page === 1 ? 84 : 64}" font-weight="700" fill="#1d1d1f">${esc(sl[0] || '')}</text>`
-      + sl.slice(1).map((l, i) => `<text x="130" y="${330 + i * 90}" font-family="${esc(FONT)}" font-size="48" fill="#3a3a3c">• ${esc(l)}</text>`).join('')
-      + `<text x="${vw - 110}" y="${vh - 80}" font-family="${esc(FONT)}" font-size="28" fill="#8e8e93" text-anchor="end">${page}</text>`;
+    const sl = (f.text.content.split('\n\n')[page - 1] || '').split('\n');
+    const cover = page === 1;
+    const body = `<defs>${G('sl', [[0, '#123a7a'], [1, '#3d8bff']], 1, 1)}</defs>` + R(0, 0, vw, vh, cover ? 'url(#sl)' : '#fff')
+      + (cover ? `<circle cx="1390" cy="180" r="420" fill="#fff" opacity=".07"/><circle cx="1500" cy="760" r="300" fill="#fff" opacity=".07"/>` + R(112, 300, 96, 10, '#ffd36b', 'rx="5"')
+        : R(0, 0, 28, vh, 'url(#sl)') + [0.35, 0.5, 0.62, 0.8, 1].map((b, i) => R(1080 + i * 84, 700 - 380 * b, 56, 380 * b, i === 4 ? '#0b67dc' : '#cfe0fb', 'rx="8"')).join(''))
+      + `<text x="110" y="${cover ? 440 : 210}" font-family="${esc(FONT)}" font-size="${cover ? 104 : 72}" font-weight="700" fill="${cover ? '#fff' : '#1d1d1f'}">${esc(sl[0] || '')}</text>`
+      + (cover ? `<text x="112" y="530" font-family="${esc(FONT)}" font-size="42" fill="#d6e6ff">Harbour Studio</text>` : '')
+      + sl.slice(1).map((l, i) => `<circle cx="126" cy="${336 + i * 96}" r="8" fill="#0b67dc"/><text x="160" y="${352 + i * 96}" font-family="${esc(FONT)}" font-size="46" fill="#3a3a3c">${esc(l)}</text>`).join('')
+      + `<text x="${vw - 80}" y="${vh - 60}" font-family="${esc(FONT)}" font-size="28" fill="${cover ? '#d6e6ff' : '#8e8e93'}" text-anchor="end">${page}</text>`;
     return svgUrl(body, vw, vh, w, h);
   }
   const vw = 1000, vh = 1414;
@@ -682,20 +843,27 @@ function pageArt(f, page, w, h) {
     // scanned page: lines drawn at their OCR boxes
     const lines = f.text.ocr.split('\n');
     const segs = f.segs.ocr.map((s, i) => ({ ...s, line: lines[i] })).filter((s) => s.page === page);
-    const body = `<rect width="${vw}" height="${vh}" fill="#f4f1ea"/>` + segs.map((s, i) => textAt(s.line, s.box, vw, vh, { fill: '#2a2a2a', font: "Georgia, 'Times New Roman', serif", weight: i === 0 && page === 1 ? 700 : 400 })).join('')
-      + (page === (f.pages || 1) ? `<path d="M 620 ${vh * 0.8} q 40 -60 80 0 t 80 0 t 60 -10" stroke="#1d3c8f" stroke-width="5" fill="none"/>` : '');
+    const yEnd = Math.max(...segs.map((s) => (s.box[1] + s.box[3]) * vh), 200);
+    const body = `<defs>${G('sc', [[0, '#f6f2e9'], [0.9, '#efeadd'], [1, '#d9d2c1']], 1, 0.2)}</defs>` + R(0, 0, vw, vh, 'url(#sc)')
+      + segs.map((s, i) => textAt(s.line, s.box, vw, vh, { fill: '#2a2a2a', font: SERIF, weight: i === 0 && page === 1 ? 700 : 400 })).join('')
+      + `<g opacity=".8">${greek(120, yEnd + 60, 760, 14, f.id).replaceAll('#e4e5ea', '#d3ccbb')}</g>`
+      + (page === (f.pages || 1) ? `<path d="M600 1210 c30 -70 60 -70 52 -8 c-6 40 40 -60 62 -40 c18 18 -10 44 22 30 c30 -14 50 -42 78 -30" stroke="#1d3c8f" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M580 1240 h300" stroke="#8a8270" stroke-width="2"/>` : '');
     return svgUrl(body, vw, vh, w, h);
   }
   const pages = f.text.content.split('\n\n');
   const txt = (f.pages ? pages[page - 1] : f.text.content) || '';
-  const lines = pageLines(txt, f.kind === 'code' ? 60 : 52).slice(0, 34);
   const mono = f.kind === 'code' || f.kind === 'spreadsheet';
-  const body = `<rect width="${vw}" height="${vh}" fill="#fff"/>` + lines.map((l, i) => `<text x="90" y="${150 + i * 44}" font-family="${esc(mono ? MONO : FONT)}" font-size="${i === 0 && !mono ? 40 : 28}" font-weight="${i === 0 ? 700 : 400}" fill="${i === 0 ? '#1d1d1f' : '#3a3a3c'}">${esc(l.replace(/\t/g, '    '))}</text>`).join('')
-    + `<text x="${vw - 90}" y="${vh - 70}" font-family="${esc(FONT)}" font-size="24" fill="#8e8e93" text-anchor="end">${page}</text>`;
+  const lines = pageLines(txt, mono ? 60 : 48).slice(0, 26);
+  const head = page === 1 && !mono;
+  const top = head ? 210 : 150;
+  const body = R(0, 0, vw, vh, '#fff') + (head ? R(0, 0, vw, 16, tint) + R(vw - 158, 62, 68, 68, tint, 'rx="16"') + `<circle cx="${vw - 124}" cy="96" r="16" fill="#fff"/>` + `<path d="M90 ${top + 28} H${vw - 90}" stroke="${tint}" stroke-width="3" opacity=".5"/>` : '')
+    + lines.map((l, i) => `<text x="90" y="${top + (i ? 44 : 0) + i * 50}" font-family="${esc(mono ? MONO : FONT)}" font-size="${i === 0 && !mono ? 42 : 31}" font-weight="${i === 0 ? 700 : 400}" fill="${i === 0 ? '#1d1d1f' : '#3a3a3c'}" xml:space="preserve">${esc(l.replace(/\t/g, '    '))}</text>`).join('')
+    + (mono ? '' : greek(90, top + 60 + lines.length * 50, 820, Math.max(0, Math.min(22, Math.floor((1230 - top - lines.length * 50) / 30))), f.id))
+    + `<text x="${vw - 90}" y="${vh - 60}" font-family="${esc(FONT)}" font-size="24" fill="#8e8e93" text-anchor="end">${page}</text>`;
   return svgUrl(body, vw, vh, w, h);
 }
 
-function frameArt(f, t, w, h, play = false) {
+function frameArt(f, t, w, h) {
   const vw = 1000, vh = 562.5;
   let body = sceneArt(f.scene || 'screen-video', vw, vh);
   if (f.frames && f.segs.ocr) {
@@ -706,49 +874,17 @@ function frameArt(f, t, w, h, play = false) {
     const line = f.frames[idx][1];
     const err = /error|exceeded|failed/i.test(line);
     const [x, y, bw, bh] = s.box;
-    body += `<rect x="${(x - 0.015) * vw}" y="${(y - 0.012) * vh}" width="${(bw + 0.03) * vw}" height="${(bh + 0.024) * vh}" rx="8" fill="${err ? '#5c1a17' : '#0d2a3d'}" opacity=".92"/>`
-      + textAt(line, s.box, vw, vh, { fill: err ? '#ffb4a8' : '#e6f3ff', weight: 600 });
+    const px = x * vw - 24, py = y * vh - 14, pw = bw * vw + 48, ph = bh * vh + 28;
+    body += shadow(px, py, pw, ph, 12, 1.2) + R(px, py, pw, ph, err ? '#6b1f1b' : '#12304a', `rx="12" stroke="${err ? '#ff7a6b' : '#5aa9ff'}" stroke-width="1.5"`)
+      + textAt(line, s.box, vw, vh, { fill: err ? '#ffd9d3' : '#e6f3ff', weight: 600 });
   }
-  if (play) body += `<circle cx="${vw / 2}" cy="${vh / 2}" r="46" fill="#000" opacity=".45"/><path d="M ${vw / 2 - 14} ${vh / 2 - 22} L ${vw / 2 + 24} ${vh / 2} L ${vw / 2 - 14} ${vh / 2 + 22} Z" fill="#fff"/>`;
   return svgUrl(body, vw, vh, w, h);
-}
-
-// ------------------------------------------------------------------ the banner (CSP-safe: DOM + existing CSS classes)
-export function showDemoBanner(doc = globalThis.document) {
-  if (!doc || !doc.getElementById) return null;
-  const existing = doc.getElementById('demo-banner');
-  if (existing) return existing;
-  const el = doc.createElement('div');
-  el.id = 'demo-banner';
-  el.className = 'banner is-info demo-banner';
-  el.setAttribute('role', 'status');
-  el.setAttribute('data-banner', 'demo');
-  const p = doc.createElement('p');
-  p.className = 'banner-text';
-  const b = doc.createElement('strong');
-  b.textContent = 'Preview with sample files';
-  p.append(b, ' - nothing from your computer is used. Try “wifi password”, “blue drawer”, “quota exceeded” or lang:python.');
-  el.append(p);
-  const place = () => {
-    const slot = doc.getElementById('view-banners');
-    if (!slot) return false;
-    if (el.parentNode !== slot) slot.insertBefore(el, slot.firstChild);
-    return true;
-  };
-  // the banners view clears its slot when it mounts: (re)insert once the app is shown, and whenever the slot is emptied
-  const tryPlace = () => { if (!place()) setTimeout(tryPlace, 50); };
-  tryPlace();
-  if (globalThis.MutationObserver) {
-    const mo = new MutationObserver(() => { if (!el.isConnected) place(); });
-    mo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  }
-  return el;
 }
 
 // =====================================================================================================================
 export class DemoEngine {
   constructor(opts = {}) {
-    this.opts = { now: Math.floor(Date.now() / 1000), rankCap: 2000, banner: true, ...opts };
+    this.opts = { now: Math.floor(Date.now() / 1000), rankCap: 2000, ...opts };
     this.kind = 'web';
     this.demo = true;
     this.listeners = new Map();
@@ -758,7 +894,6 @@ export class DemoEngine {
     this.state = this._initialState();
     this.info = null;
     this.capabilities = null;
-    if (this.opts.banner && globalThis.document) showDemoBanner(globalThis.document);
   }
 
   _initialState() {
@@ -769,10 +904,11 @@ export class DemoEngine {
     const tagNames = [...new Set(files.flatMap((f) => f.tags))];
     return {
       roots, files, tags: tagNames.map((name, i) => ({ id: i + 1, name })),
-      saved: [{ id: 1, name: 'Tax receipts', query: 'tag:receipts tag:"tax 2026"', pinned: true },
-        { id: 2, name: 'Work recordings', query: 'tag:work has:speech', pinned: true }],
+      saved: [{ id: 1, name: 'Tax receipts', query: 'tag:receipts tag:"tax 2026"', pinned: true, createdAt: o.now - 20 * DAY },
+        { id: 2, name: 'Work recordings', query: 'tag:work has:speech', pinned: true, createdAt: o.now - 9 * DAY },
+        { id: 3, name: 'About the flat', query: 'lease', pinned: true, createdAt: o.now - 30 * DAY }],
       settings: { ...DEFAULT_SETTINGS, 'ui.firstRunAt': o.now - 3600 },
-      models: clone(MODELS), notices: [], batches: [], plans: new Map(), paused: false, dismissed: {},
+      models: clone(MODELS), notices: [], batches: [], trash: [], plans: new Map(), paused: false, dismissed: {},
     };
   }
 
@@ -784,7 +920,7 @@ export class DemoEngine {
   }
 
   _previewOnly(what) {
-    const n = { id: 'demo-' + (++this.seq), level: 'info', code: 'demo', message: `${what} is turned off in this preview. Open Sift without “?demo” to use your own folders.`, at: this.opts.now };
+    const n = { id: 'demo-' + (++this.seq), level: 'info', code: 'demo', message: `${what} is turned off in the sample library. Choose “Use my own files” at the top to work with your own.`, at: this.opts.now };
     this.emit('notice', n);
   }
 
@@ -819,12 +955,13 @@ export class DemoEngine {
       revealInFileManager: false, openWithDefaultApp: false, quickLook: false, ocrImages: true, imageLabels: true, videoText: true,
       transcribeAudio: true, pdfPageRender: true, frameExtraction: true, threads: false, webgpu: false, offline: false,
       serviceWorker: false, jobsSurviveReload: true, privacyNetLog: false, exportIndex: false, autoBackupFile: false,
+      semanticSearch: this.state.settings['search.meaning'] !== false, imageSearch: true,
     };
   }
 
   async engineInfo() {
     await this._enter('engineInfo');
-    return { engine: 'web', demo: true, version: '0.1.0-preview', commit: 'sample-files', capabilities: this._caps(), limits: { maxFiles: 200000, rankCap: this.opts.rankCap } };
+    return { engine: 'web', demo: true, version: '2.0', commit: 'sample-files', examples: [...DEMO_QUERIES], capabilities: this._caps(), limits: { maxFiles: 200000, rankCap: this.opts.rankCap } };
   }
 
   _queue() {
@@ -834,10 +971,10 @@ export class DemoEngine {
     return {
       paused: this.state.paused, pauseReason: this.state.paused ? 'user' : null, pausedUntil: null, throttled: false,
       lanes: { light: lane(n), heavy: lane(count((f) => f.text.ocr || f.text.transcript)) },
-      stages: { text: lane(n), ocr: lane(count((f) => f.text.ocr)), speech: lane(count((f) => f.text.transcript)), video: lane(count((f) => f.frames)) },
+      stages: { text: lane(n), ocr: lane(count((f) => f.text.ocr)), speech: lane(count((f) => f.text.transcript)), video: lane(count((f) => f.frames)), labels: lane(count((f) => f.labels.length)), embed: lane(n) },
       coverage: { files: n, text: count((f) => f.text.content), ocr: count((f) => f.text.ocr), speech: count((f) => f.text.transcript),
-        video: count((f) => f.frames), labels: count((f) => f.labels.length) },
-      failed: count((f) => f.error), failedByReason: { E_ENCRYPTED: count((f) => f.error === 'E_ENCRYPTED') }, blockedByReason: {},
+        video: count((f) => f.frames), labels: count((f) => f.labels.length), embed: n },
+      failed: 0, failedByReason: {}, blockedByReason: {},
       current: null, scanning: [], keptPrivate: 0,
     };
   }
@@ -1084,15 +1221,52 @@ export class DemoEngine {
   _run(q, opts = {}) {
     const p = parseQuery(q || '');
     const typing = opts.mode === 'typing';
-    const statusFilter = p.filters.some((x) => x.key === 'is' && fold(x.value) === 'missing');
     const rows = [];
-    for (const f of this.state.files) {
-      if (!statusFilter && f.status === 'missing') continue;
-      if (!p.filters.every((x) => this._filterOk(f, x))) continue;
+    const rest = [];                     // files the filters allow, without all the words
+    for (const f of this._allowed(p)) {
       const r = this._evalFile(f, p, typing);
-      if (r) rows.push({ f, ...r });
+      if (r) rows.push({ f, ...r }); else rest.push(f);
     }
+    if (opts.extra) rows.push(...this._related(p, rest, rows.length));
     return { p, rows };
+  }
+
+  _allowed(p) {
+    const missing = p.filters.some((x) => x.key === 'is' && fold(x.value) === 'missing');
+    return this.state.files.filter((f) => (missing || f.status !== 'missing') && p.filters.every((x) => this._filterOk(f, x)));
+  }
+
+  /** The stand-in for meaning and photo search: files whose words cover the search only through RELATED words. */
+  _related(p, files, found) {
+    if (p.excluded.length || !p.terms.length || p.terms.some((t) => t.cols || t.quoted || t.prefix || t.phrase)) return [];
+    const words = p.plain.filter((w) => !STOP.has(w) && !FILLER.has(w));
+    if (!words.length || (words.length < 2 && found)) return [];
+    const groups = words.map((w) => RELATED.find((g) => g.includes(w)) || [w]);
+    if (groups.every((g) => g.length === 1)) return [];
+    const wordsOf = (t) => new Set(fold(t).split(/[^\p{L}\p{N}]+/u));
+    const covers = (set) => groups.filter((g) => g.some((w) => set.has(w))).length;
+    const out = [];
+    const meaning = this.state.settings['search.meaning'] !== false;
+    for (const f of files) {
+      if (f.labels.length && covers(wordsOf(f.labels.map((l) => l.label).join(' '))) === groups.length) {
+        out.push({ f, score: 0.02, reasons: [{ kind: 'looks', snippetHtml: esc(words.join(' ')), col: 'image', charStart: 0 }] });
+        continue;
+      }
+      if (!meaning || f.kind === 'code' || covers(wordsOf([f.smartTitle, f.text.content, f.text.ocr, f.text.transcript].join(' '))) !== groups.length) continue;
+      // the passage that says it best, title first
+      let best = null;
+      for (const col of ['content', 'ocr', 'transcript']) {
+        let at = 0;
+        for (const line of f.text[col].split(col === 'transcript' ? /(?<=[.!?]) / : '\n')) {
+          const n = covers(wordsOf(line));
+          if (n && (!best || n > best.n)) best = { n, col, charStart: at, line };
+          at += cps(line).length + 1;
+        }
+      }
+      if (best) out.push({ f, score: 0.01, reasons: [{ kind: 'meaning', snippetHtml: esc(best.line), col: best.col, charStart: best.charStart }] });
+    }
+    return out.sort((a, b) => b.score - a.score || Boolean(a.f.dupOf) - Boolean(b.f.dupOf) || b.f.favorite - a.f.favorite || b.f.date - a.f.date)
+      .map((x, i) => ({ ...x, score: x.score - i / 1e4 })).slice(0, 5);
   }
 
   _vocab() {
@@ -1128,21 +1302,37 @@ export class DemoEngine {
 
   async search(q, opts = {}) {
     const o = { mode: 'submit', sort: 'relevance', offset: 0, limit: 50, channel: 'main', ...(opts || {}) };
+    if (!SORT_VALUES.includes(o.sort)) throw this._err(ERR.BAD_REQUEST, `sort is one of ${SORT_VALUES.join(', ')}`);
     return this._superseding('search', o.channel, () => {
       const t0 = Date.now();
-      const { p, rows } = this._run(q, o);
+      const typing = o.mode === 'typing';
+      let { p, rows } = this._run(q, { ...o, extra: !typing });
       let tier = 'ranked';
       const textLen = cps(String(q || '').trim()).length;
-      if (o.mode === 'typing' && !p.filters.length && textLen > 0 && textLen < 3) tier = 'names';
+      if (typing && !p.filters.length && textLen > 0 && textLen < 3) tier = 'names';
       if (rows.length > this.opts.rankCap) tier = 'recent';
+      const didYouMean = !rows.length && p.plain.length && !o.noCorrect ? this._didYouMean(q, p) : null;
+      const files = this._allowed(p);
+      const oneWord = (term, f) => this._evalFile(f, { ...p, terms: [term], excluded: [] }, false);
+      const missing = rows.length ? [] : p.terms.filter((t) => !t.phrase && !STOP.has(t.words[0]) && !this.state.files.some((f) => oneWord(t, f))).map((t) => t.words[0]);
+      if (!rows.length && !typing && !didYouMean && p.terms.length > 1 && !p.excluded.length) {
+        // nothing has all the words: files with any of them, those with the most first
+        const some = p.terms.filter((t) => !STOP.has(t.words[0]) && !FILLER.has(t.words[0]));
+        rows = files.map((f) => {
+          const hit = some.filter((t) => oneWord(t, f));
+          return hit.length ? { f, ...this._evalFile(f, { ...p, terms: hit, excluded: [] }, false), n: hit.length } : null;
+        }).filter(Boolean).map((x) => ({ ...x, score: x.n * 100 + x.score }));
+        if (rows.length) tier = 'closest';
+      }
       let list = tier === 'names' ? rows.filter((r) => r.reasons.some((x) => x.kind === 'filename' || x.kind === 'title')) : rows;
       const byDate = (a, b) => b.f.date - a.f.date || b.f.id - a.f.id;
-      list = [...list].sort(o.sort === 'newest' || tier === 'recent' || !p.terms.length ? byDate : (a, b) => b.score - a.score || byDate(a, b));
+      const byName = (a, b) => (a.f.name.toLowerCase() < b.f.name.toLowerCase() ? -1 : a.f.name.toLowerCase() > b.f.name.toLowerCase() ? 1 : a.f.id - b.f.id);
+      const chosen = { newest: byDate, largest: (a, b) => b.f.size - a.f.size || b.f.id - a.f.id, name: byName }[o.sort];
+      list = [...list].sort(chosen || (tier === 'recent' || !p.terms.length ? byDate : (a, b) => b.score - a.score || byDate(a, b)));
       const page = list.slice(o.offset, o.offset + o.limit);
-      const didYouMean = !rows.length && p.plain.length && !o.noCorrect ? this._didYouMean(q, p) : null;
       return {
         q, total: list.length, tier, hits: page.map((r) => this._hit(r.f, r.reasons, r.score)), offset: o.offset, limit: o.limit,
-        chips: p.chips, scope: p.scope, warnings: p.warnings, terms: p.plain.filter((w) => !STOP.has(w)), corrected: null, didYouMean,
+        chips: p.chips, scope: p.scope, warnings: p.warnings, terms: p.plain.filter((w) => !STOP.has(w)), corrected: null, didYouMean, missing,
         pending: { text: 0, ocr: 0, speech: 0, video: 0 }, tookMs: Date.now() - t0,
       };
     });
@@ -1151,13 +1341,13 @@ export class DemoEngine {
   async facets(q, opts = {}) {
     const o = { channel: 'main', ...(opts || {}) };
     return this._superseding('facets', o.channel, () => {
-      const { p, rows } = this._run(q);
+      const { p, rows } = this._run(q, { extra: true });
       const count = (keyFn) => {
         const m = new Map();
         for (const r of rows) for (const k of [].concat(keyFn(r.f)).filter(Boolean)) m.set(k, (m.get(k) || 0) + 1);
         return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
       };
-      const kinds = count((f) => f.group).map(([v, n]) => ({ value: v, label: GROUP_LABELS[v] || v, count: n, raw: `type:${v}` }));
+      const kinds = count((f) => f.group).map(kindFacet);
       const dates = count((f) => dateBucket(f.date, this.opts.now)).map(([v, n]) => ({ value: v,
         label: { today: 'Today', week: 'This week', month: 'This month', year: 'This year', older: 'Older' }[v] || v, count: n,
         raw: { today: 'date:today', week: 'date:this-week', month: 'date:this-month', year: 'date:this-year', older: 'before:this-year' }[v] || `date:${v}` }));
@@ -1191,7 +1381,15 @@ export class DemoEngine {
     return {
       recent, examples: this.state.settings['home.examplesDismissed'] ? [] : EXAMPLES.slice(0, 4), shelves,
       tags: [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([name, count]) => ({ name, count, query: `tag:"${name}"` })),
-      saved: this.state.saved.filter((s) => s.pinned).map(({ id, name, query }) => ({ id, name, query })),
+      saved: this.state.saved.filter((s) => s.pinned).map(({ id, name, query, createdAt }) => {
+        const rows = this._run(query, { extra: true }).rows;
+        const since = Number(this.state.settings['saved.seenAt'][String(id)] ?? createdAt) || 0;
+        return { id, name, query, count: rows.length, newCount: rows.filter((r) => r.f.firstSeen > since).length };
+      }),
+      kinds: Object.keys(GROUP_LABELS).map((g) => [g, files.filter((f) => f.group === g).length]).filter(([, n]) => n > 0).map(kindFacet),
+      langs: [...files.reduce((m, f) => (f.lang ? m.set(f.lang, (m.get(f.lang) || 0) + 1) : m), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 12).map(([v, n]) => ({ value: v, label: LANGS[v] || v, count: n, raw: `lang:${v}` })),
+      added: [...files].sort((a, b) => b.firstSeen - a.firstSeen || b.id - a.id).slice(0, 12).map((f) => this._hit(f, null, 0)),
       duplicates: { files: dups.length, bytes: dups.reduce((s, f) => s + f.size, 0), query: 'is:duplicate' },
       unnamed: { files: files.filter((f) => f.junkName).length, query: 'is:unnamed' },
     };
@@ -1234,6 +1432,7 @@ export class DemoEngine {
     if (f.kind === 'image') stages.labels = 'done';
     if (f.kind === 'audio' || f.kind === 'video') stages.speech = 'done';
     if (f.kind === 'video') stages.video = 'done';
+    stages.embed = 'done';
     const dups = this.state.files.filter((x) => x.id !== f.id && (x.dupOf === f.id || f.dupOf === x.id || (f.dupOf && x.dupOf === f.dupOf)));
     return {
       ...this._hit(f, null, 0), path: f.path, mime: f.mime, ctime: f.ctime, takenAt: f.takenAt, pages: f.pages, gps: f.gps,
@@ -1265,7 +1464,7 @@ export class DemoEngine {
     const aspect = f.kind === 'video' ? 16 / 9 : f.kind === 'presentation' ? 16 / 9 : (f.kind === 'pdf') ? 1 / 1.414 : f.width && f.height ? f.width / f.height : 4 / 3;
     const w = size, h = Math.round(size / aspect);
     if (f.kind === 'image' || f.kind === 'design') return imageArt(f, w, h);
-    if (f.kind === 'video') return frameArt(f, f.frames ? f.frames[0][0] : 0, w, h, true);
+    if (f.kind === 'video') return frameArt(f, f.frames ? f.frames[0][0] : 0, w, h);
     if (f.kind === 'pdf' || f.kind === 'presentation') return pageArt(f, 1, w, h);
     return null;
   }
@@ -1273,7 +1472,8 @@ export class DemoEngine {
   async thumbnailUrl(id, opts = {}) {
     const f = this._get(id);
     if (!THUMB_KINDS.includes(f.kind) || f.error) return null;
-    const s = [96, 256, 1024].includes(opts && opts.size) ? opts.size : 256;
+    const want = Number(opts && opts.size) || 256;
+    const s = THUMB_SIZES.find((x) => x >= want) || THUMB_SIZES[THUMB_SIZES.length - 1];
     return this._art(f, Math.max(s * 2, 256));
   }
   async frameUrl(id, t) { const f = this._get(id); return f.kind === 'video' ? frameArt(f, Number(t) || 0, 1280, 720) : null; }
@@ -1354,12 +1554,12 @@ export class DemoEngine {
     f.suggestedTags = f.suggestedTags.filter((t) => t !== label);
     (this.state.dismissed[id] ||= []).push(label);
   }
-  async listSaved() { await this._enter('listSaved'); return clone(this.state.saved); }
+  async listSaved() { await this._enter('listSaved'); return this.state.saved.map(({ id, name, query, pinned }) => ({ id, name, query, pinned })); }
   async saveSearch(name, query) {
     await this._enter('saveSearch');
     if (this.state.saved.some((s) => fold(s.name) === fold(name))) throw this._err(ERR.CONFLICT, 'A saved search with this name exists', { reason: 'name_exists', name });
     const id = Math.max(0, ...this.state.saved.map((s) => s.id)) + 1;
-    this.state.saved.push({ id, name, query, pinned: true });
+    this.state.saved.push({ id, name, query, pinned: true, createdAt: Math.floor(Date.now() / 1000) });
     return { id };
   }
   async renameSaved(id, name) {
@@ -1379,70 +1579,146 @@ export class DemoEngine {
       .replace(/[/:\\]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60);
     const why = f.text.ocr ? (f.kind === 'video' ? 'From the text on screen' : 'From the text in the image') : f.text.transcript ? 'From what is said'
       : f.kind === 'code' ? 'From the code' : f.labels.length ? 'From what is in the photo' : 'From the file contents';
-    return { id: f.id, current: f.name, suggested: `${d} ${stem}.${f.ext}`, reason: why };
+    return { id: f.id, current: f.name, suggested: `${d} ${stem.charAt(0).toUpperCase()}${stem.slice(1)}.${f.ext}`, reason: why };
   }
   async suggestNames(ids) { await this._enter('suggestNames'); return ids.map((id) => this._suggest(id)); }
+
+  _place(f) { return { path: f.path, name: f.name, relPath: f.relPath, folder: f.folder, junkName: f.junkName }; }
+
+  /** Where a file sits after its path becomes `path` (always inside the sample folder). */
+  _placeAt(path, junkName) {
+    return { path, name: path.split('/').pop(), relPath: path.replace(/^\/Sample files\//, ''), folder: path.slice(0, path.lastIndexOf('/')), junkName };
+  }
+
+  _dedupeIds(req) {
+    const groups = new Map();
+    for (const f of this.state.files) { const k = f.dupOf || f.id; if (f.dupOf || this.state.files.some((x) => x.dupOf === f.id)) groups.set(k, [...(groups.get(k) || []), f]); }
+    const keepId = req.keepId == null ? null : Number(req.keepId);
+    const pick = { newest: (a, b) => b.date - a.date, notDownloads: (a, b) => /\/Downloads\//.test(a.path) - /\/Downloads\//.test(b.path) || a.date - b.date }[req.strategy] || ((a, b) => a.date - b.date);
+    return [...groups.values()].filter((g) => g.length > 1 && (keepId == null || g.some((f) => f.id === keepId)))
+      .flatMap((g) => { const keep = g.find((f) => f.id === keepId) || [...g].sort(pick)[0]; return g.filter((f) => f !== keep).map((f) => ({ id: f.id, keep: keep.id })); });
+  }
 
   async planOrganize(req = {}) {
     await this._enter('planOrganize');
     const op = req.op || 'rename';
-    if (!['rename', 'move', 'trash', 'dedupe'].includes(op)) throw this._err(ERR.BAD_REQUEST, 'bad op', { op });
-    const ids = op === 'dedupe' ? this.state.files.filter((f) => f.dupOf).map((f) => f.id) : (req.ids || []);
-    const items = [];
-    let seq = 0, bytes = 0;
+    if (!['rename', 'move', 'trash', 'dedupe', 'undo'].includes(op)) throw this._err(ERR.BAD_REQUEST, 'bad op', { op });
+    if (op === 'undo') return this._planUndo(req.batchId);
+    const names = new Map(Array.isArray(req.items) ? req.items.map((i) => [Number(i.id), i.newName]) : Object.entries(req.names || {}).map(([k, v]) => [Number(k), v]));
+    const keepOf = new Map(op === 'dedupe' ? this._dedupeIds(req).map((x) => [x.id, x.keep]) : []);
+    const ids = op === 'dedupe' ? [...keepOf.keys()] : op === 'rename' && Array.isArray(req.items) ? req.items.map((i) => i.id) : (req.ids || []);
+    if (op === 'move' && !(req.dest && (req.dest.path != null || req.dest.rel != null || typeof req.dest === 'string'))) throw this._err(ERR.BAD_REQUEST, 'move needs a destination');
+    const taken = new Set(this.state.files.map((f) => fold(f.path)));
+    const items = [], changes = [];
     for (const id of ids) {
       const f = this._get(id);
-      seq += 1;
-      let dst = null, kind = op;
-      if (op === 'rename') dst = f.folder + '/' + ((req.names && req.names[id]) || this._suggest(id).suggested || f.name);
-      else if (op === 'move') dst = '/Sample files/' + String(req.dest || 'Sorted').replace(/^\/+/, '').replace(/^Sample files\//, '') + '/' + f.name;
-      else kind = 'trash';
-      bytes += f.size;
-      const item = { seq, id, kind, src: f.path, dst, displaySrc: f.relPath, displayDst: dst ? dst.split('/').slice(-2).join('/') : null, status: 'ok' };
-      if (op === 'dedupe') item.note = 'tags and ☆ move to the kept file';
+      const item = { seq: items.length + 1, id: f.id, kind: op === 'dedupe' ? 'trash' : op, src: f.path, dst: null, displaySrc: f.relPath, displayDst: null, status: 'ok' };
+      if (op === 'rename' || op === 'move') {
+        let folder = f.folder, name = f.name;
+        if (op === 'rename') {
+          name = String(names.get(f.id) ?? (this._suggest(id).suggested || f.name)).normalize('NFC').trim().replace(/[/:\\]/g, '-');
+          if (!name || name.startsWith('.')) { Object.assign(item, { status: 'skip', reason: 'Not a usable name' }); items.push(item); continue; }
+          if (!/\.[^.]+$/.test(name)) name += `.${f.ext}`;
+        } else {
+          const rel = String(req.dest.rel ?? req.dest.path ?? req.dest).replace(/^\/+|\/+$/g, '').replace(/^Sample files(?:\/|$)/, '');
+          const d = new Date(f.date * 1000);
+          const sub = req.template ? `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}` : '';
+          folder = ['/Sample files', rel, sub].filter(Boolean).join('/');
+        }
+        let dst = `${folder}/${name}`;
+        if (dst === f.path) { Object.assign(item, { status: 'skip', reason: op === 'rename' ? 'The name stays the same' : 'Already there' }); items.push(item); continue; }
+        taken.delete(fold(f.path));
+        const [, stem, ext] = /^(.*?)(\.[^.]*)?$/.exec(name);
+        for (let n = 2; taken.has(fold(dst)); n++) { dst = `${folder}/${stem} (${n})${ext || ''}`; item.status = 'renamed'; }
+        taken.add(fold(dst));
+        Object.assign(item, { dst, displayDst: dst.replace(/^\/Sample files\//, '') });
+        changes.push({ id: f.id, to: this._placeAt(dst, op === 'rename' ? false : f.junkName) });
+      } else {
+        if (op === 'dedupe') item.note = 'tags and star move to the kept file';
+        changes.push({ id: f.id, to: null, keep: keepOf.get(f.id) });
+      }
       items.push(item);
     }
+    return this._plan(op, items, changes);
+  }
+
+  _plan(op, items, changes, extra = {}) {
+    const live = items.filter((i) => i.status !== 'skip');
+    const n = live.length;
+    const bytes = live.reduce((s, i) => s + ((this._any(i.id) || {}).size || 0), 0);
     const planId = 'P' + String(++this.seq).padStart(25, '0');
-    const n = items.length;
-    const plan = { planId, planHash: 'demo' + this.seq, op, title: `${op[0].toUpperCase()}${op.slice(1)} ${n} sample file${n === 1 ? '' : 's'}`,
-      items, totals: { count: n, bytes, skipped: 0 },
-      warnings: [{ code: 'demo', message: 'Preview: only the sample list changes, nothing on your computer.', count: n }],
+    const verb = { rename: 'Rename', move: 'Move', trash: 'Move to Trash:', dedupe: 'Remove duplicates:', undo: 'Put back' }[op];
+    const plan = { planId, planHash: 'demo' + this.seq, op, title: `${verb} ${n} sample file${n === 1 ? '' : 's'}`, items,
+      totals: { count: n, bytes, skipped: items.length - n },
+      warnings: op === 'undo' ? [] : [{ code: 'demo', message: 'Sample library: only this list changes, nothing on your computer.' }],
       expiresAt: Math.floor(Date.now() / 1000) + 900 };
-    this.state.plans.set(planId, plan);
+    this.state.plans.set(planId, { plan, changes, ...extra });
     return clone(plan);
+  }
+
+  /** A file of the library or of the (in-memory) Trash. */
+  _any(id) { return this.state.files.find((f) => f.id === Number(id)) || this.state.trash.find((f) => f.id === Number(id)) || null; }
+
+  _planUndo(batchId) {
+    const b = this.state.batches.find((x) => x.id === batchId);
+    if (!b) throw this._err(ERR.NOT_FOUND, 'no such batch', { batchId });
+    const items = [], changes = [];
+    for (const c of b.canUndo ? [...b._done].reverse() : []) {
+      const f = this._any(c.id);
+      if (!f) continue;
+      const here = this.state.files.includes(f);
+      items.push({ seq: items.length + 1, id: f.id, kind: !here ? 'restore' : c.from ? (c.from.folder === f.folder ? 'rename' : 'move') : 'trash', src: f.path,
+        dst: c.from ? c.from.path : null, displaySrc: here ? f.relPath : `_Sift Trash/${f.name}`, displayDst: c.from ? c.from.relPath : null, status: 'ok' });
+      changes.push({ id: f.id, to: c.from });
+    }
+    return this._plan('undo', items, changes, { undoOf: batchId });
+  }
+
+  /** Put a file where `to` says (null = the Trash) and return the step for the batch. */
+  _step(change) {
+    const f = this._any(change.id);
+    if (!f) return null;
+    const from = this.state.files.includes(f) ? this._place(f) : null;
+    if (change.to) {
+      Object.assign(f, change.to);
+      if (!from) { this.state.trash = this.state.trash.filter((x) => x !== f); this.state.files = [...this.state.files, f].sort((a, b) => a.id - b.id); }
+    } else {
+      this.state.files = this.state.files.filter((x) => x !== f);
+      this.state.trash.push(f);
+      const keep = change.keep && this._any(change.keep);
+      if (keep) { keep.tags = [...new Set([...keep.tags, ...f.tags])]; keep.favorite = keep.favorite || f.favorite; }
+    }
+    return { id: f.id, from };
   }
 
   async applyPlan(planId, planHash) {
     await this._enter('applyPlan');
-    const plan = this.state.plans.get(planId);
-    if (!plan || plan.planHash !== planHash) throw this._err(ERR.PLAN_STALE, 'The preview is out of date', { planId });
+    const rec = this.state.plans.get(planId);
+    if (!rec || rec.plan.planHash !== planHash) throw this._err(ERR.PLAN_STALE, 'The preview is out of date', { planId });
     this.state.plans.delete(planId);
+    const { plan, changes, undoOf = null } = rec;
     const batchId = 'B' + String(++this.seq).padStart(25, '0');
-    const ok = plan.items.filter((i) => i.status !== 'skip');
+    const total = changes.length;
     const now = Math.floor(Date.now() / 1000);
     const batch = { id: batchId, op: plan.op, state: 'applying', title: plan.title, createdAt: now, appliedAt: now,
-      counts: { total: ok.length, done: 0, skipped: 0, failed: 0 }, undoOf: null, undoneBy: null, canUndo: false, _undo: [] };
+      counts: { total, done: 0, skipped: 0, failed: 0 }, undoOf, undoneBy: null, canUndo: false, _done: [] };
     this.state.batches.unshift(batch);
     let done = 0;
     const step = () => {
-      if (done < ok.length) {
-        const it = ok[done++];
-        const f = this.state.files.find((x) => x.id === it.id);
-        if (f && it.dst) {
-          batch._undo.push({ id: f.id, path: f.path, name: f.name, relPath: f.relPath, folder: f.folder, junkName: f.junkName });
-          f.path = it.dst; f.name = it.dst.split('/').pop(); f.relPath = it.dst.replace(/^\/Sample files\//, ''); f.folder = it.dst.slice(0, it.dst.lastIndexOf('/'));
-          if (plan.op === 'rename') f.junkName = false;
-        }
-        if (f && it.kind === 'trash') { batch._undo.push({ restore: f }); this.state.files = this.state.files.filter((x) => x !== f); }
+      if (done < total) {
+        const s = this._step(changes[done++]);
+        if (s) batch._done.push(s);
         batch.counts.done = done;
-        this.emit('batch', { batchId, state: 'applying', done, total: ok.length, failed: 0 });
+        this.emit('batch', { batchId, state: 'applying', done, total, failed: 0 });
         setTimeout(step, 40);
       } else {
         batch.state = 'done';
-        batch.canUndo = true;
+        batch.canUndo = total > 0;
+        const src = undoOf && this.state.batches.find((x) => x.id === undoOf);
+        if (src) Object.assign(src, { state: 'undone', undoneBy: batchId, canUndo: false });
         this._vocabCache = null;
-        this.emit('batch', { batchId, state: 'done', done, total: ok.length, failed: 0 });
-        this._library(ok.map((i) => i.id).filter(Boolean));
+        this.emit('batch', { batchId, state: 'done', done, total, failed: 0 });
+        this._library(changes.map((c) => c.id));
       }
     };
     setTimeout(step, 40);
@@ -1451,7 +1727,7 @@ export class DemoEngine {
 
   async listBatches(opts = {}) {
     await this._enter('listBatches');
-    return this.state.batches.slice(0, (opts && opts.limit) || 50).map(({ _undo, ...b }) => clone(b));
+    return this.state.batches.slice(0, (opts && opts.limit) || 50).map(({ _done, ...b }) => clone(b));
   }
 
   async recoverBatch(batchId, action) {
@@ -1461,22 +1737,11 @@ export class DemoEngine {
     if (!['undo', 'finish', 'leave'].includes(action)) throw this._err(ERR.BAD_REQUEST, 'bad action', { action });
     if (action !== 'undo') { if (action === 'leave') b.state = 'abandoned'; return null; }
     // undo: put the sample list back right away, then hand the UI an empty, already-done plan
-    for (const u of [...b._undo].reverse()) {
-      if (u.restore) { this.state.files.push(u.restore); continue; }
-      const f = this.state.files.find((x) => x.id === u.id);
-      if (f) Object.assign(f, { path: u.path, name: u.name, relPath: u.relPath, folder: u.folder, junkName: u.junkName });
-    }
-    this.state.files.sort((x, y) => x.id - y.id);
-    b._undo = [];
-    b.canUndo = false;
-    b.state = 'undone';
+    for (const c of [...b._done].reverse()) this._step({ id: c.id, to: c.from });
+    Object.assign(b, { _done: [], canUndo: false, state: 'undone' });
     this._vocabCache = null;
     this._library(this.state.files.map((f) => f.id));
-    const planId = 'P' + String(++this.seq).padStart(25, '0');
-    const plan = { planId, planHash: 'demo' + this.seq, op: 'undo', title: `Undo: ${b.title}`, items: [], totals: { count: 0, bytes: 0, skipped: 0 },
-      warnings: [], expiresAt: Math.floor(Date.now() / 1000) + 900 };
-    this.state.plans.set(planId, plan);
-    return clone(plan);
+    return this._plan('undo', [], []);
   }
 
   async emptySiftTrash() { await this._enter('emptySiftTrash'); return { removed: 0, bytes: 0 }; }
@@ -1542,6 +1807,8 @@ export class DemoEngine {
   }
   async dismissNotice(id) { await this._enter('dismissNotice'); this.state.notices = this.state.notices.filter((n) => n.id !== id); }
 }
+
+const kindFacet = ([v, n]) => ({ value: v, label: GROUP_LABELS[v] || v, count: n, raw: `type:${v}` });
 
 function lev(a, b) {
   const m = a.length, n = b.length;

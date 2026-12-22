@@ -1,60 +1,70 @@
-/* Base styles (docs/SPEC.md §3.11, §3.12). Owner: P00. Tokens only; no inline styles anywhere (CSP). */
+/* Base styles (docs/V2-PLAN.md §3.5.1). Owner: W3-SHEETS (was W1-SHELL). Tokens only; no inline styles (CSP).
+   Global resets, the one focus ring, the window backdrop and the reduced-motion kill switch. The app layout lives
+   in css/shell.css; the component kit in css/components.css. */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  font-family: var(--font); font-size: var(--fs-body); line-height: 1.35; font-weight: 400;
-  color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased;
+  font-family: var(--font); font-size: var(--fs-small); line-height: var(--lh); font-weight: var(--fw-regular);
+  color: var(--text); background: var(--bg-window); background-image: var(--bg-window-grad); background-attachment: fixed;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+  font-synthesis-weight: none;
 }
 [hidden] { display: none !important; }
-h1, h2, h3 { font-weight: 600; margin: 0; }
-h1 { font-size: var(--fs-title); }
+h1, h2, h3, h4 { font-weight: var(--fw-semibold); margin: 0; }
+h1 { font-size: var(--fs-title); letter-spacing: var(--track-title); line-height: var(--lh-tight); }
 h2 { font-size: var(--fs-body); }
+h3 { font-size: var(--fs-small); }
 p { margin: 0; }
-button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* controls: only classes style controls (components.css) */
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button {
-  border: 1px solid var(--line); background: var(--bg-raised); border-radius: var(--r);
-  padding: var(--s1) var(--s3); cursor: pointer;
+  appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; margin: 0; border-radius: 0;
+  cursor: pointer; text-align: inherit; line-height: inherit; -webkit-tap-highlight-color: transparent;
 }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-input[type="search"], input[type="text"] {
-  border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: var(--s2) var(--s3);
-  font-size: var(--fs-input);
+button:disabled { cursor: default; }
+/* text inputs without a component class still look like a .field (zero specificity, any class wins) */
+:where(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], textarea) {
+  min-height: var(--h-control); padding: 0 var(--s2); border: 1px solid transparent; border-radius: var(--r-s);
+  background: var(--bg-sunk); color: var(--text); font-size: var(--fs-small);
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
 }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-mark { background: var(--mark); color: var(--text); border-radius: 2px; }
-code, pre, kbd { font-family: var(--mono); }
+:where(textarea) { padding: var(--s15) var(--s2); }
+:where(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], textarea):focus {
+  background: var(--bg); border-color: var(--line-strong);
+}
+::placeholder { color: var(--text-3); opacity: 1; }
+
+/* one focus ring */
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--accent-fill); }
+
+mark { background: var(--mark); color: var(--mark-text); border-radius: var(--r-xs); padding: 0 1px; }
+code, pre, kbd, samp { font-family: var(--mono); }
+::selection { background: var(--bg-selected); }
+
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round;
-  stroke-linejoin: round; vertical-align: -3px; flex: none; }
+  stroke-linejoin: round; vertical-align: -3px; flex: none; overflow: visible; }
 .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .muted { color: var(--text-2); font-size: var(--fs-meta); }
-.pill { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-pill); border-radius: var(--r-pill);
-  padding: 2px var(--s2); background: var(--bg-sunk); border: 1px solid var(--line); }
+.tabular { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: -1px; }
+.pill { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-micro); border-radius: var(--r-pill);
+  padding: 2px var(--s2); background: var(--bg-sunk); box-shadow: inset 0 0 0 .5px var(--line-strong); }
 
-/* layout */
+/* splash: centred before any view stylesheet matters (the rest is in css/welcome.css) */
 .splash { display: grid; place-items: center; height: 100vh; color: var(--text-2); }
-.app { display: flex; flex-direction: column; height: 100vh; }
-.app-body { flex: 1; }
-.app-top { border-bottom: 1px solid var(--line); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
-.app-body { display: grid; grid-template-columns: 1fr minmax(280px, 38%); min-height: 0; }
-.app-main { overflow: auto; padding: var(--s4); display: grid; gap: var(--s4); align-content: start; }
-.view-preview { background: var(--bg-sunk); border-left: 1px solid var(--line); overflow: auto; padding: var(--s4); }
-.app-bottom { border-top: 1px solid var(--line); padding: var(--s2) var(--s4); }
-@media (max-width: 999px) {            /* §3.1 narrow: < 1,000 px (app.js NARROW_PX) */
-  .app-body { grid-template-columns: 1fr; }
-  .view-preview { display: none; }
-}
-
-/* wave-0 placeholders */
-.placeholder { border: 1px dashed var(--line); border-radius: var(--r); padding: var(--s3) var(--s4); background: var(--bg); }
-.placeholder-title { font-size: var(--fs-body); }
-.placeholder-text { color: var(--text-2); font-size: var(--fs-meta); margin-top: var(--s1); }
-.app-layers { max-height: 30vh; overflow: auto; border-top: 1px solid var(--line); background: var(--bg-sunk);
-  padding: var(--s2) var(--s4); display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.app-layers:empty { display: none; }
 
 .gone { position: fixed; inset: 0; background: var(--bg); display: grid; place-content: center; gap: var(--s3);
   text-align: center; z-index: 100; }
 
+/* scrollbars: thin and quiet, like macOS overlay scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

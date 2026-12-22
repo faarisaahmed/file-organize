@@ -43,8 +43,9 @@ export class Resampler16k {
         out[i] = k ? s / k : 0;
       }
     }
-    const consumed = Math.floor(this.pos + n * r);
-    this.tail = src.slice(Math.min(consumed, src.length));
+    // never more than there is: the rest of a step past the end stays in pos, or every piece would add to the length
+    const consumed = Math.min(Math.floor(this.pos + n * r), src.length);
+    this.tail = src.slice(consumed);
     this.pos = this.pos + n * r - consumed;
     return out;
   }

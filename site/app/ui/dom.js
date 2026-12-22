@@ -1,12 +1,15 @@
-// DOM helpers (docs/SPEC.md §3.12, §3.14). Owner: P00. The ONLY place that uses innerHTML is setMarkedHtml, and only
+// DOM helpers (docs/SPEC.md §3.12, §3.14). Owner: W3-SHEETS (was W1-SHELL, P00). The ONLY place that uses innerHTML is setMarkedHtml, and only
 // for strings whose markup is exactly <mark>…</mark>. Long text goes through markedNodes (text nodes only).
 import { cpToUtf16 } from '../engine/core/cp.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICONS_URL = new URL('./icons.svg', import.meta.url).href;
-export const ICON_NAMES = Object.freeze(['search', 'filter', 'photo', 'video', 'audio', 'doc', 'pdf', 'code', 'archive',
-  'email', 'sheet', 'star', 'tag', 'folder', 'trash', 'reveal', 'lock', 'gear', 'play', 'text', 'wave', 'warning',
-  'offline', 'check']);
+/** Every symbol in ui/icons.svg (docs/V2-PLAN.md §3.3): the 51 v2 glyphs plus the v1 name 'wave' (= waveform). */
+export const ICON_NAMES = Object.freeze(['search', 'filter', 'sliders', 'home', 'clock', 'photo', 'video', 'audio',
+  'waveform', 'wave', 'doc', 'pdf', 'code', 'archive', 'email', 'sheet', 'slides', 'star', 'star-fill', 'tag', 'folder',
+  'folder-plus', 'stack', 'bookmark', 'sparkle', 'eye', 'text', 'trash', 'reveal', 'open', 'copy', 'undo', 'lock',
+  'gear', 'sidebar', 'plus', 'x', 'check', 'chevron-left', 'chevron-right', 'chevron-down', 'chevron-up', 'more',
+  'list', 'grid', 'play', 'pause', 'warning', 'offline', 'info', 'download', 'arrow-right']);
 
 /**
  * h('button', {class:'btn', onclick: fn, 'aria-label': 'Close', dataset:{id:3}, style:{width:'20px'}}, 'text', child)

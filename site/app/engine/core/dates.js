@@ -12,9 +12,15 @@ export const MONTHS = Object.freeze(Object.fromEntries([
   ['sept', 9],
 ]));
 
-// A local wall-clock day: {y, m (1-12), d}. All values here are local midnights.
+/** monday = 0 */
+export const WEEKDAYS = Object.freeze({ monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6 });
+/** first month of a season (three months long) */
+export const SEASONS = Object.freeze({ spring: 3, summer: 6, autumn: 9, fall: 9, winter: 12 });
+const RX_AGO = /^([0-9]{1,4})-(day|week|month|year)s?-ago$/;
+
+// A local wall-clock day: {y, m (1-12), d, h?}. Values are local midnights unless h is set.
 const ymdOf = (date) => ({ y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() });
-const ts = (x) => new Date(x.y, x.m - 1, x.d).getTime() / 1000;
+const ts = (x) => new Date(x.y, x.m - 1, x.d, x.h || 0).getTime() / 1000;
 
 function local(t) {
   return new Date(t * 1000);
@@ -49,7 +55,8 @@ const RX_MONTH_YEAR = new RegExp(`^([a-z]{3,9})-(${DIGITS}{4})$`, 'u');
 const RX_SEP = new RegExp(`(?:${PY_WS}|_)+`, 'g');
 
 /** '2023' | '2023-05' | '2023-05-17' | today | yesterday | this/last/past week|month|year | 7d 2w 3m 1y |
- * last-30-days | march-2024 | mar-2024 -> [start, end) or null. Never throws. */
+ * last-30-days | march-2024 | mar-2024 | march (the most recent one) | summer-2023 | this/last-summer | 3-days-ago |
+ * monday (the most recent one, today included) | last-monday | this-morning -> [start, end) or null. Never throws. */
 export function parsePeriod(s, now) {
   let r;
   try {
@@ -117,6 +124,46 @@ function parse(s, now) {
     if (!(y >= 1900 && y <= 2200)) return null;
     const a = { y, m: MONTHS[m[1]], d: 1 };
     return [a, addMonths(a, 1)];
+  }
+  return parseWords(s, today);
+}
+
+/** The v2 periods of natural phrases (docs/V2-PLAN.md W3-QUERY). */
+function parseWords(s, today) {
+  if (s === 'this-morning') return [today, { ...today, h: 12 }];
+  if (Object.hasOwn(MONTHS, s)) {
+    const a = { y: MONTHS[s] <= today.m ? today.y : today.y - 1, m: MONTHS[s], d: 1 };
+    return [a, addMonths(a, 1)];
+  }
+  let m = s.match(/^([a-z]{4,6})-([0-9]{4})$/);
+  if (m && Object.hasOwn(SEASONS, m[1])) {         // winter-2023 = December 2023 to February 2024
+    const y = Number(m[2]);
+    if (!(y >= 1900 && y <= 2200)) return null;
+    const a = { y, m: SEASONS[m[1]], d: 1 };
+    return [a, addMonths(a, 3)];
+  }
+  m = s.match(/^(this|last)-([a-z]{4,6})$/);
+  if (m && Object.hasOwn(SEASONS, m[2])) {         // this = the latest that has begun, last = the latest that is over
+    const start = SEASONS[m[2]];
+    const a = { y: start <= today.m ? today.y : today.y - 1, m: start, d: 1 };
+    if (m[1] === 'last' && ts(addMonths(a, 3)) > ts(today)) a.y -= 1;
+    return [a, addMonths(a, 3)];
+  }
+  m = s.match(/^(last-)?([a-z]{6,9})$/);
+  if (m && Object.hasOwn(WEEKDAYS, m[2])) {
+    let back = (weekday(today) - WEEKDAYS[m[2]] + 7) % 7;
+    if (m[1] && back === 0) back = 7;
+    const a = days(today, -back);
+    return [a, days(a, 1)];
+  }
+  m = s.match(RX_AGO);
+  if (m) {                                         // that day, that week, that month or that year
+    const k = Number(m[1]), u = m[2];
+    if (k === 0 || k * { day: 1, week: 7, month: 31, year: 366 }[u] > 36600) return null;
+    if (u === 'day') { const a = days(today, -k); return [a, days(a, 1)]; }
+    if (u === 'week') { const a = days(today, -weekday(today) - 7 * k); return [a, days(a, 7)]; }
+    if (u === 'month') { const a = addMonths(today, -k); return [a, addMonths(a, 1)]; }
+    return [{ y: today.y - k, m: 1, d: 1 }, { y: today.y - k + 1, m: 1, d: 1 }];
   }
   return null;
 }

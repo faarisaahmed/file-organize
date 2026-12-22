@@ -4,9 +4,11 @@
 // so the generic rule (§6.7 rule 2) never picks it. Files up to constants limits.hashMaxBytesWeb (256 MiB) are hashed;
 // larger files are skipped with E_TOO_LARGE (they keep size + quick_hash for duplicate hints). Budget: 10 s per GB
 // (§7.5), min 10 s.
-// Memory (§7.5): the io lane runs two of these at once in the tab's renderer process, so a file is never read whole:
-// up to HASH_WHOLE_MAX bytes go through crypto.subtle in one read (fast, small), anything larger is streamed through
-// the incremental core/sha256.js in HASH_CHUNK slices (crypto.subtle has no streaming API).
+// Memory (§7.5): the io lane runs up to four of these at once in the tab's renderer process, so a file is never read
+// whole: up to HASH_WHOLE_MAX bytes go through crypto.subtle in one read (fast, small, off this thread), anything larger
+// is streamed in 4 MB slices by the hash worker (ctx.extract.sha256, WebAssembly; docs/V2-PLAN.md §6), so the leader,
+// which also answers searches, never hashes a big file. hashBlob() is that same result in plain JS (core/sha256.js), for
+// an extract client without the hash worker.
 import { sha256Blob, toHex } from '../../core/sha256.js';
 
 /** Fallback only; the leader passes constants limits.hashMaxBytesWeb as ctx.limits (tests check they match). */
@@ -44,7 +46,11 @@ export const stage = {
     if (blob.size > max) return { skip: 'E_TOO_LARGE' };
     if (ctx.signal && ctx.signal.aborted) return { error: { code: 'E_CANCELLED', message: 'cancelled', retry: true } };
     let h;
-    try { h = await hashBlob(blob, { signal: ctx.signal }); } catch (e) {
+    try {
+      if (blob.size > HASH_WHOLE_MAX && ctx.extract && typeof ctx.extract.sha256 === 'function') {
+        h = { hex: await ctx.extract.sha256(blob, { signal: ctx.signal, timeoutMs: this.timeoutMs(file) }), producer: 'wasm-sha256' };
+      } else h = await hashBlob(blob, { signal: ctx.signal });
+    } catch (e) {
       if (e && e.code === 'E_CANCELLED') return { error: { code: 'E_CANCELLED', message: 'cancelled', retry: true } };
       throw e;
     }

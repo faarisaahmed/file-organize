@@ -1,6 +1,6 @@
-// Grid tile thumbnails against the FakeEngine (docs/SPEC.md §3.5): video tiles show their frame with a play badge,
-// or the video icon when no frame can be made (never a blank tile); text-heavy pictures (screenshots, documents,
-// cards) fit inside the tile, photos fill it (site/app/ui/thumbfit.js). Owner: P11.
+// Grid tile thumbnails against the FakeEngine (docs/V2-PLAN.md §3.5.7): video tiles show their frame with a duration
+// badge (no play disc), or the video kind tile when no frame can be made (never a blank tile); text-heavy pictures (screenshots, documents,
+// cards) fit inside the tile, photos fill it (site/app/ui/thumbfit.js). Owner: W2-RESULTS (was P11).
 import { test, expect } from 'playwright/test';
 import { startServer, openApp } from '../lib.mjs';
 
@@ -15,12 +15,12 @@ const search = async (page, text) => {
   await page.press('#search-input', 'Enter');
 };
 const asGrid = async (page) => {
-  const btn = page.locator('.res [data-layout="grid"]');
+  const btn = page.locator('#results-tools [data-layout="grid"]');
   if (await btn.getAttribute('aria-pressed') !== 'true') await btn.click();
   await expect(page.locator('#results-list .tile').first()).toBeVisible();
 };
 
-test('video tiles: the frame with a play badge; no frame -> the video icon, never a blank tile', async ({ page }) => {
+test('video tiles: the frame with a duration badge; no frame -> the video tile, never a blank one', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   // id 25 (Movies/lecture.webm) gets no frame (an undecodable codec, a render timeout)
   await page.evaluate(() => {
@@ -33,22 +33,24 @@ test('video tiles: the frame with a play badge; no frame -> the video icon, neve
   const withFrame = page.locator('#results-list #hit-11 .thumb-l');
   await expect(withFrame).toHaveClass(/has-img/);
   await expect(withFrame.locator('img')).toBeVisible();
-  const badge = withFrame.locator('.thumb-play');
-  await expect(badge).toBeVisible();
+  const badge = page.locator('#results-list #hit-11 .thumb-dur');
+  await expect(badge).toHaveText('0:42');
   await expect(badge.locator('use')).toHaveAttribute('href', '#i-play');
-  // centred on the tile, drawn over the frame
+  await expect(page.locator('#results-list .thumb-play')).toHaveCount(0);
+  // in the bottom right corner, drawn over the frame
   const [tb, bb] = [await withFrame.boundingBox(), await badge.boundingBox()];
-  expect(Math.abs(tb.x + tb.width / 2 - (bb.x + bb.width / 2))).toBeLessThan(2);
-  expect(Math.abs(tb.y + tb.height / 2 - (bb.y + bb.height / 2))).toBeLessThan(2);
+  expect(Math.abs(tb.x + tb.width - 8 - (bb.x + bb.width))).toBeLessThan(2);
+  expect(Math.abs(tb.y + tb.height - 8 - (bb.y + bb.height))).toBeLessThan(2);
   const noFrame = page.locator('#results-list #hit-25 .thumb-l');
-  await expect(noFrame.locator('.thumb-icon use')).toHaveAttribute('href', '#i-video');
-  await expect(noFrame.locator('.thumb-icon')).toBeVisible();
+  await expect(noFrame.locator('.kind-tile use')).toHaveAttribute('href', '#i-video');
+  await expect(noFrame.locator('.kind-tile')).toBeVisible();
+  await expect(page.locator('#results-list #hit-25 .thumb-dur')).toHaveText('1:00:00');
   await expect(noFrame.locator('img')).toHaveCount(0);
-  // photos have no play badge
+  // photos have no badge
   await search(page, 'type:photos');
   await asGrid(page);
   await expect(page.locator('#results-list .tile .thumb-l.has-img').first()).toBeVisible();
-  await expect(page.locator('#results-list .thumb-play')).toHaveCount(0);
+  await expect(page.locator('#results-list .thumb-dur')).toHaveCount(0);
   expect(app.errors).toEqual([]);
 });
 

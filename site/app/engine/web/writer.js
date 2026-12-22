@@ -13,8 +13,25 @@
 // Text offsets (§6.9): StageResult segments from JS stages carry UTF-16 offsets into the doc column they belong to
 // (or, for 'symbol' rows, doc.content); applyResult converts them to code points before inserting. A stage that
 // already computed code points sets `offsets: 'cp'` on its StageResult. SPEC-GAP (recorded in docs/progress/P07.md).
+//
+// v2 (W1-ENGINE, docs/V2-PLAN.md §5.3, §7.1, §7.6):
+//   - StageResult.embeddings [{col, charStart, charEnd (code points), model, vec: float16 LE bytes}] replace every
+//     `embeddings` row of that file + model; `embeddingModel` (string) names the model to replace even when the list
+//     is empty (a file whose text went away loses its vectors). Private files never keep vectors (setFlags).
+//   - when a result (or setDoc) changes a file's content, ocr or transcript text, the 'embed' stage is queued again
+//     (when it is registered and not a stub), whatever its applies() says; backfillEmbed() queues it for files indexed
+//     before a real embed stage existed (the leader runs it at start).
+//   - a stage whose declared primary model is not in this engine's catalogue (env.isModelOffered(id) === false) is
+//     queued blocked as 'unavailable:<stage>', never 'needs_model:<id>': nothing can download it (dead end D1).
+//
+// v2 (W3-MAC, V2-PLAN §8): FTS write coalescing, the same as mac/sift/db/repo.py. An UPDATE of doc_text runs a trigger
+// that removes and re-adds the whole row in both FTS tables: its cost is the size of the file's text, not of the change.
+// setFlags(db, id, doc) takes the stage-owned columns about to be written, derives from the new text first and writes
+// the columns that really differ, title and labels included, in ONE statement (none when nothing differs). applyResult
+// writes segments and labels with {flags: false} and calls setFlags once. The final rows are the same as before.
 import { ERR, SiftError } from '../contract.js';
 import { utf16ToCp } from '../core/cp.js';
+import { primaryModelOf } from './ml/models.js';
 
 export const DOC_COLUMNS = Object.freeze(['name', 'title', 'tags', 'labels', 'path', 'symbols', 'meta', 'content', 'ocr', 'transcript']);
 const DERIVED_DOC = new Set(['title', 'labels', 'tags']);
@@ -23,6 +40,8 @@ export const SEGMENT_COLS = Object.freeze(['content', 'ocr', 'transcript', 'symb
 export const FILE_WHITELIST = Object.freeze(['kind', 'mime', 'lang', 'ctime', 'taken_at', 'duration', 'width', 'height',
   'pages', 'gps', 'embedded_title', 'camera', 'audio_tags', 'audio_track', 'subtitles', 'content_hash', 'quick_hash']);
 const LABEL_SOURCES = new Set(['vision', 'mobileclip', 'rule']);
+const EMBED_TEXT = Object.freeze(['content', 'ocr', 'transcript']);   // a change re-queues the embed stage
+export const EMBED_STAGE = 'embed';
 const TAG_BAD = /["\x00-\x1f\x7f]/;
 const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
 const NO_RETRY = new Set(['E_ENCRYPTED', 'E_CORRUPT', 'E_UNSUPPORTED_FORMAT', 'E_CODEC', 'E_TOO_LARGE', 'E_DATALESS',
@@ -62,10 +81,18 @@ export function errorOf(e) {
   return { code, message: String((e && e.message) || code).slice(0, 300), retry: !NO_RETRY.has(code) };
 }
 
+/** The bytes of a StageResult embedding vector (Uint8Array, ArrayBuffer or a typed-array view), or null. */
+export function vecBytes(v) {
+  if (v instanceof Uint8Array) return v;
+  if (v instanceof ArrayBuffer) return new Uint8Array(v);
+  if (ArrayBuffer.isView(v)) return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+  return null;
+}
+
 /**
  * @param {{deps:{derive:Function, nameText:Function, pathText:Function, nameKey:Function, bestDate:Function},
  *   shared:object, tz?:string, now?:()=>number, stages?:object[], isModelReady?:(id)=>boolean,
- *   isRootLive?:(rootId)=>boolean, onUserData?:()=>void}} env
+ *   isModelOffered?:(id)=>boolean|null, isRootLive?:(rootId)=>boolean, onUserData?:()=>void}} env
  */
 export function createRepo(env) {
   const { deps, shared } = env;
@@ -124,10 +151,19 @@ export function createRepo(env) {
       touch('changed', id);
     }
     const f = db.get('SELECT name, rel_path FROM files WHERE id = ?', [id]);
-    if (!row || row.name !== f.name || row.rel_path !== f.rel_path) { writeDoc(db, id, nameDoc(f.name, f.rel_path)); changes.docs++; }
-    setFlags(db, id);
+    setFlags(db, id, !row || row.name !== f.name || row.rel_path !== f.rel_path ? nameDoc(f.name, f.rel_path) : null);
     return id;
   }
+
+  /** Stage columns as they are stored: null -> '', without the snippet markers. Unknown and derived columns are left out. */
+  function cleanDoc(doc) {
+    const clean = {};
+    for (const [k, v] of Object.entries(doc || {})) if (STAGE_DOC.has(k)) clean[k] = stripMarkers(v == null ? '' : String(v));
+    return clean;
+  }
+
+  /** Did setFlags change text the vectors are made of? */
+  const embedTextChanged = (written) => EMBED_TEXT.some((k) => written.has(k));
 
   /** Stage-owned doc_text columns only; never title/labels/tags (derived). */
   function setDoc(db, fileId, cols) {
@@ -137,11 +173,27 @@ export function createRepo(env) {
       if (!STAGE_DOC.has(k)) throw new Error(`unknown doc_text column ${k}`);
     }
     if (!keys.length) return;
-    const clean = {};
-    for (const k of keys) clean[k] = stripMarkers(cols[k] == null ? '' : String(cols[k]));
-    writeDoc(db, fileId, clean);
-    changes.docs++;
-    setFlags(db, fileId);
+    if (embedTextChanged(setFlags(db, fileId, cleanDoc(cols)))) enqueueEmbed(db, fileId);
+  }
+
+  /** Replace the meaning vectors of one file (StageResult.embeddings, §7.1). Returns the rows written. */
+  function setEmbeddings(db, fileId, list, model = null) {
+    const rows = Array.isArray(list) ? list : [];
+    const models = new Set();
+    if (typeof model === 'string' && model) models.add(model);
+    for (const e of rows) if (e && typeof e.model === 'string' && e.model) models.add(e.model);
+    for (const m of models) db.run('DELETE FROM embeddings WHERE file_id = ? AND model = ?', [fileId, m]);
+    let n = 0;
+    for (const e of rows) {
+      const vec = e ? vecBytes(e.vec) : null;
+      if (!vec || !vec.byteLength || vec.byteLength % 2 || typeof e.col !== 'string' || !e.col || typeof e.model !== 'string' || !e.model) continue;
+      const cs = Math.max(0, Math.trunc(Number(e.charStart) || 0));
+      const ce = Math.max(cs, Math.trunc(Number(e.charEnd) || 0));
+      db.run('INSERT INTO embeddings(file_id, col, char_start, char_end, model, vec) VALUES (?, ?, ?, ?, ?, ?)',
+        [fileId, e.col, cs, ce, e.model, vec.slice()]);
+      n++;
+    }
+    return n;
   }
 
   function setSegments(db, fileId, col, segs, { flags = true } = {}) {
@@ -159,7 +211,7 @@ export function createRepo(env) {
   }
 
   /** Replace `source`'s labels (top labels.maxPerFile); keeps dismissed rows. */
-  function setLabels(db, fileId, labels, source) {
+  function setLabels(db, fileId, labels, source, { flags = true } = {}) {
     if (!LABEL_SOURCES.has(source)) throw new Error(`unknown label source ${source}`);
     const maxN = Number(C('labels.maxPerFile', 8));
     db.run('DELETE FROM file_labels WHERE file_id = ? AND source = ? AND dismissed = 0', [fileId, source]);
@@ -173,14 +225,15 @@ export function createRepo(env) {
       db.run('INSERT INTO file_labels(file_id, label, confidence, source, dismissed) VALUES (?, ?, ?, ?, 0) ' +
         'ON CONFLICT(file_id, label) DO UPDATE SET confidence = excluded.confidence, source = excluded.source', [fileId, lab, conf, source]);
     }
-    setFlags(db, fileId);
+    if (flags) setFlags(db, fileId);
   }
 
-  function deriveInputs(db, fileId) {
+  /** What core/derive.js needs. `text`: the file's {content, ocr, transcript} when the caller already has them. */
+  function deriveInputs(db, fileId, text = null) {
     const f = db.get('SELECT * FROM files WHERE id = ?', [fileId]);
     if (!f) return null;
-    const d = db.get('SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?', [fileId]);
-    const doc = d || { content: '', ocr: '', transcript: '' };
+    const doc = text || db.get('SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?', [fileId])
+      || { content: '', ocr: '', transcript: '' };
     const segs = {};
     for (const s of db.all("SELECT col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments " +
       "WHERE file_id = ? AND col IN ('ocr', 'symbol') ORDER BY col, char_start", [fileId])) {
@@ -191,19 +244,41 @@ export function createRepo(env) {
     return { f, doc, segs, labels };
   }
 
-  /** Recompute every derived value of one file (pure part: core/derive.js) and write it. */
-  function setFlags(db, fileId) {
-    const inp = deriveInputs(db, fileId);
-    if (!inp) return;
-    const { f, doc, segs, labels } = inp;
-    const o = deps.derive(f, doc, segs, labels, shared, env.tz);
-    db.run('UPDATE files SET best_date = ?, has_text = ?, has_ocr = ?, has_speech = ?, cats = ?, junk_name = ?, smart_title = ? WHERE id = ?',
-      [o.best_date, o.has_text, o.has_ocr, o.has_speech, o.cats, o.junk_name, o.smart_title ?? null, fileId]);
-    const ex = db.get('SELECT title, labels FROM doc_text WHERE file_id = ?', [fileId]);
-    if (!ex) writeDoc(db, fileId, { ...nameDoc(f.name, f.rel_path), title: o.doc_title, labels: o.doc_labels });
-    else if (ex.title !== o.doc_title || ex.labels !== o.doc_labels) {
-      db.run('UPDATE doc_text SET title = ?, labels = ? WHERE file_id = ?', [o.doc_title, o.doc_labels, fileId]);
+  const FILE_DERIVED = ['best_date', 'has_text', 'has_ocr', 'has_speech', 'cats', 'junk_name', 'smart_title'];
+
+  /**
+   * Recompute every derived value of one file (pure part: core/derive.js) and write it together with `doc`, the
+   * stage-owned doc_text columns to set now (already clean): the files row when a derived value differs, and doc_text in
+   * one statement holding only the columns that differ. Returns the set of doc_text columns written.
+   */
+  function setFlags(db, fileId, doc = null) {
+    const own = doc || {};
+    const names = [...new Set([...EMBED_TEXT, 'title', 'labels', ...Object.keys(own)])];
+    const cur = db.get(`SELECT ${names.join(', ')} FROM doc_text WHERE file_id = ?`, [fileId]);
+    const text = Object.fromEntries(EMBED_TEXT.map((c) => [c, own[c] ?? (cur ? cur[c] : '')]));
+    const inp = deriveInputs(db, fileId, text);
+    if (!inp) return new Set();
+    const { f, segs, labels } = inp;
+    // a private (names-only) file keeps no meaning vectors, whoever made it private (§7.7, fs.js rule changes)
+    if (Number(f.sensitivity)) db.run('DELETE FROM embeddings WHERE file_id = ?', [fileId]);
+    const o = deps.derive(f, text, segs, labels, shared, env.tz);
+    const derived = FILE_DERIVED.map((k) => o[k] ?? null);
+    if (FILE_DERIVED.some((k, i) => f[k] !== derived[i])) {
+      db.run(`UPDATE files SET ${FILE_DERIVED.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...derived, fileId]);
     }
+    const next = { ...own, title: o.doc_title, labels: o.doc_labels };
+    if (!cur) {
+      const all = { ...nameDoc(f.name, f.rel_path), ...next };
+      writeDoc(db, fileId, all);
+      changes.docs++;
+      return new Set(Object.keys(all));
+    }
+    const diff = Object.keys(next).filter((k) => cur[k] !== next[k]);
+    if (diff.length) {
+      db.run(`UPDATE doc_text SET ${diff.map((k) => `${k} = ?`).join(', ')} WHERE file_id = ?`, [...diff.map((k) => next[k]), fileId]);
+      changes.docs++;
+    }
+    return new Set(diff);
   }
 
   /**
@@ -282,8 +357,7 @@ export function createRepo(env) {
     db.run("UPDATE files SET root_id = ?, rel_path = ?, path = ?, folder = ?, name = ?, name_key = ?, status = ?, " +
       "missing_since = CASE WHEN ? = 'ok' THEN NULL ELSE missing_since END WHERE id = ?",
     [rootId, relPath, nfc(path), folderOf(nfc(path)), name, deps.nameKey(name), status, status, fileId]);
-    writeDoc(db, fileId, nameDoc(name, relPath));
-    setFlags(db, fileId);
+    setFlags(db, fileId, nameDoc(name, relPath));
     touch('changed', fileId);
   }
 
@@ -294,6 +368,19 @@ export function createRepo(env) {
   }
 
   // ------------------------------------------------------------------ stage results (§6.7)
+  /** Why stage `s` cannot run for file `f` now (needs_redrop, unavailable:<stage>, needs_model:<id>), or null. */
+  function blockFor(s, f) {
+    if (f.root_kind === 'snapshot' && env.isRootLive && !env.isRootLive(f.root_id)) return 'needs_redrop';
+    const primary = primaryModelOf(s);
+    if (primary && env.isModelOffered) {
+      let offered = null;
+      try { offered = env.isModelOffered(primary); } catch { offered = null; }
+      if (offered === false) return `unavailable:${s.name}`;
+    }
+    if (s.needsModel && !(env.isModelReady && env.isModelReady(s.needsModel))) return `needs_model:${s.needsModel}`;
+    return null;
+  }
+
   /** Can stage `s` be enqueued for file `f` now? Returns null (no), {blocked:reason} or {queued:true}. */
   function ruleFor(s, f, taskStates) {
     if (taskStates.has(s.name)) return null;
@@ -304,9 +391,52 @@ export function createRepo(env) {
     let ok = false;
     try { ok = Boolean(s.applies(f)); } catch { ok = false; }
     if (!ok) return null;
-    if (f.root_kind === 'snapshot' && env.isRootLive && !env.isRootLive(f.root_id)) return { blocked: 'needs_redrop' };
-    if (s.needsModel && !(env.isModelReady && env.isModelReady(s.needsModel))) return { blocked: `needs_model:${s.needsModel}` };
-    return { queued: true };
+    const blocked = blockFor(s, f);
+    return blocked ? { blocked } : { queued: true };
+  }
+
+  /** The registered, real embed stage, or null. A stub (`stub: true`, W1) is never queued: v1 work exactly. */
+  function embedStage() {
+    const s = (env.stages || []).find((x) => x && x.name === EMBED_STAGE);
+    return s && !s.stub ? s : null;
+  }
+
+  /**
+   * The file's text changed: queue the embed stage again (when registered and not a stub; never for private or gone
+   * files). A finished, failed or running row is reset (a running result is then dropped as stale); a queued row stays
+   * queued.
+   */
+  function enqueueEmbed(db, fileId) {
+    const s = embedStage();
+    if (!s) return false;
+    let f;
+    try { f = fileRow(db, fileId); } catch { return false; }
+    if ((f.status !== 'ok' && f.status !== 'offline') || Number(f.sensitivity)) return false;
+    const row = db.get('SELECT state FROM tasks WHERE file_id = ? AND stage = ?', [fileId, s.name]);
+    const blocked = blockFor(s, f);
+    let prio = s.priority;
+    try { prio = s.priorityFor ? s.priorityFor(f) : s.priority; } catch { /* default */ }
+    const reset = Boolean(row && row.state !== T.QUEUED && row.state !== T.BLOCKED);
+    enqueue(db, fileId, { [s.name]: prio }, null, { reset, blocked: blocked ? { [s.name]: blocked } : null });
+    if (row && row.state === T.QUEUED && blocked) {
+      db.run('UPDATE tasks SET state = 5, error = ? WHERE file_id = ? AND stage = ? AND state = 0', [blocked, fileId, s.name]);
+    }
+    return true;
+  }
+
+  /**
+   * Backfill (files indexed before the real embed stage existed): queue embed for up to `limit` files that are there,
+   * not private and have no embed row yet. Returns how many were queued (0: done, or no real embed stage).
+   */
+  function backfillEmbed(db, limit = 500) {
+    const s = embedStage();
+    if (!s) return 0;
+    const ids = db.all("SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') AND coalesce(f.sensitivity, 0) = 0 " +
+      'AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = ?) ORDER BY f.id LIMIT ?',
+    [s.name, Math.max(1, Math.trunc(Number(limit)) || 500)]).map((r) => r.id);
+    let n = 0;
+    for (const id of ids) if (enqueueEmbed(db, id)) n++;
+    return n;
   }
 
   /** Rule 2 of §6.7: enqueue every applicable stage that has no task row yet. Returns the stages enqueued. */
@@ -365,9 +495,10 @@ export function createRepo(env) {
       touch('changed', fileId);
       return 'failed';
     }
-    // 1. files whitelist, doc, segments, labels, then setFlags
+    // 1. files whitelist, segments, labels, vectors; the doc columns go with the derived values, in setFlags below
     const cpMode = res.offsets === 'cp';
     let privateDrop = false;
+    let write = null;                         // doc_text columns for setFlags
     const doc = res.doc ? { ...res.doc } : null;
     if (doc) {
       for (const k of ['content', 'symbols', 'meta', 'ocr', 'transcript']) {
@@ -377,8 +508,9 @@ export function createRepo(env) {
     if (privateDrop) {
       // §7.7: extracted text with a private key block keeps the file names-only
       db.run('UPDATE files SET sensitivity = 1 WHERE id = ?', [fileId]);
-      db.run("UPDATE doc_text SET symbols = '', meta = '', content = '', ocr = '', transcript = '' WHERE file_id = ?", [fileId]);
+      write = { symbols: '', meta: '', content: '', ocr: '', transcript: '' };
       db.run("DELETE FROM segments WHERE file_id = ?", [fileId]);
+      db.run('DELETE FROM embeddings WHERE file_id = ?', [fileId]);
       db.run("UPDATE tasks SET state = 4, error = 'private' WHERE file_id = ? AND state IN (0, 5)", [fileId]);
       db.run('INSERT INTO activity(at, kind, file_id, data) VALUES (?, ?, ?, ?)', [t, 'kept_private', fileId, '{}']);
     } else {
@@ -389,11 +521,7 @@ export function createRepo(env) {
             [...cols.map((k) => { const v = res.files[k]; return typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? null); }), fileId]);
         }
       }
-      if (doc) {
-        const clean = {};
-        for (const [k, v] of Object.entries(doc)) if (STAGE_DOC.has(k)) clean[k] = stripMarkers(v == null ? '' : String(v));
-        if (Object.keys(clean).length) { writeDoc(db, fileId, clean); changes.docs++; }
-      }
+      write = cleanDoc(doc);
       if (res.segments) {
         for (const [col, segs] of Object.entries(res.segments)) {
           if (!SEGMENT_COLS.includes(col)) continue;
@@ -401,7 +529,7 @@ export function createRepo(env) {
           if (!cpMode) {
             const textCol = col === 'symbol' ? 'content' : col;
             const text = doc && typeof doc[textCol] === 'string' ? doc[textCol]
-              : db.value(`SELECT ${textCol} FROM doc_text WHERE file_id = ?`, [fileId]);
+              : write[textCol] ?? db.value(`SELECT ${textCol} FROM doc_text WHERE file_id = ?`, [fileId]);
             rows = segmentsToCp(rows, text);
           }
           setSegments(db, fileId, col, rows, { flags: false });
@@ -417,7 +545,10 @@ export function createRepo(env) {
           if (!bySource.has(src)) bySource.set(src, []);
           bySource.get(src).push(l);
         }
-        for (const [src, ls] of bySource) setLabels(db, fileId, ls, src);
+        for (const [src, ls] of bySource) setLabels(db, fileId, ls, src, { flags: false });
+      }
+      if (Array.isArray(res.embeddings) || typeof res.embeddingModel === 'string') {
+        setEmbeddings(db, fileId, res.embeddings, res.embeddingModel);
       }
     }
     // task state
@@ -429,10 +560,12 @@ export function createRepo(env) {
     else if (!db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 3', [fileId])) {
       db.run('UPDATE files SET error = NULL WHERE id = ? AND error IS NOT NULL', [fileId]);
     }
-    setFlags(db, fileId);
+    // last, so it sees the new segments, labels and task states: one derive, at most one doc_text write
+    const embedAgain = embedTextChanged(setFlags(db, fileId, write));
     // 2. the generic rule, 3. overrides
     if (!privateDrop) {
       enqueueApplicable(db, fileId);
+      if (embedAgain && stageName !== EMBED_STAGE) enqueueEmbed(db, fileId);
       if (res.enqueue && Object.keys(res.enqueue).length) enqueue(db, fileId, res.enqueue, res.enqueue_args || null);
       if (res.files && 'content_hash' in res.files) { /* hash done: nothing else */ }
     }
@@ -604,7 +737,8 @@ export function createRepo(env) {
     return out;
   }
 
-  return { upsertFile, setDoc, setSegments, setLabels, setFlags, deriveInputs, enqueue, enqueueHashes, enqueueApplicable,
+  return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, backfillEmbed, blockFor, deriveInputs,
+    enqueue, enqueueHashes, enqueueApplicable,
     sizeCollisions, markMissing, deleteFiles, moveFileRow, fileRow, applyResult, validateTag, tagFiles, untagFiles,
     listTags, renameTag, deleteTag, setFavorite, dismissLabel, savedList, savedCreate, savedRename, savedDelete,
     getSetting, setSetting, addActivity, pruneActivity, takeChanges, writeDoc, refreshDocTags, C };

@@ -6,8 +6,18 @@
 // requests already posted by the page are registered first; a call whose (method, channel) sequence number is no
 // longer the newest then rejects E_SUPERSEDED without touching the database. db.check() compares it again between
 // statements (§8.9). While a search waits, the writer holds back its next transaction (pending() > 0).
-import { ERR, SiftError } from '../contract.js';
+//
+// v2 (W1-ENGINE, docs/V2-PLAN.md §7.3, §7.5): a submitted search (mode other than 'typing', sort relevance) with free
+// text asks every provider whose capability is on (the semantic one also needs settings['search.meaning']) for
+// candidates, in parallel, within constants.search.providerTimeoutMs; a provider that throws or is late contributes
+// nothing. While a provider says it is cold() (its model still has to load: the first search of a session) it gets
+// search.providerColdMs once, so that search does not come back without photos. The lists go to core/search_flow as `extra = {lists: [{kind: 'meaning'|'looks', items}]}` (the 6th argument
+// of runSearch), which fuses them with the keyword results by RRF. Typing never calls a provider.
+import { ERR, SORT_VALUES, SiftError } from '../contract.js';
 import { groupOf } from '../core/filetypes.js';
+import { cps, collapseWs } from '../core/identifiers.js';
+import { compileQuery, parse } from '../core/query.js';
+import { PROVIDER_KINDS } from './providers/index.js';
 
 export const THUMB_KINDS = Object.freeze(['image', 'video', 'pdf', 'presentation', 'design']);
 const DEEP = new Set(['ocr', 'speech', 'video', 'labels']);
@@ -15,6 +25,60 @@ const STATE_NAMES = ['queued', 'running', 'done', 'failed', 'skipped', 'blocked'
 const TEXT_COLS = new Set(['content', 'ocr', 'transcript']);
 
 const macrotask = () => new Promise((r) => setTimeout(r, 0));
+const MAX_CANDIDATES = 1000;
+const HAS_WORD = /[\p{L}\p{N}]/u;
+const OPERATORS = new Set(['OR', 'AND', 'NOT']);
+
+/**
+ * What a provider gets for query `q`: {terms, text, chips}. `text` is the free text (filter chips, negated words and
+ * the OR/AND/NOT operators removed; quotes and brackets dropped), `terms` the positive plain words, `chips` the parsed
+ * filters. Null when there is no free text (a filter-only query never calls a provider).
+ */
+export function providerQuery(q, now, shared) {
+  let cq;
+  try { cq = compileQuery(parse(q, now, { shared, prefixLast: false })); } catch { return null; }
+  const a = cps(q || '');
+  const drop = new Array(a.length).fill(false);
+  for (const c of cq.chips || []) {
+    const [s0, e0] = Array.isArray(c.span) ? c.span : [0, 0];
+    for (let i = Math.max(0, s0); i < Math.min(a.length, e0); i++) drop[i] = true;
+  }
+  const kept = a.map((ch, i) => (drop[i] ? ' ' : ch)).join('').replace(/["()]/g, ' ');
+  const words = collapseWs(kept).split(' ').filter((w) => w && !w.startsWith('-') && !OPERATORS.has(w));
+  const text = words.join(' ');
+  if (!HAS_WORD.test(text)) return null;
+  return { terms: [...(cq.plainTerms || [])], text, chips: (cq.chips || []).map((c) => ({ ...c, span: Array.isArray(c.span) ? [...c.span] : c.span })) };
+}
+
+/** A provider's answer -> clean items [{id, score, col?, charStart?, charEnd?}] (at most MAX_CANDIDATES). */
+export function cleanCandidates(items) {
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    if (!it || typeof it !== 'object') continue;
+    const id = Number(it.id);
+    const score = Number(it.score);
+    if (!Number.isInteger(id) || seen.has(id) || !Number.isFinite(score)) continue;
+    seen.add(id);
+    const c = { id, score };
+    if (typeof it.col === 'string' && it.col) c.col = it.col;
+    if (Number.isInteger(Number(it.charStart)) && it.charStart != null) c.charStart = Number(it.charStart);
+    if (Number.isInteger(Number(it.charEnd)) && it.charEnd != null) c.charEnd = Number(it.charEnd);
+    out.push(c);
+    if (out.length >= MAX_CANDIDATES) break;
+  }
+  return out;
+}
+
+/** Is provider `p` answering searches now (a capability flag on; the semantic one also needs search.meaning)? */
+export function providerOn(p, settings = {}) {
+  if (!p || typeof p.candidates !== 'function') return false;
+  const caps = p.capabilities || {};
+  if (!Object.values(caps).some((v) => v === true)) return false;
+  if ((p.kind || PROVIDER_KINDS[p.name]) === 'meaning' && settings && settings['search.meaning'] === false) return false;
+  return true;
+}
 
 /** The synchronous adapter search_flow expects: all(sql, params) -> rows, check() throws when superseded. */
 export function adapter(db, isCurrent) {
@@ -26,7 +90,8 @@ export function adapter(db, isCurrent) {
 
 /**
  * @param {{db:object, flow:{runSearch, runFacets, runHome, runMatches, runGetText}, deps?:object, shared:object,
- *   writer?:object, now?:()=>number, settings?:()=>object, categories?:{suggestTags, catNames}}} o
+ *   writer?:object, now?:()=>number, settings?:()=>object, categories?:{suggestTags, catNames},
+ *   providers?:()=>object[], onProviderSearch?:(name:string, ms:number, n:number)=>void}} o
  */
 export function createSearch(o) {
   const { db, flow, shared } = o;
@@ -34,8 +99,11 @@ export function createSearch(o) {
   const latest = new Map();     // `${method}:${channel}` -> seq
   let waiting = 0;
   let seq = 0;
+  const tooCold = new WeakSet();     // providers that used up their cold budget: a model that never loads holds one search
 
-  async function superseding(method, channel, fn) {
+  const isCold = (p) => { try { return typeof p.cold === 'function' && !tooCold.has(p) && p.cold() === true; } catch { return false; } };
+
+  async function superseding(method, channel, fn, before = null) {
     const key = `${method}:${channel || 'main'}`;
     const mine = ++seq;
     latest.set(key, mine);
@@ -44,8 +112,14 @@ export function createSearch(o) {
     try { await macrotask(); } finally { waiting--; }
     const isCurrent = () => latest.get(key) === mine;
     if (!isCurrent()) throw new SiftError(ERR.SUPERSEDED, 'a newer search started');
+    let pre = null;
+    if (before) {
+      // asynchronous part (provider candidates): the writer is not held back meanwhile; a newer search wins after it
+      pre = await before();
+      if (!isCurrent()) throw new SiftError(ERR.SUPERSEDED, 'a newer search started');
+    }
     const t0 = performance.now();
-    const out = fn(adapter(db, isCurrent));
+    const out = fn(adapter(db, isCurrent), pre);
     if (out && typeof out === 'object' && 'tookMs' in out) out.tookMs = Math.round((performance.now() - t0) * 10) / 10;
     return out;
   }
@@ -60,7 +134,7 @@ export function createSearch(o) {
     const query = checkQ(q);
     const op = { ...(opts || {}) };
     if (op.mode && !['typing', 'submit'].includes(op.mode)) throw new SiftError(ERR.BAD_REQUEST, 'mode is typing or submit');
-    if (op.sort && !['relevance', 'newest'].includes(op.sort)) throw new SiftError(ERR.BAD_REQUEST, 'sort is relevance or newest');
+    if (op.sort && !SORT_VALUES.includes(op.sort)) throw new SiftError(ERR.BAD_REQUEST, `sort is one of ${SORT_VALUES.join(', ')}`);
     // like the Mac (search/service.py _num_opt): any finite number, truncated; core/search_flow clamps it
     // (limit 1-200, offset >= 0, offset + limit <= the rank cap). Booleans, strings and NaN are refused.
     for (const k of ['offset', 'limit']) {
@@ -68,7 +142,44 @@ export function createSearch(o) {
       if (typeof op[k] !== 'number' || !Number.isFinite(op[k]) || Math.abs(op[k]) > 1e12) throw new SiftError(ERR.BAD_REQUEST, `${k} must be a number`, { option: k });
       op[k] = Math.trunc(op[k]);
     }
-    return superseding('search', op.channel, (a) => flow.runSearch(a, query, op, now(), shared));
+    const wantExtra = op.mode !== 'typing' && (op.sort || 'relevance') === 'relevance' && activeProviders().length > 0;
+    const before = wantExtra ? () => gather(query) : null;
+    return superseding('search', op.channel, (a, extra) => (extra
+      ? flow.runSearch(a, query, op, now(), shared, extra)
+      : flow.runSearch(a, query, op, now(), shared)), before);
+  }
+
+  function activeProviders() {
+    let list = [];
+    try { list = (o.providers ? o.providers() : []) || []; } catch { list = []; }
+    const st = o.settings ? (o.settings() || {}) : {};
+    return list.filter((p) => providerOn(p, st));
+  }
+
+  /** {lists} from every active provider (in parallel, within the time budget), or null when none answered. */
+  async function gather(query) {
+    const active = activeProviders();
+    if (!active.length) return null;
+    const info = providerQuery(query, now(), shared);
+    if (!info) return null;
+    const S = (shared.constants && shared.constants.search) || {};
+    const warmMs = Math.max(1, Number(S.providerTimeoutMs ?? 600));
+    const coldMs = Math.max(warmMs, Number(S.providerColdMs ?? 5000));
+    const lists = await Promise.all(active.map(async (p) => {
+      const t0 = performance.now();
+      const cold = isCold(p);
+      let timer = null;
+      const late = new Promise((r) => { timer = setTimeout(() => { if (cold) tooCold.add(p); r(null); }, cold ? coldMs : warmMs); });
+      let items = null;
+      try {
+        items = await Promise.race([Promise.resolve().then(() => p.candidates(query, info)), late]);
+      } catch { items = null; } finally { clearTimeout(timer); }
+      const clean = cleanCandidates(items);
+      if (o.onProviderSearch) { try { o.onProviderSearch(p.name, performance.now() - t0, clean.length); } catch { /* stats */ } }
+      return clean.length ? { kind: p.kind || PROVIDER_KINDS[p.name] || 'meaning', items: clean } : null;
+    }));
+    const out = lists.filter(Boolean);
+    return out.length ? { lists: out } : null;
   }
 
   async function facets(q, opts = {}) {
@@ -123,12 +234,14 @@ export function createSearch(o) {
     const fid = Number(id);
     const f = db.get('SELECT f.*, r.kind AS root_kind, r.name AS root_name, r.state AS root_state FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?', [fid]);
     if (!f) throw new SiftError(ERR.NOT_FOUND, 'no such file', { id });
-    const tasks = db.all('SELECT stage, state FROM tasks WHERE file_id = ?', [fid]);
+    const tasks = db.all('SELECT stage, state, error FROM tasks WHERE file_id = ?', [fid]);
     const stages = {};
     let pendingDeep = false;
     for (const t of tasks) {
       stages[t.stage] = STATE_NAMES[t.state] || 'queued';
-      if (DEEP.has(t.stage) && (t.state === 0 || t.state === 1 || t.state === 5)) pendingDeep = true;
+      // a row blocked 'unavailable:<stage>' waits for nothing (this engine cannot run the stage): not pending
+      const unavailable = t.state === 5 && typeof t.error === 'string' && t.error.startsWith('unavailable:');
+      if (DEEP.has(t.stage) && !unavailable && (t.state === 0 || t.state === 1 || t.state === 5)) pendingDeep = true;
     }
     const tags = db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY ft.added_at, t.name COLLATE NOCASE', [fid]).map((r) => r.name);
     const labelRows = db.all('SELECT label, confidence, source, dismissed FROM file_labels WHERE file_id = ? ORDER BY confidence DESC, label', [fid]);

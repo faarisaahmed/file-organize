@@ -1,6 +1,6 @@
-// Grid tile fit (docs/SPEC.md §3.5 grid tiles). Owner: P11.
+// Grid tile fit, page shapes and mini text previews (docs/V2-PLAN.md §3.5.6, §3.5.7). Owner: W2-RESULTS (was P11).
 //
-// Grid tiles are 160 x 150 px and photos fill them (object-fit: cover). Text-heavy pictures (screenshots, photos or
+// Grid tiles have a 4:3 media box and photos fill it (object-fit: cover). Text-heavy pictures (screenshots, photos or
 // scans of documents and cards) lose the text at the left and right edges that way, so they are fitted inside the
 // tile instead (contain, on the tile background). Pure functions; results.js / preview/_common.js apply them.
 //
@@ -13,6 +13,10 @@
 //   plainEdges(rgba, w, h) -> boolean
 //     true when the picture's outer ring is one plain, unsaturated colour (paper, a window or page background,
 //     a card on a plain table): a document-like picture. Photos have varied or coloured edges.
+//   isPage(hit) -> boolean                    documents whose thumbnail is a page render: shown as a page, not a photo
+//   miniMode(hit) -> 'code' | 'doc' | null    files whose tile shows the start of their text
+//   miniLines(text) -> string[]               the first lines of a file for that tile
+//   miniTokens(line) -> [{text, cls}]         a light tint (comments, strings, numbers, keywords) for code lines
 import { isScreenshotName } from '../engine/core/categories.js';
 
 const TEXT_REASONS = new Set(['photo_text', 'screenshot_text', 'scan_page', 'video_text']);
@@ -63,4 +67,50 @@ export function imageHasPlainEdges(img) {
     ctx.drawImage(img, 0, 0, SAMPLE, SAMPLE);
     return plainEdges(ctx.getImageData(0, 0, SAMPLE, SAMPLE).data, SAMPLE, SAMPLE);
   } catch { return false; }
+}
+
+/** True for documents whose thumbnail is a render of a page or slide. */
+export function isPage(hit) { return Boolean(hit && DOC_KINDS.has(hit.kind)); }
+
+const MINI_CODE = new Set(['code', 'data', 'spreadsheet']);
+const MINI_DOC = new Set(['text', 'document', 'ebook', 'email']);
+export const MINI_LINES = 10;
+export const MINI_CHARS = 600;
+
+/** How a file without a picture previews in the grid: its first lines as 'code' (mono) or 'doc', or null (kind tile). */
+export function miniMode(hit) {
+  if (!hit) return null;
+  return MINI_CODE.has(hit.kind) ? 'code' : MINI_DOC.has(hit.kind) ? 'doc' : null;
+}
+
+/** The first `lines` lines of `text` (at most `chars` characters): no leading blank lines, tabs as two spaces. */
+export function miniLines(text, lines = MINI_LINES, chars = MINI_CHARS) {
+  const out = String(text || '').slice(0, chars).replace(/\r\n?/g, '\n').replace(/\t/g, '  ').replace(/^(?: *\n)+/, '')
+    .split('\n').slice(0, lines).map((l) => l.replace(/\s+$/, ''));
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
+}
+
+// comments | strings | numbers | keywords of the common languages (no lookbehind: older WebKit cannot parse it)
+const MINI_TOKEN = new RegExp([
+  /(\/\/.*|\/\*.*?(?:\*\/|$)|#[ !].*|--\s.*|<!--.*?(?:-->|$))/,
+  /("""|'''|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`?)/,
+  /(\b\d[\w.]*\b)/,
+  /(\b(?:abstract|as|async|await|break|case|catch|class|const|continue|def|default|defer|do|elif|else|end|enum|export|extends|extern|false|final|finally|fn|for|from|func|function|fun|go|if|impl|implements|import|in|interface|is|lambda|let|match|mod|module|mut|namespace|new|nil|none|None|null|package|private|protected|pub|public|raise|return|select|self|static|struct|super|switch|template|this|throw|trait|true|True|False|try|type|typedef|use|using|val|var|void|when|where|while|with|yield|SELECT|FROM|WHERE|INSERT|CREATE|TABLE)\b)/,
+].map((r) => r.source).join('|'), 'g');
+const MINI_CLS = ['tk-c', 'tk-s', 'tk-n', 'tk-k'];
+
+/** Split one code line into tinted pieces; the pieces joined are always the line itself. */
+export function miniTokens(line) {
+  const s = String(line || '');
+  const out = [];
+  let pos = 0;
+  for (const m of s.matchAll(MINI_TOKEN)) {
+    if (!m[0]) continue;
+    if (m.index > pos) out.push({ text: s.slice(pos, m.index), cls: '' });
+    out.push({ text: m[0], cls: MINI_CLS[m.slice(1).findIndex((g) => g !== undefined)] || '' });
+    pos = m.index + m[0].length;
+  }
+  if (pos < s.length) out.push({ text: s.slice(pos), cls: '' });
+  return out;
 }

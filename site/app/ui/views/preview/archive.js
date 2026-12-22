@@ -1,4 +1,4 @@
-// Preview: archives (docs/SPEC.md §3.6). Owner: P11.
+// Preview: archives (docs/SPEC.md §3.6). Owner: W2-PREVIEW.
 // Member list from the extracted member names (one per line), matches first, at most 500 shown; a match click
 // highlights its member.
 
@@ -37,7 +37,7 @@ export async function render(api) {
     return li;
   });
   const hits = shown.filter((m) => m.hit).length;
-  el.append(h('div', { class: 'pv-subhead' }, `${fmt.count(all.length)} ${all.length === 1 ? 'file' : 'files'} inside${hits ? ` · ${fmt.count(hits)} matching` : ''}`), list);
+  el.append(h('h3', { class: 'pv-h pv-subhead' }, `${fmt.plural(all.length, 'file')} inside${hits ? `, ${fmt.count(hits)} matching` : ''}`), list);
   if (all.length > MAX_MEMBERS) el.appendChild(h('p', { class: 'muted' }, `Showing ${fmt.count(MAX_MEMBERS)} of ${fmt.count(all.length)}.`));
   const hitEls = els.filter((_, i) => shown[i].hit);
   const st = stepper(hitEls, shown.filter((m) => m.hit).map((m) => m.start));

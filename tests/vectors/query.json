@@ -7087,16 +7087,16 @@
       "label": "Last month",
       "natural": true,
       "negated": false,
-      "raw": "last month",
+      "raw": "from last month",
       "span": [
-       12,
+       7,
        22
       ],
       "value": "last-month"
      }
     ],
-    "match": "\"photos\" AND \"from\"",
-    "namesMatch": "\"photos\" AND \"from\"",
+    "match": "\"photos\"",
+    "namesMatch": "\"photos\"",
     "namesPrefix": null,
     "params": [
      1793491200.0,
@@ -7105,8 +7105,7 @@
     "scope": null,
     "sortHint": "relevance",
     "terms": [
-     "photos",
-     "from"
+     "photos"
     ],
     "warnings": [],
     "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
@@ -9879,6 +9878,5354 @@
    "opts": {
     "home": "/Users/u",
     "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     },
+     {
+      "key": "date",
+      "label": "March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from march",
+      "span": [
+       5,
+       15
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs from march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big videos",
+      "natural": true,
+      "negated": false,
+      "raw": "big videos",
+      "span": [
+       0,
+       10
+      ],
+      "value": "big"
+     },
+     {
+      "key": "date",
+      "label": "Last summer",
+      "natural": true,
+      "negated": false,
+      "raw": "last summer",
+      "span": [
+       11,
+       22
+      ],
+      "value": "last-summer"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "video",
+     "video",
+     "video",
+     1780268400.0,
+     1788217200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "big videos last summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Screenshots",
+      "natural": true,
+      "negated": false,
+      "raw": "screenshots",
+      "span": [
+       0,
+       11
+      ],
+      "value": "screenshot"
+     },
+     {
+      "key": "date",
+      "label": "Older than 6 months",
+      "natural": true,
+      "negated": false,
+      "raw": "older than 6 months",
+      "span": [
+       12,
+       31
+      ],
+      "value": "6-months"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1,
+     1782082800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.cats & ?) <> 0 AND f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "screenshots older than 6 months"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "in march",
+      "span": [
+       0,
+       8
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "since march",
+      "span": [
+       0,
+       11
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1772323200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "May 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from may",
+      "span": [
+       0,
+       8
+      ],
+      "value": "may-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1777590000.0,
+     1780268400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from may"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since January 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "since january",
+      "span": [
+       0,
+       13
+      ],
+      "value": "january-2026"
+     }
+    ],
+    "match": "\"tax\"",
+    "namesMatch": "\"tax\"",
+    "namesPrefix": null,
+    "params": [
+     1767225600.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "tax"
+    ],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since january tax"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "December 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from december",
+      "span": [
+       0,
+       13
+      ],
+      "value": "december-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796083200.0,
+     1798761600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from december"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2024",
+      "natural": true,
+      "negated": false,
+      "raw": "from march 2024",
+      "span": [
+       8,
+       23
+      ],
+      "value": "march-2024"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     1709251200.0,
+     1711926000.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "invoice from march 2024"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last week",
+      "natural": true,
+      "negated": false,
+      "raw": "in the last week",
+      "span": [
+       0,
+       16
+      ],
+      "value": "last-week"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796601600.0,
+     1797206400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in the last week"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last 30 days",
+      "natural": true,
+      "negated": false,
+      "raw": "from the last 30 days",
+      "span": [
+       0,
+       21
+      ],
+      "value": "last-30-days"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1795046400.0,
+     1797724800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from the last 30 days"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Yesterday",
+      "natural": true,
+      "negated": false,
+      "raw": "from yesterday",
+      "span": [
+       6,
+       20
+      ],
+      "value": "yesterday"
+     }
+    ],
+    "match": "\"notes\"",
+    "namesMatch": "\"notes\"",
+    "namesPrefix": null,
+    "params": [
+     1797552000.0,
+     1797638400.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "notes"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "notes from yesterday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last month",
+      "natural": true,
+      "negated": false,
+      "raw": "from last month",
+      "span": [
+       0,
+       15
+      ],
+      "value": "last-month"
+     }
+    ],
+    "match": "\"receipts\"",
+    "namesMatch": "\"receipts\"",
+    "namesPrefix": null,
+    "params": [
+     1793491200.0,
+     1796083200.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "receipts"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from last month receipts"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last summer",
+      "natural": true,
+      "negated": false,
+      "raw": "last summer",
+      "span": [
+       0,
+       11
+      ],
+      "value": "last-summer"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1780268400.0,
+     1788217200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "last summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "This summer",
+      "natural": true,
+      "negated": false,
+      "raw": "this summer",
+      "span": [
+       0,
+       11
+      ],
+      "value": "this-summer"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1780268400.0,
+     1788217200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "this summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last winter",
+      "natural": true,
+      "negated": false,
+      "raw": "last winter",
+      "span": [
+       0,
+       11
+      ],
+      "value": "last-winter"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1764547200.0,
+     1772323200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "last winter"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "This winter",
+      "natural": true,
+      "negated": false,
+      "raw": "this winter",
+      "span": [
+       0,
+       11
+      ],
+      "value": "this-winter"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796083200.0,
+     1803859200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "this winter"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last fall",
+      "natural": true,
+      "negated": false,
+      "raw": "last fall",
+      "span": [
+       0,
+       9
+      ],
+      "value": "last-fall"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1788217200.0,
+     1796083200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "last fall"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last autumn",
+      "natural": true,
+      "negated": false,
+      "raw": "Last Autumn",
+      "span": [
+       0,
+       11
+      ],
+      "value": "last-autumn"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1788217200.0,
+     1796083200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "Last Autumn"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Summer 2023",
+      "natural": true,
+      "negated": false,
+      "raw": "summer 2023",
+      "span": [
+       0,
+       11
+      ],
+      "value": "summer-2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1685574000.0,
+     1693522800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "summer 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Winter 2023",
+      "natural": true,
+      "negated": false,
+      "raw": "winter 2023",
+      "span": [
+       0,
+       11
+      ],
+      "value": "winter-2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1701388800.0,
+     1709251200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "winter 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Spring 2024",
+      "natural": true,
+      "negated": false,
+      "raw": "in spring 2024",
+      "span": [
+       0,
+       14
+      ],
+      "value": "spring-2024"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1709251200.0,
+     1717196400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in spring 2024"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "3 days ago",
+      "natural": true,
+      "negated": false,
+      "raw": "3 days ago",
+      "span": [
+       0,
+       10
+      ],
+      "value": "3-days-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797379200.0,
+     1797465600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "3 days ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "2 weeks ago",
+      "natural": true,
+      "negated": false,
+      "raw": "2 weeks ago",
+      "span": [
+       0,
+       11
+      ],
+      "value": "2-weeks-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1795996800.0,
+     1796601600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "2 weeks ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Two months ago",
+      "natural": true,
+      "negated": false,
+      "raw": "two months ago",
+      "span": [
+       0,
+       14
+      ],
+      "value": "2-months-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1790809200.0,
+     1793491200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "two months ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "A year ago",
+      "natural": true,
+      "negated": false,
+      "raw": "a year ago",
+      "span": [
+       0,
+       10
+      ],
+      "value": "1-year-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1735689600.0,
+     1767225600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "a year ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "A week ago",
+      "natural": true,
+      "negated": false,
+      "raw": "a week ago",
+      "span": [
+       0,
+       10
+      ],
+      "value": "1-week-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796601600.0,
+     1797206400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "a week ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since 3 days ago",
+      "natural": true,
+      "negated": false,
+      "raw": "since 3 days ago",
+      "span": [
+       0,
+       16
+      ],
+      "value": "3-days-ago"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797379200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since 3 days ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since Monday",
+      "natural": true,
+      "negated": false,
+      "raw": "since monday",
+      "span": [
+       0,
+       12
+      ],
+      "value": "monday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797206400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since Saturday",
+      "natural": true,
+      "negated": false,
+      "raw": "Since Saturday",
+      "span": [
+       0,
+       14
+      ],
+      "value": "saturday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797638400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "Since Saturday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Friday",
+      "natural": true,
+      "negated": false,
+      "raw": "from friday",
+      "span": [
+       0,
+       11
+      ],
+      "value": "friday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797552000.0,
+     1797638400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from friday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last Monday",
+      "natural": true,
+      "negated": false,
+      "raw": "last monday",
+      "span": [
+       0,
+       11
+      ],
+      "value": "last-monday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797206400.0,
+     1797292800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "last monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Last Saturday",
+      "natural": true,
+      "negated": false,
+      "raw": "last saturday",
+      "span": [
+       0,
+       13
+      ],
+      "value": "last-saturday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797033600.0,
+     1797120000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "last saturday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since yesterday",
+      "natural": true,
+      "negated": false,
+      "raw": "since yesterday",
+      "span": [
+       0,
+       15
+      ],
+      "value": "yesterday"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797552000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since yesterday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since last week",
+      "natural": true,
+      "negated": false,
+      "raw": "since last week",
+      "span": [
+       0,
+       15
+      ],
+      "value": "last-week"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796601600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since last week"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Since 2023",
+      "natural": true,
+      "negated": false,
+      "raw": "since 2023",
+      "span": [
+       0,
+       10
+      ],
+      "value": "2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1672531200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Before 2020",
+      "natural": true,
+      "negated": false,
+      "raw": "before 2020",
+      "span": [
+       0,
+       11
+      ],
+      "value": "2020"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1577836800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "before 2020"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "After 2020",
+      "natural": true,
+      "negated": false,
+      "raw": "after 2020",
+      "span": [
+       0,
+       10
+      ],
+      "value": "2020"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1577836800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "after 2020"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Before 2020",
+      "natural": true,
+      "negated": false,
+      "raw": "before 2020",
+      "span": [
+       0,
+       11
+      ],
+      "value": "2020"
+     }
+    ],
+    "match": "\"tax\"",
+    "namesMatch": "\"tax\"",
+    "namesPrefix": null,
+    "params": [
+     1577836800.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "tax"
+    ],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "before 2020 tax"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "After March 2024",
+      "natural": true,
+      "negated": false,
+      "raw": "after march 2024",
+      "span": [
+       0,
+       16
+      ],
+      "value": "march-2024"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1709251200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "after march 2024"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Before last summer",
+      "natural": true,
+      "negated": false,
+      "raw": "before last summer",
+      "span": [
+       0,
+       18
+      ],
+      "value": "last-summer"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1780268400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "before last summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "2023",
+      "natural": true,
+      "negated": false,
+      "raw": "in 2023",
+      "span": [
+       0,
+       7
+      ],
+      "value": "2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1672531200.0,
+     1704067200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "2023",
+      "natural": true,
+      "negated": false,
+      "raw": "from 2023",
+      "span": [
+       0,
+       9
+      ],
+      "value": "2023"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     1672531200.0,
+     1704067200.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from 2023 invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "2021 to 2023",
+      "natural": true,
+      "negated": false,
+      "raw": "from 2021 to 2023",
+      "span": [
+       0,
+       17
+      ],
+      "value": "2021..2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1609459200.0,
+     1704067200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from 2021 to 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "January 2026 to March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from january to march",
+      "span": [
+       0,
+       21
+      ],
+      "value": "january-2026..march-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1767225600.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from january to march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from march",
+      "span": [
+       0,
+       10
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": "\"to\" AND \"2020\"",
+    "namesMatch": "\"2020\"",
+    "namesPrefix": null,
+    "params": [
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "to",
+     "2020"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from march to 2020"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Older than 6 months",
+      "natural": true,
+      "negated": false,
+      "raw": "older than 6 months",
+      "span": [
+       0,
+       19
+      ],
+      "value": "6-months"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1782082800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "older than 6 months"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Newer than 2 weeks",
+      "natural": true,
+      "negated": false,
+      "raw": "newer than 2 weeks",
+      "span": [
+       0,
+       18
+      ],
+      "value": "2-weeks"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1796428800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "newer than 2 weeks"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Older than a year",
+      "natural": true,
+      "negated": false,
+      "raw": "older than a year",
+      "span": [
+       0,
+       17
+      ],
+      "value": "1-year"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1766102400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "older than a year"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Older than 2020",
+      "natural": true,
+      "negated": false,
+      "raw": "older than 2020",
+      "span": [
+       0,
+       15
+      ],
+      "value": "2020"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1577836800.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date < ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "older than 2020"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Newer than last summer",
+      "natural": true,
+      "negated": false,
+      "raw": "newer than last summer",
+      "span": [
+       0,
+       22
+      ],
+      "value": "last-summer"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1780268400.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "newer than last summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "This morning",
+      "natural": true,
+      "negated": false,
+      "raw": "this morning",
+      "span": [
+       0,
+       12
+      ],
+      "value": "this-morning"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1797638400.0,
+     1797681600.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "this morning"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "PDFs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "PDFs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Spreadsheets",
+      "natural": true,
+      "negated": false,
+      "raw": "spreadsheets",
+      "span": [
+       0,
+       12
+      ],
+      "value": "spreadsheet"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "spreadsheet"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "spreadsheets"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Presentations",
+      "natural": true,
+      "negated": false,
+      "raw": "slides",
+      "span": [
+       0,
+       6
+      ],
+      "value": "presentation"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "presentation"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "slides"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Presentations",
+      "natural": true,
+      "negated": false,
+      "raw": "slideshows",
+      "span": [
+       0,
+       10
+      ],
+      "value": "presentation"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "presentation"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "slideshows"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Presentations",
+      "natural": true,
+      "negated": false,
+      "raw": "presentations",
+      "span": [
+       0,
+       13
+      ],
+      "value": "presentation"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "presentation"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "presentations"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Screenshots",
+      "natural": true,
+      "negated": false,
+      "raw": "screenshots",
+      "span": [
+       0,
+       11
+      ],
+      "value": "screenshot"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.cats & ?) <> 0 AND f.status IN ('ok', 'offline')"
+   },
+   "q": "screenshots"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Recordings",
+      "natural": true,
+      "negated": false,
+      "raw": "recordings",
+      "span": [
+       0,
+       10
+      ],
+      "value": "recording"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     16
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.cats & ?) <> 0 AND f.status IN ('ok', 'offline')"
+   },
+   "q": "recordings"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Screen recordings",
+      "natural": true,
+      "negated": false,
+      "raw": "screen recordings",
+      "span": [
+       0,
+       17
+      ],
+      "value": "screen-recording"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     64
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.cats & ?) <> 0 AND f.status IN ('ok', 'offline')"
+   },
+   "q": "screen recordings"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "Python",
+      "natural": true,
+      "negated": false,
+      "raw": "python files",
+      "span": [
+       0,
+       12
+      ],
+      "value": "python"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "python"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "python files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "Python",
+      "natural": true,
+      "negated": false,
+      "raw": "python scripts",
+      "span": [
+       0,
+       14
+      ],
+      "value": "python"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "python"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "python scripts"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "Rust",
+      "natural": true,
+      "negated": false,
+      "raw": "rust files",
+      "span": [
+       0,
+       10
+      ],
+      "value": "rust"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "rust"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "rust files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "C++",
+      "natural": true,
+      "negated": false,
+      "raw": "c++ files",
+      "span": [
+       0,
+       9
+      ],
+      "value": "c++"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "cpp"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "c++ files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "C#",
+      "natural": true,
+      "negated": false,
+      "raw": "c# files",
+      "span": [
+       0,
+       8
+      ],
+      "value": "c#"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "csharp"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "c# files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdf files",
+      "span": [
+       0,
+       9
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdf files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Audio",
+      "natural": true,
+      "negated": false,
+      "raw": "audio files",
+      "span": [
+       0,
+       11
+      ],
+      "value": "audio"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "audio"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "audio files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Archives",
+      "natural": true,
+      "negated": false,
+      "raw": "zip files",
+      "span": [
+       0,
+       9
+      ],
+      "value": "zip"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "archive"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "zip files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Presentations",
+      "natural": true,
+      "negated": false,
+      "raw": "slides",
+      "span": [
+       8,
+       14
+      ],
+      "value": "presentation"
+     }
+    ],
+    "match": "\"kestrel\"",
+    "namesMatch": "\"kestrel\"",
+    "namesPrefix": null,
+    "params": [
+     "presentation"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "kestrel"
+    ],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "kestrel slides"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Spreadsheets",
+      "natural": true,
+      "negated": false,
+      "raw": "spreadsheets",
+      "span": [
+       7,
+       19
+      ],
+      "value": "spreadsheet"
+     },
+     {
+      "key": "date",
+      "label": "Last year",
+      "natural": true,
+      "negated": false,
+      "raw": "last year",
+      "span": [
+       20,
+       29
+      ],
+      "value": "last-year"
+     }
+    ],
+    "match": "\"budget\"",
+    "namesMatch": "\"budget\"",
+    "namesPrefix": null,
+    "params": [
+     "spreadsheet",
+     1735689600.0,
+     1767225600.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "budget"
+    ],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "budget spreadsheets last year"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "Python",
+      "natural": true,
+      "negated": false,
+      "raw": "python files",
+      "span": [
+       0,
+       12
+      ],
+      "value": "python"
+     }
+    ],
+    "match": "\"parse\" AND \"invoice\"",
+    "namesMatch": "\"parse\" AND \"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "python"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "parse",
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "f.lang = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "python files parse invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big videos",
+      "natural": true,
+      "negated": false,
+      "raw": "big videos",
+      "span": [
+       0,
+       10
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "video",
+     "video",
+     "video"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "big videos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Huge videos",
+      "natural": true,
+      "negated": false,
+      "raw": "huge videos",
+      "span": [
+       0,
+       11
+      ],
+      "value": "huge"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "video",
+     "video",
+     "video"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 20 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "huge videos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Large PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "large pdfs",
+      "span": [
+       0,
+       10
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     "pdf",
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "large pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big photos",
+      "natural": true,
+      "negated": false,
+      "raw": "Big Photos",
+      "span": [
+       0,
+       10
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "image",
+     "image",
+     "image"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "Big Photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big files",
+      "natural": true,
+      "negated": false,
+      "raw": "big files",
+      "span": [
+       0,
+       9
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(1 AND f.size >= (SELECT f.size FROM files f WHERE 1 AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE 1 AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "big files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Huge Python files",
+      "natural": true,
+      "negated": false,
+      "raw": "huge python files",
+      "span": [
+       0,
+       17
+      ],
+      "value": "huge"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "python",
+     "python",
+     "python"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.lang = ? AND f.size >= (SELECT f.size FROM files f WHERE f.lang = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 20 FROM files f WHERE f.lang = ? AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "huge python files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big screenshots",
+      "natural": true,
+      "negated": false,
+      "raw": "big screenshots",
+      "span": [
+       0,
+       15
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1,
+     1,
+     1
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.cats & ?) <> 0 AND f.size >= (SELECT f.size FROM files f WHERE (f.cats & ?) <> 0 AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE (f.cats & ?) <> 0 AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "big screenshots"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Big documents",
+      "natural": true,
+      "negated": false,
+      "raw": "big documents",
+      "span": [
+       0,
+       13
+      ],
+      "value": "big"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "document",
+     "pdf",
+     "text",
+     "ebook",
+     "email",
+     "spreadsheet",
+     "presentation",
+     "document",
+     "pdf",
+     "text",
+     "ebook",
+     "email",
+     "spreadsheet",
+     "presentation",
+     "document",
+     "pdf",
+     "text",
+     "ebook",
+     "email",
+     "spreadsheet",
+     "presentation"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.kind IN (?, ?, ?, ?, ?, ?, ?) AND f.size >= (SELECT f.size FROM files f WHERE f.kind IN (?, ?, ?, ?, ?, ?, ?) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind IN (?, ?, ?, ?, ?, ?, ?) AND f.status IN ('ok', 'offline')))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "big documents invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs from March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "march pdfs",
+      "span": [
+       0,
+       10
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "march pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Screenshots from January 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "january screenshots",
+      "span": [
+       0,
+       19
+      ],
+      "value": "screenshot"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1,
+     1767225600.0,
+     1769904000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.cats & ?) <> 0 AND f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "january screenshots"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "lang",
+      "label": "Python from March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "march python files",
+      "span": [
+       0,
+       18
+      ],
+      "value": "python"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "python",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.lang = ? AND f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "march python files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2024",
+      "natural": true,
+      "negated": false,
+      "raw": "march 2024",
+      "span": [
+       0,
+       10
+      ],
+      "value": "march-2024"
+     },
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       11,
+       15
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1709251200.0,
+     1711926000.0,
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "march 2024 pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Not PDFs",
+      "natural": true,
+      "negated": true,
+      "raw": "-pdfs",
+      "span": [
+       0,
+       5
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT (f.kind = ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "-pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "is",
+      "label": "Not Screenshots",
+      "natural": true,
+      "negated": true,
+      "raw": "NOT screenshots",
+      "span": [
+       0,
+       15
+      ],
+      "value": "screenshot"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT ((f.cats & ?) <> 0) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "NOT screenshots"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "size",
+      "label": "Not Big videos",
+      "natural": true,
+      "negated": true,
+      "raw": "-big videos",
+      "span": [
+       0,
+       11
+      ],
+      "value": "big"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "video",
+     "video",
+     "video"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT ((f.kind = ? AND f.size >= (SELECT f.size FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC LIMIT 1 OFFSET (SELECT (count(*) - 1) / 4 FROM files f WHERE f.kind = ? AND f.status IN ('ok', 'offline'))))) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "-big videos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     },
+     {
+      "key": "type",
+      "label": "Spreadsheets",
+      "natural": true,
+      "negated": false,
+      "raw": "spreadsheets",
+      "span": [
+       8,
+       20
+      ],
+      "value": "spreadsheet"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     "spreadsheet"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? OR f.kind = ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs OR spreadsheets"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "Presentations",
+      "natural": true,
+      "negated": false,
+      "raw": "slides",
+      "span": [
+       1,
+       7
+      ],
+      "value": "presentation"
+     },
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       11,
+       15
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": "\"kestrel\"",
+    "namesMatch": "\"kestrel\"",
+    "namesPrefix": null,
+    "params": [
+     "presentation",
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "kestrel"
+    ],
+    "warnings": [],
+    "where": "(f.kind = ? OR f.kind = ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "(slides OR pdfs) kestrel"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "Not 2023",
+      "natural": true,
+      "negated": true,
+      "raw": "-(in 2023",
+      "span": [
+       0,
+       9
+      ],
+      "value": "2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1672531200.0,
+     1704067200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT ((f.best_date >= ? AND f.best_date < ?)) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "-(in 2023)"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       8,
+       12
+      ],
+      "value": "pdf"
+     },
+     {
+      "key": "in",
+      "label": "In Taxes",
+      "natural": false,
+      "negated": false,
+      "raw": "in:Taxes",
+      "span": [
+       13,
+       21
+      ],
+      "value": "Taxes"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     "%/Taxes/%"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "invoice pdfs in:Taxes"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     },
+     {
+      "key": "date",
+      "label": "March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from  march",
+      "span": [
+       5,
+       16
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs　from  march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"march\" AND \"madness\"",
+    "namesMatch": "\"march\" AND \"madness\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "march",
+     "madness"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "march madness"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"summer\" AND \"camp\" AND \"notes\"",
+    "namesMatch": "\"summer\" AND \"camp\" AND \"notes\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "summer",
+     "camp",
+     "notes"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "summer camp notes"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"2023\" AND \"report.docx\"",
+    "namesMatch": "\"2023\" AND \"report.docx\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "2023",
+     "report.docx"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in 2023 report.docx"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"report.docx\" AND \"in\" AND \"2023\"",
+    "namesMatch": "\"report.docx\" AND \"2023\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "report.docx",
+     "in",
+     "2023"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "report.docx in 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdfs\" AND \"from\" AND \"march.pdf\"",
+    "namesMatch": "\"pdfs\" AND \"from\" AND \"march.pdf\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdfs",
+     "from",
+     "march.pdf"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs from march.pdf"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"slides.key\" AND \"pdfs\"",
+    "namesMatch": "\"slides.key\" AND \"pdfs\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "slides.key",
+     "pdfs"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "slides.key pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"march\"",
+    "namesMatch": "\"march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"may\" AND \"flowers\"",
+    "namesMatch": "\"may\" AND \"flowers\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "may",
+     "flowers"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "may flowers"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"monday\"",
+    "namesMatch": "\"monday\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "monday"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"monday\" AND \"meeting\"",
+    "namesMatch": "\"monday\" AND \"meeting\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "monday",
+     "meeting"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "monday meeting"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"monday\" AND \"notes\"",
+    "namesMatch": "\"monday\" AND \"notes\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "monday",
+     "notes"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "monday notes"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"last\" AND \"resort\"",
+    "namesMatch": "\"last\" AND \"resort\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "last",
+     "resort"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "last resort"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"the\" AND \"big\" AND \"short\"",
+    "namesMatch": "\"the\" AND \"big\" AND \"short\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "the",
+     "big",
+     "short"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "the big short"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"big\" AND \"ben\"",
+    "namesMatch": "\"big\" AND \"ben\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "big",
+     "ben"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "big ben"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"big\" AND \"picture\"",
+    "namesMatch": "\"big\" AND \"picture\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "big",
+     "picture"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "big picture"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"huge\" AND \"success\"",
+    "namesMatch": "\"huge\" AND \"success\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "huge",
+     "success"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "huge success"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"since\" AND \"we\" AND \"met\"",
+    "namesMatch": "\"since\" AND \"met\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "since",
+     "we",
+     "met"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "since we met"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"before\" AND \"the\" AND \"storm\"",
+    "namesMatch": "\"before\" AND \"the\" AND \"storm\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "before",
+     "the",
+     "storm"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "before the storm"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"before\" AND \"march\"",
+    "namesMatch": "\"before\" AND \"march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "before",
+     "march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "before march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"after\" AND \"hours\"",
+    "namesMatch": "\"after\" AND \"hours\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "after",
+     "hours"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "after hours"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"after\" AND \"8\"",
+    "namesMatch": "\"after\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "after",
+     "8"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "after 8"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"after\" AND \"monday\"",
+    "namesMatch": "\"after\" AND \"monday\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "after",
+     "monday"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "after monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"before\" AND \"monday\"",
+    "namesMatch": "\"before\" AND \"monday\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "before",
+     "monday"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "before monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"rainbows\"",
+    "namesMatch": "\"rainbows\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "rainbows"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in rainbows"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"monday\"",
+    "namesMatch": "\"monday\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "monday"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"from\" AND \"russia\" AND \"with\" AND \"love\"",
+    "namesMatch": "\"from\" AND \"russia\" AND \"with\" AND \"love\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "from",
+     "russia",
+     "with",
+     "love"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "from russia with love"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"the\" AND \"summer\"",
+    "namesMatch": "\"the\" AND \"summer\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "the",
+     "summer"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in the summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"summer\"",
+    "namesMatch": "\"summer\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "summer"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"summer\"",
+    "namesMatch": "\"summer\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "summer"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "summer"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"winter\" AND \"coat\"",
+    "namesMatch": "\"winter\" AND \"coat\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "winter",
+     "coat"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "winter coat"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"spring\" AND \"cleaning\"",
+    "namesMatch": "\"spring\" AND \"cleaning\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "spring",
+     "cleaning"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "spring cleaning"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"fall\" AND \"guys\"",
+    "namesMatch": "\"fall\" AND \"guys\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "fall",
+     "guys"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "fall guys"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"2020\" AND \"vision\"",
+    "namesMatch": "\"2020\" AND \"vision\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "2020",
+     "vision"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "2020 vision"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"2023\"",
+    "namesMatch": "\"2023\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "2023"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"1969\"",
+    "namesMatch": "\"1969\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "1969"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in 1969"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"2099\"",
+    "namesMatch": "\"2099\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "2099"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in 2099"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"20234\"",
+    "namesMatch": "\"20234\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "20234"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in 20234"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"3\" AND \"days\"",
+    "namesMatch": "\"days\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "3",
+     "days"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "3 days"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"10\" AND \"years\"",
+    "namesMatch": "\"years\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "10",
+     "years"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "10 years"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"0\" AND \"days\" AND \"ago\"",
+    "namesMatch": "\"days\" AND \"ago\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "0",
+     "days",
+     "ago"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "0 days ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"an\" AND \"hour\" AND \"ago\"",
+    "namesMatch": "\"hour\" AND \"ago\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "an",
+     "hour",
+     "ago"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "an hour ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"long\" AND \"ago\"",
+    "namesMatch": "\"long\" AND \"ago\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "long",
+     "ago"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "long ago"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"older\" AND \"brother\"",
+    "namesMatch": "\"older\" AND \"brother\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "older",
+     "brother"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "older brother"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"older\" AND \"than\" AND \"me\"",
+    "namesMatch": "\"older\" AND \"than\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "older",
+     "than",
+     "me"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "older than me"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"newer\" AND \"than\"",
+    "namesMatch": "\"newer\" AND \"than\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "newer",
+     "than"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "newer than"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"older\"",
+    "namesMatch": "\"older\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "older"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "older"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"morning\" AND \"routine\"",
+    "namesMatch": "\"morning\" AND \"routine\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "morning",
+     "routine"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "morning routine"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\"",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"from\"",
+    "namesMatch": "\"from\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "from"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "from"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"since\"",
+    "namesMatch": "\"since\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "since"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "since"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"files\"",
+    "namesMatch": "\"files\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "files"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"case\" AND \"files\"",
+    "namesMatch": "\"case\" AND \"files\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "case",
+     "files"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "case files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"harbour\" AND \"files\"",
+    "namesMatch": "\"harbour\" AND \"files\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "harbour",
+     "files"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "harbour files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"big\" AND \"case\" AND \"files\"",
+    "namesMatch": "\"big\" AND \"case\" AND \"files\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "big",
+     "case",
+     "files"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "big case files"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"python\" AND \"tutorial\"",
+    "namesMatch": "\"python\" AND \"tutorial\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "python",
+     "tutorial"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "python tutorial"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"python\"",
+    "namesMatch": "\"python\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "python"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "python"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdf\"",
+    "namesMatch": "\"pdf\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdf"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "pdf"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdf\" AND \"editor\"",
+    "namesMatch": "\"pdf\" AND \"editor\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdf",
+     "editor"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "pdf editor"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"spreadsheet\" AND \"template\"",
+    "namesMatch": "\"spreadsheet\" AND \"template\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "spreadsheet",
+     "template"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "spreadsheet template"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"slide\" AND \"deck\"",
+    "namesMatch": "\"slide\" AND \"deck\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "slide",
+     "deck"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "slide deck"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"screenshot\" AND \"tool\"",
+    "namesMatch": "\"screenshot\" AND \"tool\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "screenshot",
+     "tool"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "screenshot tool"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"recording\" AND \"studio\"",
+    "namesMatch": "\"recording\" AND \"studio\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "recording",
+     "studio"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "recording studio"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"screen\"",
+    "namesMatch": "\"screen\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "screen"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "screen"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"photos\"",
+    "namesMatch": "\"photos\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "photos"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"wedding\" AND \"photos\"",
+    "namesMatch": "\"wedding\" AND \"photos\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "wedding",
+     "photos"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "wedding photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"march\" AND \"photos\"",
+    "namesMatch": "\"march\" AND \"photos\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "march",
+     "photos"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "march photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"women's\" AND \"march\"",
+    "namesMatch": "\"women's\" AND \"march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "women's",
+     "march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "women's march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"may\" AND \"pdf\"",
+    "namesMatch": "\"may\" AND \"pdf\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "may",
+     "pdf"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "may pdf"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"since:monday\"",
+    "namesMatch": "\"since:monday\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "since:monday"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "since:monday"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in-2023\"",
+    "namesMatch": "\"in-2023\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in-2023"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in-2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdfs\"",
+    "namesMatch": "\"pdfs\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdfs"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "\"pdfs\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"from march\"",
+    "namesMatch": "\"from march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "from march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "\"from march\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdfs\" AND \"from march\"",
+    "namesMatch": "\"pdfs\" AND \"from march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdfs",
+     "from march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "\"pdfs\" \"from march\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"big videos\"",
+    "namesMatch": "\"big videos\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "big videos"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "\"big videos\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "{name}: \"pdfs\"",
+    "namesMatch": "\"pdfs\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": "name",
+    "sortHint": "relevance",
+    "terms": [
+     "pdfs"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "name:pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "NEAR(\"slides\" \"photo\", 10)",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "slides",
+     "photo"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "slides NEAR photo"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "NEAR(\"photo\" \"slides\", 10)",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "photo",
+     "slides"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "photo NEAR slides"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "NEAR(\"photo\" \"pdfs\", 3)",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "photo",
+     "pdfs"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "photo NEAR/3 pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"in\" AND \"jan\"",
+    "namesMatch": "\"jan\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "in",
+     "jan"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in jan"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"from\" AND \"dec\"",
+    "namesMatch": "\"from\" AND \"dec\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "from",
+     "dec"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "from dec"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "{transcript}: \"screenshots\"",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": "transcript",
+    "sortHint": "relevance",
+    "terms": [
+     "screenshots"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "said:screenshots"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"the\" AND \"last\" AND \"of\" AND \"us\"",
+    "namesMatch": "\"the\" AND \"last\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "the",
+     "last",
+     "of",
+     "us"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "the last of us"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"this\" AND \"is\" AND \"it\"",
+    "namesMatch": "\"this\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "this",
+     "is",
+     "it"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "this is it"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
     "prefixLast": true
    },
    "out": {
@@ -10223,6 +15570,307 @@
   {
    "opts": {
     "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs from march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND (f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs from march "
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2024",
+      "natural": true,
+      "negated": false,
+      "raw": "from march 2024",
+      "span": [
+       0,
+       15
+      ],
+      "value": "march-2024"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1709251200.0,
+     1711926000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from march 2024"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1772323200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.best_date >= ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "since march "
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "from march",
+      "span": [
+       0,
+       10
+      ],
+      "value": "march-2026"
+     }
+    ],
+    "match": "\"invoice\"*",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from march invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1672531200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "from 2023 to march "
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs",
+      "natural": true,
+      "negated": false,
+      "raw": "pdfs",
+      "span": [
+       0,
+       4
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "f.kind = ? AND f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "date",
+      "label": "2023",
+      "natural": true,
+      "negated": false,
+      "raw": "in 2023",
+      "span": [
+       0,
+       7
+      ],
+      "value": "2023"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     1672531200.0,
+     1704067200.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in 2023"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": true
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "type",
+      "label": "PDFs from March 2026",
+      "natural": true,
+      "negated": false,
+      "raw": "march pdfs",
+      "span": [
+       0,
+       10
+      ],
+      "value": "pdf"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "pdf",
+     1772323200.0,
+     1774998000.0
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.kind = ? AND f.best_date >= ? AND f.best_date < ?) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "march pdfs"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
     "naturalDates": false,
     "prefixLast": false
    },
@@ -10335,6 +15983,55 @@
     "where": "f.status IN ('ok', 'offline')"
    },
    "q": "yesterday notes"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": false,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"pdfs\" AND \"from\" AND \"march\"",
+    "namesMatch": "\"pdfs\" AND \"from\" AND \"march\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "pdfs",
+     "from",
+     "march"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "pdfs from march"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": false,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "\"big\" AND \"videos\" AND \"last\" AND \"summer\"",
+    "namesMatch": "\"big\" AND \"videos\" AND \"last\" AND \"summer\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "big",
+     "videos",
+     "last",
+     "summer"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "big videos last summer"
   },
   {
    "opts": {

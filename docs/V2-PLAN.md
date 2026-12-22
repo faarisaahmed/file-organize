@@ -752,11 +752,13 @@ published fp32 table", "graph split of the published ONNX model, weights unchang
   strict total 0. Steps: drop items failing the compiled filters (`plan.filter_ids(cq, ids)`, new, both ports);
   take the lexical top `fuseWindow`; RRF `score = Σ 1/(k + rank)` over the lexical list and each extra list (top
   `extraTop`); fused order replaces the window; extra-only hits get the extra reason; hits in both keep the lexical
-  reason and `moreReasons + 1`; `total += extra-only count`. Deterministic tie-break by file id. `core/fuse.{js,py}`
+  reason and `moreReasons + 1` (in `closest`, a photo of the looks list matched only by words in its text takes the
+  looks reason); `total += extra-only count`. Deterministic tie-break by file id. `core/fuse.{js,py}`
   holds `rrf(lists, k)`.
 - **Zero results:** if strict total is 0 and there is at least one positive free-text word: (1) per-word correction
   against the vocab (`core/fuzzy`), re-run, set `corrected` if it finds files; (2) else an OR query of the words
-  with the same filters, `tier:'closest'`, up to `closestMax`; `missing` = words with zero document frequency.
+  with the same filters, `tier:'closest'`, up to `closestMax`, plain function words ("a", "on") left out of both unless
+  there is nothing else; `missing` = words with zero document frequency.
 - **Prefix matches:** every hit of tier `ranked` has a non-null `reason`; snippets highlight tokens that start with a
   prefix term.
 - `run_home` adds `kinds`, `langs`, `added`, saved `count`/`newCount` (reads `settings` itself through the db
@@ -796,7 +798,8 @@ export const provider = {
 ```
 `providers/index.js` is the fixed list (`semantic`, `visual`). `search.js` calls every provider whose capability is
 on (and, for meaning, `settings['search.meaning']`) in parallel with a `search.providerTimeoutMs` budget, then
-calls `runSearch(..., extra)`. A provider that throws or times out contributes nothing.
+calls `runSearch(..., extra)`. A provider that throws or times out contributes nothing. While its optional `cold()`
+returns true (the model still has to load) it gets `search.providerColdMs` (5,000) once.
 
 ### 7.6 Stages declare models (W1-ENGINE)
 Each `engine/web/stages/*.js` `stage` and each provider may export `models: [{id, role}]`. `listModels` returns
@@ -959,9 +962,57 @@ gh run download <id> -n screenshots -D <scratch dir>
 | W3-SHEETS | `ui/views/{settings,activity,helpers,banners,shortcuts,sidebar}.js`, `ui/css/{settings,activity,helpers,banners,shortcuts,sidebar,components,shell}.css`, `ui/{tokens,base}.css`, `ui/icons.svg`, `ui/dom.js`, `tests/web/ui/{sheets-settings,sheets-states,v2-sheets*}.spec.mjs`, `tests/e2e/shots/sheets.mjs*` |
 | W3-OCR | `engine/web/ml/{ocr,ppocr*,ppocr-worker*}.js`, `engine/web/stages/ocr.js`, `tests/web/ml/{ocr,ppocr*}.spec.mjs` |
 | W3-SPEECH | `engine/web/ml/{speech-worker,whisper,audio,moonshine*,vad*}.js`, `engine/web/stages/speech.js`, `site/app/shared/models-web.json`, `tests/web/ml/speech.spec.mjs`, `tests/e2e/{web-e2e,rows}.mjs`, `tools/make_fixtures.py`, `tests/js/e2e/rows.test.mjs` |
-| W3-MAC | `mac/sift/stages/embed.py*`, `mac/sift/search/service.py`, `mac/sift/media/models.py`, `mac/sift/rpc/models.py`, `mac/sift/capabilities.py`, `site/app/shared/models-mac.json`, `mac/sift/db/{writer,repo}.py`, `mac/sift/pipeline/apply.py`, `site/app/engine/web/writer.js`, `mac/sift/shell/window.py`, `tests/py/**/test_embed_stage.py*`, `tests/py/**/test_fts_coalesce.py*`, `tests/web/ui/v2-mac-caps.spec.mjs*`, `tests/web/engine/writer.spec.mjs` |
+| W3-MAC | `mac/sift/stages/embed.py*`, `mac/sift/search/service.py`, `mac/sift/media/models.py`, `mac/sift/rpc/models.py`, `mac/sift/capabilities.py`, `site/app/shared/models-mac.json`, `mac/sift/db/{writer,repo}.py`, `mac/sift/pipeline/apply.py`, `site/app/engine/web/writer.js`, `mac/sift/shell/window.py`, `tests/py/**/test_embed_stage.py*`, `tests/py/**/test_fts_coalesce.py*`, `tests/web/ui/v2-mac-caps.spec.mjs*`, `tests/web/engine/writer.spec.mjs`, `site/app/engine/mac/http-engine.js` and `mac/sift/server/media.py` (512 px thumbnails) |
 | W3-QUERY | core `query`/`query_parser`, `dates`, `plan`, `smarttitle` (both ports), `site/app/engine/contract.js`, `site/app/engine/web/storage.js`, `mac/sift/settings.py`, `ui/views/results.js` (sort menu only), `tools/gen_vectors.py`, `tests/vectors/{query,dates,plan,smarttitle,naming}.json`, `tests/py/core/test_vectors.py`, `tests/js/core/vectors.test.mjs`, `tests/web/ui/v2-query*.spec.mjs` |
 | W3-SHOWCASE | `site/app/engine/demo-engine.js`, `ui/views/topbar.js` (demo chip and placeholder only), `site/{index.html,landing.css,privacy.html,404.html}`, `site/assets/**`*, `site/screenshot.png` (delete), `README.md`, `docs/SPEC.md`, `docs/screenshots/*`, `docs/release-checklist.md`, `tests/audit/landing.test.mjs`, `tests/js/preview/demo-engine.test.mjs`, `tests/web/preview/shoot-demo.mjs`, `tests/web/ui/v2-demo*.spec.mjs`, `tests/e2e/shots/{final,landing,legacy-final}.mjs` |
+
+**Ownership amendments for wave 3 (approved by the main session, 2026-12-22).** These count as owned files under rule 11.0.2,
+for the build, review and continue rounds alike:
+
+| Package | Extra files | Limited to |
+|---|---|---|
+| W3-OCR | `engine/web/ml/client.js` | the `ppocr` heavy lane and `photoText(image, {signal})`; speech and labels behaviour unchanged |
+| W3-SPEECH | `engine/web/ml/client.js` | `SPEECH_MODELS`, the choice of speech model and `transcribe()` |
+| W3-SPEECH | `engine/web/leader.js` | `MODEL_SUBSTITUTES` |
+| W3-SPEECH | `tests/web/ml/units.test.mjs`, `tests/web/engine/core-fixes.spec.mjs`, `tests/audit/network-audit.mjs`, `tests/e2e/perf.mjs` | the speech model ids they pin or download |
+| W3-QUERY | core `search_flow` (both ports) | ordering in `_execute`: a sort other than `relevance` is not rescored |
+| W3-QUERY | `engine/web/search.js`, `mac/sift/search/service.py` | the check of the `sort` value |
+| W3-QUERY | `ui/views/preview/_search.js`, `ui/views/topbar.js` | the places that read, keep or reset `sort` / `ui.sort` |
+| W3-QUERY | `tests/py/api/test_api_userdata.py`, `tests/web/ui/v2-results.spec.mjs` | the invalid `ui.sort` example (`sideways`, still E_BAD_REQUEST); the sort menu's exact list (four entries, still exact) |
+| W3-OCR | `engine/web/scheduler.js`, `engine/web/leader.js` (start-up / `modelReady` call only), their specs in `tests/web/engine/` | reading photos again with `ppocr-v5`, by the rules below; no other stage, lane or model |
+| W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
+| W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
+| W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
+| W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
+
+- **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
+  `git log -- site/app/engine/web/ml/client.js` shows W3-OCR's commit and `git status` shows the file clean. If W3-OCR's build
+  round ends without that commit, W3-SPEECH goes ahead. Edit, test and commit it in one short step; never leave it uncommitted.
+- W3-SPEECH lands the switch-over (stage roles, bundle flags, substitutes, ids in tests and e2e) as ONE commit, so main never offers a
+  model it cannot use. Anyone who already has a Whisper helper keeps working speech with no new download.
+- `network-audit.mjs`: swap the ids only. Do not loosen a check.
+- W3-SPEECH, commit ce558f6 reviewed by the main session: the change to `declaredModels()`'s use of `MODEL_SUBSTITUTES` in `leader.js` and the
+  regenerated `LICENSES/THIRD_PARTY.md` are approved. "No new download" holds for an installed whisper-tiny.en. Accepted exception: a
+  whisper-base installed from the first release has the q8 encoder, so it needs a download before NEW recordings are read; old transcripts
+  stay. Still to do unless a spec already shows it: an upgrade spec with (1) only whisper-tiny.en installed: still listed, ready and used, nothing
+  fetched; (2) only the old whisper-base files installed: speech waits with a clear download offer, no error, transcripts kept.
+- W3-QUERY: `largest` and `name` land in both engines and the UI in ONE commit, with the menu entries shown in that same commit, so there is
+  never a dead or failing entry. An unknown sort value is still rejected with E_BAD_REQUEST. Both ports stay identical (vectors), and
+  each engine has a test that Largest first really orders by size, over more than one page of results.
+- `mac/sift/search/service.py` belongs to W3-MAC: W3-QUERY changes only the sort check, when `git status` shows the file clean, and
+  commits it at once. W3-MAC keeps that change.
+- `demo-engine.js` belongs to W3-SHOWCASE (runs later): it must accept the two new sort values as well.
+- W3-OCR, reading photos again (approved 2026-12-22). When `ppocr-v5` becomes ready, finished `ocr` tasks of IMAGES whose producer is Tesseract are
+  queued again at `polish` priority, each at most once per install; the mark survives a reload. Photos Tesseract read only because
+  the heavy slot was taken go again when it is free. Each rule needs a spec:
+  1. The old text stays searchable until the new result is stored. A failure, a cancel, no turn in time, or the helper being removed first
+     leaves the old text and the task's `done` state as they were; a second Tesseract reading never replaces the first.
+  2. It cannot loop: a photo that gets no turn waits for the slot, it is not queued again and again.
+  3. It keeps to pause, the hold while typing and the reading order: new files always go first. Queue in batches, so that 25,000 photos do
+     not block the page.
+  4. Tags, stars, names and moves made by the user are untouched. Scanned PDFs and video frames are not queued. Nothing happens without the helper.
+- Photo titles carry the day without the clock time (W3-QUERY's brief); suggested file names keep the time. `docs/SPEC.md` still shows
+  "3 Mar 2024, 14:02" and "10:11" in three places (section 1 table, 11.5 rule 7, 14.3 row): W3-SHOWCASE, its owner, brings them up to date.
 
 `*` = new file. Paths under `ui/` and `engine/` are under `site/app/`.
 
@@ -1258,7 +1309,9 @@ gh run download <id> -n screenshots -D <scratch dir>
   quantise in memory (7.4), semantic candidates in `search/service.py` (numpy int8 matrix, RRF via `search_flow`
   `extra`), `capabilities.py` `semanticSearch` true when ready; FTS write coalescing in both writers (web
   `writer.js`, Mac `repo.py`/`writer.py`/`pipeline/apply.py`) with identical final rows; pywebview vibrancy and
-  minimum window size for the sidebar (`shell/window.py`); a UI spec with Mac capability flags.
+  minimum window size for the sidebar (`shell/window.py`); a UI spec with Mac capability flags; 512 px thumbnails
+  (`site/app/engine/mac/http-engine.js` turns a 512 request into 256 and `mac/sift/server/media.py` allows only
+  96/256/1024, so grid tiles are soft at DPR 2: a 182 px tile needs about 364 px; the browser engine has 512).
 - **Acceptance:** mac-e2e passes plus a paraphrase row; JS and Python embeddings of the same strings agree (cosine
   ≥ 0.9999); FTS row contents identical before/after coalescing (vectors/corpus); the Mac window shows the
   sidebar with vibrancy on macOS 13+.

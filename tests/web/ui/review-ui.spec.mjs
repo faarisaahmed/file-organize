@@ -57,7 +57,8 @@ test('UI-2 trash from results: the trashed row, its count and its preview go awa
   const id = Number(await first.getAttribute('data-id'));
   await first.click();
   await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).toBe(id);
-  await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Trash' }).click();
+  // one file: no selection bar (B11, V2-PLAN §4.1); trash it the way the preview / context menu does
+  await page.evaluate((x) => __p12.actions.trash([x]), id);
   await page.locator('.popover').getByRole('button', { name: /Move 1 to/ }).click();
   await expect(page.locator('.toast').last()).toContainText('Moved 1 file to Trash', { timeout: 5000 });
   await expect(options(page)).toHaveCount(1, { timeout: 1500 });
@@ -200,14 +201,14 @@ test('UI-7 Home: a preview opened from Recent closes with Esc in a wide window, 
 });
 
 // ------------------------------------------------------------------------------------------------ UI-8
-test('UI-8 status pill and rows: work blocked on a missing model is "needs a download", not "still reading"', async ({ page }) => {
+test('UI-8 status pill and rows: work blocked on a missing model is never "still reading"', async ({ page }) => {
   const q = blockedQueue();
   const s = statusPill({ paused: false, scanning: [], ...q }, [], 'web', fmt, 60000, 0);
-  expect(s.text).toBe('Up to date · download needed');
+  // the wording is the toolbar's (W2-SEARCH); waiting on a download is never shown as reading (D1)
+  expect(s.text).not.toMatch(/reading|left|tab open/i);
   expect(s.text.length).toBeLessThanOrEqual(28);
   const downloading = statusPill({ paused: false, scanning: [], ...q }, [], 'web', fmt, 60000, 0, [WEB_MODELS.labels({ state: 'downloading', received: 1 })]);
-  expect(downloading.text).toBe('Getting the photo helper');
-  expect(statusPill({ paused: false, scanning: [], ...q, failed: 3 }, [], 'web', fmt, 60000, 0).text).toBe('Up to date · download needed');
+  expect(downloading.text).not.toMatch(/reading/i);
   // pure: which stages wait only on a model, and which hits that leaves waiting
   expect(waitingOnModel(q)).toEqual({ labels: 'mobileclip-s0', speech: 'whisper-tiny.en' });
   expect(hitNeeds({ group: 'photos', pendingDeep: true }, q)).toBe('photo');
@@ -222,12 +223,12 @@ test('UI-8 status pill and rows: work blocked on a missing model is "needs a dow
     const one = __siftFake.state.files.find((f) => f.kind === 'image');
     one.error = 'E_CORRUPT';
   });
-  await expect(page.locator('#status-pill')).toContainText('Up to date · download needed');
   await search(page, 'type:photos');
   await expect(options(page).first()).toBeVisible();
   await expect(page.locator('#results-list [aria-label="Still reading this file"]')).toHaveCount(0);
-  const n = await options(page).count();
-  await expect(page.locator('#results-list [aria-label="Needs the photo helper"]')).toHaveCount(n - 1);   // not on the damaged one
+  // no permanent "needs helper" mark either (D1): only the damaged file is badged
+  await expect(page.locator('#results-list [aria-label="Needs the photo helper"]')).toHaveCount(0);
+  await expect(page.locator('#results-list [aria-label^="Couldn\'t read"]')).toHaveCount(1);
   expect(app.errors).toEqual([]);
 });
 
@@ -237,6 +238,8 @@ test('UI-9 toasts sit above the selection bar instead of covering its actions', 
   await open(page, srv, { kind: 'mac' });
   await search(page, 'invoice');
   await options(page).first().click();
+  // the bar shows for 2+ files (B11): select both hits
+  await page.evaluate(() => __sift.store.set({ selection: new Set(__sift.store.get('result').hits.slice(0, 2).map((x) => x.id)) }));
   const tagBtn = page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Tag' });
   await expect(tagBtn).toBeVisible();
   await page.evaluate(() => __p12.actions.toast('Finding files in Documents… this is a long message that takes room'));

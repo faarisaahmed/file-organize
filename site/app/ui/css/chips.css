@@ -1,25 +1,50 @@
-/* chips view styles (P11, docs/SPEC.md §3.3). Tokens only. */
-.chips { display: flex; align-items: center; gap: var(--s2); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 26px; }
+/* Filter bar, left half (docs/V2-PLAN.md §3.5.5). Owner: W2-SEARCH (was P11). Tokens and the component kit only.
+   The 44 px bar itself is laid out in shell.css. */
+.chips { display: flex; align-items: center; gap: var(--s15); min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
 .chips::-webkit-scrollbar { display: none; }
-.view-chips .chip { flex: none; }
-.view-chips .chip-kindword { background: var(--accent-weak); border-color: var(--accent); }
-.view-chips .chip-more { color: var(--text-2); border-style: dashed; }
-.view-chips .chip-more:hover { color: var(--text); }
 
-/* More filters… popover */
-.p11-pop.mf {
-  width: 440px; max-width: calc(100vw - 16px); max-height: min(72vh, 640px); overflow: auto; padding: var(--s4);
-  background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow);
-  display: grid; gap: var(--s4);
-}
-.mf-sec { display: grid; gap: var(--s2); }
-.mf-title { font-size: var(--fs-meta); font-weight: 600; color: var(--text-2); }
-.mf-opts, .mf-found { display: flex; flex-wrap: wrap; gap: 6px; }
-.mf-range { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s1); font-size: var(--fs-meta); color: var(--text-2); }
-.mf-range label { display: inline-flex; align-items: center; gap: var(--s1); }
-.mf-date {
-  border: 1px solid var(--line); border-radius: var(--r-s); background: var(--bg); color: var(--text); padding: 2px var(--s1);
-  font-size: var(--fs-meta);
-}
-.mf-apply { font-size: var(--fs-meta); padding: 2px var(--s3); }
+/* filter buttons: quiet text until pointed at or active */
+.view-chips .fb-btn, .view-chips .chip-more { box-shadow: none; color: var(--text-2); font-size: var(--fs-small); }
+.view-chips .chip.fb-btn { border-radius: var(--r-s); padding: 0 var(--s2); }
+.view-chips .chip.chip-more { width: 28px; padding: 0; justify-content: center; border-radius: var(--r-s); }
+.view-chips button.fb-btn:hover, .view-chips .chip-more:hover { color: var(--text); }
+.view-chips [aria-expanded="true"]:not(.fb-open) { background: var(--bg-active); color: var(--text); }
+.view-chips .chip .fb-chev { width: 10px; height: 10px; margin-left: -1px; color: var(--text-3); stroke-width: 2; }
+.view-chips .chip.on { background: var(--bg-selected); color: var(--accent); }
+.view-chips .chip.on .icon { color: var(--accent); }
+.view-chips .chip.fb-on { padding: 0; gap: 0; cursor: default; }
+.fb-open { height: 100%; padding: 0 2px 0 var(--s2); border-radius: var(--r-s); color: inherit; font-weight: inherit; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.fb-x { display: inline-grid; place-items: center; width: 22px; height: 100%; border-radius: var(--r-s); color: inherit; opacity: .65; }
+.fb-x:hover { opacity: 1; }
+.view-chips .fb-x .icon { width: 11px; height: 11px; stroke-width: 2; }
+
+/* suggestions for this result */
+.fb-sugg { display: flex; align-items: center; gap: var(--s15); flex: none; margin-left: var(--s1); padding-left: var(--s3); position: relative; }
+.fb-sugg::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 1px; background: var(--line); }
+.view-chips .chip-kindword { background: var(--accent-weak); box-shadow: none; color: var(--accent); }
+
+/* menus */
+.menu.fb-menu { width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); max-height: min(60vh, 460px); overflow-y: auto; }
+.fb-check { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; margin-right: -2px; }
+.fb-check .icon { width: 12px; height: 12px; stroke-width: 2; }
+.fb-item .fb-name { overflow: hidden; text-overflow: ellipsis; }
+.fb-item .menu-key { font-variant-numeric: tabular-nums; }
+.fb-item.fb-sub .fb-name { padding-left: var(--s3); }
+.fb-none { padding: var(--s2); }
+
+.mf-range { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: var(--s2); padding: var(--s1) var(--s2) var(--s2); color: var(--text-2); font-size: var(--fs-meta); }
+.mf-range label { display: grid; gap: 2px; }
+.mf-range .mf-date { width: 124px; font-size: var(--fs-meta); }
+.mf-range .mf-apply { grid-column: 1 / -1; }
+
+/* ⋯: Size, Language, Found in */
+.p11-pop.mf { display: grid; gap: var(--s3); width: 360px; max-width: calc(100vw - 16px); max-height: min(70vh, 560px); overflow: auto; padding: var(--s3); }
+.mf-sec { display: grid; gap: var(--s15); }
+.mf-title { padding: 0; color: var(--text-2); }
+.mf-opts, .mf-found { display: flex; flex-wrap: wrap; gap: var(--s15); }
 .mf-note { margin-top: var(--s1); }
+
+@media (pointer: coarse) {
+  .view-chips .chip { height: 34px; }
+  .view-chips .chip.chip-more { width: 36px; }
+}

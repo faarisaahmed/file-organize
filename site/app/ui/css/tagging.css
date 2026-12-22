@@ -1,15 +1,28 @@
-/* Tag popover (docs/SPEC.md §3.7): no colours, no hierarchy; dashed chips = only some files have the tag. Owner: P12. */
-.tag-chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
+/* Tag popover (docs/V2-PLAN.md §3.5.13; docs/SPEC.md §3.7): no colours, no hierarchy; a dashed chip is a tag only some of
+   the files have. Owner: W3-ACTIONS. The chip look is the kit's .chip. */
+.tag-chips { display: flex; flex-wrap: wrap; gap: var(--s15); }
 .tag-chips:empty { display: none; }
-.tag-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--bg-sunk); border-radius: var(--r-pill); font-size: var(--fs-meta); overflow: hidden; }
-.tag-chip.is-partial { border-style: dashed; border-color: color-mix(in srgb, var(--text-2) 70%, transparent); background: transparent; }
-.tag-chip-name { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 2px 2px var(--s2); color: var(--text); cursor: pointer; font-size: inherit; }
-.tag-chip-name:disabled { cursor: default; opacity: 1; }
-.tag-chip-name .icon { width: 12px; height: 12px; color: var(--text-2); }
-.tag-chip-x { border: 0; background: none; color: var(--text-2); padding: 0 var(--s2) 0 4px; cursor: pointer; font-size: 14px; line-height: 1; min-height: 22px; }
-.tag-chip-x:hover, .tag-chip-x:focus-visible { color: var(--danger); }
-.tag-input-wrap { position: relative; }
-.tag-suggest { list-style: none; margin: var(--s1) 0 0; padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
-.tag-opt { display: flex; justify-content: space-between; gap: var(--s2); padding: 5px var(--s2); border-radius: var(--r-s); cursor: pointer; }
-.tag-opt.is-active, .tag-opt:hover { background: var(--accent-weak); }
-.tag-opt.is-create { color: var(--accent); }
+.tag-chip { max-width: 100%; padding: 0 var(--s1) 0 10px; gap: 2px; cursor: default; }
+.tag-chip-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 100%; color: inherit; font-size: inherit; font-weight: inherit; }
+.tag-chip-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-chip-name:disabled { cursor: default; }
+.tag-chip-name .icon { width: 12px; height: 12px; }
+.tag-chip.is-partial { color: var(--text-2); }
+.tag-chip.is-partial .tag-chip-name:hover { color: var(--accent); }
+.tag-chip.is-partial .tag-chip-name:hover .icon { color: var(--accent); }
+.tag-chip-x { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; color: var(--text-2); }
+.tag-chip-x .icon { width: 9px; height: 9px; color: inherit; stroke-width: 2.2; }
+.tag-chip-x:hover { background: var(--bg-active); color: var(--text); }
+
+.tag-suggest { margin: var(--s15) -8px 0; padding: 0; list-style: none; }
+.tag-opt { display: flex; align-items: center; gap: var(--s2); height: var(--h-control); padding: 0 var(--s2); border-radius: var(--r-s); font-size: var(--fs-small); cursor: default; }
+.tag-opt .icon { width: 14px; height: 14px; color: var(--text-2); }
+.tag-opt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-opt-n { color: var(--text-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.tag-opt.is-active, .tag-opt.is-active :is(.icon, .tag-opt-n) { color: var(--on-accent); }
+.tag-opt.is-active { background: var(--accent-fill); }
+@media (pointer: coarse) {
+  .tag-opt { height: 40px; }
+  .tag-chip { height: 36px; }
+  .tag-chip-x { width: 32px; height: 32px; }
+}

@@ -29,6 +29,26 @@ const TRAIL = new RegExp(`[${PY_WS_BODY}.,;:!?\\-\\u2013\\u2014_·•|/\\\\]+(?=
 const LEAD = new RegExp(`^[${PY_WS_BODY}\\-\\u2013\\u2014_·•|#*>]+`, 'u');
 const WORDS = new RegExp(`[\\p{L}\\p{N}]+(?:['\\u2019][\\p{L}\\p{N}]+)*`, 'gu');
 
+// A title is shown everywhere, so it never holds a secret (docs/V2-PLAN.md section 9). ASCII case folding only (no u flag).
+// 'password' and 'cardnumber' count inside a longer word too (WiFiPassword, passwords, password1); 'pin' and 'iban' do not
+// (spinning, Ibanez). A digit may follow any of them: it is an index (password1:) or the value itself (PIN4821).
+const SECRET = new RegExp('(pass(?:w[o0]r[dt]|wd|code|phrase)s?(?!less)|cardnumbers?|(?<![a-z0-9])(?:pass[ _-](?:word|code|phrase)s?(?![a-z])'
+  + '|(?:wi-?fi|wlan|user|admin|my)?(?:pass|pwds?)(?![a-z])|pin(?:codes?|s)?(?![a-z])|ibans?(?![a-z])|iban(?=[a-z]{2} ?[0-9])'
+  + '|card[ _-]?(?:numbers?|nums?|nr|nos?\\.?)(?![a-z])|card ?#(?=[^a-z0-9]*(?:[0-9]{4}|$))|cv[vc]2?s?(?![a-z])))', 'gi');
+const WIFI = /(?:wi-?fi|(?<![a-z0-9])(?:wi fi|wlan|wireless|network|ssid))(?:(?![a-z0-9])|(?=pass|pwd))/i;
+const SECRET_VALUE = new RegExp('^(?: ?(?:codes?|numbers?)? ?(?:(?:is|are|was) |[=:#\\uff1a] ?|[-\\u2013\\u2014] )[^ ]|[ (]?[^ ]*[0-9]'
+  + '|(?: ?\\([^)]*\\)| (?:for|to|of|on)(?: [^ :=\\uff1a]+){1,5})(?: (?:is|are|was) | ?[:=\\uff1a] ?)[^ ])', 'i');
+const SECRET_FIRST = /(?<![a-z0-9])(?:is|are|was) [a-z' -]*$/i;      // '<value> is the wifi password'
+// 'pass' alone is mostly a ticket or a result: it counts after a Wi-Fi word, before ':' or '=', or with a code as its line
+const PASS_AFTER = /(?<![a-z0-9])(?:wi[ -]?fi|wlan|wireless|router|login|admin)[ _-]$/i;
+const PASS_SET = /^ ?[0-9]{0,2} ?[:=\uff1a]/;
+const PASS_CODE = /^ [^ ]*[0-9][^ ]*$/;
+const PASS_OTHER = new RegExp('(?<![a-z0-9])(?:boarding|bus|day|season|ski|lift|gate|travel|train|rail|metro|tram|ferry|museum|city|park|parking'
+  + '|press|hall|gym|festival|event|concert|weekend|weekly|monthly|annual|mountain|tests?|checks?)[ -]$', 'i');
+const INDEX = /^ ?[0-9]{1,2}(?![0-9])/;
+const PIN_WORD = /^[^A-Za-z]*(?:codes?|numbers?|no\.?)?[^A-Za-z]*$/i;
+const BARE_REST = new RegExp(`[^${PY_WS_BODY}.,:;=#*\\-\\u2013\\u2014\\uff1a]`, 'u');
+
 const truthy = (v) => !(v === null || v === undefined || v === 0 || v === false || v === '');
 
 export function stemOf(name) {
@@ -121,7 +141,60 @@ export function clean(s) {
 const ok = (s) => { const n = cps(s).length; return n >= 3 && n <= 80; };
 const words = (s) => ((s || '').match(WORDS) || []).length;
 
-/** §11.5 rule 7. forName=true drops the date and uses '.' in clock times (used by naming.suggestName). */
+const OTHER_SCRIPT = /[\u{370}-\u{10FFFF}]/u;
+const NUMBER = /^[0-9]{2,}$/;
+/** Does an OCR line read like words? Stray shapes in a photo come out as "np cg y | , 4" or "IR ee ee ae": such a line
+ * never names the file. At least two words, and half of all, must have 3 letters (not one letter repeated), be a number
+ * of 2 digits or hold a letter of another script; one of them must have 4 characters. */
+function readable(s) {
+  const toks = (s || '').match(WORDS) || [];
+  const good = toks.filter((t) => OTHER_SCRIPT.test(t) || NUMBER.test(t) || (cps(t).length >= 3 && new Set(cps(casefold(t))).size >= 2));
+  return good.length >= 2 && 2 * good.length >= toks.length && good.some((t) => cps(t).length >= 4 || OTHER_SCRIPT.test(t));
+}
+
+/** The first secret named in a line -> [label, rest of the line after the word, does the line hold its value?, is the word a
+ * plural?], or null. 'pin' counts in capitals, with a value after it or alone on its line ('Pin this message' is a sentence),
+ * 'card no' only the last two ways ('this card no longer works'), 'pass' as said at PASS_AFTER. */
+function secretLabel(text) {
+  text = text || '';
+  for (const m of text.matchAll(SECRET)) {
+    const w = m[1].toLowerCase().replace(/[ _-]/g, '');
+    const before = text.slice(0, m.index);
+    const rest = text.slice(m.index + m[0].length);
+    const digit = /[0-9]/.test(rest);
+    const given = SECRET_VALUE.test(rest) || SECRET_FIRST.test(before);
+    const many = w.endsWith('s') && !w.endsWith('pass');
+    if (((w.startsWith('pin') && !m[1].startsWith('PIN')) || w.startsWith('cardno')) && !(digit || given) && !PIN_WORD.test(before + rest)) continue;
+    if (w === 'pass' && !(PASS_AFTER.test(before)
+      || (PASS_SET.test(rest) && !PASS_OTHER.test(before) && !text.toLowerCase().includes('fail'))
+      || (!/[A-Za-z0-9]/.test(before) && PASS_CODE.test(rest)))) continue;
+    if (w.includes('passcode')) return ['Passcode', rest, given, many];
+    if (w.includes('pass') || w.includes('pwd')) return [WIFI.test(text) ? 'Wi-Fi password' : 'Password', rest, given, many];
+    if (w.startsWith('pin')) return ['PIN code', rest, given || digit, many];
+    return [w.startsWith('iban') ? 'Bank account (IBAN)' : 'Payment card', rest, given || digit, many];
+  }
+  return null;
+}
+
+/** Nothing but an index ('Password 1') and punctuation after the word: its value is on the next line. */
+const bareLabel = (rest) => !BARE_REST.test(rest.replace(INDEX, ''));
+
+/** The label that covers the next line after a line without a title -> [label, does it stay?]. A plural on its own line
+ * ('Passwords:') heads a list, so it covers every line below it. */
+function hold(got, held) {
+  if (got && bareLabel(got[1])) return [got[0], got[3]];
+  return held && held[1] ? held : null;
+}
+
+/** The label when the text gives a secret away ('the wifi password is ...', 'PIN 4821'), else null: a title like
+ * 'Password policy for employees' is no secret. */
+function spokenSecret(text) {
+  const got = secretLabel(text);
+  return got && got[2] ? got[0] : null;
+}
+
+/** §11.5 rule 7. Titles carry the day, not the clock time. forName=true drops the date and keeps the clock with '.', so
+ * names suggested for the photos of one day differ (used by naming.suggestName). */
 export function mediaTitle(file, tz = null, forName = false) {
   const kind = file.kind;
   const ts = Number(file.best_date || 0);
@@ -131,7 +204,7 @@ export function mediaTitle(file, tz = null, forName = false) {
     const head = cats & 1 ? 'Screenshot' : 'Photo';
     const d = localDt(ts, tz);
     const clock = `${pad(d.hour, 2)}:${pad(d.minute, 2)}`;
-    const parts = [head, forName ? clock.replace(':', '.') : `${fmtDay(ts, tz)}, ${clock}`];
+    const parts = [head, forName ? clock.replace(':', '.') : fmtDay(ts, tz)];
     if (truthy(file.camera)) parts.push(String(file.camera));
     return parts.join(sep);
   }
@@ -155,10 +228,14 @@ export function mediaTitle(file, tz = null, forName = false) {
 
 const SENT_SPLIT = new RegExp(`(?<=[.!?])${PY_WS}+|\\n+`, 'u');
 
+/** The first sentence of at least minWords words, cut to `cut`; the label alone when it gives a secret away. */
 function firstSentence(text, minWords = 4, cut = 60) {
+  let held = null;
   for (const sent of (text || '').split(SENT_SPLIT)) {
     let s = clean(sent);
     if (words(s) >= minWords) {
+      const secret = held ? held[0] : spokenSecret(s);
+      if (secret) return secret;
       const a = cps(s);
       if (a.length > cut) {
         let piece = a.slice(0, cut).join('');
@@ -168,6 +245,7 @@ function firstSentence(text, minWords = 4, cut = 60) {
       }
       return s;
     }
+    if (s) held = hold(secretLabel(s), held);      // 'Password:' and its value in the next sentence
   }
   return null;
 }
@@ -209,7 +287,7 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
   const name = String(file.name || '');
   // 1. embedded title
   const et = clean(file.embedded_title);
-  if (et && !isJunk(et) && casefold(et) !== casefold(stemOf(name)) && ok(et)) return et;
+  if (et && !isJunk(et) && casefold(et) !== casefold(stemOf(name)) && ok(et)) return spokenSecret(et) || et;
   // 2. code: first symbol in line order
   if (kind === 'code') {
     const syms = (segments.symbol || []).filter((s) => truthy(s.symbol))
@@ -227,26 +305,46 @@ export function smartTitle(file, doc, segments, labels, tz = null, shared = null
   }
   // 3. document: first non-empty line with ≥ 3 words
   if (DOC_KINDS.includes(kind)) {
+    let held = null;                               // the label of a secret whose value is on the next line
     for (const line of String(doc.content_head || '').split('\n')) {
       const t = clean(line);
       if (t && words(t) >= 3) {
+        const secret = held ? held[0] : spokenSecret(t);
+        if (secret) return secret;
         if (ok(t)) return t;
         break;
       }
+      if (t) held = hold(secretLabel(t), held);
     }
   }
-  // 4. image: OCR line with the largest box (screenshots: the top-most line) having ≥ 2 words
+  // 4. image: OCR line with the largest box (screenshots: the top-most line) that reads like words
   if (kind === 'image') {
     const ocr = cpView(String(doc.ocr || ''));
+    const shot = Math.trunc(Number(file.cats || 0)) & 1;
+    const segs = (segments.ocr || []).filter((s) => s.box !== null && s.box !== undefined)
+      .map((s) => [s, clean(ocr.slice(Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end))))]);
+    // a line that names a secret is titled by its label alone, and so is the line below a label without a value
+    const labelsOf = new Map();
+    let held = null;
+    for (const [s, t] of [...segs].sort((a, b) => a[0].char_start - b[0].char_start)) {
+      const got = secretLabel(t);
+      if (got) {
+        labelsOf.set(s, got[0]);
+        held = hold(got, held) || (got[2] ? null : [got[0], false]);
+      } else if (t) {
+        if (held) labelsOf.set(s, held[0]);
+        held = hold(null, held);
+      }
+    }
     const lines = [];
-    for (const s of segments.ocr || []) {
-      if (s.box === null || s.box === undefined) continue;
-      const t = clean(ocr.slice(Math.trunc(Number(s.char_start)), Math.trunc(Number(s.char_end))));
-      if (words(t) >= 2 && ok(t)) lines.push([s, t]);
+    for (const [s, t] of segs) {
+      const label = labelsOf.get(s);
+      if (label) lines.push([s, label + (!shot && ['Wi-Fi password', 'Password', 'Passcode'].includes(label) ? ' card' : '')]);
+      else if (readable(t) && ok(t)) lines.push([s, t]);
     }
     if (lines.length) {
       const idx = lines.map((x, i) => [...x, i]);
-      if (Math.trunc(Number(file.cats || 0)) & 1) {
+      if (shot) {
         idx.sort((a, b) => cmpNum(boxTop(a[0].box), boxTop(b[0].box)) || (a[0].char_start - b[0].char_start) || (a[2] - b[2]));
       } else {
         idx.sort((a, b) => cmpNum(-boxArea(a[0].box), -boxArea(b[0].box)) || (a[0].char_start - b[0].char_start) || (a[2] - b[2]));

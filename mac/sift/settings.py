@@ -84,7 +84,7 @@ def _window(v: Any) -> bool:
 
 
 VALIDATORS: dict[str, Callable[[Any], bool]] = {
-    "ui.sort": lambda v: v in ("relevance", "newest"),
+    "ui.sort": lambda v: v in ("relevance", "newest", "largest", "name"),
     "ui.window": _window,
     "ui.firstRunAt": lambda v: v is None or _is_num(v),
     "ui.closeHintShown": lambda v: isinstance(v, bool),

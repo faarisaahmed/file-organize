@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 VEC = ROOT / "tests" / "vectors"
 sys.path.insert(0, str(ROOT / "tools"))
 
-from sift.core import (categories, dates, derive, exclusions, filetypes, fuzzy, identifiers, lang, naming,  # noqa: E402
+from sift.core import (categories, dates, derive, exclusions, filetypes, fuse, fuzzy, identifiers, lang, naming,  # noqa: E402
                        plan, query_parser, rank, search_flow, segments, smarttitle, snippet)
 
 NOW, HOME = 1797700000.0, "/Users/u"
@@ -44,6 +44,16 @@ def test_vector_files_present_and_sized():
     assert (VEC / "corpus.json").exists()
 
 
+def test_every_vector_file_has_a_generator():
+    """Every tests/vectors/*.json is written by tools/gen_vectors.py or registered in gen_vectors.EXTERNAL (embed.json:
+    tools/gen_vectors_embed.py, W1-ENGINE); an externally generated file may be absent until its generator runs."""
+    import gen_vectors
+    known = {n for n, _, _ in gen_vectors.GENERATORS} | set(gen_vectors.MINIMUMS) | {"corpus.json"}
+    assert "embed.json" in gen_vectors.EXTERNAL and not set(gen_vectors.EXTERNAL) & known
+    for p in sorted(VEC.glob("*.json")):
+        assert p.name in known or p.name in gen_vectors.EXTERNAL, f"{p.name}: no generator (register it in EXTERNAL)"
+
+
 @pytest.mark.parametrize("e", load("query.json"), ids=ids(load("query.json")))
 def test_query(e, shared):
     o = e["opts"]
@@ -54,7 +64,74 @@ def test_query(e, shared):
 
 def test_dates():
     for e in load("dates.json"):
-        assert norm(dates.parse_period(e["s"], NOW)) == e["out"], e["s"]
+        assert norm(dates.parse_period(e["s"], e.get("now", NOW))) == e["out"], e
+
+
+def test_natural_phrases_and_words_that_are_none():
+    """docs/V2-PLAN.md W3-QUERY: the committed vectors hold a chip for every phrase of NATURAL and none for NOT_NATURAL."""
+    import gen_vectors
+    out = {e["q"]: e["out"] for e in load("query.json") if e["opts"]["naturalDates"] and not e["opts"]["prefixLast"]}
+    for q in gen_vectors.NATURAL:
+        assert any(c["natural"] for c in out[q]["chips"]), q
+    for q in gen_vectors.NOT_NATURAL:
+        assert not [c for c in out[q]["chips"] if c["natural"]], q
+    want = {"pdfs from march": ["PDFs", "March 2026"], "big videos last summer": ["Big videos", "Last summer"],
+            "screenshots older than 6 months": ["Screenshots", "Older than 6 months"]}
+    for q, labels in want.items():
+        assert [c["label"] for c in out[q]["chips"]] == labels and out[q]["match"] is None, q
+
+
+def test_natural_chips_do_not_depend_on_order(shared):
+    """The search field keeps chips before the words: raws + rest must read the same as what was typed; the phrase of a
+    removed chip goes back in quotes and is plain text."""
+    import gen_vectors
+    build = lambda q: query_parser.build(q, now=NOW, home=HOME, shared=shared)  # noqa: E731
+    for q in gen_vectors.NATURAL:
+        cq = build(q)
+        if "OR" in q or "NOT" in q or "(" in q or any(c["negated"] for c in cq.chips):
+            continue
+        rest = q
+        for c in reversed(cq.chips):
+            rest = rest[:c["span"][0]] + rest[c["span"][1]:]
+        q2 = " ".join([c["raw"] for c in cq.chips] + rest.split())
+        again = build(q2)
+        assert [(c["raw"], c["label"]) for c in again.chips] == [(c["raw"], c["label"]) for c in cq.chips], q
+        assert [again.match, again.where, again.params] == [cq.match, cq.where, cq.params], q
+        for c in cq.chips:
+            if c["natural"]:
+                assert build(f'"{c["raw"]}"').chips == [], c["raw"]
+
+
+def test_big_and_huge_are_a_share_of_their_kind(shared):
+    import sqlite3
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE files(id INTEGER PRIMARY KEY, kind TEXT, size INTEGER, status TEXT, best_date REAL, name TEXT)")
+    db.executemany("INSERT INTO files VALUES (?, ?, ?, 'ok', ?, ?)",
+                   [(i, "video", i * 1000, float(1000 - i), f"v{i}.mp4") for i in range(1, 41)] +
+                   [(100, "pdf", 10**9, 5.0, "A.pdf"), (101, "pdf", 5, 9.0, "b.pdf"), (102, "pdf", 6, 7.0, "C.pdf")])
+
+    def ids(q, sort="relevance"):
+        sql, params, _ = plan.plan_page(query_parser.build(q, now=NOW, shared=shared), 3, {"limit": 50, "sort": sort}, shared)
+        return [r[0] for r in db.execute(sql, params)]
+    assert sorted(ids("big videos")) == list(range(31, 41))
+    assert sorted(ids("huge videos")) == [39, 40]
+    assert ids("big pdfs") == [100] and ids("huge archives") == []
+    assert ids("pdfs", "largest") == [100, 102, 101]
+    assert ids("pdfs", "name") == [100, 101, 102]
+    assert ids("pdfs") == ids("pdfs", "newest") == [101, 102, 100]
+
+
+def test_no_smart_title_holds_a_secret():
+    values = ("lighthouse", "4821", "horse", "hunter", "9047", "PT50", "4111", "123", "kestrel", "nine red", "9921", "0002", "four eight", "one two")
+    seen = 0
+    for e in load("smarttitle.json"):
+        if e["fn"] != "smart_title":
+            continue
+        text = " ".join([e["doc"]["content_head"], e["doc"]["ocr"], e["doc"]["transcript_head"], e["file"]["embedded_title"] or ""])
+        if smarttitle._SECRET.search(text):
+            seen += 1
+            assert not [v for v in values if v in (e["out"]["title"] or "").lower().replace("pt50", "PT50")], (text, e["out"])
+    assert seen > 150
 
 
 def test_plan(shared):
@@ -72,6 +149,20 @@ def test_plan(shared):
             assert norm(plan.plan_pending()) == e["out"]
         elif fn == "vocab":
             assert norm(plan.plan_vocab(e["minLen"], e["minDocs"])) == e["out"]
+        elif fn == "filter_ids":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm(plan.filter_ids(cq, e["ids"], e["match"])) == e["out"], e
+        elif fn == "doc_text":
+            assert norm(plan.plan_doc_text(e["ids"], e["col"])) == e["out"], e
+        elif fn == "count_after":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm(plan.plan_count_after(cq, e["since"])) == e["out"], e
+        elif fn == "sort":
+            cq = query_parser.build(e["q"], now=NOW, home=HOME, shared=shared)
+            assert norm({"page": plan.plan_page(cq, e["total"], e["opts"], shared),
+                         "names": plan.plan_names(cq, e["opts"])}) == e["out"], e
+        elif fn == "term_known":
+            assert norm(plan.plan_term_known(e["expr"])) == e["out"]
         else:
             o = e["opts"]
             cq = query_parser.build(e["q"], now=NOW, home=o["home"], prefix_last=o["prefixLast"], shared=shared)
@@ -105,6 +196,10 @@ def test_snippet(shared):
             assert norm(snippet.make_reason(copy.deepcopy(e["row"]), cq, shared)) == e["out"]
         elif fn == "more_reasons":
             assert snippet.more_reasons(copy.deepcopy(e["row"]), shared) == e["out"]
+        elif fn == "extend_marks":
+            assert snippet.extend_marks(e["in"]) == e["out"], e
+        else:
+            raise AssertionError(f"unknown fn {fn}")
 
 
 def test_snippet_never_emits_markup_other_than_mark(shared):
@@ -127,6 +222,12 @@ def test_fuzzy():
         fn = e["fn"]
         if fn == "pick":
             assert fuzzy.pick(e["stem"], e["rows"]) == e["out"]
+        elif fn == "prefix_stems_sql":
+            assert norm(fuzzy.prefix_stems_sql(e["word"])) == e["out"], e
+        elif fn == "prefix_order":
+            assert fuzzy.prefix_order(e["rows"]) == e["out"], e
+        elif fn == "surface_close":
+            assert fuzzy.surface_close(e["word"], e["surface"]) == e["out"], e
         elif fn == "damerau":
             assert fuzzy.damerau(e["a"], e["b"], e["cap"]) == e["out"]
         elif fn == "trigrams":
@@ -286,6 +387,39 @@ def test_search(corpus_db, shared):
         assert norm(r) == e["out"], (e["q"], e["opts"])
 
 
+def test_largest_and_name_order_every_page(corpus_db, shared):
+    """Largest first and Name order the whole result, page after page, for words, filters and names-only queries."""
+    keys = {"largest": lambda h: (-h["size"], -h["id"]), "name": lambda h: (h["name"].lower() if h["name"].isascii() else h["name"], h["id"])}
+    for q, mode in (("invoice", "submit"), ("type:pdf", "submit"), ("", "submit"), ("sc", "typing")):
+        for sort, key in keys.items():
+            hits, offset = [], 0
+            while True:
+                r = search_flow.run_search(corpus_db, q, {"mode": mode, "sort": sort, "offset": offset, "limit": 9}, NOW, shared)
+                hits += r["hits"]
+                offset += 9
+                if offset >= min(r["total"], 120):
+                    break
+            assert len(hits) > 18 and len({h["id"] for h in hits}) == len(hits), (q, sort)
+            shown = [h for h in hits if sort == "largest" or h["name"].isascii()]
+            assert [h["id"] for h in shown] == [h["id"] for h in sorted(shown, key=key)], (q, sort)
+
+
+def test_the_search_service_and_the_setting_take_the_four_sorts_only():
+    from sift import settings
+    from sift.errors import E_BAD_REQUEST, SiftError
+    from sift.search.service import SearchService
+    assert plan.SORTS == ("relevance", "newest", "largest", "name")
+    svc = object.__new__(SearchService)
+    for bad in ("size", "Largest", "", 3, ["name"]):
+        with pytest.raises(SiftError) as e:
+            svc.search("invoice", {"sort": bad})
+        assert e.value.code == E_BAD_REQUEST, bad
+        with pytest.raises(SiftError):
+            settings.validate({"ui.sort": bad})
+    for s in plan.SORTS:
+        assert settings.validate({"ui.sort": s}) == {"ui.sort": s}
+
+
 def test_facets(corpus_db, shared):
     for e in load("facets.json"):
         assert norm(search_flow.run_facets(corpus_db, e["q"], NOW, shared)) == e["out"], e["q"]
@@ -299,6 +433,21 @@ def test_home(corpus_db, shared):
 def test_matches(corpus_db, shared):
     for e in load("matches.json"):
         assert norm(search_flow.run_matches(corpus_db, e["id"], e["q"], e["limit"], NOW, shared)) == e["out"], e
+
+
+def test_fuse(corpus_db, shared):
+    """fuse.json: core/fuse rrf(), run_search(..., extra) and the v2 Home / noClosest cases (docs/V2-PLAN.md §7.3)."""
+    es = load("fuse.json")
+    assert sum(1 for e in es if e["fn"] == "search") >= 15
+    for e in es:
+        if e["fn"] == "rrf":
+            assert norm(fuse.rrf(e["lists"], e["k"])) == e["out"], e
+        elif e["fn"] == "home":
+            assert norm(search_flow.run_home(corpus_db, NOW, shared, e["settings"])) == e["out"], e["settings"]
+        else:
+            r = search_flow.run_search(corpus_db, e["q"], e["opts"], NOW, shared, e["extra"])
+            r.pop("tookMs", None)
+            assert norm(r) == e["out"], (e["q"], e["opts"])
 
 
 def test_gettext(corpus_db, shared):

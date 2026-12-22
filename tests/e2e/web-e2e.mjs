@@ -58,8 +58,8 @@ const EXTRA = [
   { file: 'code/kestrel.ts', query: 'lang:typescript kestrel', expect: { reasonKind: 'code' } },
   // documents
   { file: 'docs/page.html', query: 'ferry timetable change', expect: { reasonKind: 'text' } },
-  // §14.3: the unnamed WhatsApp photo gets the smart title "Photo · 3 Mar 2024, 10:11 · …" (EXIF date and camera)
-  { file: 'misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg', query: 'is:unnamed type:photo', expect: { reasonKind: null, smartTitle: 'Photo · 3 Mar 2024, 10:11 · ' } },
+  // §14.3: the unnamed WhatsApp photo gets the smart title "Photo · 3 Mar 2024 · …" (EXIF date and camera)
+  { file: 'misc/WhatsApp Image 2024-03-03 at 10.11.12.jpeg', query: 'is:unnamed type:photo', expect: { reasonKind: null, smartTitle: 'Photo · 3 Mar 2024 · ' } },
 ];
 
 const SKIPPED = [];
@@ -187,8 +187,9 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
         expect(idle.timedOut, 'queue reached idle').toBeFalsy();
         const modelsReady = Object.fromEntries(idle.models.map((m) => [m.id, m.state]));
         log(`models: ${JSON.stringify(modelsReady)} (served: ${env.models.join(', ')})`);
-        expect(modelsReady['whisper-tiny.en'], 'speech model installed through the Welcome flow').toBe('ready');
-        if (env.models.includes('mobileclip-s0')) expect(modelsReady['mobileclip-s0']).toBe('ready');
+        for (const id of ['moonshine-base', 'silero-vad']) expect(modelsReady[id], `${id} installed through the Welcome flow`).toBe('ready');
+        expect(modelsReady['whisper-tiny.en'], 'the old speech model is not offered').toBeUndefined();
+        if (env.models.includes('tinyclip-39m')) expect(modelsReady['tinyclip-39m'], 'photo search installed through the Welcome flow').toBe('ready');
         expect(idle.roots).toHaveLength(1);
         expect(idle.roots[0].fileCount).toBe(env.files.length);
 
@@ -244,11 +245,20 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
         }
 
         expect(failures.map((f) => `${f.row.query} -> ${f.fail}`)).toEqual([]);
-        // the models that ran: tesseract (OCR rows), whisper-tiny.en (speech rows) and MobileCLIP-S0 (labels rows)
+        // the models that ran: tesseract (OCR rows), Moonshine base over Silero VAD (speech rows) and TinyCLIP-39M (labels rows; its
+        // labels are stored with the source 'mobileclip')
         const labelled = await page.evaluate(() => globalThis.__sift.engine._call('_query', [
           "SELECT f.rel_path AS file, l.label, round(l.confidence, 2) AS c FROM file_labels l JOIN files f ON f.id = l.file_id WHERE l.source = 'mobileclip' ORDER BY f.rel_path, l.confidence DESC"]));
-        log(`MobileCLIP labels: ${JSON.stringify(labelled.map((x) => `${x.file}: ${x.label} ${x.c}`))}`);
-        if (env.models.includes('mobileclip-s0')) expect(labelled.length, 'MobileCLIP labelled some pictures').toBeGreaterThan(0);
+        log(`TinyCLIP labels: ${JSON.stringify(labelled.map((x) => `${x.file}: ${x.label} ${x.c}`))}`);
+        if (env.models.includes('tinyclip-39m')) {
+          expect(labelled.length, 'TinyCLIP labelled some pictures').toBeGreaterThan(0);
+          // both heavy models ran while this library was read, never at the same time
+          const ml = await page.evaluate(() => globalThis.__sift.engine._call('_mlDebug', []));
+          log(`model workers: ${JSON.stringify(ml)}`);
+          expect(ml.ml.spawned, 'the vision model ran').toBeGreaterThan(0);
+          expect(ml.speech.spawned, 'the speech model ran').toBeGreaterThan(0);
+          expect(ml.heavyPeak, 'vision and speech loaded at the same time').toBe(1);
+        }
 
         // only the deliberately corrupt fixtures (manifest is:unreadable rows) may end with a failed task
         const corrupt = new Set(ALL.filter((r) => r.query === 'is:unreadable').map((r) => nfc(r.file)));

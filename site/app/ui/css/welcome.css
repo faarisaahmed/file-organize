@@ -1,13 +1,53 @@
-/* Welcome sheet (docs/SPEC.md §3.8). Owner: P12. */
-.welcome-sheet .sheet-head { padding-top: var(--s6); }
-.welcome-sheet .sheet-heading::before {
-  content: "◆"; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-bottom: var(--s3);
-  border-radius: var(--r); background: var(--accent-weak); color: var(--accent); font-size: 18px;
-}
-.welcome-sheet .sheet-title { font-size: var(--fs-title); }
+/* The splash and the Welcome sheet (docs/V2-PLAN.md §3.5.12). Owner: W2-FIRSTRUN. Tokens and the kit only. */
+
+/* ---------------------------------------------------------------- splash (index.html #splash, text by boot.js) */
+.splash { padding: var(--s5); }
+.splash-in { display: grid; justify-items: center; gap: var(--s4); text-align: center; }
+.splash-mark { display: block; box-shadow: var(--shadow-2); animation: splash-pulse 2.4s ease-in-out infinite; }
+@keyframes splash-pulse { 50% { transform: scale(.955); opacity: .82; } }
+.splash-text { max-width: 60ch; text-wrap: balance; min-height: 1.4em; color: var(--text-2); font-size: var(--fs-body); }
+.splash-bar { width: 180px; animation: kit-fade var(--dur-3) 400ms var(--ease-out) both; }
+
+/* ---------------------------------------------------------------- the sheet */
+.sheet.welcome-sheet { max-width: 560px; }
+.welcome-sheet .sheet-head { position: relative; padding: var(--s6) var(--s6) var(--s4); }
+.welcome-sheet .sheet-close { position: absolute; top: var(--s3); right: var(--s3); margin: 0; }
+.welcome-sheet .sheet-title:focus-visible { box-shadow: none; }
+.welcome-sheet .sheet-title { font-family: var(--font-display); font-size: var(--fs-title1); letter-spacing: var(--track-display); line-height: var(--lh-tight); }
+.welcome-sheet[data-step="1"] .sheet-title { font-size: var(--fs-display); font-weight: var(--fw-bold); }
+.welcome-sheet[data-step="1"] .sheet-heading { text-align: center; }
+.welcome-sheet:not([data-step="1"]) :is(.welcome-glyphs, .welcome-lede) { display: none; }
+.welcome-lede { max-width: 44ch; text-wrap: balance; margin: var(--s2) auto 0; color: var(--text-2); font-size: var(--fs-body); }
+.welcome-sheet .sheet-body { padding: 0 var(--s6) var(--s4); }
 .welcome-sheet .sheet-body > * + * { margin-top: var(--s4); }
-.welcome-sheet .sheet-foot { border-top: 0; padding-bottom: var(--s5); }
-.welcome-sheet.is-dragging { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.welcome-sheet .sheet-foot { flex-wrap: wrap; border-top: 0; padding: var(--s2) var(--s6) var(--s5); gap: var(--s2) var(--s4); font-size: var(--fs-meta); }
+.welcome-sheet .sheet-lede { font-size: var(--fs-body); }
+.welcome-sheet .sheet-lede strong { color: var(--text); font-weight: var(--fw-semibold); }
+
+/* four kinds light up once, one after the other */
+.welcome-glyphs { display: flex; justify-content: center; gap: var(--s3); margin-bottom: var(--s4); }
+.wg { position: relative; display: grid; width: 44px; height: 44px; }
+.wg > * { grid-area: 1 / 1; }
+.wg-off { display: grid; place-items: center; border-radius: var(--r); background: var(--bg-sunk); color: var(--text-3); }
+.wg .icon { width: 22px; height: 22px; }
+.wg-on { animation: wg-light 420ms var(--ease-spring) both; background: var(--bg-raised); }
+.wg-on::before { content: ""; position: absolute; inset: 0; background: var(--k); opacity: .13; }
+.wg-1 .wg-on { animation-delay: 300ms; } .wg-2 .wg-on { animation-delay: 520ms; }
+.wg-3 .wg-on { animation-delay: 740ms; } .wg-4 .wg-on { animation-delay: 960ms; }
+@keyframes wg-light { from { opacity: 0; transform: scale(.8); } }
+
+.welcome-dots { display: inline-flex; gap: var(--s15); margin: 0 auto; }
+.welcome-dots > span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.welcome-dots > .on { background: var(--accent-fill); }
+/* the dots stay in the middle next to a single button */
+.welcome-sheet .sheet-foot:not(:has(.welcome-quiet)) { display: grid; grid-template-columns: 1fr auto 1fr; }
+.sheet-foot:not(:has(.welcome-quiet)) > .welcome-dots { grid-column: 2; }
+.welcome-quiet { color: var(--text-2); font-size: var(--fs-meta); }
+.welcome-quiet:hover { color: var(--text); text-decoration: underline; }
+.welcome-sample { color: var(--text-2); font-size: var(--fs-small); text-align: center; }
+.welcome-sample .icon { width: 14px; height: 14px; margin-left: 3px; }
+
+/* ---------------------------------------------------------------- step 1: the folder */
 .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
 .folder-tile { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s2) var(--s3); border: 1px solid var(--line);
   border-radius: var(--r); background: var(--bg); cursor: pointer; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
@@ -16,25 +56,53 @@
 .folder-tile:has(input:checked) .icon { color: var(--accent); }
 .folder-tile.is-added { opacity: .8; }
 .folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.folder-badge { font-size: var(--fs-pill); color: var(--text-2); }
+.folder-badge { font-size: var(--fs-micro); color: var(--text-2); }
 .folder-add { border-style: dashed; color: var(--text-2); font-size: var(--fs-body); justify-content: flex-start; }
 .folder-add:hover { color: var(--text); border-color: var(--text-2); }
 .folder-add .plus { display: inline-grid; place-items: center; width: 16px; font-size: 16px; }
-.welcome-drop-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
-.drop-zone { padding: var(--s2) var(--s3); border: 1px dashed var(--line); border-radius: var(--r); color: var(--text-2); font-size: var(--fs-meta); }
-.welcome-sheet.is-dragging .drop-zone { border-color: var(--accent); color: var(--accent); background: var(--accent-weak); }
-.welcome-choose { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; padding: var(--s2) 0; }
-.welcome-choose .drop-zone { flex: 1; min-width: 200px; text-align: center; padding: var(--s3); }
-.welcome-speech { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r); background: var(--bg-sunk); cursor: pointer; }
-.welcome-speech input { margin-top: 2px !important; }
-.welcome-speech > .icon { margin-top: 1px; color: var(--accent); }
+.drop-zone {
+  display: grid; align-content: center; justify-items: center; gap: var(--s2); min-height: 160px; padding: var(--s4);
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-l); background: var(--bg-pane); color: var(--text-2); font-size: var(--fs-small);
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.drop-zone.is-slim { min-height: 0; padding: var(--s2); }
+.dz-icon { color: var(--accent); }
+.dz-icon .icon { width: 32px; height: 32px; stroke-width: 1.25; }
+.welcome-sheet.is-dragging .drop-zone { border-color: var(--accent); background: var(--accent-weak); color: var(--accent); }
+.welcome-speech, .welcome-feature { display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border-radius: var(--r-l); background: var(--bg-sunk); cursor: pointer; }
+.welcome-speech .check-text, .welcome-feature .check-text { flex: 1; min-width: 0; }
+.welcome-features { display: grid; gap: var(--s2); }
+.welcome-total { color: var(--text-2); font-size: var(--fs-meta); }
+
+/* ---------------------------------------------------------------- step 3: what Sift is doing */
+.welcome-doing { list-style: none; margin: 0; padding: var(--s1) var(--s3); border-radius: var(--r-l); background: var(--bg-sunk); }
+.welcome-doing li { display: flex; align-items: center; gap: var(--s3); min-height: 38px; font-size: var(--fs-small); }
+.welcome-doing li + li { box-shadow: 0 -.5px 0 var(--line); }
+.wd-mark { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.wd-mark .icon { width: 12px; height: 12px; stroke-width: 2.2; }
+.is-done > .wd-mark { background: var(--ok); color: var(--bg-raised); box-shadow: none; animation: kit-pop var(--dur-2) var(--ease-spring); }
+.is-run > .wd-mark, .is-helper > .wd-mark { box-shadow: none; border: 2px solid var(--line-strong); border-top-color: var(--accent-fill); animation: wd-spin 900ms linear infinite; }
+@keyframes wd-spin { to { transform: rotate(360deg); } }
+.wd-label { flex: 1; min-width: 0; font-weight: var(--fw-medium); }
+.wd-value { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.welcome-doing li:is(.is-wait, .is-none, .is-off) .wd-label { color: var(--text-2); font-weight: var(--fw-regular); }
+
+/* ---------------------------------------------------------------- text */
 .check-text { display: grid; gap: 2px; }
 .check-label { font-weight: 600; }
-.check-hint { color: var(--text-2); font-size: var(--fs-meta); }
+.check-hint { text-wrap: pretty; color: var(--text-2); font-size: var(--fs-meta); }
 .welcome-tip { color: var(--text-2); font-size: var(--fs-meta); }
 .welcome-tip strong { color: var(--text); font-weight: 600; }
 .welcome-note { font-size: var(--fs-meta); padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--bg-sunk); color: var(--text); }
 .welcome-note.is-warn { background: color-mix(in srgb, var(--warn) 9%, transparent); }
 .welcome-status { min-height: 1.35em; }
 .welcome-status strong { font-weight: 600; color: var(--text); }
-.welcome-sheet .sheet-foot .link-btn { white-space: nowrap; }
+
+@media (max-width: 599px) {
+  .welcome-sheet .sheet-head { padding: var(--s5) var(--s4) var(--s3); }
+  .welcome-sheet[data-step="1"] .sheet-title { font-size: 24px; }
+  .welcome-sheet .sheet-body { padding: 0 var(--s4) var(--s3); }
+  .welcome-sheet .sheet-foot { padding: var(--s2) var(--s4) var(--s4); }
+  .welcome-glyphs { margin-bottom: var(--s3); }
+  .sheet-foot:has(.welcome-quiet) > .welcome-dots { order: -1; flex-basis: 100%; justify-content: center; }
+}

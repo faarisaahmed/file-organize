@@ -1,6 +1,9 @@
-// Search orchestration shared by both engines (docs/SPEC.md §8.2–§8.8, §6.8). Owner: P01.
-// Port of mac/sift/core/search_flow.py (vectors: search.json, facets.json, home.json, matches.json, gettext.json
-// over tests/vectors/corpus.json; run against sqlite-wasm in tests/web/core/ and tests/js/core/).
+// Search orchestration shared by both engines (docs/SPEC.md §8.2–§8.8, §6.8). Owner: P01; v2: W1-CORE.
+// Port of mac/sift/core/search_flow.py (vectors: search.json, facets.json, home.json, matches.json, gettext.json,
+// fuse.json over tests/vectors/corpus.json; run against sqlite-wasm in tests/web/core/ and tests/js/core/).
+// v2 (docs/V2-PLAN.md §7.3): candidate lists from meaning/photo search fused by RRF (`extra`), zero-result fallback
+// (per-word correction, then the `closest` tier and `missing` words), names-merge reasons from every fts_names
+// column, Home kinds/langs/added and saved-search counts.
 //
 // The database is reached only through a synchronous adapter `db`:
 //     db.all(sql, params) -> [{column: value}]
@@ -11,12 +14,14 @@ import { SiftError, ERR } from '../contract.js';
 import { CAT_ORDER, BITS } from './categories.js';
 import { bucketStarts, ymd } from './dates.js';
 import * as fuzzy from './fuzzy.js';
+import { rrf } from './fuse.js';
 import { displayName } from './lang.js';
 import * as plan from './plan.js';
-import { parse, compileQuery, build, CATEGORY_LABELS, IS_SQL } from './query.js';
+import { parse, compileQuery, build, ParsedQuery, CATEGORY_LABELS, IS_SQL } from './query.js';
 import { rescore } from './rank.js';
 import { markerOffsets, locate, box as segBox } from './segments.js';
-import { escapeMarked, trimSnippet, makeReason, moreReasons, marksOf, reasonKind, windowAt } from './snippet.js';
+import { escapeMarked, trimSnippet, makeReason, moreReasons, marksOf, reasonKind, windowAt, extendMarks, firstMarkedToken,
+  stripMarkers } from './snippet.js';
 import { cpLength, cpSlice } from './cp.js';
 import { casefold, collapseWs, pySplit, pyRound, cps, PY_W_BODY } from './identifiers.js';
 
@@ -32,6 +37,11 @@ only other ours ourselves over same shall should since some such than that their
 there these they thing this those though through thus under until upon very want well were what whatever when
 where whether which while whom whose will with within without would your yours yourself yourselves okay yeah
 `.split(/\s+/).filter(Boolean));
+/** Words that say nothing about a file: the closest matches of "dog on a beach" are not the files holding "a". */
+export const CLOSEST_SKIP = new Set([...STOPWORDS, ...`
+a an and any are as at be but by can did do for had has he her him his how i if in is it its me my no nor not of
+off on or our out own per she so the to too up us was we who why yes yet you
+`.split(/\s+/).filter(Boolean)]);
 export const SHELVES = Object.freeze([['favorite', 'Starred', 'is:favorite'], ['screenshot', 'Screenshots', 'is:screenshot'],
   ['photo', 'Photos', 'is:photo'], ['scan', 'Scans & documents', 'is:scan'],
   ['receipt', 'Receipts', 'is:receipt'], ['recording', 'Recordings', 'is:recording'],
@@ -45,6 +55,8 @@ const EXAMPLE_LABELS = {
 };
 // Python: ^[^\W\d_]+$  (letters and non-decimal numerics)
 const ALPHA = /^[\p{L}\p{Nl}\p{No}]+$/u;
+export const EXTRA_KINDS = Object.freeze(['meaning', 'looks']);
+const NAME_COLS = ['tags', 'title', 'path'];   // fts_names columns after `name`, for names-merge reasons
 
 const int = (v) => Math.trunc(Number(v));
 const truthy = (v) => !(v === null || v === undefined || v === 0 || v === false || v === '');
@@ -117,10 +129,27 @@ function cpFind(hay, needle, from = 0) {
   return -1;
 }
 
-function filenameReason(name, marked) {
-  const m = markName(name, marked);
-  if (m === null) return null;
-  return { kind: 'filename', snippetHtml: escapeMarked(m), col: 'name' };
+/** Reason of a names-merge / names-tier hit from its fts_names (trigram) highlights: the file name, else the first of
+ * tags, title, path in reasonPriority order. Marked ranges grow to whole tokens ('harb' -> 'Harbour'). */
+function namesReason(name, nh, tags, folder, shared) {
+  const m = markName(name, nh.hl);
+  if (m !== null) return { kind: 'filename', snippetHtml: escapeMarked(extendMarks(m)), col: 'name' };
+  const maxCp = int(C(shared, 'search.snippetMaxChars', 240));
+  const prio = C(shared, 'search.reasonPriority', [...plan.FTS_COLUMNS]).filter((c) => NAME_COLS.includes(c));
+  for (const col of prio) {
+    const v = nh['hl_' + col];
+    if (!v || !v.includes(OPEN)) continue;
+    const marked = extendMarks(v);
+    const html = trimSnippet(escapeMarked(marked), maxCp);
+    if (col === 'tags') {
+      const tok = firstMarkedToken(marked) || '';
+      const tag = tags.find((t) => tok && casefold(t).includes(casefold(tok)));
+      return { kind: 'tag', snippetHtml: html, col: 'tags', tag: tag ?? tok };
+    }
+    if (col === 'title') return { kind: 'title', snippetHtml: html, col: 'title' };
+    return { kind: 'folder', snippetHtml: html, col: 'path', folder: folder || '' };
+  }
+  return null;
 }
 
 // --------------------------------------------------------------------------- hits
@@ -193,7 +222,7 @@ function decorate(db, cq, ids, scores, shared, namesHl) {
   const wantNames = !namesHl ? ids.filter((i) => !rows.has(i)) : [...ids];
   if (cq.namesMatch && wantNames.length) {
     db.check();
-    for (const r of all(db, plan.planNamesHl(cq, wantNames))) nhl.set(int(r.id), r.hl);
+    for (const r of all(db, plan.planNamesHl(cq, wantNames))) nhl.set(int(r.id), r);
   }
   const out = [];
   for (const i of ids) {
@@ -222,11 +251,11 @@ function decorate(db, cq, ids, scores, shared, namesHl) {
       };
       let reason = makeReason(srow, cq, shared);
       const more = moreReasons(srow, shared);
-      if (reason === null && nhl.has(i)) reason = filenameReason(r.name, nhl.get(i));
+      if (reason === null && nhl.has(i)) reason = namesReason(r.name, nhl.get(i), tags.get(i) || [], r.folder || '', shared);
       out.push(hit(r, shared, reason, more, scores.get(i) ?? 0.0));
     } else if (plain.has(i)) {
       const r = plain.get(i);
-      const reason = nhl.has(i) ? filenameReason(r.name, nhl.get(i)) : null;
+      const reason = nhl.has(i) ? namesReason(r.name, nhl.get(i), tags.get(i) || [], r.folder || '', shared) : null;
       out.push(hit(r, shared, reason, 0, scores.get(i) ?? 0.0));
     }
   }
@@ -240,29 +269,34 @@ function pending(db) {
 }
 
 // --------------------------------------------------------------------------- core execution
-function execute(db, cq, opts, now, shared) {
+/** One strict run. full=true (fusion / closest): a ranked relevance result returns its whole rescored list (the top
+ * max(rescoreTopN, offset + limit), names-merge files appended whatever the offset) instead of one page, with
+ * full: true; runSearch pages it. */
+function execute(db, cq, opts, now, shared, full = false) {
   const [limit, offset] = clamp(opts, shared);
   const typing = opts.mode === 'typing';
   const sort = opts.sort || 'relevance';
   if ((typing && cq.namesPrefix) || (!cq.match && (cq.namesMatch || cq.namesPrefix))) {
     const total = int(all(db, plan.planNames(cq, { count: true }))[0].n);
     db.check();
-    const ids = limit ? all(db, plan.planNames(cq, { limit, offset })).map((r) => int(r.id)) : [];
-    return { tier: 'names', total, ids, scores: new Map(), namesHl: true };
+    const ids = limit ? all(db, plan.planNames(cq, { limit, offset, sort })).map((r) => int(r.id)) : [];
+    return { tier: 'names', total, ids, scores: new Map(), namesHl: true, full: false };
   }
   let total = int(all(db, plan.planCount(cq))[0].n);
   db.check();
-  if (limit === 0) return { tier: plan.tierFor(total, shared), total, ids: [], scores: new Map(), namesHl: false };
+  if (limit === 0) return { tier: plan.tierFor(total, shared), total, ids: [], scores: new Map(), namesHl: false, full: false };
   const [sql, params, tier] = plan.planPage(cq, total, { limit, offset, sort }, shared);
   const rows = db.all(sql, params);
   let scores = new Map();
   let ids;
-  if (cq.match && tier === 'ranked' && sort !== 'newest') {
+  let isFull = false;
+  if (cq.match && tier === 'ranked' && !Object.hasOwn(plan.ORDERS, sort)) {
     const ranked = rescore(rows, cq, now, shared);
-    const page = ranked.slice(offset, offset + limit);
+    const page = full ? ranked : ranked.slice(offset, offset + limit);
+    isFull = full;
     ids = page.map((r) => int(r.id));
     scores = new Map(page.map((r) => [int(r.id), r.score]));
-    if (cq.namesMatch && offset === 0) {
+    if (cq.namesMatch && (offset === 0 || full)) {
       db.check();
       const nm = C(shared, 'search.namesMerge', { limit: 20, scoreFactor: 0.9 });
       const got = all(db, plan.planNames(cq, { limit: int(nm.limit), offset: 0 }));
@@ -278,7 +312,7 @@ function execute(db, cq, opts, now, shared) {
   } else {
     ids = rows.map((r) => int(r.id));
   }
-  return { tier, total, ids, scores, namesHl: false };
+  return { tier, total, ids, scores, namesHl: false, full: isFull };
 }
 
 function fuzzyTerms(cq, shared) {
@@ -313,7 +347,22 @@ function surface(db, stem) {
   return rows.length ? fuzzy.surfaceOf(rows[0].s) : null;
 }
 
-/** -> [corrected query or null, didYouMean or null] */
+/** v2: the surface word of a vocab stem that is a prefix of `word`, when it is within the edit distance of `word`
+ * ('timetabel' -> 'timetable' through the stem 'timet'). Longest stems first, at most `tries` surfaces read. */
+function prefixCorrection(db, word, tries = 3) {
+  const stmt = fuzzy.prefixStemsSql(word);
+  if (stmt === null) return null;
+  db.check();
+  for (const term of fuzzy.prefixOrder(all(db, stmt)).slice(0, tries)) {
+    db.check();
+    const surf = surface(db, term);
+    if (fuzzy.surfaceClose(word, surf)) return surf;
+  }
+  return null;
+}
+
+/** -> [corrected query or null, didYouMean or null]. With no result, each unknown word is corrected on its own (v2: a
+ * word with no close vocab term stays as typed instead of cancelling the whole correction). */
 function correct(db, q, cq, total, shared) {
   const F = C(shared, 'search.fuzzy', {});
   const terms = fuzzyTerms(cq, shared);
@@ -331,15 +380,18 @@ function correct(db, q, cq, total, shared) {
     let newQ = q;
     for (let k = 0; k < unknown.length; k++) {
       const t = unknown[k], s = st[k];
-      if (!s) return [null, null];
-      const c = fuzzy.candidatesSql(s, maxC);
-      db.check();
-      const picked = c ? fuzzy.pick(s, all(db, c)) : null;
-      if (!picked) return [null, null];
-      db.check();
-      const word = surface(db, picked);
-      if (!word) return [null, null];
-      newQ = replaceWord(newQ, t, word);
+      let word = null;
+      if (s) {
+        const c = fuzzy.candidatesSql(s, maxC);
+        db.check();
+        const picked = c ? fuzzy.pick(s, all(db, c)) : null;
+        if (picked) {
+          db.check();
+          word = surface(db, picked);
+        }
+      }
+      if (!word) word = prefixCorrection(db, t);
+      if (word) newQ = replaceWord(newQ, t, word);
     }
     return [newQ !== q ? newQ : null, null];
   }
@@ -373,38 +425,259 @@ function correct(db, q, cq, total, shared) {
   return [null, null];
 }
 
+// --------------------------------------------------------------------------- zero results: closest + missing
+/** The positive top-level free-text terms of a parsed query (plain words, phrases, prefixes, field-scoped). */
+function topTerms(pq) {
+  const tree = pq.tree;
+  if (tree === null || tree === undefined) return [];
+  const top = tree.type === 'and' ? tree.children : [tree];
+  return top.filter((c) => c && c.type === 'term');
+}
+
+/** The terms closest matches go by: plain function words ("a", "on", "with") are left out, unless nothing else is there.
+ * Quoted, prefix and field-scoped words always count. */
+function tellingTerms(terms) {
+  const out = terms.filter((t) => t.phrase || t.prefix || (t.columns !== null && t.columns !== undefined) || !CLOSEST_SKIP.has(casefold(t.text)));
+  return out.length ? out : terms;
+}
+
+function termExpr(t) {
+  return compileQuery(new ParsedQuery(t, [], [], [t], { short: [], hasMissing: true, q: '' })).match;
+}
+
+/** Texts of the telling terms no file holds (any column, any status), once each (case-insensitive), in query order. */
+function missingWords(db, terms) {
+  terms = tellingTerms(terms);
+  const out = [];
+  const seen = new Set();
+  for (const t of terms) {
+    const k = casefold(t.text);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const expr = termExpr(t);
+    if (!expr) continue;
+    db.check();
+    if (!all(db, plan.planTermKnown(expr)).length) out.push(t.text);
+  }
+  return out;
+}
+
+/** -> [missing words, closest compiled query or null, its full execution or null]. The closest query is the same
+ * query with its telling top-level words OR-ed (filters, negations and scopes kept), best first, at most closestMax
+ * files. */
+function closest(db, pq, opts, now, sh) {
+  const terms = topTerms(pq);
+  if (!terms.length) return [[], null, null];
+  const missing = missingWords(db, terms);
+  const telling = tellingTerms(terms);
+  if (terms.length < 2 || missing.length >= new Set(telling.map((t) => casefold(t.text))).size) return [missing, null, null];
+  const tree = pq.tree;
+  const top = tree.type === 'and' ? tree.children : [tree];
+  const rest = top.filter((c) => !terms.includes(c));
+  // closest matches look at what files are called and hold, not at the folders they sit in (a folder word would
+  // match every file inside it and flood the list): unscoped words skip the path column
+  const cols = plan.FTS_COLUMNS.filter((c) => c !== 'path');
+  const ors = telling.map((t) => (t.columns === null || t.columns === undefined ? { ...t, columns: [...cols] } : t));
+  const kids = [ors.length > 1 ? { type: 'or', children: ors } : ors[0], ...rest];
+  const newTree = kids.length > 1 ? { type: 'and', children: kids } : kids[0];
+  const pq2 = new ParsedQuery(newTree, [...pq.warnings], pq.chips, [...pq.terms], { short: [...pq.short], hasMissing: pq.hasMissing, q: pq.q });
+  const cq2 = compileQuery(pq2);
+  const cap = int(C(sh, 'search.closestMax', 50));
+  db.check();
+  const ex = execute(db, cq2, { ...opts, sort: 'relevance', offset: 0, limit: cap }, now, sh, true);
+  if (ex.total <= 0 || !ex.ids.length) return [missing, null, null];
+  const ids = ex.ids.slice(0, cap);
+  const skipped = new Set(terms.filter((t) => !telling.includes(t)).map((t) => casefold(t.text)));
+  return [missing, cq2, { tier: 'closest', total: ids.length, ids, scores: new Map(ids.map((i) => [i, ex.scores.get(i) ?? 0.0])), namesHl: false, full: true, skipped }];
+}
+
+// --------------------------------------------------------------------------- fusion with meaning / photo search
+/** Normalise `extra` = {lists: [{kind, items: [{id, score, col?, charStart?, charEnd?}]}]}: known kinds only, integer
+ * ids, items best first (score desc, then id), one item per id (its best). */
+function extraLists(extra) {
+  const out = [];
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return out;
+  for (const lst of extra.lists || []) {
+    if (!lst || typeof lst !== 'object' || !EXTRA_KINDS.includes(lst.kind)) continue;
+    const items = [];
+    for (const it of lst.items || []) {
+      if (!it || typeof it !== 'object' || Array.isArray(it)) continue;
+      if (!Number.isInteger(it.id)) continue;
+      const sc = typeof it.score === 'number' && Number.isFinite(it.score) ? it.score : 0.0;
+      items.push({ ...it, id: it.id, score: sc });
+    }
+    items.sort((a, b) => (b.score - a.score) || (a.id - b.id));
+    const seen = new Set();
+    const uniq = [];
+    for (const it of items) {
+      if (!seen.has(it.id)) { seen.add(it.id); uniq.push(it); }
+    }
+    if (uniq.length) out.push([lst.kind, uniq]);
+  }
+  return out;
+}
+
+const intOrNull = (v) => (Number.isInteger(v) ? v : null);
+const itemCol = (it) => (typeof it.col === 'string' && it.col ? it.col : 'content');
+
+function meaningReason(item, text, name, maxCp) {
+  const col = itemCol(item);
+  const cs = intOrNull(item.charStart), ce = intOrNull(item.charEnd);
+  text = text || '';
+  const piece = cs !== null && ce !== null && cs >= 0 && cs < ce && ce <= cpLength(text) ? cpSlice(text, cs, ce) : text;
+  const clean = collapseWs(stripMarkers(piece)) || name;
+  const r = { kind: 'meaning', snippetHtml: trimSnippet(escapeMarked(clean), maxCp), col };
+  if (cs !== null) r.charStart = cs;
+  return r;
+}
+
+function looksReason(cq, q, maxCp) {
+  const text = cq.terms.join(' ') || q;
+  return { kind: 'looks', snippetHtml: trimSnippet(escapeMarked(stripMarkers(text)), maxCp), col: 'image' };
+}
+
+/** RRF of the lexical window with the extra lists. -> {ids (whole fused order), scores, extraOnly (Set), inLists
+ * (Map id -> [[kind, item]], one per list holding it), added (extra-only count)} or null when nothing survives. */
+function fuseLists(db, cq, ex, lists, sh) {
+  const k = C(sh, 'search.rrfK', 60);
+  const windowN = int(C(sh, 'search.fuseWindow', 200));
+  const topN = int(C(sh, 'search.extraTop', 50));
+  const allIds = [...new Set(lists.flatMap(([, items]) => items.map((it) => it.id)))].sort((a, b) => a - b);
+  db.check();
+  const allowed = new Set(all(db, plan.filterIds(cq, allIds)).map((r) => int(r.id)));
+  const kept = lists.map(([kind, items]) => [kind, items.filter((it) => allowed.has(it.id)).slice(0, topN)]).filter(([, items]) => items.length);
+  if (!kept.length) return null;
+  const lex = [...ex.ids];
+  const win = lex.slice(0, windowN);
+  const fused = rrf([win, ...kept.map(([, items]) => items.map((it) => it.id))], k);
+  const order = fused.map((f) => f.id);
+  if (ex.tier === 'ranked' && win.length) {           // the strongest keyword match stays first
+    order.splice(order.indexOf(win[0]), 1);
+    order.unshift(win[0]);
+  }
+  const scores = new Map(fused.map((f) => [f.id, pyRound(f.score, 6)]));
+  const inOrder = new Set(order);
+  const lexSet = new Set(lex);
+  const tail = lex.slice(windowN).filter((i) => !inOrder.has(i));
+  lex.forEach((i, n) => { if (!scores.has(i)) scores.set(i, pyRound(1.0 / (Number(k) + n + 1), 6)); });
+  let extraOnly = order.filter((i) => !lexSet.has(i));
+  if (extraOnly.length && ex.tier === 'ranked' && cq.match) {
+    db.check();
+    const late = new Set(all(db, plan.filterIds(cq, extraOnly, true)).map((r) => int(r.id)));
+    extraOnly = extraOnly.filter((i) => !late.has(i));
+  }
+  const inLists = new Map();
+  for (const [kind, items] of kept) {
+    for (const it of items) {
+      if (!inLists.has(it.id)) inLists.set(it.id, []);
+      inLists.get(it.id).push([kind, it]);
+    }
+  }
+  return { ids: [...order, ...tail], scores, extraOnly: new Set(extraOnly), inLists, added: extraOnly.length, closest: ex.tier === 'closest' };
+}
+
+/** A closest match holds only some of the words: for a photo that also looks like the whole query, that says more than
+ * a stray word in its text. A word in its name, title, tags or labels stays the reason. */
+function looksInstead(h, lists, fz) {
+  return fz.closest && lists.some(([kind]) => kind === 'looks') && (!h.reason || TEXT_COLS.includes(h.reason.col));
+}
+
+function applyExtraReasons(db, hits, fz, cq, q, sh) {
+  const maxCp = int(C(sh, 'search.snippetMaxChars', 240));
+  const need = new Map();
+  for (const h of hits) {
+    if (!fz.extraOnly.has(h.id)) continue;
+    const [kind, it] = fz.inLists.get(h.id)[0];
+    if (kind !== 'meaning') continue;
+    const col = itemCol(it);
+    if (!need.has(col)) need.set(col, []);
+    need.get(col).push(h.id);
+  }
+  const texts = new Map();
+  for (const col of [...need.keys()].sort()) {
+    const stmt = plan.planDocText([...need.get(col)].sort((a, b) => a - b), col);
+    if (stmt === null) continue;
+    db.check();
+    for (const r of all(db, stmt)) texts.set(`${col}\u0000${int(r.file_id)}`, r.t || '');
+  }
+  for (const h of hits) {
+    const lists = fz.inLists.get(h.id);
+    if (!lists) continue;
+    if (fz.extraOnly.has(h.id)) {
+      const [kind, it] = lists[0];
+      h.reason = kind === 'meaning'
+        ? meaningReason(it, texts.get(`${itemCol(it)}\u0000${h.id}`), h.name, maxCp)
+        : looksReason(cq, q, maxCp);
+      h.moreReasons = lists.length - 1;
+    } else if (looksInstead(h, lists, fz)) {
+      h.moreReasons = int(h.moreReasons) + lists.length - (h.reason ? 0 : 1);
+      h.reason = looksReason(cq, q, maxCp);
+    } else {
+      h.moreReasons = int(h.moreReasons) + lists.length;
+    }
+  }
+}
+
 const nowMs = () => (globalThis.performance?.now ? globalThis.performance.now() : Date.now());
 
-/** runSearch(db, q, opts, now, shared) -> SearchResult (§6.1). opts: {mode, sort, offset, limit, noCorrect, home}. */
-export function runSearch(db, q, opts, now, shared) {
+/** runSearch(db, q, opts, now, shared, extra) -> SearchResult (§6.1). opts: {mode, sort, offset, limit, noCorrect, home,
+ * noClosest}. extra (v2): candidate lists of the meaning / photo providers, fused for sort relevance when the tier is
+ * ranked or the strict total is 0. */
+export function runSearch(db, q, opts, now, shared, extra = null) {
   const sh = shared;
   opts = { ...(opts || {}) };
   const t0 = nowMs();
   const typing = opts.mode === 'typing';
   const home = opts.home ?? null;
+  const sort = opts.sort || 'relevance';
   q = q || '';
-  const compile = (text) => compileQuery(parse(text, now, { home, prefixLast: typing, shared: sh }));
-  let cq = compile(q);
-  let ex = execute(db, cq, opts, now, sh);
+  const parseQ = (text) => parse(text, now, { home, prefixLast: typing, shared: sh });
+  const lists = sort === 'relevance' ? extraLists(extra) : [];
+  const wantFull = lists.length > 0;
+  let pq = parseQ(q);
+  let cq = compileQuery(pq);
+  let ex = execute(db, cq, opts, now, sh, wantFull);
   let corrected = null, did = null;
   if (cq.match && ex.tier !== 'names' && !opts.noCorrect) {
     db.check();
     [corrected, did] = correct(db, q, cq, ex.total, sh);
     if (corrected) {
-      const cq2 = compile(corrected);
+      const pq2 = parseQ(corrected);
+      const cq2 = compileQuery(pq2);
       db.check();
-      const ex2 = execute(db, cq2, opts, now, sh);
-      if (ex2.total > 0) { cq = cq2; ex = ex2; } else corrected = null;
+      const ex2 = execute(db, cq2, opts, now, sh, wantFull);
+      if (ex2.total > 0) { pq = pq2; cq = cq2; ex = ex2; } else corrected = null;
     }
   }
-  const hits = decorate(db, cq, ex.ids, ex.scores, sh, ex.namesHl);
+  let missing = [];
+  if (ex.total === 0 && cq.match && ex.tier !== 'names') {
+    // still nothing: the words of the query as typed, OR-ed (closest), and the words no file holds (missing)
+    if (opts.noClosest) {
+      missing = missingWords(db, topTerms(pq));
+    } else {
+      let ccq, cex;
+      [missing, ccq, cex] = closest(db, pq, opts, now, sh);
+      if (cex !== null) { cq = ccq; ex = cex; }
+    }
+  }
+  const [limit, offset] = clamp(opts, sh);
+  const fz = lists.length && ex.full ? fuseLists(db, cq, ex, lists, sh) : null;
+  let hits, total;
+  if (fz !== null) {
+    hits = decorate(db, cq, fz.ids.slice(offset, offset + limit), fz.scores, sh, false);
+    applyExtraReasons(db, hits, fz, cq, q, sh);
+    total = ex.total + fz.added;
+  } else {
+    const ids = ex.full ? ex.ids.slice(offset, offset + limit) : ex.ids;
+    hits = decorate(db, cq, ids, ex.scores, sh, ex.namesHl);
+    total = ex.total;
+  }
   db.check();
   const pend = pending(db);
-  const [limit, offset] = clamp(opts, sh);
   return {
-    q, total: ex.total, tier: ex.tier, hits, offset, limit,
+    q, total, tier: ex.tier, hits, offset, limit,
     chips: cq.chips.map((c) => ({ ...c, span: [...c.span] })), scope: cq.scope, warnings: [...cq.warnings],
-    terms: [...cq.terms], corrected, didYouMean: did, pending: pend,
+    terms: ex.skipped ? cq.terms.filter((t) => !ex.skipped.has(casefold(t))) : [...cq.terms], corrected, didYouMean: did, pending: pend, missing,
     tookMs: pyRound(nowMs() - t0, 1),
   };
 }
@@ -524,7 +797,7 @@ function examples(db, now, sh) {
         query = pair ? `"${pair}"` : null;
       }
       if (!query) continue;
-      const res = runSearch(db, query, { limit: 5, noCorrect: true }, now, sh);
+      const res = runSearch(db, query, { limit: 5, noCorrect: true, noClosest: true }, now, sh);
       if (res.hits.slice(0, 5).some((h) => h.id === int(r.id))) {
         let k = kind;
         if (kind === 'image_ocr') k = int(r.cats || 0) & 1 ? 'screenshot_text' : 'photo_text';
@@ -536,8 +809,62 @@ function examples(db, now, sh) {
   return out.slice(0, maxN);
 }
 
-/** runHome(db, now, shared, settings) -> Home (§8.8). */
-export function runHome(db, now, shared, settings = null) {
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/** Pinned saved searches; the first home.savedCountMax carry count (files the query finds) and newCount (of those,
+ * files first seen after settings['saved.seenAt'][id], else after the saved search was made); the rest 0. */
+function savedSearches(db, now, sh, settings, home = null) {
+  let seen = settings['saved.seenAt'];
+  if (!seen || typeof seen !== 'object' || Array.isArray(seen)) seen = {};
+  const cap = int(C(sh, 'home.savedCountMax', 12));
+  const rows = db.all('SELECT id, name, query, created_at FROM saved_searches WHERE pinned = 1 ORDER BY created_at, id', []);
+  return rows.map((s, n) => {
+    const item = { id: int(s.id), name: s.name, query: s.query, count: 0, newCount: 0 };
+    if (n < cap) {
+      const cq = build(s.query || '', { now, home, shared: sh });
+      db.check();
+      item.count = int(all(db, plan.planCount(cq))[0].n);
+      let since = Object.prototype.hasOwnProperty.call(seen, String(item.id)) ? seen[String(item.id)] : null;
+      if (!isNum(since)) since = isNum(s.created_at) ? Number(s.created_at) : 0.0;
+      if (item.count) {
+        db.check();
+        item.newCount = int(all(db, plan.planCountAfter(cq, since))[0].n);
+      }
+    }
+    return item;
+  });
+}
+
+/** Home kinds (live files per filetypes group, group order, no zero counts), langs (top home.langsMax) and added (top
+ * home.addedMax live files by first_seen, newest first). */
+function homeV2(db, sh, live) {
+  const groups = sh.filetypes.groups;
+  db.check();
+  const agg = new Map();
+  for (const r of db.all(`SELECT f.kind AS kind, count(*) AS n FROM files f WHERE ${live} GROUP BY f.kind`, [])) {
+    const g = groupOf(r.kind, sh);
+    agg.set(g, (agg.get(g) || 0) + int(r.n));
+  }
+  const kinds = Object.keys(groups).filter((g) => agg.get(g)).map((g) => ({ value: g, label: groups[g].label, count: agg.get(g), raw: 'type:' + g }));
+  db.check();
+  const langs = db.all(`SELECT f.lang AS lang, count(*) AS n FROM files f WHERE ${live} AND f.lang IS NOT NULL GROUP BY f.lang ` +
+    'ORDER BY n DESC, f.lang LIMIT ?', [int(C(sh, 'home.langsMax', 12))])
+    .map((x) => ({ value: x.lang, label: displayName(sh.languages, x.lang) || x.lang, count: int(x.n), raw: 'lang:' + x.lang }));
+  db.check();
+  const ids = db.all(`SELECT f.id FROM files f WHERE ${live} ORDER BY f.first_seen DESC, f.id DESC LIMIT ?`,
+    [int(C(sh, 'home.addedMax', 12))]).map((r) => int(r.id));
+  let added = [];
+  if (ids.length) {
+    db.check();
+    const rows = new Map(all(db, plan.planFiles(ids)).map((r) => [int(r.id), r]));
+    added = ids.filter((i) => rows.has(i)).map((i) => hit(rows.get(i), sh));
+  }
+  return [kinds, langs, added];
+}
+
+/** runHome(db, now, shared, settings, home) -> Home (§8.8). `home`: the home folder for `in:~/…` in saved searches
+ * (their counts must match what search() finds). */
+export function runHome(db, now, shared, settings = null, home = null) {
   const sh = shared;
   settings = settings || {};
   const nRecent = int(C(sh, 'home.recentCount', 8));
@@ -577,8 +904,7 @@ export function runHome(db, now, shared, settings = null) {
     'ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?', [int(C(sh, 'home.tagsShown', 5))])
     .map((t) => ({ name: t.name, count: int(t.n), query: 'tag:"' + t.name + '"' }));
   db.check();
-  const saved = db.all('SELECT id, name, query FROM saved_searches WHERE pinned = 1 ORDER BY created_at, id', [])
-    .map((s) => ({ id: int(s.id), name: s.name, query: s.query }));
+  const saved = savedSearches(db, now, sh, settings, home);
   db.check();
   const dsql = IS_SQL.duplicate;
   const d = db.all(`SELECT count(*) AS n, count(DISTINCT f.content_hash) AS g, coalesce(sum(f.size), 0) AS b, ` +
@@ -587,10 +913,12 @@ export function runHome(db, now, shared, settings = null) {
   const dupFiles = int(d.n) - int(d.g);
   const dupBytes = int(d.b) - int(d.keep);
   const ex = truthy(settings['home.examplesDismissed']) ? [] : examples(db, now, sh);
+  const [kinds, langs, added] = homeV2(db, sh, live);
   return {
     recent, examples: ex, shelves, tags, saved,
     duplicates: { files: Math.max(0, dupFiles), bytes: Math.max(0, dupBytes), query: 'is:duplicate' },
     unnamed: { files: int(r.unnamed || 0), query: 'is:unnamed' },
+    kinds, langs, added,
   };
 }
 

@@ -1,0 +1,127 @@
+/* App shell layout (docs/V2-PLAN.md §3.4). Owner: W3-SHEETS (was W1-SHELL). Tokens only.
+   ┌ sidebar ┬ toolbar 52 px ─────────────────────────────┐
+   │         ├ filter bar 44 px: #view-chips | #results-tools
+   │         ├ banners                                     │
+   │         ├ main (home / results) │ inspector (data-pane=open)
+   └─────────┴ capsule anchor (selection, 2+) ─────────────┘
+   body[data-sidebar] = shown|hidden and body[data-pane] = open|closed are set by ui/app.js. Under 1,000 px the
+   sidebar is an overlay drawer and the preview a slide-over (preview.css). The #app id beats the v1 view rules that
+   still style .app-body (preview.css, results.css). The content column creates no stacking context, so fixed
+   layers inside it (slide-over, large preview, menus) stack above the sidebar. */
+
+#app.app {
+  display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  height: 100vh; height: 100dvh; overflow: hidden;
+  transition: grid-template-columns var(--dur-3) var(--ease-spring);
+}
+body[data-sidebar="hidden"] #app.app { grid-template-columns: 0 minmax(0, 1fr); }
+
+/* ---------------------------------------------------------------- sidebar column */
+#view-sidebar.app-sidebar {
+  grid-column: 1; grid-row: 1; position: relative; z-index: 2; min-width: 0; height: 100%; overflow: hidden;
+  background: var(--bg-sidebar-solid); box-shadow: inset -.5px 0 0 var(--line);
+  transition: transform var(--dur-3) var(--ease-spring), opacity var(--dur-2) var(--ease-out), visibility 0s;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #view-sidebar.app-sidebar {
+    background: var(--bg-sidebar);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  }
+}
+body[data-sidebar="hidden"] #view-sidebar.app-sidebar {
+  transform: translateX(-24px); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform var(--dur-3) var(--ease-spring), opacity var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-3);
+}
+.app-scrim {
+  position: fixed; inset: 0; z-index: 30; background: var(--scrim); opacity: 0; visibility: hidden;
+  transition: opacity var(--dur-3) var(--ease-out), visibility 0s linear var(--dur-3);
+}
+
+/* ---------------------------------------------------------------- content column */
+.app-window {
+  grid-column: 2; grid-row: 1; position: relative; min-width: 0; min-height: 0;
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); background: var(--bg);
+  box-shadow: -.5px 0 0 var(--line);
+}
+
+/* toolbar */
+.app-top.app-toolbar {
+  display: flex; align-items: center; gap: var(--s2); height: var(--h-toolbar); min-width: 0;
+  padding: 0 var(--s4) 0 var(--s3); background: var(--bg); border: 0;
+  transition: box-shadow var(--dur-1) var(--ease-out);
+}
+.app-toolbar > .view-topbar { flex: 1; min-width: 0; }
+.tb-sidebar { flex: none; }
+body[data-sidebar="shown"] .tb-sidebar { display: none; }
+
+/* filter bar: hidden while both halves are empty */
+.app-filterbar {
+  display: flex; align-items: center; gap: var(--s3); height: var(--h-bar); min-width: 0;
+  padding: 0 var(--s4); background: var(--bg); transition: box-shadow var(--dur-1) var(--ease-out);
+}
+/* the hairline under the bars appears only when the content below is scrolled (body[data-scrolled], ui/app.js):
+   under the filter bar when it is shown, else under the toolbar */
+body[data-scrolled="true"] .app-filterbar { box-shadow: inset 0 -.5px 0 var(--line); }
+body[data-scrolled="true"] .app-top.app-toolbar:has(+ .app-filterbar:not(:has(> .view-chips:not([hidden]) > *)):not(:has(> .results-tools:not([hidden]) > *))) {
+  box-shadow: inset 0 -.5px 0 var(--line);
+}
+.app-filterbar > .view-chips { flex: 1; min-width: 0; }
+.app-filterbar > .results-tools { flex: none; display: flex; align-items: center; gap: var(--s2); }
+.app-filterbar:not(:has(> .view-chips:not([hidden]) > *)):not(:has(> .results-tools:not([hidden]) > *)) { display: none; }
+.app-filterbar > .view-chips:empty, .app-filterbar > .results-tools:empty { display: none; }
+
+#view-banners:empty { display: none; }
+
+/* body: main + inspector */
+#app .app-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; position: relative;
+}
+#app .app-main {
+  min-width: 0; min-height: 0; overflow: auto; padding: var(--s4); display: grid; gap: var(--s4); align-content: start;
+  overscroll-behavior: contain;
+}
+body.mode-results #app .app-main { overflow: hidden; padding: 0; display: flex; flex-direction: column; gap: 0; }
+#view-preview.app-inspector { background: var(--bg-pane); box-shadow: inset .5px 0 0 var(--line); min-width: 0; min-height: 0; }
+@media (min-width: 1000px) {
+  body[data-pane="open"] #app .app-body { grid-template-columns: minmax(0, 1fr) var(--pane-w); }
+  body:not([data-pane="open"]) #view-preview.app-inspector { display: none; }
+  body.preview-large #view-preview.app-inspector { display: block; }
+}
+
+/* capsule anchor: floats over the bottom of the content; css/selection.css places it and draws the capsule */
+.app-bottom.capsule-anchor { position: absolute; z-index: 20; border: 0; pointer-events: none; }
+.app-bottom.capsule-anchor > * { pointer-events: auto; }
+
+/* layers: every layer is position:fixed, the container takes no space */
+#app .app-layers { display: contents; }
+
+/* ---------------------------------------------------------------- narrow: sidebar drawer */
+@media (max-width: 999px) {
+  #app.app, body[data-sidebar="hidden"] #app.app { grid-template-columns: 0 minmax(0, 1fr); }
+  #view-sidebar.app-sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(var(--sidebar-w), 86vw);
+    box-shadow: var(--shadow-3); background: var(--bg-sidebar-solid);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #view-sidebar.app-sidebar { background: var(--material); }
+  }
+  body[data-sidebar="hidden"] #view-sidebar.app-sidebar { transform: translateX(-100%); opacity: 1; }
+  body[data-sidebar="shown"] .app-scrim { opacity: 1; visibility: visible; transition: opacity var(--dur-3) var(--ease-out); }
+  body[data-sidebar="shown"] .tb-sidebar { display: inline-grid; }
+}
+
+/* ---------------------------------------------------------------- phone */
+@media (max-width: 759px) {
+  .app-top.app-toolbar { padding: 0 var(--s2); gap: var(--s1); }
+  .app-filterbar { padding: 0 var(--s2); gap: var(--s2); }
+  .app-filterbar > .view-chips {
+    overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  .app-filterbar > .view-chips::-webkit-scrollbar { display: none; }
+  #app .app-main { padding: var(--s3); }
+  /* the search field gets the room: the activity pill shrinks to its dot, the lock lives in the sidebar footer */
+  #app .app-toolbar .tb-status-text, #app .app-toolbar .tb-lock { display: none; }
+  #app .app-toolbar .tb-status { padding: 0; width: 28px; justify-content: center; }
+}

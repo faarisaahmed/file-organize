@@ -1,5 +1,11 @@
 // Browser stage 'ocr': text in images and scanned PDF pages with tesseract.js 7 fast eng (docs/SPEC.md §6.7, §7.1,
-// §7.4). Owner: P09.
+// §7.4). Owner: P09; v2: W3-OCR.
+// While the optional helper ppocr-v5 ("Better text in photos") is installed, images are read by PP-OCR instead
+// (docs/V2-PLAN.md §5.3): rotated, skewed, small and noisy text. When it fails on an image, Tesseract reads that image.
+// When it gets no turn within PHOTO_TEXT_MS (a long recording holds the one heavy slot), Tesseract reads it for now and the
+// result says `noTurn`. Scanned pages and video frames always go to Tesseract: as good there, and several times faster.
+// Photos that Tesseract has read are read again once the helper is there (scheduler.js "reading again", from `reread`
+// below): args {reread} means PP-OCR or nothing, so a second Tesseract reading never replaces the first.
 // Applies to images with width x height >= limits.ocrMinPixels (unknown size counts as large enough), except SVG and
 // names-only files. Scanned PDF pages are never picked by applies(): the text stage enqueues 'ocr' as an override
 // with tasks.args {pages:[…]} (1-based; at most limits.ocrMaxPagesPerPdf are read), rendered by extract.renderPage.
@@ -13,9 +19,12 @@
 import { ERR } from '../../contract.js';
 import { K } from '../ml/limits.js';
 import { linesToDoc } from '../ml/docs.js';
+import { PHOTO_MODEL } from '../ml/ppocr.js';
 import { eligible, isOcrImage, extOf, infoOf, checkAbort, keepLine, undecodedResult } from '../ml/stagekit.js';
 
 const PRODUCER = 'tesseract.js-7-fast-eng';
+const PHOTO_PRODUCER = 'pp-ocrv5-mobile-latin';
+const PHOTO_TEXT_MS = 40000;        // of the 60 s an image has; Tesseract needs a few seconds
 const PAGE_WIDTH = 2000;            // rendered page width for OCR (the Mac renders ~2200 px on the long side)
 const IMAGE_MAX_SIDE = 4096;
 
@@ -31,9 +40,34 @@ export function pageList(pages, nPages) {
   return out.slice(0, cap);
 }
 
+const NO_TURN = Object.freeze({});
+
+/** PP-OCR's lines for an image; null: not installed or failed (then Tesseract reads it); NO_TURN: it never started. */
+async function photoText(image, ctx) {
+  const { ml, signal } = ctx;
+  if (typeof ml.photoText !== 'function' || !ml.isReady(PHOTO_MODEL)) return null;
+  const ac = new AbortController();
+  let started = false;
+  const stop = () => ac.abort();
+  const timer = setTimeout(stop, PHOTO_TEXT_MS);
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    return await ml.photoText(image, { signal: ac.signal, onStart: () => { started = true; } });
+  } catch {
+    checkAbort(signal);
+    return ac.signal.aborted && !started ? NO_TURN : null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
 export const stage = {
   name: 'ocr', lane: 'ocr', version: K.stageVersions.ocr, priority: K.priorities.ocrPhotos,
   requires: ['meta'], needsModel: null,
+  models: Object.freeze([Object.freeze({ id: PHOTO_MODEL, role: 'optional' })]),
+  // scheduler.js: when `model` is installed, done tasks of these files made by `from` run again, to be replaced by `producer`
+  reread: Object.freeze({ model: PHOTO_MODEL, kind: 'image', from: PRODUCER, producer: PHOTO_PRODUCER }),
   applies(file) {
     if (!eligible(file) || !isOcrImage(file)) return false;
     if (file.width && file.height) return Number(file.width) * Number(file.height) >= K.limits.ocrMinPixels;
@@ -57,6 +91,8 @@ export const stage = {
     const info = infoOf(file);
     const blob = await ctx.getFile();
     const groups = [];
+    let producer = PRODUCER;
+    let noTurn = false;
     if (file.kind !== 'image') {
       const list = pageList(pages, file.pages);
       const failed = [];
@@ -86,11 +122,18 @@ export const stage = {
       try {
         if (bmp.width * bmp.height < 64) return { doc: { ocr: '' }, segments: { ocr: [] }, offsets: 'cp', producer: PRODUCER };
         checkAbort(ctx.signal);
-        const res = await ctx.ml.ocr(bmp, { lang: 'eng', signal: ctx.signal });
+        let res = await photoText(bmp, ctx);
+        noTurn = res === NO_TURN;
+        if (noTurn) res = null;
+        if (!res && args && args.reread) {
+          return noTurn ? { noTurn } : { error: { code: ERR.INTERNAL, message: 'the photo text helper could not read this image', retry: false } };
+        }
+        if (res) producer = PHOTO_PRODUCER;
+        else res = await ctx.ml.ocr(bmp, { lang: 'eng', signal: ctx.signal });
         groups.push({ page: null, lines: (res.lines || []).filter((l) => keepLine(l)) });
       } finally { if (typeof bmp.close === 'function') bmp.close(); }
     }
     const { text, rows } = linesToDoc(groups);
-    return { doc: { ocr: text }, segments: { ocr: rows }, offsets: 'cp', producer: PRODUCER };
+    return { doc: { ocr: text }, segments: { ocr: rows }, offsets: 'cp', producer, ...(noTurn ? { noTurn } : {}) };
   },
 };

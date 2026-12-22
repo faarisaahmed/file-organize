@@ -112,6 +112,8 @@ test('Activity: indexing rows, model needed → Download, couldn’t read → Re
   await row(page, 'speech').getByRole('button', { name: 'Download 148 MB' }).click();
   await expect.poll(async () => (await calls(page, 'downloadModels')).map((c) => c.args[0])).toEqual([['whisper-base']]);
   await expect(row(page, 'speech')).toContainText('downloading the speech model');
+  await expect(row(page, 'speech').getByRole('progressbar', { name: 'Speech model download' })).toBeVisible();
+  await expect(row(page, 'labels')).toHaveCount(0);                                    // the Mac's queue has no such stage
   await expect(row(page, 'failed')).toContainText('password-protected');
   await row(page, 'failed').getByRole('button', { name: 'Retry' }).click();
   await expect.poll(async () => (await calls(page, 'retry')).length).toBe(1);
@@ -269,5 +271,5 @@ test('helpers sheet: per-model Download / Cancel / Remove with progress; errors 
   await expect(ocr).toContainText('Ready');
   await ocr.getByRole('button', { name: 'Remove' }).click();
   await expect(ocr.locator('.model-state')).toHaveClass(/is-failed/);
-  await expect(s.getByRole('button', { name: 'Download 45 MB' })).toBeVisible();   // mobileclip, not in the bundle
+  await expect(s.getByRole('button', { name: 'Download 45 MB' })).toBeVisible();   // a model outside the bundle
 });

@@ -1,6 +1,6 @@
-// P11 preview tests against the FakeEngine (docs/SPEC.md §3.6, §14.1 P11): preview per kind with jump-to-match
-// (OCR box outline, PDF page, code line, transcript seek), getText marks rendered as text nodes only, playback
-// fallback when canPlayType is empty, "Open copy" allowlist (G8), narrow slide-over keys. Owner: P11.
+// Preview tests against the FakeEngine (docs/SPEC.md §3.6, §14.1): preview per kind with jump-to-match (OCR box
+// outline, PDF page, code line, transcript seek), getText marks rendered as text nodes only, playback fallback when
+// the element reports an error, Open / Download (G8), narrow slide-over keys. Owner: W2-PREVIEW (was P11).
 import { test, expect } from 'playwright/test';
 import { startServer, openApp } from '../lib.mjs';
 
@@ -154,14 +154,20 @@ test('audio: transcript timeline; clicking a line seeks the player there', async
   expect(app.errors).toEqual([]);
 });
 
-test('playback fallback: canPlayType empty → "This file can\'t play here." with Open in your player', async ({ page }) => {
+test('playback: canPlayType is only a hint; the note with Open in your player comes with the error event', async ({ page }) => {
   await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
   const app = await openApp(page, srv, { fake: { kind: 'web' } });
   await playableMedia(page);
   await search(page, 'passport');
   await pick(page, 0);
+  const audio = page.locator('.view-preview audio.pv-player');
+  await expect(audio).toHaveCount(1);
+  await expect.poll(() => audio.evaluate((a) => a.readyState)).toBeGreaterThan(0);
+  await expect(page.locator('.view-preview .pv-cantplay')).toHaveCount(0);
+  await audio.evaluate((a) => a.dispatchEvent(new Event('error')));
   await expect(page.locator('.view-preview .pv-cantplay')).toContainText("This file can't play here.");
   await expect(page.locator('.view-preview audio')).toHaveCount(0);
+  await expect(page.locator('.view-preview .pv-ctl')).toHaveCount(0);
   await expect(page.locator('.view-preview .pv-cantplay button')).toBeVisible();
   // the transcript stays searchable and readable
   await expect(page.locator('.view-preview .pv-seg').first()).toBeVisible();
@@ -180,7 +186,7 @@ test('video: moment strip of frames at the matches, timeline of speech and on-sc
   expect(app.errors).toEqual([]);
 });
 
-test('"Open copy" (browser): engine.open decides tab or download, nothing navigates (G8)', async ({ page }) => {
+test('Open / Download (browser): engine.open decides tab or download, nothing navigates (G8)', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'web' } });
   await page.evaluate(() => {
     window.__opened = []; window.__downloads = []; window.__openCalls = [];
@@ -196,13 +202,15 @@ test('"Open copy" (browser): engine.open decides tab or download, nothing naviga
   await search(page, 'invoice');
   // PDF → new tab
   await page.locator('#results-list [role=option]', { hasText: 'Invoice_March' }).click();
-  await expect(openBtn).toHaveText('Open copy');
+  await expect(openBtn).toHaveText('Open');
+  await expect(openBtn).toHaveAttribute('title', /copy in a new tab/);
   await openBtn.click();
   await expect.poll(() => page.evaluate(() => window.__opened.length)).toBe(1);
   expect(await page.evaluate(() => window.__openCalls)).toEqual([4]);
   // Python source → download, never opened
   await page.locator('#results-list [role=option]', { hasText: 'parse_invoice' }).click();
   await expect(page.locator('#pv-title')).toContainText('parse_invoice');
+  await expect(openBtn).toHaveText('Download');
   await openBtn.click();
   await expect.poll(() => page.evaluate(() => window.__downloads)).toEqual(['parse_invoice.py']);
   expect(await page.evaluate(() => window.__opened.length)).toBe(1);
@@ -255,7 +263,7 @@ test('Open (Mac): engine.open then markOpened; a revealed risky type says "Shown
   expect(app.errors).toEqual([]);
 });
 
-test('suggested tag: "pets +" adds the tag; × on a tag removes it', async ({ page }) => {
+test('suggested tag: the chip "+ pets" adds the tag; × on a tag removes it', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   await search(page, 'type:photos');
   await page.locator('#results-list [role=option][data-id="2"]').click();

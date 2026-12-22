@@ -1,9 +1,9 @@
-// Preview: audio (docs/SPEC.md §3.6). Owner: P11.
-// <audio src=mediaUrl(id)> cued at the first hit − 2 s; transcript list "[2:05] text…" with one row per segment of
-// getText(id, {col:'transcript', q}), rows overlapping a mark highlighted, "▶ Play from here". When canPlayType is
-// empty the player is not mounted: the transcript stays, plus "This file can't play here. [Open in your player]".
+// Preview: audio (docs/SPEC.md §3.6, docs/V2-PLAN.md §3.5.8). Owner: W2-PREVIEW.
+// A custom player over a hidden <audio> cued 2 s before the first hit, with a tick at every match, then the transcript
+// as a timeline (one row per segment of getText(id, {col:'transcript', q})). The element is always mounted; when it
+// reports an error the player gives way to "This file can't play here. [Open in your player]" and the transcript stays.
 
-import { canPlay, segmentRows, cantPlay, timeline, seek, firstHitT } from './_media.js';
+import { segmentRows, cantPlay, timeline, seek, firstHitT, hitTimes, player, PRE_ROLL } from './_media.js';
 import { act } from './_common.js';
 import { cpLength } from '../../../engine/core/cp.js';
 
@@ -21,38 +21,46 @@ export async function render(api) {
   const { h, engine, file, caps } = api;
   const parts = [];
   let audio = null;
-  const playable = canPlay('audio', file.mime);
-  let url = null;
-  if (playable) {
-    try { url = await engine.mediaUrl(file.id); } catch { url = null; }
-    if (api.dead()) return { el: h('div') };
-  }
-  const box = h('div', { class: 'pv-media pv-audio' });
-  if (playable && url) {
-    audio = h('audio', { controls: true, preload: 'metadata', class: 'pv-player' });
-    audio.src = api.track(url);
-    audio.addEventListener('error', () => { audio.replaceWith(cantPlay(api, 'file')); audio = null; });
-    box.appendChild(audio);
-  } else if (!playable) {
-    box.appendChild(cantPlay(api, 'file'));
-  } else {
-    box.classList.add('no-media');
-  }
-  parts.push(box);
-
+  let ctl = null;
   let tl = null;
   let rows = [];
-  if (file.textStats && file.textStats.transcript > 0) {
+  const canMedia = Promise.resolve().then(() => engine.mediaUrl(file.id)).catch(() => null);
+
+  const hasTranscript = Boolean(file.textStats && file.textStats.transcript > 0);
+  if (hasTranscript) {
     const slice = await engine.getText(file.id, { col: 'transcript', ...(api.q ? { q: api.q } : {}) });
     rows = segmentRows(slice);
     if (!rows.length && slice.text) rows = [{ t: 0, text: slice.text, charStart: 0, charEnd: cpLength(slice.text), hit: (slice.marks || []).length > 0, marks: slice.marks || [] }];
+  }
+  const url = await canMedia;
+  if (api.dead()) { if (url) Promise.resolve(engine.releaseUrl(url)).catch(() => {}); return { el: h('div') }; }
+
+  const box = h('div', { class: 'pv-media pv-audio' });
+  if (url) {
+    // in the page as the source only (visually hidden by preview.css; still scriptable and focusable)
+    audio = h('audio', { controls: true, preload: 'metadata', class: 'pv-player pv-source', tabindex: '-1', 'aria-hidden': 'true' });
+    ctl = player(api, audio, { duration: file.duration, ticks: hitTimes(api.matches, rows) });
+    audio.addEventListener('error', () => {
+      if (!audio) return;
+      const gone = audio;
+      audio = null;
+      ctl.destroy();
+      gone.remove();
+      ctl.el.replaceWith(cantPlay(api, 'file'));
+    });
+    box.append(audio, ctl.el);
+    audio.src = api.track(url);
+  } else box.classList.add('no-media');
+  parts.push(box);
+
+  if (rows.length) {
     tl = timeline(api, rows, {
       label: 'Transcript', play: Boolean(audio),
       onPick: (r) => { if (audio) seek(audio, Math.max(0, (r.t || 0)), true); tl.jumpT(r.t || 0); },
     });
-    parts.push(h('div', { class: 'pv-subhead' }, 'Transcript'), tl.el);
-    if (audio) audio.addEventListener('timeupdate', () => tl.playing(audio.currentTime));
-  } else {
+    parts.push(h('section', { class: 'pv-sec pv-kindsec' }, h('h3', { class: 'pv-h pv-subhead' }, 'Transcript'), tl.el));
+    if (audio) audio.addEventListener('timeupdate', () => { if (audio) tl.playing(audio.currentTime); });
+  } else if (!hasTranscript) {
     const s = transcriptState(file, caps);
     if (s) {
       parts.push(h('p', { class: 'pv-note' }, s.text, ' ', s.action === 'model'
@@ -60,14 +68,14 @@ export async function render(api) {
     }
   }
   // music / tags: a short details block from the content column (artist, album…)
-  if (file.textStats && file.textStats.content > 0 && !(file.textStats.transcript > 0)) {
+  if (file.textStats && file.textStats.content > 0 && !hasTranscript) {
     const slice = await engine.getText(file.id, { col: 'content', limit: 2000 });
     const lines = (slice.text || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);
     if (lines.length) parts.push(h('ul', { class: 'pv-details' }, lines.map((l) => h('li', null, l))));
   }
 
   const t0 = firstHitT(api.matches, rows, file.reason);
-  if (audio && t0 != null) seek(audio, Math.max(0, t0 - 2), false);
+  if (audio && t0 != null) seek(audio, Math.max(0, t0 - PRE_ROLL), false);
 
   return {
     el: h('div', { class: 'pv-kind-audio' }, parts),
@@ -75,9 +83,10 @@ export async function render(api) {
     step: (dir) => (tl ? tl.step(dir) : false),
     jump(m) {
       if (!m || m.t == null) return false;
-      if (audio) seek(audio, Math.max(0, m.t - 2), true);
+      if (audio) seek(audio, Math.max(0, m.t - PRE_ROLL), true);
       if (tl) tl.jumpT(m.t);
       return true;
     },
+    destroy() { if (ctl) ctl.destroy(); },
   };
 }

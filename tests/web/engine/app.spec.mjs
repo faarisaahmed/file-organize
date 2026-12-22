@@ -18,7 +18,8 @@ for (const query of ['', 'sw=0']) {
         offline: e.capabilities.offline, ocr: e.capabilities.ocrImages, caps: e.capabilities };
     });
     expect(r).toMatchObject({ engine: 'web', roots: 0, paused: false });
-    expect(r.home).toEqual(['duplicates', 'examples', 'recent', 'saved', 'shelves', 'tags', 'unnamed']);
+    // v2 (docs/V2-PLAN.md §7.1): + added, kinds, langs
+    expect(r.home).toEqual(['added', 'duplicates', 'examples', 'kinds', 'langs', 'recent', 'saved', 'shelves', 'tags', 'unnamed']);
     // §6.5 Chromium column: ML flags are true whether or not a SW controls the page (the rows then say "reload to
     // enable", §3.9); live folders, not snapshots; v1 never uses WebGPU
     expect(r.caps).toMatchObject({ directoryPicker: true, persistentFolderAccess: true, watchFolders: true, snapshotRoots: false,

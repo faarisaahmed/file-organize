@@ -18,9 +18,29 @@ MAC_STATIC = {
     "quickLook": True, "ocrImages": True, "imageLabels": True, "pdfPageRender": True, "threads": True,
     "webgpu": False, "offline": True, "serviceWorker": False, "jobsSurviveReload": True, "privacyNetLog": True,
     "exportIndex": True, "autoBackupFile": False,
-    # v2 (docs/V2-PLAN.md §7.1): meaning search arrives on the Mac with W3-MAC; photo search is browser-only in v2
+    # v2 (docs/V2-PLAN.md §7.1, §8): semanticSearch is on while the meaning helper is installed (refresh); photo search
+    # by description is browser-only in v2 (the Mac has the labels of Apple Vision)
     "semanticSearch": False, "imageSearch": False,
 }
+
+
+def _meaning_ready(models: Any) -> bool:
+    try:
+        return any(m.get("feature") == "meaning" and m.get("state") == "ready" for m in models.list())
+    except Exception:  # noqa: BLE001 - no model service (yet)
+        return False
+
+
+def refresh(state: Any, models: Any) -> None:
+    """The model service's hook: update state.caps in place and tell the open pages (event `capabilities`)."""
+    caps = getattr(state, "caps", None)
+    on = _meaning_ready(models)
+    if not isinstance(caps, dict) or not caps or caps.get("semanticSearch") is on:
+        return
+    caps["semanticSearch"] = on
+    bus = getattr(state, "bus", None)
+    if bus is not None:
+        bus.publish("capabilities", {"capabilities": dict(caps)})
 
 
 def compute(state: Any = None) -> dict[str, bool]:
@@ -30,4 +50,5 @@ def compute(state: Any = None) -> dict[str, bool]:
     caps["videoText"] = has_ff
     caps["transcribeAudio"] = has_ff
     caps["frameExtraction"] = has_ff
+    caps["semanticSearch"] = _meaning_ready((getattr(state, "services", None) or {}).get("models"))
     return {k: bool(caps[k]) for k in CAPABILITY_FLAGS}

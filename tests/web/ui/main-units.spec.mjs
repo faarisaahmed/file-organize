@@ -7,7 +7,7 @@ import {
   composeQ, absorb, removePill, setScope, applyScope, stripScope, tokenize, plainWords, kindWordGroup, provisionalPill, SCOPES,
 } from '../../../site/app/ui/views/preview/_query.js';
 import { buildChips, withoutWord, dateRangeRaw } from '../../../site/app/ui/views/chips.js';
-import { windowRange, ROW_H } from '../../../site/app/ui/views/results.js';
+import { windowRange, gridMetrics, ROW_H } from '../../../site/app/ui/views/results.js';
 import { statusPill, pillAlternatives } from '../../../site/app/ui/views/topbar.js';
 import { showExamples, shelfIcon } from '../../../site/app/ui/views/home.js';
 import { moduleFor } from '../../../site/app/ui/views/preview.js';
@@ -75,7 +75,18 @@ test.describe('format.js (§3.14)', () => {
     expect(L({ kind: 'scan_page', page: 2 })).toBe('Page 2 (scanned)');
     expect(L({ kind: 'video_text', t: 41 })).toBe('On screen at 0:41');
     expect(L({ kind: 'speech', t: 125 })).toBe('Said at 2:05');
+    expect(L({ kind: 'meaning' })).toBe('Similar meaning');
+    expect(L({ kind: 'looks' })).toBe('Looks like');
     expect(L(null)).toBe('');
+  });
+
+  test('plural: singular and plural words with grouped numbers (D5)', () => {
+    expect(fmt.plural(1, 'duplicate')).toBe('1 duplicate');
+    expect(fmt.plural(3, 'duplicate')).toBe('3 duplicates');
+    expect(fmt.plural(1204, 'file')).toBe('1,204 files');
+    expect(fmt.plural(2, 'match')).toBe('2 matches');
+    expect(fmt.plural(0, 'photo')).toBe('0 photos');
+    expect(fmt.plural(2, 'library')).toBe('2 libraries');
   });
 
   test('errorLabel (§6.4) and pendingLine (§3.5)', () => {
@@ -222,6 +233,9 @@ test.describe('layout, status, home, preview routing', () => {
     const [g0, g1] = windowRange(0, 600, 1000, 'grid', 4);
     expect(g0).toBe(0);
     expect(g1 % 4).toBe(0);
+    // the grid's own pitch: a row is rendered as soon as it scrolls into the two-row margin
+    const m = gridMetrics(1208);
+    expect(windowRange(m.pitch * 10, m.pitch * 3, 1000, 'grid', m.cols, m.pitch, 0)).toEqual([10 * m.cols, 13 * m.cols]);
   });
 
   test('status pill (§3.9)', () => {

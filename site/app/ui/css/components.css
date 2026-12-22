@@ -1,0 +1,322 @@
+/* Component kit (docs/V2-PLAN.md §3.5.1, §3.5.2). Owner: W3-SHEETS (was W1-SHELL). Tokens only.
+   Linked after the v1 view stylesheets (index.html) so the kit replaces the v1 global .btn/.sheet/.popover/.switch
+   looks; view stylesheets that scope a component (`.view-x .btn`) still win by specificity.
+   Translucency only inside @supports backdrop-filter (with -webkit- for WKWebView); the *-solid value applies
+   elsewhere. color-mix() always follows a plain fallback declaration. */
+
+/* ---------------------------------------------------------------- continuous corners */
+.cont { border-radius: var(--r-l); }
+/* the app mark keeps its icon geometry (22.4 % of its size) with or without corner-shape */
+.app-mark, .app-mark.cont { border-radius: 22.4%; }
+@supports (corner-shape: superellipse(2)) {
+  .cont { corner-shape: superellipse(1.6); }
+  .card.cont, .cont.card { border-radius: calc(var(--r-l) * 1.3); }
+  .sheet.cont, .cont.sheet { border-radius: calc(var(--r-xl) * 1.3); }
+  .kind-tile.cont { border-radius: calc(var(--r) * 1.3); }
+}
+
+/* ---------------------------------------------------------------- materials */
+.material, .menu, .popover {
+  background: var(--material-solid);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .material, .menu, .popover {
+    background: var(--material);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  }
+}
+
+/* ---------------------------------------------------------------- buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s15);
+  height: var(--h-control); min-height: var(--h-control); padding: 0 var(--s3);
+  border: 0; border-radius: var(--r-s); font-size: var(--fs-small); font-weight: var(--fw-medium); line-height: 1;
+  white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none;
+  background: var(--bg-raised); color: var(--text);
+  box-shadow: inset 0 0 0 .5px var(--line-strong), var(--shadow-1);
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out);
+}
+.btn:hover:not(:disabled) { background: var(--bg-raised); filter: brightness(.98); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:focus-visible { box-shadow: inset 0 0 0 .5px var(--line-strong), var(--focus); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+.btn .icon { margin-left: -2px; }
+.btn.sm, .btn-sm { height: var(--h-control-sm); min-height: var(--h-control-sm); padding: 0 10px; font-size: var(--fs-meta); gap: var(--s1); }
+.btn.lg, .btn-lg { height: var(--h-control-lg); min-height: var(--h-control-lg); padding: 0 var(--s4); border-radius: var(--r); font-size: var(--fs-body); }
+.btn.secondary { background: var(--bg-raised); color: var(--text); }
+.btn.primary {
+  background: var(--accent-fill); color: var(--on-accent); font-weight: var(--fw-semibold);
+  box-shadow: var(--hi), var(--shadow-1);
+}
+.btn.primary:hover:not(:disabled) { background: var(--accent-fill); filter: brightness(1.06); }
+.btn.primary:focus-visible { box-shadow: var(--hi), var(--focus); }
+.btn.ghost { background: transparent; color: var(--text-2); box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); filter: none; }
+.btn.ghost:active:not(:disabled) { background: var(--bg-active); }
+.btn.ghost:focus-visible { box-shadow: var(--focus); }
+.btn.danger { background: var(--bg-raised); color: var(--danger); }
+/* filled danger only inside confirmations */
+:is(.popover, .confirm, .confirm-layer, .menu-confirm, .sheet-foot) .btn.danger {
+  background: var(--danger-fill); color: var(--on-accent); font-weight: var(--fw-semibold); box-shadow: var(--hi), var(--shadow-1);
+}
+:is(.popover, .confirm, .confirm-layer, .menu-confirm, .sheet-foot) .btn.danger:focus-visible { box-shadow: var(--hi), var(--focus); }
+.btn.danger-ghost { background: transparent; color: var(--danger); box-shadow: none; }
+.btn.danger-ghost:hover:not(:disabled) { background: var(--bg-hover); filter: none; }
+.btn.is-busy { cursor: progress; }
+
+/* unclassed buttons in v1 views keep a usable look (zero specificity: any class or view rule wins) */
+:where(.app-layers, .view-home, .view-results, .view-preview, .view-chips) :where(button:not([class])) {
+  display: inline-flex; align-items: center; gap: var(--s15); min-height: var(--h-control); padding: 0 var(--s3);
+  border-radius: var(--r-s); background: var(--bg-raised); box-shadow: inset 0 0 0 .5px var(--line-strong), var(--shadow-1);
+  font-size: var(--fs-small); font-weight: var(--fw-medium);
+}
+
+.icon-btn {
+  display: inline-grid; place-items: center; flex: none; width: var(--h-control); height: var(--h-control); padding: 0;
+  border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: 16px; line-height: 1;
+  cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+.icon-btn:active:not(:disabled) { background: var(--bg-active); transform: scale(.94); }
+.icon-btn[aria-pressed="true"], .icon-btn.on { color: var(--accent); }
+.icon-btn.sm { width: var(--h-control-sm); height: var(--h-control-sm); }
+.icon-btn .icon { width: 16px; height: 16px; }
+
+.link-btn, .link { color: var(--accent); cursor: pointer; }
+.link-btn:hover, .link:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- chips, badges, kbd */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s15); height: var(--h-chip); padding: 0 10px; flex: none;
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text);
+  box-shadow: inset 0 0 0 .5px var(--line-strong); font-size: var(--fs-meta); font-weight: var(--fw-medium);
+  white-space: nowrap; line-height: 1; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out);
+}
+button.chip:hover, a.chip:hover { background: var(--bg-hover); text-decoration: none; }
+.chip.on { background: var(--bg-selected); color: var(--accent); box-shadow: none; }
+.chip .chip-count, .chip .count { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chip.on .chip-count, .chip.on .count { color: var(--accent); }
+.chip.dashed { box-shadow: none; border: 1px dashed var(--line-strong); }
+.chip .icon { width: 14px; height: 14px; color: var(--text-2); }
+
+.badge {
+  display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 5px;
+  border-radius: var(--r-xs); background: var(--bg-sunk); color: var(--text-2); font-size: var(--fs-micro);
+  font-weight: var(--fw-semibold); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.badge.accent { background: var(--accent-fill); color: var(--on-accent); }
+.badge.warn { background: var(--bg-sunk); color: var(--warn); }
+
+.state-chip { gap: var(--s1); flex: none; }           /* the look is toasts.css's */
+.state-chip .icon { width: 12px; height: 12px; }
+
+.kbd, kbd.kbd {
+  display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 5px;
+  border-radius: var(--r-xs); background: var(--bg-sunk); box-shadow: inset 0 0 0 .5px var(--line-strong);
+  color: var(--text-2); font-family: var(--font); font-size: var(--fs-micro); font-weight: var(--fw-medium); line-height: 1;
+}
+
+/* ---------------------------------------------------------------- segmented control */
+.seg {
+  position: relative; display: inline-flex; align-items: stretch; height: var(--h-control); padding: 2px; gap: 0;
+  border-radius: var(--r-s); background: var(--bg-sunk); flex: none;
+}
+.seg > button, .seg > .seg-btn {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
+  min-width: 28px; padding: 0 10px; border: 0; border-radius: calc(var(--r-s) - 2px); background: transparent;
+  color: var(--text-2); font-size: var(--fs-meta); font-weight: var(--fw-medium); white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-spring), box-shadow var(--dur-2) var(--ease-spring);
+}
+.seg > button:hover { color: var(--text); }
+.seg > [aria-pressed="true"], .seg > [aria-checked="true"], .seg > [aria-selected="true"], .seg > .on {
+  background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow-1);
+}
+.seg-thumb {           /* optional sliding thumb (geometry via element.style) */
+  position: absolute; top: 2px; bottom: 2px; left: 2px; z-index: 0; border-radius: calc(var(--r-s) - 2px);
+  background: var(--bg-raised); box-shadow: var(--shadow-1); transition: transform var(--dur-2) var(--ease-spring), width var(--dur-2) var(--ease-spring);
+}
+
+/* ---------------------------------------------------------------- menus and popovers (material) */
+.menu {
+  display: grid; min-width: 200px; padding: 5px; border: 0; border-radius: var(--r-l);
+  box-shadow: var(--shadow-2), var(--hi); color: var(--text); font-size: var(--fs-small);
+  transform-origin: var(--origin, top left); animation: kit-pop var(--dur-2) var(--ease-spring);
+}
+.menu > button, .menu-item, .menu > [role="menuitem"] {
+  display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--h-control); padding: 0 var(--s2);
+  border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); font-size: var(--fs-small);
+  font-weight: var(--fw-regular); text-align: left; white-space: nowrap; cursor: default; box-shadow: none;
+}
+.menu > button .icon, .menu-item .icon { color: var(--text-2); }
+.menu > button:hover:not(:disabled), .menu-item:hover:not(:disabled),
+.menu > button:focus-visible, .menu-item:focus-visible, .menu-item.active, .menu > button.active {
+  background: var(--accent-fill); color: var(--on-accent); box-shadow: none;
+}
+.menu > button:hover .icon, .menu-item:hover .icon, .menu-item:focus-visible .icon, .menu-item.active .icon,
+.menu > button:focus-visible .icon { color: var(--on-accent); }
+.menu-item.danger, .menu > button.danger { color: var(--danger); }
+.menu-item.danger:hover, .menu-item.danger:focus-visible, .menu > button.danger:hover { background: var(--danger-fill); color: var(--on-accent); }
+.menu-item:disabled, .menu > button:disabled { opacity: .4; }
+.menu-key, .menu-item kbd { margin-left: auto; padding-left: var(--s4); color: var(--text-2); font-family: var(--font); font-size: var(--fs-meta); }
+.menu-item:hover .menu-key, .menu-item:focus-visible .menu-key, .menu-item.active .menu-key { color: var(--on-accent); }
+.menu-sep, .menu > hr, .menu > [role="separator"] { height: 1px; margin: 5px var(--s2); border: 0; background: var(--line); }
+.menu-label { padding: var(--s1) var(--s2) 2px; color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }
+
+.popover {
+  border: 0; border-radius: var(--r-l); box-shadow: var(--shadow-2), var(--hi); color: var(--text);
+  transform-origin: var(--origin, top left); animation: kit-pop var(--dur-2) var(--ease-spring);
+}
+@keyframes kit-pop { from { opacity: 0; transform: scale(.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- fields and toggles */
+.field {
+  display: block; width: 100%; height: var(--h-control); padding: 0 var(--s2); border: 1px solid transparent;
+  border-radius: var(--r-s); background: var(--bg-sunk); color: var(--text); font-size: var(--fs-small);
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+}
+.field.lg, .field.search { height: var(--h-search); font-size: var(--fs-input); border-radius: 10px; padding: 0 var(--s3); }
+/* inside a sheet or popover the kit field wins over the generic text input rules of toasts.css */
+.p12-scrim input.field, .popover input.field {
+  height: var(--h-control); min-height: 0; padding: 0 var(--s2); border: 1px solid transparent; border-radius: var(--r-s);
+  background: var(--bg-sunk); font-size: var(--fs-small);
+}
+.p12-scrim input.field:focus, .popover input.field:focus { background: var(--bg); border-color: var(--line-strong); box-shadow: var(--focus); outline: none; }
+.field:focus, .field:focus-visible { background: var(--bg); border-color: var(--line-strong); box-shadow: var(--focus); outline: none; }
+
+input.switch, .switch {
+  -webkit-appearance: none; appearance: none; flex: none; margin: 0; cursor: pointer;
+  width: 32px !important; height: 18px !important; border-radius: var(--r-pill);
+  background-color: var(--line-strong);
+  background-image: radial-gradient(circle at 9px 50%, #FFFFFF 7px, rgba(0,0,0,.12) 7.5px, transparent 8.5px);
+  background-repeat: no-repeat; background-size: 46px 18px; background-position: 0 0;
+  transition: background-color var(--dur-2) var(--ease-out), background-position var(--dur-2) var(--ease-spring);
+}
+input.switch:checked, .switch:checked { background-color: var(--accent-fill); background-position: 14px 0;
+  background-image: radial-gradient(circle at 9px 50%, #FFFFFF 7px, rgba(0,0,0,.12) 7.5px, transparent 8.5px); }
+input.switch:disabled { opacity: .45; cursor: default; }
+
+input.check, .check {
+  -webkit-appearance: none; appearance: none; flex: none; width: 16px; height: 16px; margin: 0; cursor: pointer;
+  border-radius: var(--r-xs); background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+}
+input.check:checked, .check.on, .check[aria-checked="true"] {
+  background: var(--accent-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.5 2.6 2.6L12 5.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+  box-shadow: none;
+}
+input.check:indeterminate {
+  background: var(--accent-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8h7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- surfaces */
+.card {
+  background: var(--bg-raised); border-radius: var(--r-l); padding: var(--s3) var(--s4);
+  box-shadow: inset 0 0 0 .5px var(--line), var(--shadow-1);
+}
+.card.compact { padding: var(--s2); }
+
+.sheet {
+  background: var(--bg-raised); color: var(--text); border: 0; border-radius: var(--r-xl); box-shadow: var(--shadow-3);
+  outline: none; animation: kit-sheet var(--dur-3) var(--ease-spring);
+}
+.sheet-title { font-size: var(--fs-title); font-weight: var(--fw-semibold); letter-spacing: var(--track-title); line-height: var(--lh-tight); }
+.sheet-subtitle { color: var(--text-2); font-size: var(--fs-small); }
+.sheet-foot { border-top: .5px solid var(--line); }
+.sheet-body:focus-visible { box-shadow: none; }     /* where focus lands when a sheet opens */
+.p12-scrim, .sheet-scrim {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+@keyframes kit-sheet { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- progress, skeleton */
+.progress {
+  position: relative; height: 4px; border-radius: var(--r-pill); background: var(--line); overflow: hidden;
+}
+.progress > .progress-bar, .progress > span {
+  position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent-fill);
+  transition: width var(--dur-2) var(--ease-out);
+}
+.progress.indeterminate > .progress-bar, .progress.indeterminate > span, .progress:not([aria-valuenow]):empty::after {
+  width: 40%; animation: kit-indeterminate 1.3s var(--ease-out) infinite;
+}
+.progress:not([aria-valuenow]):empty::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent-fill);
+}
+/* the views' own bar element (toasts.js progressBar) is the same 4 px bar */
+.bar { height: 4px; }
+@keyframes kit-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+.skeleton {
+  position: relative; overflow: hidden; background: var(--bg-sunk); border-radius: var(--r-s); color: transparent;
+}
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--bg-hover), transparent);
+  animation: kit-shimmer 1.2s linear infinite;
+}
+@keyframes kit-shimmer { to { transform: translateX(100%); } }
+.fade-in { animation: kit-fade 160ms var(--ease-out); }
+@keyframes kit-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------------------------------------------------------------- empty state, titles */
+.empty { display: grid; justify-items: center; gap: var(--s2); padding: var(--s6) var(--s4); text-align: center; }
+.empty .empty-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--s1); border-radius: 50%;
+  background: var(--bg-sunk); color: var(--text-2);
+}
+.empty .empty-icon .icon { width: 20px; height: 20px; }
+.empty .empty-title { font-size: var(--fs-headline); font-weight: var(--fw-semibold); color: var(--text); }
+.empty .empty-text { max-width: 42ch; font-size: var(--fs-small); color: var(--text-2); }
+.empty .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s2); }
+
+.section-title {
+  font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--text); text-transform: none; letter-spacing: 0;
+}
+.side-label { font-size: var(--fs-micro); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: .01em; }
+
+/* ---------------------------------------------------------------- kind tiles (ui/kinds.js) */
+.kind-tile {
+  --k: var(--k-doc);
+  position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden;
+  width: 44px; height: 44px; border-radius: var(--r); color: var(--k);
+  background: var(--bg-sunk);
+  background: color-mix(in srgb, var(--k) 12%, transparent);
+}
+.kind-tile .icon { width: 20px; height: 20px; }
+.kind-tile.s16 { width: 16px; height: 16px; border-radius: var(--r-xs); background: transparent; }
+.kind-tile.s16 .icon { width: 16px; height: 16px; }
+.kind-tile.s28 { width: 28px; height: 28px; border-radius: var(--r); }
+.kind-tile.s28 .icon { width: 16px; height: 16px; }
+.kind-tile.s32 { width: 32px; height: 32px; border-radius: var(--r); }
+.kind-tile.s32 .icon { width: 18px; height: 18px; }
+.kind-tile.s44 { width: 44px; height: 44px; }
+.kind-tile.sxl .icon { width: 32%; height: 32%; min-width: 20px; min-height: 20px; max-width: 48px; max-height: 48px; }
+.kind-tile .kt-lang {
+  font-family: var(--mono); font-size: var(--fs-micro); font-weight: var(--fw-semibold); letter-spacing: -.02em;
+  line-height: 1; color: var(--k);
+}
+.kind-tile.s28 .kt-lang { font-size: 9px; }
+.kind-tile.s16 .kt-lang { font-size: 7px; letter-spacing: -.04em; }
+.kind-tile.sxl .kt-lang { font-size: var(--fs-headline); }
+.kind-tile .kt-ext {
+  position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: 1px 3px; border-radius: 3px;
+  background: var(--k); color: var(--on-accent); font-size: 9px; font-weight: var(--fw-semibold); line-height: 1.1;
+  letter-spacing: .02em; white-space: nowrap;
+}
+.kind-tile.s16 .kt-ext, .kind-tile.s28 .kt-ext { display: none; }
+.kind-tile.sxl .kt-ext { font-size: var(--fs-micro); bottom: 16%; padding: 2px 5px; }
+.kind-tile.has-ext .icon { transform: translateY(-14%); }
+.kind-tile.s16.has-ext .icon, .kind-tile.s28.has-ext .icon { transform: none; }
+.k-photo { --k: var(--k-photo); } .k-video { --k: var(--k-video); } .k-audio { --k: var(--k-audio); }
+.k-doc { --k: var(--k-doc); } .k-pdf { --k: var(--k-pdf); } .k-sheet { --k: var(--k-sheet); }
+.k-slides { --k: var(--k-slides); } .k-code { --k: var(--k-code); } .k-archive { --k: var(--k-archive); }
+.k-email { --k: var(--k-email); }
+
+/* ---------------------------------------------------------------- touch */
+@media (pointer: coarse) {
+  .btn, .icon-btn { min-height: 40px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .menu > button, .menu-item { height: 40px; }
+}

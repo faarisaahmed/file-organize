@@ -3,7 +3,8 @@
     list() -> [ModelState]          download(ids)   cancel(id)   remove(id)   is_ready(id) -> bool   path(id) -> Path
     start() / stop()                (called by sift.app after the server is up / at shutdown)
 
-Models come from `site/app/shared/models-mac.json` (v1: `whisper-base`, 147,951,465 bytes). Files live in
+Models come from `site/app/shared/models-mac.json`: `whisper-base` (speech, 147,951,465 bytes) and
+`potion-base-8M` (meaning search, 30 MB), both in the bundle the Welcome sheet offers. Files live in
 `models_dir()/<id>/<name>` (Application Support, backup-excluded). Downloads happen only from `download()`
 (the user's click; G5), one model at a time on a background thread, through `sift.media.downloader`.
 State changes and progress (<= 4/s) are published as `models` events (ModelState); when a model becomes ready
@@ -16,6 +17,9 @@ until `start()` has re-hashed it in the background; then the model becomes `read
 unblocks its tasks) or `failed` (E_HASH_MISMATCH: Sift's own copy is deleted, a cache copy is ignored from then
 on, and the scheduler re-blocks the model's queued tasks as needs_model:<id>). `remove()` re-blocks them too.
 A partial download (`.<name>.part`) is never resumed on its own: only the next click resumes it.
+
+Meaning search: this service is the one that knows when potion-base-8M comes and goes, so it connects the search service
+to it (`attach_meaning`, `meaning_model`) and keeps the `semanticSearch` capability current (sift.capabilities.refresh).
 
 `SIFT_MODELS_CACHE` (tests, CI, e2e §14.4): a read-only directory holding `<id>/<name>` or `<name>`; a file there
 with the pinned size is used in place once its hash checked out (never deleted by `remove`). A cache copy that
@@ -40,6 +44,7 @@ _LOG = log.get("media.models")
 STATES = ("absent", "downloading", "verifying", "preparing", "ready", "failed")
 PROGRESS_INTERVAL_S = 0.25                       # models events: progress <= 4/s (§6.3)
 VERIFIED_MARKER = ".verified"
+MEANING_FEATURE = "meaning"
 
 
 def load_manifest(path: Optional[Path] = None) -> dict:
@@ -94,6 +99,7 @@ class ModelsService:
         self._bad: dict[str, list] = {}        # str(path) -> sig of files whose hash did NOT match (never used again)
         for e in self._entries.values():
             self._settle(e, kick=False)
+        self._capabilities()
 
     # ------------------------------------------------------------------ locations
     def root(self) -> Path:
@@ -183,7 +189,7 @@ class ModelsService:
             e.verified_once = state == "ready"
             e.pending_verify = state == "verifying"
         if state == "verifying" and kick:
-            self.start()
+            self._verify()
 
     def _installed(self, spec: dict) -> bool:
         return all(self._file_path(spec, f) is not None for f in spec["files"])
@@ -231,7 +237,27 @@ class ModelsService:
             e.received = received
         self._publish(e)
 
+    def _capabilities(self) -> None:
+        if self.state is not None:
+            from sift import capabilities
+            capabilities.refresh(self.state, self)
+
+    def _meaning(self, id: Optional[str] = None) -> None:
+        """Tell the search service whether the meaning model is there (`id`: only when that is the model that changed)."""
+        search = (getattr(self.state, "services", None) or {}).get("search")
+        for e in list(self._entries.values()):
+            if e.spec.get("feature") != MEANING_FEATURE or (id is not None and e.spec["id"] != id):
+                continue
+            self._capabilities()
+            if hasattr(search, "attach_meaning"):
+                try:
+                    search.attach_meaning(self.state)
+                    search.meaning_model(self.is_ready(e.spec["id"]))
+                except Exception as ex:  # noqa: BLE001
+                    _LOG.error("meaning search setup failed: %s", log.exc_summary(ex))
+
     def _notify_ready(self, id: str) -> None:
+        self._meaning(id)
         services = getattr(self.state, "services", None) or {}
         sched = services.get("scheduler")
         if sched is not None and hasattr(sched, "model_ready"):
@@ -245,6 +271,7 @@ class ModelsService:
         blocked (needs_model:<id>). Uses scheduler.model_unavailable(id) when the scheduler has it, else the same
         rule the scheduler applies at start (apply.reblock_missing: queued rows of stages whose model or ffmpeg is
         missing -> blocked), which asks this service's is_ready()."""
+        self._meaning(id)
         services = getattr(self.state, "services", None) or {}
         sched = services.get("scheduler")
         if sched is None:
@@ -275,7 +302,10 @@ class ModelsService:
         out = {"id": spec["id"], "label": spec.get("label", spec["id"]), "purpose": spec.get("purpose", ""),
                "bytes": total, "downloadBytes": 0 if ready else max(0, total - self._part_bytes(spec)),
                "host": spec.get("host", ""), "licence": spec.get("licence", ""), "bundle": bool(spec.get("bundle")),
-               "state": e.state}
+               "auto": False, "role": spec.get("role", "primary"), "state": e.state}
+        # auto is false for every Mac model: nothing is downloaded without the user's click (V2-PLAN §9)
+        if spec.get("feature"):
+            out["feature"] = spec["feature"]
         if e.state in ("downloading", "verifying") and e.received is not None:
             out["received"] = int(e.received)
         if e.state == "failed" and e.error:
@@ -301,7 +331,10 @@ class ModelsService:
             if p is None:
                 raise SiftError(E_NOT_FOUND, f"Model {id} is not installed")
             return p
-        return self.root() / e.spec["id"]
+        folders = {p.parent for p in (self._file_path(e.spec, f) for f in files) if p is not None}
+        if len(folders) != 1:                         # some in Sift's directory, some in SIFT_MODELS_CACHE
+            raise SiftError(E_NOT_FOUND, f"Model {id} is not installed in one place")
+        return folders.pop()
 
     def resolve_ids(self, ids: Any) -> list[str]:
         if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
@@ -381,7 +414,12 @@ class ModelsService:
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
-        """Verify installed models once (background thread). Never downloads."""
+        """Called by sift.app once every service is registered: connect meaning search, then verify installed models
+        once (background thread). Never downloads."""
+        self._meaning()
+        self._verify()
+
+    def _verify(self) -> None:
         with self._lock:
             if self._verifier_active:
                 return
@@ -392,6 +430,9 @@ class ModelsService:
 
     def stop(self) -> None:
         self._stopping.set()
+        search = (getattr(self.state, "services", None) or {}).get("search")
+        if hasattr(search, "meaning_model"):
+            search.meaning_model(False)
         for e in self._entries.values():
             e.cancel.set()
         self._queue.put(None)

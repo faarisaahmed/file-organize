@@ -13,7 +13,7 @@
 //                                                      'sift.*' + sessionStorage 'sift.coiReload' (page; these
 //                                                      APIs are window-only)
 // Never localStorage.clear(), never another cache, database or registration: the origin is shared (§10.9).
-import { ERR, NEVER_EXPORT_SETTINGS, SETTINGS_KEYS, SiftError } from '../contract.js';
+import { ERR, NEVER_EXPORT_SETTINGS, SETTINGS_KEYS, SORT_VALUES, SiftError } from '../contract.js';
 import { IDB_NAME, idbGet } from './fs.js';
 
 /** sessionStorage key of boot.js's cross-origin-isolation reload guard (removed by the page half of the wipe). */
@@ -45,7 +45,7 @@ const strList = (v, maxItems, maxLen) => Array.isArray(v) && v.length <= maxItem
 const seenAt = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 1000 &&
   Object.entries(v).every(([k, x]) => /^[0-9]{1,12}$/.test(k) && isNum(x) && x >= 0);
 const VALIDATORS = {
-  'ui.sort': (v) => v === 'relevance' || v === 'newest',
+  'ui.sort': (v) => SORT_VALUES.includes(v),
   'ui.window': (v) => v === null || (v && typeof v === 'object' && !Array.isArray(v) &&
     Object.keys(v).every((k) => ['w', 'h', 'x', 'y'].includes(k)) && Object.values(v).every(isNum)),
   'ui.firstRunAt': (v) => v === null || isNum(v),

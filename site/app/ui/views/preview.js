@@ -1,17 +1,22 @@
-// View 'preview' (docs/SPEC.md §3.6, §3.7 duplicates, §3.9 file states, §3.10 keys, §3.13). Owner: P11.
-// Skeleton for every kind:
-//   Title (smart title or filename)                                        [☆]
-//   filename · size · date (taken/modified) · folder path (each segment clickable → in:)
-//   ┌ media area (kind-specific, ui/views/preview/<kind>.js) ┐
-//   Why it matched ← up to 5 of engine.matches(id, q); [ and ] step; click = jump
-//   Facts line · Tags [chip ×] [+ add] Suggested: [receipts +] · Also at … · [Open] [Reveal] [⋯]
-// All media URLs come from the async URL methods and are released when the preview unmounts.
+// View 'preview': the inspector (docs/V2-PLAN.md §3.5.8; docs/SPEC.md §3.7 duplicates, §3.9 file states, §3.10 keys).
+// Owner: W2-PREVIEW. One column on the pane itself, no cards inside cards:
+//   kind tile · title · [Open] [star] [more]
+//   filename · size · folder path (each segment filters with in:)
+//   Why it matched   up to 3 of engine.matches(id, q), "+N more"; [ and ] step; click = jump
+//   media            kind-specific, preview/<kind>.js
+//   rename suggestion · facts · tags · duplicates · all text
+// Two or more selected files show their summary instead (preview/_multi.js). While Quick Look (store `quicklook`) is
+// open the pane pauses and catches up when it closes. All media URLs come from the async URL methods and are
+// released when the preview changes or unmounts.
 
 import { controller } from './preview/_search.js';
-import { plainWords } from './preview/_query.js';
-import { kindIcon, reasonIcon, titleOf, menu, copyText, toast, act, openFile, isNarrow, constants } from './preview/_common.js';
+import { kindIcon, titleOf, menu, copyText, toast, act, openFile, isNarrow, constants } from './preview/_common.js';
+import { moduleFor, loadModule, wordRanges, hasAnyText, openLabel, queryOf, whyMatches, whyItem, factPairs } from './preview/_inspector.js';
+import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
+
+export { moduleFor };
 
 export const KEYS = [
   { combo: 'Space', scope: 'list', label: 'Quick Look' },
@@ -25,36 +30,15 @@ export const KEYS = [
   { combo: 'L', scope: 'list', label: 'Forward 5 s' },
 ];
 
-const KIND_MODULE = {
-  image: 'image', design: 'image', pdf: 'pdf', document: 'doc', text: 'doc', ebook: 'doc', email: 'doc',
-  presentation: 'doc', code: 'code', data: 'code', audio: 'audio', video: 'video', spreadsheet: 'sheet', archive: 'archive',
-};
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Which preview module renders a file (§3.6 table). Unreadable / no text → 'other'. */
-export function moduleFor(file) {
-  const k = KIND_MODULE[file.kind] || 'other';
-  const t = file.textStats || {};
-  const hasText = (t.content || 0) + (t.ocr || 0) + (t.transcript || 0) > 0;
-  if (k === 'image' || k === 'audio' || k === 'video') return k;
-  if (k === 'pdf') return file.pages || hasText ? 'pdf' : 'other';
-  if (!hasText) return 'other';
-  return k;
-}
-
-function absDate(ts) {
-  const d = new Date(Number(ts) * 1000);
-  if (!Number.isFinite(d.getTime()) || !ts) return '';
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+const WHY_SHOWN = 3;
 
 function isActivatable(t) {
-  return Boolean(t && t.closest && t.closest('button, a, input, select, textarea, summary, audio, video, [contenteditable="true"]'));
+  return Boolean(t && t.closest && t.closest('button, a, input, select, textarea, summary, audio, video, [role="slider"], [contenteditable="true"]'));
 }
 
-/** Fields of a file shown by the preview's header, meta line and actions (a rename or move changes them). */
+/** Fields of a file shown by the preview's header, meta line and facts (a rename or move changes them). */
 const CHROME_FIELDS = ['name', 'relPath', 'rootId', 'path', 'size', 'mtime', 'takenAt', 'smartTitle', 'junkName', 'kind', 'available', 'unavailableReason', 'pendingDeep', 'error'];
-/** 'text' (re-render everything), 'chrome' (header, meta, notes, actions) or null (tags and star only). */
+/** 'text' (re-render everything), 'chrome' (header, meta, notes, facts) or null (tags and star only). */
 export function previewChange(before, after) {
   if (!before || !after) return 'text';
   if (JSON.stringify(after.textStats) !== JSON.stringify(before.textStats) || after.status !== before.status) return 'text';
@@ -89,14 +73,16 @@ export function mount(ctx) {
   let matches = [];
   let matchIdx = -1;
   let matchEls = [];
+  let shown = null;                    // what the pane shows: 'id' or 'ids:…' or null
   let builtFor = { id: null, q: null };
+  const noRename = new Set();          // rename suggestions dismissed in this session
 
   function cleanup() {
     if (view && view.destroy) { try { view.destroy(); } catch { /* ignore */ } }
     view = null;
+    for (const m of pane.querySelectorAll('audio, video')) { try { m.pause(); } catch { /* ignore */ } }
     for (const u of urls) Promise.resolve(engine.releaseUrl(u)).catch(() => {});
     urls = new Set();
-    for (const m of pane.querySelectorAll('audio, video')) { try { m.pause(); } catch { /* ignore */ } }
   }
 
   function setBodyState() {
@@ -106,30 +92,36 @@ export function mount(ctx) {
     document.body.classList.toggle('preview-open', id != null);
     // opened outside results (a Home Recent row): the pane is not docked to a list, so it shows its × at any width
     document.body.classList.toggle('preview-home', id != null && !resultsMode);
-    if (id == null) document.body.classList.remove('preview-large');
   }
 
-  function currentQ() {
-    const res = store.get('result');
-    const q = store.get('q') || '';
-    return plainWords(store.get('text')).length || (res && res.terms && res.terms.length) ? q : '';
+  /** Fade the new content in (.4 → 1, 120 ms) when another file is shown. */
+  function crossfade() {
+    pane.classList.remove('pv-swap');
+    void pane.offsetWidth;
+    pane.classList.add('pv-swap');
+    if (root) root.scrollTop = 0;
   }
 
   function emptyState() {
     dom.clear(pane);
     const res = store.get('result');
-    pane.appendChild(h('div', { class: 'pv-empty' },
-      h('div', { class: 'pv-empty-mark', 'aria-hidden': 'true' }, icon('search')),
-      h('p', null, res && res.total ? 'Select a file to see why it matched.' : 'Select a file to preview it.'),
-      h('p', { class: 'muted' }, '↑ ↓ to move · Enter to open · [ ] to step through matches')));
+    pane.appendChild(h('div', { class: 'empty pv-empty' },
+      h('span', { class: 'empty-icon', 'aria-hidden': 'true' }, icon('eye')),
+      h('p', { class: 'empty-text' }, res && res.total ? 'Select a file to see why it matched.' : 'Select a file to preview it.')));
   }
 
-  // ------------------------------------------------------------------ skeleton parts
+  function message(text) {
+    dom.clear(pane);
+    pane.appendChild(h('div', { class: 'empty pv-empty' }, h('p', { class: 'empty-text' }, text)));
+  }
+
+  // ------------------------------------------------------------------ parts
   function folderSegments(f) {
     const roots = store.get('roots') || [];
     const r = roots.find((x) => x.id === f.rootId);
     const segs = String(f.relPath || '').split('/').slice(0, -1);
-    const all = [r ? r.name : null, ...segs].filter(Boolean);
+    // the added folder itself is worth naming only when there are several (or the file sits right in it)
+    const all = [r && (roots.length > 1 || !segs.length) ? r.name : null, ...segs].filter(Boolean);
     const out = [];
     all.forEach((s, i) => {
       if (i) out.push(h('span', { class: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'));
@@ -142,8 +134,6 @@ export function mount(ctx) {
     const parts = [];
     if (f.junkName && f.smartTitle) parts.push(h('span', { class: 'pv-fname' }, f.name));
     parts.push(h('span', null, fmt.bytes(f.size)));
-    if (f.takenAt) parts.push(h('span', { title: 'Taken' }, `Taken ${absDate(f.takenAt)}`));
-    else if (f.mtime) parts.push(h('span', { title: 'Modified' }, `Modified ${absDate(f.mtime)}`));
     const crumbs = folderSegments(f);
     if (crumbs.length) parts.push(h('span', { class: 'pv-crumbs' }, crumbs));
     const out = [];
@@ -151,80 +141,121 @@ export function mount(ctx) {
     return h('div', { class: 'pv-meta' }, out);
   }
 
+  function header(f) {
+    const o = openLabel(f, caps);
+    const open = h('button', { type: 'button', class: 'btn sm primary pv-open', title: o.title, onclick: () => doOpen() }, o.label);
+    const star = h('button', { type: 'button', class: 'icon-btn pv-star', title: 'Star (S)' }, icon('star'));
+    star.addEventListener('click', () => mutate(() => engine.setFavorite([f.id], !file.favorite)));
+    const more = h('button', { type: 'button', class: 'icon-btn pv-more', 'aria-label': 'More actions', title: 'More actions', 'aria-haspopup': 'menu' }, icon('more'));
+    more.addEventListener('click', () => menu(more, menuItems(more), { label: 'More actions', alignRight: true }));
+    const close = h('button', { type: 'button', class: 'icon-btn pv-close', 'aria-label': 'Close preview', title: 'Close (←)' }, icon('x'));
+    close.addEventListener('click', () => store.set({ previewId: null }));
+    return h('div', { class: 'pv-head' },
+      h('span', { class: 'pv-kicon', 'aria-hidden': 'true' }, kindTile(f, 28)),
+      h('h2', { class: 'pv-title', id: 'pv-title', title: f.name }, titleOf(f)),
+      h('div', { class: 'pv-headtools' }, open,
+        h('button', { type: 'button', class: 'icon-btn pv-reveal', 'data-cap': 'revealInFileManager', hidden: !caps.revealInFileManager, 'aria-label': 'Reveal in Finder', title: 'Reveal in Finder',
+          onclick: () => Promise.resolve(engine.reveal(f.id)).catch((e) => toast(ctx, `Couldn't show it: ${fmt.errorLabel(e.code)}`)) }, icon('reveal')),
+        star, more, close));
+  }
+
+  function menuItems(anchor) {
+    const f = file;
+    const hasQ = Boolean(String(store.get('q') || '').trim());
+    return [
+      { label: 'Quick Look', icon: 'eye', key: 'Space', run: () => quickLook(f.id) },
+      { label: 'Rename…', run: () => act(ctx, 'rename', [f.id], anchor), hidden: !caps.renameFiles },
+      { label: 'Move…', icon: 'folder', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
+      { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },
+      { label: 'Copy path', icon: 'copy', run: async () => { if (await copyText(f.path)) toast(ctx, 'Path copied'); }, hidden: !isMac },
+      hasQ ? 'sep' : null,
+      { label: 'Save search', icon: 'bookmark', run: () => act(ctx, 'saveSearch'), hidden: !hasQ },
+      { label: 'Copy query', icon: 'copy', run: async () => { if (await copyText(store.get('q'))) toast(ctx, 'Query copied'); }, hidden: !hasQ },
+      caps.organize ? 'sep' : null,
+      { label: caps.systemTrash ? 'Move to Trash' : 'Move to Sift Trash folder', icon: 'trash', danger: true, run: () => act(ctx, 'trash', [f.id], anchor), hidden: !caps.organize },
+    ].filter(Boolean);
+  }
+
   function statusNote(f) {
-    const roots = store.get('roots') || [];
-    const r = roots.find((x) => x.id === f.rootId);
-    if (f.status === 'missing') return h('div', { class: 'pv-status warn', role: 'note' }, icon('warning'), 'This file was moved or deleted.');
-    if (f.status === 'offline') {
-      const name = (r && (r.volumeName || r.name)) || 'the drive';
-      return h('div', { class: 'pv-status', role: 'note' }, icon('offline'), 'Connect ', h('em', null, name), ' to open this file.');
-    }
-    if (r && r.kind === 'snapshot' && f.available === false) {
-      return h('div', { class: 'pv-status', role: 'note' }, icon('folder'), 'Drop the folder again to play or open the original.');
-    }
-    if (f.available === false && f.unavailableReason) return h('div', { class: 'pv-status', role: 'note' }, f.unavailableReason);
+    const r = (store.get('roots') || []).find((x) => x.id === f.rootId);
+    const note = (cls, ic, ...text) => h('div', { class: ['pv-status', cls], role: 'note' }, ic ? icon(ic) : null, h('span', null, text));
+    if (f.status === 'missing') return note('warn', 'warning', 'This file was moved or deleted.');
+    if (f.status === 'offline') return note('', 'offline', 'Connect ', h('em', null, (r && (r.volumeName || r.name)) || 'the drive'), ' to open this file.');
+    if (r && r.kind === 'snapshot' && f.available === false) return note('', 'folder', 'Drop the folder again to play or open the original.');
+    if (f.available === false && f.unavailableReason) return note('', 'info', f.unavailableReason);
     return null;
   }
 
-  function factsLine(f, langName) {
-    const facts = [];
-    const labels = (f.labels || []).filter((l) => l.confidence >= minShow).map((l) => l.label);
-    if (labels.length) facts.push(`Looks like ${labels.slice(0, 4).join(', ')}`);
-    if (f.lang && f.group === 'code' && moduleFor(f) !== 'code') facts.push(langName || f.lang);
-    if (f.pages) facts.push(`${fmt.count(f.pages)} ${f.pages === 1 ? 'page' : 'pages'}`);
-    if (f.duration) facts.push(fmt.duration(f.duration));
-    if (f.width && f.height) facts.push(`${f.width} × ${f.height}`);
-    if (f.camera) facts.push(f.camera);
-    if (f.gps) facts.push('Has location');
-    const el = h('div', { class: 'pv-facts' }, facts.map((x, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '·') : null, h('span', null, x)]));
-    const need = !f.error && f.pendingDeep ? hitNeeds(f, store.get('queue')) : null;
-    if (f.error) el.appendChild(h('div', { class: 'pv-err' }, icon('warning'), `Couldn't read inside: ${fmt.errorLabel(f.error)}`));
-    else if (need) {
-      el.appendChild(h('div', { class: 'pv-pending muted' }, h('span', { class: 'glyph glyph-needs', 'aria-hidden': 'true' }),
-        `Needs the ${need} helper, a one-time download. `,
-        h('button', { type: 'button', class: 'link', onclick: () => act(ctx, 'openSheet', 'activity') }, 'Get it')));
-    } else if (f.pendingDeep) el.appendChild(h('div', { class: 'pv-pending muted' }, h('span', { class: 'glyph glyph-pending', 'aria-hidden': 'true' }), 'Still reading this file. More will be searchable soon.'));
-    return facts.length || f.error || f.pendingDeep ? el : null;
-  }
-
-  function whyList() {
+  function whyCard() {
     matchEls = [];
     if (!matches.length) return null;
     const list = h('ol', { class: 'pv-why', 'aria-label': 'Why it matched' });
+    const ui = { h, dom, fmt };
     matches.forEach((m, i) => {
-      const snip = h('span', { class: 'pv-why-snip' });
-      dom.setMarkedHtml(snip, m.snippetHtml || '');
-      const b = h('button', { type: 'button', class: 'pv-why-item', 'data-kind': m.kind, onclick: () => jumpTo(i) },
-        reasonIcon(m.kind, { class: 'pv-why-icon' }), h('span', { class: 'pv-why-label' }, fmt.reasonLabel(m)), snip);
+      const b = whyItem(ui, m, () => jumpTo(i));
       matchEls.push(b);
-      list.appendChild(h('li', null, b));
+      list.appendChild(h('li', { hidden: i >= WHY_SHOWN }, b));
     });
-    // keyboard hint for stepping through the matches with [ and ] (only when there is more than one to step to);
-    // drawn as two key caps so it reads as a hint, not as a stray "[ ]" (hidden from screen readers: the Shortcuts
-    // sheet lists the keys)
+    // keyboard hint for stepping through the matches (hidden from screen readers: the Shortcuts sheet lists the keys)
     const hint = matches.length > 1
-      ? h('span', { class: 'pv-keys', title: 'Press [ or ] to step through the matches', 'aria-hidden': 'true' }, h('kbd', null, '['), h('kbd', null, ']'))
+      ? h('span', { class: 'pv-keys', title: 'Press [ or ] to step through the matches', 'aria-hidden': 'true' }, h('kbd', { class: 'kbd' }, '['), h('kbd', { class: 'kbd' }, ']'))
       : null;
-    return h('section', { class: 'pv-sec' }, h('h3', { class: 'pv-h' }, 'Why it matched', hint), list);
+    const more = matches.length > WHY_SHOWN
+      ? h('button', { type: 'button', class: 'pv-why-more', onclick: () => { const next = matchEls[WHY_SHOWN]; expandWhy(); if (next) next.focus(); } }, `+${fmt.count(matches.length - WHY_SHOWN)} more`)
+      : null;
+    return h('section', { class: 'card pv-whycard' }, h('h3', { class: 'pv-h' }, 'Why it matched', hint), list, more);
+  }
+  function expandWhy() {
+    for (const li of pane.querySelectorAll('.pv-why > li[hidden]')) li.hidden = false;
+    const more = pane.querySelector('.pv-why-more');
+    if (more) more.remove();
+  }
+
+  /** Code matches show their source line, once the code is loaded. */
+  function sourceLines() {
+    if (!view || !view.lineText) return;
+    matches.forEach((m, i) => {
+      if (m.line == null || (m.kind !== 'code' && m.col !== 'symbols')) return;
+      const line = view.lineText(m.line).trim();
+      const snip = matchEls[i] && matchEls[i].querySelector('.pv-why-snip');
+      if (!line || !snip) return;
+      const words = [...new Set([...snip.querySelectorAll('mark')].map((x) => x.textContent.toLowerCase()).filter(Boolean))];
+      dom.clear(snip);
+      snip.classList.add('mono');
+      snip.appendChild(dom.markedNodes(line, wordRanges(line, words)));
+      matchEls[i].classList.remove('bare');
+    });
+  }
+
+  function facts(f, langName) {
+    const pairs = factPairs(f, { fmt, minShow, langName });
+    const el = h('div', { class: 'pv-factsbox' });
+    if (f.error) el.appendChild(h('div', { class: 'pv-err' }, icon('warning'), `Couldn't read inside: ${fmt.errorLabel(f.error)}`));
+    else if (f.pendingDeep) {
+      const need = hitNeeds(f, store.get('queue'));
+      el.appendChild(need
+        ? h('div', { class: 'pv-pending' }, icon('download'), h('span', null, `Needs the ${need} helper, a one-time download. `,
+          h('button', { type: 'button', class: 'link', onclick: () => act(ctx, 'openSheet', 'activity') }, 'Get it')))
+        : h('div', { class: 'pv-pending' }, h('span', { class: 'glyph glyph-pending', 'aria-hidden': 'true' }), h('span', null, 'Still reading this file. More will be searchable soon.')));
+    }
+    if (pairs.length) el.appendChild(h('dl', { class: 'pv-facts' }, pairs.map(([k, v]) => h('div', { class: 'pv-fact' }, h('dt', null, k), h('dd', null, v)))));
+    return el;
   }
 
   function tagsRow(f) {
     const tags = f.tags || [];
     const sugg = (f.suggestedTags || []).filter((t) => !tags.includes(t));
-    const row = h('div', { class: 'pv-tags', 'aria-label': 'Tags' }, h('span', { class: 'pv-tags-label' }, icon('tag'), 'Tags'));
+    const row = h('div', { class: 'pv-tags', role: 'group', 'aria-label': 'Tags' });
     for (const t of tags) {
       row.appendChild(h('span', { class: 'chip tag' }, t,
-        h('button', { type: 'button', class: 'chip-x', 'aria-label': `Remove tag ${t}`, onclick: () => mutate(() => engine.untagFiles([f.id], [t])) }, '×')));
+        h('button', { type: 'button', class: 'chip-x', 'aria-label': `Remove tag ${t}`, title: 'Remove', onclick: () => mutate(() => engine.untagFiles([f.id], [t])) }, icon('x'))));
     }
-    const add = h('button', { type: 'button', class: 'chip chip-add', onclick: () => act(ctx, 'tag', [f.id], add) }, '+ add');
+    const add = h('button', { type: 'button', class: 'chip chip-add', title: 'Add a tag (T)', onclick: () => act(ctx, 'tag', [f.id], add) }, icon('plus'), 'Add tag');
     row.appendChild(add);
-    if (sugg.length) {
-      row.appendChild(h('span', { class: 'pv-sugg-label muted' }, 'Suggested:'));
-      for (const t of sugg) {
-        row.appendChild(h('span', { class: 'chip sugg' },
-          h('button', { type: 'button', class: 'chip-take', 'aria-label': `Add tag ${t}`, onclick: () => mutate(() => engine.tagFiles([f.id], [t])) }, t, ' +'),
-          h('button', { type: 'button', class: 'chip-x', 'aria-label': `Dismiss suggestion ${t}`, onclick: () => mutate(() => engine.dismissLabel(f.id, t)) }, '×')));
-      }
+    for (const t of sugg) {
+      row.appendChild(h('span', { class: 'chip sugg' },
+        h('button', { type: 'button', class: 'chip-take', 'aria-label': `Add suggested tag ${t}`, title: 'Suggested: click to add', onclick: () => mutate(() => engine.tagFiles([f.id], [t])) }, icon('plus'), t),
+        h('button', { type: 'button', class: 'chip-x', 'aria-label': `Dismiss suggestion ${t}`, title: 'Dismiss', onclick: () => mutate(() => engine.dismissLabel(f.id, t)) }, icon('x'))));
     }
     return row;
   }
@@ -234,50 +265,77 @@ export function mount(ctx) {
     if (!d.length) return null;
     const links = d.map((x, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link', onclick: () => store.set({ previewId: x.id, selection: new Set([x.id]) }) },
       fmt.folderLabel(x.path, 2))]);
-    return h('div', { class: 'pv-dups' }, h('span', null, 'Also at: ', links),
+    return h('div', { class: 'pv-dups' }, h('span', null, 'Also at ', links),
       h('button', { type: 'button', class: 'link danger', 'data-cap': 'organize', hidden: !caps.organize, onclick: () => act(ctx, 'dedupe', { keepId: f.id }) }, 'Keep this one, trash the others'));
   }
 
-  function actionsRow(f) {
-    const open = h('button', { type: 'button', class: 'primary pv-open', onclick: () => doOpen() }, caps.openWithDefaultApp ? 'Open' : 'Open copy');
-    const reveal = h('button', { type: 'button', class: 'pv-reveal', 'data-cap': 'revealInFileManager', hidden: !caps.revealInFileManager,
-      onclick: () => Promise.resolve(engine.reveal(f.id)).catch((e) => toast(ctx, `Couldn't show it: ${fmt.errorLabel(e.code)}`)) }, icon('reveal'), 'Reveal');
-    const more = h('button', { type: 'button', class: 'icon-btn pv-more', 'aria-label': 'More actions', 'aria-haspopup': 'menu' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, '⋯'));
-    more.addEventListener('click', () => menu(more, [
-      { label: 'Rename…', run: () => act(ctx, 'rename', [f.id]), hidden: !caps.renameFiles },
-      { label: 'Move…', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
-      { label: caps.systemTrash ? 'Move to Trash' : 'Move to Sift Trash folder', icon: 'trash', danger: true, run: () => act(ctx, 'trash', [f.id], more), hidden: !caps.organize },
-      'sep',
-      { label: 'Save search', icon: 'star', run: () => act(ctx, 'saveSearch'), hidden: !String(store.get('q') || '').trim() },
-      { label: 'Copy path', run: async () => { if (await copyText(f.path)) toast(ctx, 'Path copied'); }, hidden: !isMac },
-      { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },
-      { label: 'Copy query', run: async () => { if (await copyText(store.get('q'))) toast(ctx, 'Query copied'); }, hidden: !String(store.get('q') || '').trim() },
-    ], { label: 'More actions' }));
-    return h('div', { class: 'pv-actions' }, open, reveal, more);
+  /** "Rename to X?" for camera and scanner names, asked for once the pane is up. */
+  async function suggestRename(f, slot, my) {
+    if (!f.junkName || !caps.renameFiles || noRename.has(f.id) || f.available === false) return;
+    let s = null;
+    try { s = ((await engine.suggestNames([f.id])) || [])[0]; } catch { s = null; }
+    if (my !== token || !slot.isConnected || !s || !s.suggested || s.suggested === f.name) return;
+    dom.clear(slot);
+    const go = h('button', { type: 'button', class: 'pv-rename-go', onclick: () => act(ctx, 'rename', [f.id], go) }, icon('sparkle'),
+      h('span', null, 'Rename to ', h('em', null, s.suggested), '?'));
+    slot.append(go, h('button', { type: 'button', class: 'icon-btn sm pv-rename-x', 'aria-label': 'Dismiss the suggested name', title: 'Dismiss', onclick: () => { noRename.add(f.id); dom.clear(slot); } }, icon('x')));
   }
 
-  function hasAnyText(f) { const t = f.textStats || {}; return (t.content || 0) + (t.ocr || 0) + (t.transcript || 0) > 0; }
-
-  async function showAllText() {
-    if (!file) return;
-    let box = pane.querySelector('.pv-alltext');
-    if (box) { box.remove(); return; }
-    const myToken = token;
-    const { readingView } = await import('./preview/doc.js');
-    const cols = [['content', 'Document text'], ['ocr', 'Text in images & videos'], ['transcript', 'What was said']].filter(([c]) => (file.textStats || {})[c] > 0);
-    box = h('section', { class: 'pv-sec pv-alltext' }, h('h3', { class: 'pv-h' }, 'All text'));
-    pane.appendChild(box);
-    for (const [col, label] of cols) {
-      const v = await readingView(api(myToken), col, { compact: true, label });
-      if (myToken !== token) return;
-      box.append(h('div', { class: 'pv-subhead' }, label), v.el);
-    }
-    box.scrollIntoView({ block: 'nearest' });
+  async function langNameOf(f) {
+    if (!f.lang) return null;
+    try { const { languages } = await import('./preview/code.js'); const l = (await languages()).get(f.lang); return l ? l.name : null; } catch { return null; }
   }
 
+  /** Everything below the media that a rename, a move or a tag can change. */
+  function about(f, langName) {
+    return h('div', { class: 'pv-about' }, h('div', { class: 'pv-rename' }), facts(f, langName), tagsRow(f), dupBlock(f));
+  }
+
+  /** The index has text for a picture, a scan or a page: offered collapsed, read when opened. */
+  function allText(f) {
+    const cols = [['content', 'Document text'], ['ocr', 'Text in the picture'], ['transcript', 'What was said']].filter(([c]) => (f.textStats || {})[c] > 0);
+    if (f.kind === 'video') for (const c of cols) if (c[0] === 'ocr') c[1] = 'Text on screen';
+    if (!cols.length) return null;
+    const body = h('div', { class: 'pv-alltext-body' });
+    const el = h('details', { class: 'pv-alltext' }, h('summary', null, icon('chevron-right'), 'All text'), body);
+    const my = token;
+    let loaded = false;
+    el.addEventListener('toggle', async () => {
+      if (!el.open || loaded) return;
+      loaded = true;
+      try {
+        const { readingView } = await import('./preview/doc.js');
+        for (const [col, label] of cols) {
+          const v = await readingView(api(my), col, { compact: true, label });
+          if (my !== token) return;
+          const copy = h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': `Copy: ${label}`, title: 'Copy' }, icon('copy'));
+          copy.addEventListener('click', async () => { if (await copyText(v.el.querySelector('.pv-read-text')?.textContent || '')) toast(ctx, 'Text copied'); });
+          body.append(h('div', { class: 'pv-alltext-head' }, h('h4', { class: 'pv-h' }, label), copy), v.el);
+        }
+      } catch (e) { loaded = false; body.replaceChildren(h('p', { class: 'muted' }, `The text couldn't be read: ${fmt.errorLabel(e && e.code)}.`)); }
+    });
+    return el;
+  }
+  function showAllText() {
+    let el = pane.querySelector('.pv-alltext');
+    if (!el && file) { el = allText(file); if (el) pane.appendChild(el); }
+    if (!el) return;
+    el.open = true;
+    el.querySelector('summary').scrollIntoView({ block: 'nearest' });
+  }
+
+  // ------------------------------------------------------------------ actions
   async function doOpen() {
     if (!file) return;
     try { await openFile(ctx, file.id, file); } catch (e) { toast(ctx, `Couldn't open ${file.name}: ${fmt.errorLabel(e && e.code)}`); }
+  }
+
+  /** Native Quick Look on the Mac, the in-app viewer (views/quicklook.js) elsewhere. */
+  function quickLook(id) {
+    if (id == null) return false;
+    if (caps.quickLook) { Promise.resolve(engine.quickLook(id)).catch(() => {}); return true; }
+    store.set({ quicklook: id });
+    return true;
   }
 
   async function mutate(fn) {
@@ -288,123 +346,126 @@ export function mount(ctx) {
       const f = await engine.getFile(id);
       if (!file || file.id !== id) return;
       file = f;
-      const old = pane.querySelector('.pv-tags');
-      if (old) old.replaceWith(tagsRow(f));
+      refreshTags(f);
       syncStar();
     } catch { /* keep what is shown */ }
   }
 
+  function refreshTags(f) {
+    const old = pane.querySelector('.pv-tags');
+    if (!old) return;
+    const had = old.contains(document.activeElement);
+    const row = tagsRow(f);
+    old.replaceWith(row);
+    if (had) row.querySelector('.chip-add').focus();
+  }
+
   /**
-   * The file changed on disk or in the index (rename, move, size) but its text did not: rebuild the header text, the
-   * meta line, the status note, facts, duplicates and the actions in place. The media area keeps playing.
+   * The file changed on disk or in the index (rename, move, size) but its text did not: rebuild the header, the note
+   * and the details in place. The media area keeps playing.
    */
   async function refreshChrome(f) {
     const my = token;
     file = f;
-    const title = pane.querySelector('#pv-title');
-    if (title) title.textContent = titleOf(f);
-    const kicon = pane.querySelector('.pv-kicon');
-    if (kicon) { dom.clear(kicon); kicon.appendChild(kindIcon(f.kind)); }
-    const meta = pane.querySelector('.pv-meta');
-    if (meta) meta.replaceWith(metaLine(f));
-    const oldSt = pane.querySelector('.pv-status');
+    pane.querySelector('.pv-head')?.replaceWith(header(f));
+    pane.querySelector('.pv-meta')?.replaceWith(metaLine(f));
+    pane.querySelector('.pv-status')?.remove();
     const st = statusNote(f);
-    if (oldSt && st) oldSt.replaceWith(st); else if (oldSt) oldSt.remove(); else if (st) { const m = pane.querySelector('.pv-mediaslot'); if (m) m.before(st); }
-    let langName = null;
-    if (f.lang) {
-      try { const { languages } = await import('./preview/code.js'); const m = await languages(); langName = m.get(f.lang) ? m.get(f.lang).name : null; } catch { /* ignore */ }
-      if (my !== token || !file || file.id !== f.id) return;
-    }
-    const tags = pane.querySelector('.pv-tags');
-    const oldFacts = pane.querySelector('.pv-facts');
-    const facts = factsLine(f, langName);
-    if (oldFacts && facts) oldFacts.replaceWith(facts); else if (oldFacts) oldFacts.remove(); else if (facts && tags) tags.before(facts);
-    if (tags) tags.replaceWith(tagsRow(f));
-    const oldDups = pane.querySelector('.pv-dups');
-    const dups = dupBlock(f);
-    const actions = pane.querySelector('.pv-actions');
-    if (oldDups && dups) oldDups.replaceWith(dups); else if (oldDups) oldDups.remove(); else if (dups && actions) actions.before(dups);
-    if (actions) actions.replaceWith(actionsRow(f));
+    if (st) pane.querySelector('.pv-meta')?.after(st);
     applyCapabilities(pane, caps);
     syncStar();
+    const langName = await langNameOf(f);
+    if (my !== token || !file || file.id !== f.id) return;
+    const el = about(f, langName);
+    pane.querySelector('.pv-about')?.replaceWith(el);
+    applyCapabilities(el, caps);
+    suggestRename(f, el.querySelector('.pv-rename'), my);
   }
 
   function syncStar() {
     const star = pane.querySelector('.pv-star');
     if (!star || !file) return;
-    star.classList.toggle('on', Boolean(file.favorite));
-    star.setAttribute('aria-pressed', String(Boolean(file.favorite)));
-    star.setAttribute('aria-label', file.favorite ? 'Remove star' : 'Star');
+    const on = Boolean(file.favorite);
+    if (star.classList.contains('on') !== on) star.replaceChildren(icon(on ? 'star-fill' : 'star'));
+    star.classList.toggle('on', on);
+    star.setAttribute('aria-pressed', String(on));
+    star.setAttribute('aria-label', on ? 'Remove star' : 'Star');
   }
 
   function api(myToken) {
     return {
-      ctx, engine, dom, h, icon, fmt, caps, info, file, matches, q: currentQ(), kindIcon: (k) => kindIcon(k),
+      ctx, engine, dom, h, icon, fmt, caps, info, file, matches, q: builtFor.q || '', kindIcon: (k) => kindIcon(k), kindTile,
+      quickLook: () => quickLook(file && file.id),
       track: (u) => { if (u) urls.add(u); return u; },
       release: (u) => { if (u && urls.delete(u)) Promise.resolve(engine.releaseUrl(u)).catch(() => {}); },
       dead: () => myToken !== token,
     };
   }
 
-  // ------------------------------------------------------------------ show a file
-  async function show(id, opts = {}) {
+  // ------------------------------------------------------------------ show
+  async function showMulti(ids) {
     const my = ++token;
     cleanup();
-    setBodyState();
-    if (id == null) { file = null; builtFor = { id: null, q: null }; emptyState(); return; }
+    file = null; matches = []; matchEls = []; matchIdx = -1;
+    shown = `ids:${ids.join(',')}`;
+    builtFor = { id: null, q: null };
+    const { renderMulti } = await import('./preview/_multi.js');
+    if (my !== token) return;
+    const el = await renderMulti(ctx, ids, { onTags: () => { if (my === token) showMulti(ids); } });
+    if (my !== token) return;
+    const same = Boolean(pane.querySelector('.pv-multi'));
+    dom.clear(pane);
+    pane.setAttribute('aria-labelledby', 'pv-multi-title');
+    pane.appendChild(el);
+    applyCapabilities(pane, caps);
+    if (!same) crossfade();
+  }
+
+  async function show(id, opts = {}) {
+    const my = ++token;
+    const before = shown;
+    cleanup();
+    shown = id == null ? null : String(id);
+    if (id == null) { file = null; matches = []; matchEls = []; builtFor = { id: null, q: null }; emptyState(); return; }
     if (!opts.quiet) Promise.resolve().then(() => engine.prioritize([id])).catch(() => {});
-    const q = currentQ();
+    const q = queryOf(store);
     builtFor = { id, q };
     let f;
+    let found;
     try {
-      f = await engine.getFile(id);
+      [f, found] = await Promise.all([engine.getFile(id), whyMatches(engine, store, id, q)]);
     } catch (e) {
       if (my !== token) return;
-      dom.clear(pane);
-      pane.appendChild(h('div', { class: 'pv-empty' }, h('p', null, e && e.code === 'E_NOT_FOUND' ? 'This file is no longer in the index.' : `Couldn't load this file: ${fmt.errorLabel(e && e.code)}.`)));
+      file = null;
+      message(e && e.code === 'E_NOT_FOUND' ? 'This file is no longer in the index.' : `Couldn't load this file: ${fmt.errorLabel(e && e.code)}.`);
       return;
     }
     if (my !== token) return;
     file = f;
-    matches = [];
+    matches = found;
     matchIdx = -1;
-    if (q) { try { matches = await engine.matches(id, q, { limit: 5 }); } catch { matches = []; } }
-    if (my !== token) return;
-
-    const title = h('h2', { class: 'pv-title', id: 'pv-title' }, titleOf(f));
-    const star = h('button', { type: 'button', class: ['pv-star', 'icon-btn', f.favorite && 'on'], 'aria-pressed': String(Boolean(f.favorite)), 'aria-label': f.favorite ? 'Remove star' : 'Star', title: 'Star (S)' }, icon('star'));
-    star.addEventListener('click', () => mutate(() => engine.setFavorite([f.id], !file.favorite)));
-    const close = h('button', { type: 'button', class: 'icon-btn pv-close', 'aria-label': 'Close preview', title: 'Close (←)' }, '×');
-    close.addEventListener('click', () => { document.body.classList.remove('preview-large'); store.set({ previewId: null }); });
-    const head = h('div', { class: 'pv-head' }, h('span', { class: 'pv-kicon', 'aria-hidden': 'true' }, kindIcon(f.kind)), title, star, close);
-    const media = h('div', { class: 'pv-mediaslot' });
+    const modName = moduleFor(f);
+    const media = h('div', { class: 'pv-mediaslot', 'data-kind': modName }, h('div', { class: `pv-loading skeleton for-${modName}`, 'aria-hidden': 'true' }));
     dom.clear(pane);
     pane.setAttribute('aria-labelledby', 'pv-title');
-    pane.append(head, metaLine(f));
     const st = statusNote(f);
-    if (st) pane.appendChild(st);
-    pane.appendChild(media);
-    const why = whyList();
-    if (why) pane.appendChild(why);
-    let langName = null;
-    if (f.lang) {
-      try { const { languages } = await import('./preview/code.js'); const m = await languages(); langName = m.get(f.lang) ? m.get(f.lang).name : null; } catch { /* ignore */ }
-      if (my !== token) return;
-    }
-    const facts = factsLine(f, langName);
-    if (facts) pane.appendChild(facts);
-    pane.appendChild(tagsRow(f));
-    const dups = dupBlock(f);
-    if (dups) pane.appendChild(dups);
-    pane.appendChild(actionsRow(f));
+    const why = whyCard();
+    pane.append(...[header(f), metaLine(f), st, why, media].filter(Boolean));
+    if (['image', 'pdf'].includes(modName)) { const t = allText(f); if (t) pane.appendChild(t); }
+    syncStar();
     applyCapabilities(pane, caps);
+    if (before !== shown) crossfade();
 
-    // kind module
-    const modName = moduleFor(f);
-    media.dataset.kind = modName;
-    media.appendChild(h('div', { class: 'pv-loading', 'aria-hidden': 'true' }));
+    langNameOf(f).then((langName) => {
+      if (my !== token || !file || pane.querySelector('.pv-about')) return;
+      const el = about(file, langName);
+      media.after(el);
+      applyCapabilities(el, caps);
+      suggestRename(file, el.querySelector('.pv-rename'), my);
+    });
+
     try {
-      const mod = await import(`./preview/${modName}.js`);
+      const mod = await loadModule(modName);
       if (my !== token) return;
       const v = await mod.render(api(my));
       if (my !== token) { if (v && v.destroy) v.destroy(); return; }
@@ -412,19 +473,35 @@ export function mount(ctx) {
       dom.clear(media);
       media.appendChild(v.el);
       applyCapabilities(media, caps);
+      sourceLines();
     } catch (e) {
       if (my !== token) return;
+      console.warn(e);
       dom.clear(media);
       media.appendChild(h('p', { class: 'muted' }, `The preview couldn't be shown: ${fmt.errorLabel(e && e.code)}.`));
     }
   }
 
+  /** Bring the pane in line with the store: nothing, one file, or the summary of a selection. */
+  function sync() {
+    setBodyState();
+    if (store.get('quicklook') != null) return;
+    const id = store.get('previewId');
+    const sel = store.get('selection');
+    if (id != null && sel && sel.size >= 2) {
+      const ids = [...sel];
+      if (shown !== `ids:${ids.join(',')}`) showMulti(ids);
+      return;
+    }
+    if (shown !== (id == null ? null : String(id))) show(id);
+  }
+
   function jumpTo(i) {
     if (!matches.length) return false;
     matchIdx = (i + matches.length) % matches.length;
+    if (matchIdx >= WHY_SHOWN) expandWhy();
     matchEls.forEach((b, k) => { b.classList.toggle('current', k === matchIdx); b.setAttribute('aria-current', k === matchIdx ? 'true' : 'false'); });
-    const m = matches[matchIdx];
-    if (view && view.jump) Promise.resolve(view.jump(m)).catch(() => {});
+    if (view && view.jump) Promise.resolve(view.jump(matches[matchIdx])).catch(() => {});
     return true;
   }
 
@@ -439,15 +516,20 @@ export function mount(ctx) {
   // ------------------------------------------------------------------ store wiring
   let qTimer = null;
   const offs = [
-    store.on('previewId', (id) => show(id)),
+    store.on('previewId', sync),
+    store.on('selection', sync),
+    store.on('quicklook', (id) => {
+      if (id != null) { const m = media(); if (m && !m.paused) m.pause(); } else sync();
+    }),
     store.on('result', (res) => {
       setBodyState();
       const id = store.get('previewId');
       if (id == null) { if (!file) emptyState(); return; }
-      const q = currentQ();
-      if (res && q !== builtFor.q) {
+      if (res && queryOf(store) !== builtFor.q && builtFor.id === id) {
         clearTimeout(qTimer);
-        qTimer = setTimeout(() => { if (store.get('previewId') === id && currentQ() !== builtFor.q) show(id, { quiet: true }); }, 300);
+        qTimer = setTimeout(() => {
+          if (store.get('previewId') === id && builtFor.id === id && store.get('quicklook') == null && queryOf(store) !== builtFor.q) show(id, { quiet: true });
+        }, 300);
       }
     }),
     store.on('q', setBodyState),
@@ -461,51 +543,45 @@ export function mount(ctx) {
         const change = previewChange(file, f);
         if (change === 'text') show(id, { quiet: true });
         else if (change === 'chrome') refreshChrome(f);
-        else { file = f; const old = pane.querySelector('.pv-tags'); if (old) old.replaceWith(tagsRow(f)); syncStar(); }
+        else { file = f; refreshTags(f); syncStar(); }
       }).catch((e) => {
         if (my === token && e && e.code === 'E_NOT_FOUND' && store.get('previewId') === id) show(id, { quiet: true });
       });
     }),
   ];
-  setBodyState();
   emptyState();
-  if (store.get('previewId') != null) show(store.get('previewId'));
+  sync();
 
   // ------------------------------------------------------------------ keys (list scope)
+  const reg = (combo, fn, label) => keys.register(combo, fn, { scope: 'list', label, owner: 'W2-PREVIEW' });
   const off = [
-    keys.register('Space', (ev) => {
+    reg('Space', (ev) => {
       if (ev && isActivatable(ev.target)) return false;
-      const id = store.get('previewId') ?? [...(store.get('selection') || [])][0];
-      if (id == null) return false;
-      if (caps.quickLook) { Promise.resolve(engine.quickLook(id)).catch(() => {}); return true; }
-      if (store.get('previewId') == null) store.set({ previewId: id });
-      document.body.classList.toggle('preview-large');
-      return true;
-    }, { scope: 'list', label: 'Quick Look', owner: 'P11' }),
-    keys.register('ArrowRight', (ev) => {
+      return quickLook(store.get('previewId') ?? [...(store.get('selection') || [])][0]);
+    }, 'Quick Look'),
+    reg('ArrowRight', (ev) => {
       if (!isNarrow() || (ev && isActivatable(ev.target) && ev.target.tagName !== 'BUTTON')) return false;
       if (store.get('previewId') != null) return false;
       const id = [...(store.get('selection') || [])][0];
       if (id == null) return false;
       store.set({ previewId: id });
       return true;
-    }, { scope: 'list', label: 'Open preview', owner: 'P11' }),
-    keys.register('ArrowLeft', (ev) => {
+    }, 'Open preview'),
+    reg('ArrowLeft', (ev) => {
       // a focused player, slider or field uses ← itself (seek, move the caret); buttons do not
       if (ev && isActivatable(ev.target) && ev.target.tagName !== 'BUTTON') return false;
-      if (document.body.classList.contains('preview-large')) { document.body.classList.remove('preview-large'); return true; }
       if (!isNarrow() || store.get('previewId') == null) return false;
       store.set({ previewId: null });
       const l = document.getElementById('results-list');
       if (l) l.focus({ preventScroll: true });
       return true;
-    }, { scope: 'list', label: 'Close preview', owner: 'P11' }),
-    keys.register('[', () => step(-1), { scope: 'list', label: 'Previous match', owner: 'P11' }),
-    keys.register(']', () => step(1), { scope: 'list', label: 'Next match', owner: 'P11' }),
-    keys.register('K', () => togglePlay(), { scope: 'list', label: 'Play / pause', owner: 'P11' }),
-    keys.register('Alt+Space', () => togglePlay(), { scope: 'list', label: 'Play / pause', owner: 'P11' }),
-    keys.register('J', () => nudge(-5), { scope: 'list', label: 'Back 5 s', owner: 'P11' }),
-    keys.register('L', () => nudge(5), { scope: 'list', label: 'Forward 5 s', owner: 'P11' }),
+    }, 'Close preview'),
+    reg('[', () => step(-1), 'Previous match'),
+    reg(']', () => step(1), 'Next match'),
+    reg('K', () => togglePlay(), 'Play / pause'),
+    reg('Alt+Space', () => togglePlay(), 'Play / pause'),
+    reg('J', () => nudge(-5), 'Back 5 s'),
+    reg('L', () => nudge(5), 'Forward 5 s'),
   ];
   function togglePlay() {
     const m = media();

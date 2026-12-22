@@ -1,4 +1,5 @@
-// View 'toasts' (docs/SPEC.md §3.1, §3.14): transient messages with an optional action, bottom-left. Owner: P12.
+// View 'toasts' (docs/V2-PLAN.md §3.5.13): transient messages with an optional action, bottom-centre over the content
+// and above the selection capsule. Owner: W3-ACTIONS (was P12).
 //
 // This module also hosts the small "layer kit" every P12 view shares (§4 gives P12 no separate helper module and
 // ui/views/ may only hold the fixed view list): the mounted ctx, modal sheet and popover frames with focus
@@ -181,8 +182,8 @@ export function sheetFrame(ctx, { name, title, subtitle, size = 'md', dismissabl
   const sub = subtitle ? h('p', { class: 'sheet-subtitle' }, subtitle) : null;
   const body = h('div', { class: 'sheet-body' });
   const foot = h('footer', { class: 'sheet-foot' });
-  const closeBtn = dismissable ? h('button', { type: 'button', class: 'icon-btn sheet-close', 'aria-label': 'Close', title: 'Close (Esc)', onclick: close }, '×') : null;
-  const box = h('section', { class: ['sheet', `sheet-${size}`, className], role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1', 'data-sheet': name },
+  const closeBtn = dismissable ? h('button', { type: 'button', class: 'icon-btn sheet-close', 'aria-label': 'Close', title: 'Close (Esc)', onclick: close }, dom.icon('x')) : null;
+  const box = h('section', { class: ['sheet', 'cont', `sheet-${size}`, className], role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1', 'data-sheet': name },
     h('header', { class: 'sheet-head' }, h('div', { class: 'sheet-heading' }, titleEl, sub), closeBtn), body, foot);
   const scrim = h('div', { class: 'p12-scrim', 'data-layer': 'sheet' }, box);
   scrim.addEventListener('mousedown', (ev) => { if (ev.target === scrim && dismissable) close(); });
@@ -194,24 +195,29 @@ export function sheetFrame(ctx, { name, title, subtitle, size = 'md', dismissabl
 }
 
 /**
- * Place a popover next to an anchor rect (DOMRect-like or null = top centre). Runs after insertion.
+ * Place a popover next to an anchor rect (DOMRect-like or null = top centre). Runs after insertion, and again whenever
+ * its content changes size. One that opens above its anchor hangs on its bottom edge, so it grows away from the anchor.
+ * Sizes come from the layout (offsetWidth), not from the box on screen: the entrance animation scales that one.
  */
 export function placePopover(pop, anchor) {
   const vw = window.innerWidth, vh = window.innerHeight;
-  const r = pop.getBoundingClientRect();
-  const w = r.width, ht = r.height;
-  let left, top;
+  const w = pop.offsetWidth, ht = pop.offsetHeight;
+  let left, top = null, bottom = null, origin = 'top';
+  let x = vw / 2;
   if (anchor && Number.isFinite(anchor.left)) {
-    left = Math.min(Math.max(8, anchor.left + (anchor.width || 0) / 2 - w / 2), vw - w - 8);
+    x = anchor.left + (anchor.width || 0) / 2;
+    left = Math.min(Math.max(8, x - w / 2), Math.max(8, vw - w - 8));
     const below = anchor.bottom + 8;
-    const above = anchor.top - 8 - ht;
-    top = below + ht <= vh - 8 ? below : (above >= 8 ? above : Math.max(8, vh - ht - 8));
+    if (below + ht <= vh - 8) top = below;
+    else if (anchor.top - 8 - ht >= 8) { bottom = vh - anchor.top + 8; origin = 'bottom'; } else top = Math.max(8, vh - ht - 8);
   } else {
     left = Math.max(8, (vw - w) / 2);
     top = Math.max(8, Math.min(vh * 0.18, vh - ht - 8));
   }
   pop.style.left = `${Math.round(left)}px`;
-  pop.style.top = `${Math.round(top)}px`;
+  pop.style.top = top == null ? 'auto' : `${Math.round(top)}px`;
+  pop.style.bottom = bottom == null ? 'auto' : `${Math.round(bottom)}px`;
+  pop.style.setProperty('--origin', `${Math.round(Math.max(0, Math.min(w, x - left)))}px ${origin}`);
 }
 
 /** A popover frame (role dialog, light scrim that closes on click). Returns {el, box, body}. */
@@ -368,6 +374,17 @@ export function mount(ctx) {
   root.classList.add('p12-toasts');
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', 'Notifications');
+  /** Take a toast off: it fades where it is, without the .toast class, so nothing finds or clicks it any more. */
+  const leave = (el) => {
+    const hadFocus = el.contains(document.activeElement);
+    el.className = 'toast-out';
+    el.setAttribute('aria-hidden', 'true');
+    el.inert = true;
+    setTimeout(() => el.remove(), 140);
+    // the keyboard goes back to the results instead of to nowhere
+    const list = hadFocus && !document.querySelector('.p12-scrim') ? document.getElementById('results-list') : null;
+    if (list && list.getClientRects().length) list.focus({ preventScroll: true });
+  };
   const timers = new Map();
   const shown = new Map();
 
@@ -375,7 +392,7 @@ export function mount(ctx) {
     const list = store.get('toasts') || [];
     const ids = new Set(list.map((t) => t.id));
     for (const [id, el] of shown) {
-      if (!ids.has(id)) { el.remove(); shown.delete(id); clearTimeout(timers.get(id)); timers.delete(id); }
+      if (!ids.has(id)) { leave(el); shown.delete(id); clearTimeout(timers.get(id)); timers.delete(id); }
     }
     for (const t of list) {
       if (shown.has(t.id)) continue;
@@ -383,7 +400,7 @@ export function mount(ctx) {
       const el = h('div', { class: 'toast', role: 'status', 'data-toast': t.id },
         h('span', { class: 'toast-msg' }, t.message),
         t.action ? h('button', { type: 'button', class: 'toast-action', onclick: () => { dismiss(); try { t.action.run(); } catch (e) { console.error(e); } } }, t.action.label) : null,
-        h('button', { type: 'button', class: 'icon-btn toast-close', 'aria-label': 'Dismiss', onclick: dismiss }, '×'));
+        h('button', { type: 'button', class: 'icon-btn sm toast-close', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: dismiss }, dom.icon('x')));
       // pause the timer while the pointer or focus is on the toast
       let left = t.ms || 10000, startedAt = 0;
       const arm = () => { startedAt = Date.now(); timers.set(t.id, setTimeout(dismiss, left)); };
@@ -399,15 +416,15 @@ export function mount(ctx) {
   };
   const off = store.on('toasts', render);
   render();
-  // The stack shares the bottom-left corner with the selection bar (.app-bottom, shown while files are selected):
-  // keep it above the bar, whatever its height (it wraps in narrow windows), so toasts never cover Tag/Star/Rename.
+  // The stack and the selection capsule (.app-bottom) share the bottom centre: keep it above the capsule, whatever its
+  // height, so toasts never cover Tag/Star/Rename.
   const bottom = document.querySelector('.app-bottom');
   const lift = () => {
     const r = bottom && bottom.isConnected ? bottom.getBoundingClientRect() : null;
     const h = r && r.height > 0 ? Math.max(0, Math.round((globalThis.innerHeight || 0) - r.top)) : 0;
     root.style.setProperty('--bottom-bar-h', `${h}px`);
   };
-  // the bar shows and hides with the selection; measured after that frame's layout
+  // the capsule shows and hides with the selection; measured after that frame's layout
   let raf = 0;
   const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(lift); };
   const offSel = store.on('selection', later);

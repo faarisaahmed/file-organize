@@ -251,7 +251,7 @@
    "licence": "MIT",
    "feature": "speech",
    "auto": false,
-   "bundle": true,
+   "bundle": false,
    "host": "this site",
    "upstream": "https://huggingface.co/onnx-community/whisper-tiny.en",
    "licenceFile": "LICENSES/models/whisper-tiny.en.txt",
@@ -308,11 +308,6 @@
    "base": "https://huggingface.co/onnx-community/whisper-base/resolve/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c/",
    "files": [
     {
-     "name": "onnx/encoder_model_quantized.onnx",
-     "bytes": 23201314,
-     "sha256": "5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46"
-    },
-    {
      "name": "onnx/encoder_model_fp16.onnx",
      "bytes": 41332612,
      "sha256": "ffba51b20185377c1b89362b1128148d0132de936a32b200af973da2a11a5369"
@@ -346,43 +341,6 @@
      "name": "preprocessor_config.json",
      "bytes": 339,
      "sha256": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
-    }
-   ]
-  },
-  {
-   "id": "mobileclip-s0",
-   "label": "Photo labels",
-   "purpose": "Finds photos by what they show (dog, receipt, whiteboard)",
-   "licence": "Apple Sample Code License (see §16)",
-   "feature": "photos",
-   "auto": false,
-   "bundle": true,
-   "publish": false,
-   "host": "this site",
-   "upstream": "https://huggingface.co/Xenova/mobileclip_s0",
-   "licenceFile": "LICENSES/models/mobileclip-s0.txt",
-   "base": "https://huggingface.co/Xenova/mobileclip_s0/resolve/757d59c9c6870a76a4b0306f05f5061bca15c39f/",
-   "files": [
-    {
-     "name": "onnx/vision_model_fp16.onnx",
-     "bytes": 22876479,
-     "sha256": "22b1d36ecc6837e8205aee05003440a25e1c1ee0c7e2945dbb9dd597211c59dc"
-    },
-    {
-     "name": "config.json",
-     "bytes": 344,
-     "sha256": "8e33c1f2634a33de3e38715f9809ef86742aacbe31c310c66fc2636755458d56"
-    },
-    {
-     "name": "preprocessor_config.json",
-     "bytes": 382,
-     "sha256": "b031f09fbd69e22a605b6cc7433993249ee893b7fc1b79321f669cd015493dd4"
-    },
-    {
-     "name": "labels.json",
-     "generated": "tools/gen_clip_labels.mjs",
-     "bytes": 233168,
-     "sha256": "7f3c73263030cdb272a21276749cf1ddcee0d75e4b312b3692d9b7f1744907a1"
     }
    ]
   }

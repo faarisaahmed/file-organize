@@ -10,7 +10,16 @@
 // reloads on `controllerchange`. WebEngine also applies a waiting update on pagehide (a reload = the user's "Reload"
 // click), see docs/progress/P07.md SPEC-GAP "update apply".
 
+// The splash (index.html #splash) says what the first visit is waiting for: boot.js writes its text line itself, so
+// the app mark and the progress bar stay (app.js replaces the whole splash only with an error).
+
 const COI_FLAG = 'sift.coiReload';
+/** Shown while the first visit downloads and verifies the app, and through the reload that follows. */
+export const FIRST_INSTALL_TEXT = 'Getting Sift ready for offline use. This happens once.';
+function splashText(text) {
+  const el = globalThis.document && document.getElementById('splash-text');
+  if (el && el.textContent !== text) el.textContent = text;
+}
 // The guard must be written before the reload; when sessionStorage is blocked it cannot be, so no automatic reload
 // happens at all (the app starts without isolation instead of risking a reload loop).
 function markReload() {
@@ -57,13 +66,12 @@ export function applyUpdate() {
 }
 
 /**
- * @param {{coi?:boolean, onPhase?:(phase:string)=>void, onUpdateReady?:(apply:()=>void)=>void,
- *   firstInstallTimeoutMs?:number}} [opts]
+ * @param {{coi?:boolean, onUpdateReady?:(apply:()=>void)=>void, firstInstallTimeoutMs?:number}} [opts]
  * @returns {Promise<{supported:boolean, isolated:boolean, controlled:boolean, reason:string, version?:string}>}
  *          never resolves when it reloads the page
  */
 export async function setupServiceWorker(opts = {}) {
-  const { coi = true, onPhase = () => {}, onUpdateReady, firstInstallTimeoutMs = 10000 } = opts;
+  const { coi = true, onUpdateReady, firstInstallTimeoutMs = 10000 } = opts;
   const isolated = () => globalThis.crossOriginIsolated === true;
   if (isolated()) clearReloadGuard();
   if (!globalThis.navigator || !('serviceWorker' in navigator)) {
@@ -74,7 +82,7 @@ export async function setupServiceWorker(opts = {}) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let started = false;
   let reloading = false;
-  const reloadOnce = () => { if (!reloading) { reloading = true; onPhase('reloading'); location.reload(); } };
+  const reloadOnce = () => { if (!reloading) { reloading = true; location.reload(); } };
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // a new version took control of a page running the old code: reload so no tab mixes two versions
@@ -123,7 +131,7 @@ export async function setupServiceWorker(opts = {}) {
   if (reg.active && !reg.installing) { started = true; return result({ reason: 'force-reload: page bypassed the service worker' }); }
 
   // first visit: wait for install + claim, then reload once into the isolated app
-  onPhase('installing');
+  splashText(FIRST_INSTALL_TEXT);
   const installing = reg.installing || reg.waiting;
   const outcome = await Promise.race([
     new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve('claimed'), { once: true })),

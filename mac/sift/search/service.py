@@ -12,26 +12,44 @@ module runs it on the read-only reader pool (never on the writer) and implements
 - `pending` task counts (§8.2 step 6) are cached for 2 s.
 
 Also serves the read-only RPCs that need the same adapter: home, matches, getText, getFile.
+
+Meaning search (docs/V2-PLAN.md §7.3, §8; W3-MAC). `MeaningIndex` keeps every stored vector as an int8 numpy matrix. A
+submitted search by relevance with free text, while `search.meaning` is on and the potion-base-8M helper is installed,
+asks it for the best chunk per file; the list goes to search_flow as `extra`, which fuses it with the keyword results
+(the same floors, title rule and operator rule as engine/web/providers/semantic.js and ml/semantic-worker.js).
+Typing never waits for it. sift.media.models calls `attach_meaning(state)` and `meaning_model(ready)`: this service is
+built from the readers alone and knows no other service. The matrix follows the index through the writer's
+`on_vectors` hook; one short-lived background thread loads and refreshes it, so no search and no write waits.
 """
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 import threading
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
+from sift import log
 from sift.core import categories as _cats
+from sift.core import embed as _embed
 from sift.core import plan as _plan
+from sift.core import query_parser as _qp
 from sift.core import search_flow as _sf
 from sift.core import shared as _shared
 from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, E_SUPERSEDED, SiftError
+from sift.stages import embed as _stage
 
+_LOG = log.get("search")
 PENDING_TTL_S = 2.0
 TEXT_COLS = ("content", "ocr", "transcript")
 STAGE_NAMES = {0: "queued", 1: "running", 2: "done", 3: "failed", 4: "skipped", 5: "blocked"}
 DEEP_STAGES = ("ocr", "speech", "video", "labels")
 _PENDING_SQL = _plan.plan_pending()[0]
+FILTERED_TOP = 1000         # meaning candidates of a search with filter chips (search_flow filters, then keeps extraTop)
+LOAD_PAGE = 4000            # vectors per page of the initial load
+REFRESH_FILES = 400         # changed files re-read at once
+SCORE_ROWS = 16384          # matrix rows scored at once
 
 
 def _superseded() -> SiftError:
@@ -65,6 +83,292 @@ class _Adapter:
         self._check()
 
 
+# ------------------------------------------------------------------------------------------------ meaning search
+
+_CJK = re.compile("[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
+_WORDISH = re.compile(r"[^\W_]")
+_OPERATORS = re.compile(r'["()]|(?:^|\s)-\S|(?:^|\s)(?:OR|AND|NOT)(?:\s|$)|(?:^|\s)[^\W\d_]+:\S')
+
+
+def meaning_query(q: str, now: float, shared: Optional[dict], home: Optional[str] = None) -> Optional[tuple[str, bool]]:
+    """(free text, has filter chips) of a query that meaning search answers, else None: no free text, one or two
+    letters (they sit near everything), or operators ("exact phrase", -word, OR, brackets, said:, name:, ...), which ask
+    for exactly that. Twin: providerQuery (engine/web/search.js) + searchable and plainWords (providers/semantic.js)."""
+    try:
+        cq = _qp.compile_query(_qp.parse(q, now=now, home=home, prefix_last=False, shared=shared))
+    except Exception:  # noqa: BLE001 - run_search reports what is wrong with a query
+        return None
+    chars = list(q)
+    chips = list(cq.chips or [])
+    for c in chips:
+        span = c.get("span")
+        if span:
+            for i in range(max(0, int(span[0])), min(len(chars), int(span[1]))):
+                chars[i] = " "
+    text = " ".join("".join(chars).split())
+    if _OPERATORS.search(text) or not (_CJK.search(text) or len(_WORDISH.findall(text)) >= 3):
+        return None
+    return text, bool(chips)
+
+
+class VectorMatrix:
+    """Growable int8 matrix of L2-normalised vectors: several rows per file, the rows of a file replaced or dropped at
+    once. Each vector is scaled by its largest component and the norm of the int8 row is kept, so a score is the true
+    cosine of the query with the quantised row. Not thread-safe (MeaningIndex locks)."""
+
+    def __init__(self, dims: int = _embed.DIMS) -> None:
+        self.dims = dims
+        self.n = 0                                  # rows in use: [0, n), without holes
+        self.rows_of: dict[int, list[int]] = {}
+        self._alloc(0)
+
+    def _alloc(self, cap: int) -> None:
+        import numpy as np
+        old = getattr(self, "q", None)
+        new = {"q": np.zeros((cap, self.dims), np.int8), "inv": np.zeros(cap, np.float32), "file": np.zeros(cap, np.int64),
+               "col": np.zeros(cap, np.uint8), "start": np.zeros(cap, np.int64), "end": np.zeros(cap, np.int64)}
+        for k, a in new.items():
+            if old is not None:
+                a[:self.n] = getattr(self, k)[:self.n]
+            setattr(self, k, a)
+
+    def add(self, rows: list[tuple[int, str, int, int, bytes]]) -> int:
+        """rows: (file id, column, char start, char end, float16 LE vector). Rows with an unknown column, a wrong length
+        or a zero or broken vector are left out. Returns how many were added."""
+        import numpy as np
+        size = self.dims * 2
+        rows = [r for r in rows if r[1] in _embed.COLUMNS and len(r[4]) == size]
+        if not rows:
+            return 0
+        v = np.frombuffer(b"".join(r[4] for r in rows), dtype="<f2").reshape(len(rows), self.dims).astype(np.float64)
+        top = np.abs(v).max(axis=1)
+        good = np.isfinite(top) & (top > 0)
+        if not good.all():
+            rows = [r for r, ok in zip(rows, good) if ok]
+            v, top = v[good], top[good]
+            if not rows:
+                return 0
+        q = np.floor(v * (127.0 / top)[:, None] + 0.5)
+        k = len(rows)
+        if self.n + k > len(self.q):
+            self._alloc(max(1024, self.n + k, len(self.q) * 3 // 2))
+        at = slice(self.n, self.n + k)
+        self.q[at] = q.astype(np.int8)
+        self.inv[at] = 1.0 / np.sqrt((q * q).sum(axis=1))
+        self.file[at] = [r[0] for r in rows]
+        self.col[at] = [_embed.COLUMNS.index(r[1]) for r in rows]
+        self.start[at] = [r[2] for r in rows]
+        self.end[at] = [r[3] for r in rows]
+        for i, r in enumerate(rows, self.n):
+            self.rows_of.setdefault(int(r[0]), []).append(i)
+        self.n += k
+        return k
+
+    def drop(self, file_id: int) -> None:
+        """Remove every row of a file; the last rows move into the holes."""
+        for row in sorted(self.rows_of.pop(int(file_id), ()), reverse=True):
+            self.n -= 1
+            last = self.n
+            if row == last:
+                continue
+            for k in ("q", "inv", "file", "col", "start", "end"):
+                getattr(self, k)[row] = getattr(self, k)[last]
+            own = self.rows_of[int(self.file[row])]
+            own[own.index(last)] = row
+
+    def _order(self, row: int) -> tuple:
+        return int(self.col[row]), int(self.start[row])     # equal scores: earlier column, then earlier place
+
+    def search(self, query: Any, *, top: int, min_cos: float, rel_cos: float = 0.0) -> list[dict]:
+        """Best chunk per file, best first (ties: lower file id). min_cos: absolute floor; rel_cos: also at least this
+        share of the best score (0: off). A file whose best chunk is its title reports its best passage above min_cos
+        instead, if it has one: the result row already shows the title."""
+        import numpy as np
+        v = np.asarray(query, dtype=np.float32)
+        norm = float(np.sqrt((v.astype(np.float64) ** 2).sum()))
+        if not self.n or v.shape != (self.dims,) or not norm > 0:
+            return []
+        v = v / np.float32(norm)
+        s = np.empty(self.n, np.float32)
+        for a in range(0, self.n, SCORE_ROWS):
+            b = min(self.n, a + SCORE_ROWS)
+            s[a:b] = self.q[a:b].astype(np.float32) @ v
+        s *= self.inv[:self.n]
+        best: dict[int, int] = {}
+        for row in np.flatnonzero(s >= min_cos).tolist():
+            fid = int(self.file[row])
+            cur = best.get(fid)
+            if cur is None or s[row] > s[cur] or (s[row] == s[cur] and self._order(row) < self._order(cur)):
+                best[fid] = row
+        if not best:
+            return []
+        floor = max(float(s[r]) for r in best.values()) * rel_cos if rel_cos > 0 else -1.0
+        ranked = sorted(((fid, row) for fid, row in best.items() if float(s[row]) >= floor),
+                        key=lambda x: (-float(s[x[1]]), x[0]))
+        out = []
+        for fid, row in ranked[:max(0, top)]:
+            score = round(float(s[row]), 6)
+            if self.col[row] == 0:
+                texts = [r for r in self.rows_of[fid] if self.col[r] != 0 and s[r] >= min_cos]
+                row = min(texts, key=lambda r: (-float(s[r]), self._order(r)), default=row)
+            out.append({"id": fid, "score": score, "col": _embed.COLUMNS[self.col[row]],
+                        "charStart": int(self.start[row]), "charEnd": int(self.end[row])})
+        return out
+
+
+class MeaningIndex:
+    """The table (sift.stages.embed) and the matrix of the index's vectors, while the model is installed."""
+
+    def __init__(self, readers: Any, models: Any, shared: Optional[dict] = None) -> None:
+        self.readers = readers
+        self.models = models
+        self.shared = shared
+        self.matrix: Optional[VectorMatrix] = None
+        self.embedder: Any = None
+        self._changed: set[int] = set()
+        self._lock = threading.Lock()               # guards matrix, embedder, _changed, _life and _thread
+        self._ready = threading.Event()             # every stored vector is in the matrix
+        self._settled = threading.Event()           # the load ended, well or not: a first search stops waiting
+        self._life = 0                              # changes when the model goes away: a late load of an old life stops
+        self._thread: Optional[threading.Thread] = None
+
+    # ------------------------------------------------------------------ keeping up
+    def start(self) -> None:
+        """Load the table and the vectors in the background (the model is installed)."""
+        self._kick()
+
+    def stop(self) -> None:
+        """The model was removed, or the app quits: free the memory. The vectors stay in the index."""
+        with self._lock:
+            self._life += 1
+            self.matrix = self.embedder = None
+            self._changed.clear()
+            self._ready.clear()
+            self._settled.set()
+        _stage.drop_embedder()
+
+    def changed(self, ids: Iterable[int]) -> None:
+        """These files have new vectors, or none any more (writer hook, after the commit)."""
+        with self._lock:
+            if self.matrix is None and self._thread is None:
+                return                              # not loaded: the load reads the current rows
+            self._changed.update(ids)
+        self._kick()
+
+    def flush(self, timeout: float = 30.0) -> bool:
+        """Wait until the matrix shows every committed change (tests)."""
+        t = self._thread
+        if t is not None:
+            t.join(timeout)
+        return self._thread is None and self._ready.is_set()
+
+    def _kick(self) -> None:
+        with self._lock:
+            if self._thread is not None:
+                return                              # running: it looks at _changed again before it ends
+            if not self._ready.is_set():
+                self._settled.clear()
+            self._thread = threading.Thread(target=self._work, args=(self._life,), name="sift-meaning", daemon=True)
+            self._thread.start()
+
+    def _work(self, life: int) -> None:
+        try:
+            if not self._ready.is_set():
+                self._load(life)
+                self._settled.set()
+            while True:
+                with self._lock:
+                    ids = [self._changed.pop() for _ in range(min(REFRESH_FILES, len(self._changed)))]
+                    if not ids or life != self._life:
+                        self._thread = None
+                        return
+                self._refresh(ids, life)
+        except Exception as e:  # noqa: BLE001 - keyword search works without it; the next change or search tries again
+            _LOG.warning("meaning index: %s", log.exc_summary(e))
+            with self._lock:
+                self._thread = None
+                if life == self._life:
+                    self.matrix = None
+                    self._ready.clear()
+                self._settled.set()
+
+    def _load(self, life: int) -> None:
+        if not self.models.is_ready(_stage.MODEL_ID):
+            return
+        embedder = _stage.get_embedder(self.models.path(_stage.MODEL_ID))
+        with self._lock:
+            if life != self._life:
+                return
+            self.embedder, self.matrix = embedder, VectorMatrix(embedder.table.dims)
+        last = 0
+        while True:
+            with self.readers.read() as c:
+                rows = c.execute("SELECT id, file_id, col, char_start, char_end, vec FROM embeddings WHERE id > ? AND "
+                                 "model = ? ORDER BY id LIMIT ?", (last, _stage.EMBEDDING_MODEL, LOAD_PAGE)).fetchall()
+            with self._lock:
+                if life != self._life or self.matrix is None:
+                    return
+                if not rows:
+                    self._ready.set()
+                    return
+                self.matrix.add([_vector_row(r) for r in rows])
+            last = rows[-1]["id"]
+
+    def _refresh(self, ids: list[int], life: int) -> None:
+        with self.readers.read() as c:
+            rows = c.execute("SELECT file_id, col, char_start, char_end, vec FROM embeddings WHERE file_id IN "
+                             f"({', '.join('?' * len(ids))}) AND model = ? ORDER BY id",
+                             [*ids, _stage.EMBEDDING_MODEL]).fetchall()
+        with self._lock:
+            if life != self._life or self.matrix is None:
+                return
+            for i in ids:
+                self.matrix.drop(i)
+            self.matrix.add([_vector_row(r) for r in rows])
+
+    # ------------------------------------------------------------------ searching
+    def candidates(self, text: str, filtered: bool) -> list[dict]:
+        """[{id, score, col, charStart, charEnd}] for the free text of a submitted search. The first search of a session
+        waits for the load at most search.providerColdMs; until then it is a keyword search."""
+        if not self._ready.is_set():
+            if not self.models.is_ready(_stage.MODEL_ID):
+                return []
+            self._kick()
+            self._settled.wait(float(_shared.C(self.shared, "search.providerColdMs", 5000)) / 1000.0)
+            if not self._ready.is_set():
+                return []
+        embedder = self.embedder
+        v = embedder.embed(text) if embedder is not None else None
+        if v is None:
+            return []
+        with self._lock:
+            if self.matrix is None:
+                return []
+            items = self.matrix.search(
+                v, top=FILTERED_TOP if filtered else int(_shared.C(self.shared, "search.extraTop", 50)),
+                min_cos=float(_shared.C(self.shared, "semantic.minCos", 0.32)),
+                rel_cos=0.0 if filtered else float(_shared.C(self.shared, "semantic.relCos", 0.7)))
+        return self._current(items)
+
+    def _current(self, items: list[dict]) -> list[dict]:
+        """Without the files that have no vectors in the index any more (deleted with their folder, made private): the
+        matrix may be a moment behind, and a file id can be given to a new file."""
+        if not items:
+            return items
+        ids = [it["id"] for it in items]
+        with self.readers.read() as c:
+            have = {r["file_id"] for r in c.execute(
+                f"SELECT DISTINCT file_id FROM embeddings WHERE file_id IN ({', '.join('?' * len(ids))})", ids)}
+        gone = [i for i in ids if i not in have]
+        if gone:
+            self.changed(gone)
+        return [it for it in items if it["id"] in have]
+
+
+def _vector_row(r: dict) -> tuple[int, str, int, int, bytes]:
+    return int(r["file_id"]), r["col"], int(r["char_start"]), int(r["char_end"]), r["vec"]
+
+
 class SearchService:
     """`readers`: a sift.db.connection.ReaderPool (anything with `read()` lending a connection)."""
 
@@ -80,6 +384,36 @@ class SearchService:
         self._running: dict[tuple[str, str], dict[int, sqlite3.Connection]] = {}
         self._pending: Optional[tuple[float, list[dict]]] = None
         self.interrupts = 0
+        self.meaning: Optional[MeaningIndex] = None
+
+    # ------------------------------------------------------------------ meaning search
+    def attach_meaning(self, state: Any) -> None:
+        """Called by the model service once every service is there (and again whenever its model changes)."""
+        models = (getattr(state, "services", None) or {}).get("models")
+        if self.meaning is not None or models is None:
+            return
+        self.meaning = MeaningIndex(self.readers, models, self.shared)
+        writer = getattr(state, "writer", None)
+        if hasattr(writer, "on_vectors"):
+            writer.on_vectors(self.meaning.changed)
+
+    def meaning_model(self, ready: bool) -> None:
+        """The potion-base-8M helper was installed (load it now, the first search finds it warm) or went away."""
+        if self.meaning is not None:
+            self.meaning.start() if ready else self.meaning.stop()
+
+    def _extra(self, q: str, sopts: dict, now: float) -> Optional[dict]:
+        """`extra` for run_search: the meaning candidates, or None. Never fails a search."""
+        if (self.meaning is None or sopts["mode"] == "typing" or sopts["sort"] != "relevance"
+                or not self._settings().get("search.meaning", True)):
+            return None
+        try:
+            mq = meaning_query(q, now, self.shared, self.home)
+            items = self.meaning.candidates(*mq) if mq else []
+        except Exception as e:  # noqa: BLE001
+            _LOG.warning("meaning search failed: %s", log.exc_summary(e))
+            return None
+        return {"lists": [{"kind": "meaning", "items": items}]} if items else None
 
     # ------------------------------------------------------------------ supersession
     def _begin(self, key: tuple[str, str]) -> int:
@@ -99,9 +433,11 @@ class SearchService:
         with self._lock:
             return self._seq.get(key) == seq
 
-    def run(self, fn: Callable[[_Adapter], Any], key: Optional[tuple[str, str]] = None) -> Any:
+    def run(self, fn: Callable[..., Any], key: Optional[tuple[str, str]] = None,
+            before: Optional[Callable[[], Any]] = None) -> Any:
         """Run `fn(db)` on a reader. With `key` = (method, channel) the call supersedes older calls on that key
-        and is itself abandoned (E_SUPERSEDED) as soon as a newer one starts."""
+        and is itself abandoned (E_SUPERSEDED) as soon as a newer one starts. With `before` (work that needs no
+        reader: the meaning candidates), `fn(db, before())` runs instead, unless a newer call started meanwhile."""
         if key is None:
             with self.readers.read() as conn:
                 return fn(_Adapter(conn, lambda: None, self))
@@ -111,6 +447,10 @@ class SearchService:
             if not self._is_current(key, seq):
                 raise _superseded()
 
+        if before is not None:
+            pre, body = before(), fn
+            check()
+            fn = lambda db: body(db, pre)  # noqa: E731
         with self.readers.read() as conn:
             with self._lock:
                 if self._seq.get(key) != seq:
@@ -155,8 +495,8 @@ class SearchService:
         q, opts = _check_q(q), _check_opts(opts, ("mode", "sort", "offset", "limit", "channel", "noCorrect"))
         if opts.get("mode") not in (None, "typing", "submit"):
             raise SiftError(E_BAD_REQUEST, "mode must be 'typing' or 'submit'")
-        if opts.get("sort") not in (None, "relevance", "newest"):
-            raise SiftError(E_BAD_REQUEST, "sort must be 'relevance' or 'newest'")
+        if opts.get("sort") not in (None, *_plan.SORTS):
+            raise SiftError(E_BAD_REQUEST, "sort must be one of " + ", ".join(_plan.SORTS))
         # hard limits (§8.10: limit <= 200, offset + limit <= 1000) are applied by search_flow's clamp, exactly as in
         # the browser engine; here only the types are checked
         offset = _num_opt(opts, "offset", 0)
@@ -165,7 +505,8 @@ class SearchService:
         sopts = {"mode": opts.get("mode") or "submit", "sort": opts.get("sort") or "relevance", "offset": offset,
                  "limit": limit, "noCorrect": bool(opts.get("noCorrect")), "home": self.home}
         now = self.clock()
-        return self.run(lambda db: _sf.run_search(db, q, sopts, now, self.shared), ("search", channel))
+        return self.run(lambda db, extra: _sf.run_search(db, q, sopts, now, self.shared, extra), ("search", channel),
+                        before=lambda: self._extra(q, sopts, now))
 
     def facets(self, q: str, opts: Optional[dict] = None) -> dict:
         q, opts = _check_q(q), _check_opts(opts, ("channel",))
@@ -176,7 +517,7 @@ class SearchService:
     def home_(self) -> dict:
         now = self.clock()
         settings = self._settings()
-        return self.run(lambda db: _sf.run_home(db, now, self.shared, settings))
+        return self.run(lambda db: _sf.run_home(db, now, self.shared, settings, home=self.home))
 
     def matches(self, id: Any, q: str, opts: Optional[dict] = None) -> list[dict]:
         fid = check_id(id)
@@ -232,7 +573,7 @@ def file_detail(db: Any, fid: int, shared: dict) -> dict:
     """FileDetail (§6.1) of one file, read through a search_flow-style adapter."""
     rows = db.all(
         "SELECT f.*, r.state AS root_state, r.volume_uuid AS volume_uuid, r.volume_name AS volume_name, "
-        "EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state IN (0, 1, 5) "
+        f"EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND {_plan.waiting_sql('t')} "
         f"AND t.stage IN ({', '.join(repr(s) for s in DEEP_STAGES)})) AS pending_deep "
         "FROM files f JOIN roots r ON r.id = f.root_id WHERE f.id = ?", [fid])
     if not rows:

@@ -131,6 +131,12 @@ test('servedCatalog: drops base/src/derive/serve and serve:false files, keeps ev
     upstream: 'https://huggingface.co/x', licenceFile: 'LICENSES/models/m.txt', files: [
       { name: 't.bin', bytes: 2, sha256: 'b'.repeat(64) }, { name: 'det.onnx', bytes: 3, sha256: 'c'.repeat(64) }] }] });
   assert.equal(doc.models[0].files.length, 3, 'input untouched');
+  // publish:false entries are not served, so the published catalogue does not name them; local test builds keep them
+  const hidden = { schema: 1, models: [...doc.models, { id: 'local-only', publish: false, files: [{ name: 'a.onnx', bytes: 1, sha256: 'd'.repeat(64) }] }] };
+  assert.deepEqual(servedCatalog(hidden).models.map((m) => m.id), ['m']);
+  assert.deepEqual(servedCatalog(hidden, { unpublished: true }).models.map((m) => m.id), ['m', 'local-only']);
+  const real = servedCatalog(JSON.parse(fs.readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8')));
+  assert.ok(real.models.length >= 6 && real.models.every((m) => m.publish !== false));
 });
 
 test('gates: per-file 95 MB, dist 700 MB, source maps', () => {

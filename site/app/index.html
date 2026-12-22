@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F2F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1B1E" media="(prefers-color-scheme: dark)">
 <meta name="sift-csrf" content="">
 <title>Sift</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<!-- design system and shell (W1-SHELL) -->
 <link rel="stylesheet" href="./ui/tokens.css">
 <link rel="stylesheet" href="./ui/base.css">
+<link rel="stylesheet" href="./ui/css/shell.css">
+<link rel="stylesheet" href="./ui/css/sidebar.css">
+<!-- views -->
 <link rel="stylesheet" href="./ui/css/topbar.css">
 <link rel="stylesheet" href="./ui/css/chips.css">
 <link rel="stylesheet" href="./ui/css/home.css">
@@ -29,36 +35,61 @@
 <link rel="stylesheet" href="./ui/css/banners.css">
 <link rel="stylesheet" href="./ui/css/toasts.css">
 <link rel="stylesheet" href="./ui/css/shortcuts.css">
+<!-- the component kit comes after the v1 view sheets so it replaces their global .btn/.sheet/.popover looks -->
+<link rel="stylesheet" href="./ui/css/components.css">
+<!-- v2 views -->
+<link rel="stylesheet" href="./ui/css/suggest.css">
+<link rel="stylesheet" href="./ui/css/quicklook.css">
+<link rel="stylesheet" href="./ui/css/dropzone.css">
+<link rel="stylesheet" href="./ui/css/contextmenu.css">
 <script type="module" src="./app.js"></script>
 </head>
-<body>
-<div id="splash" class="splash" role="status">Starting Sift…</div>
-<div id="app" class="app" hidden>
-  <header class="app-top">
-    <div id="view-topbar" class="view view-topbar"></div>
-    <div id="view-chips" class="view view-chips"></div>
-    <div id="view-banners" class="view view-banners"></div>
-  </header>
-  <div class="app-body">
-    <main class="app-main">
-      <div id="view-home" class="view view-home"></div>
-      <div id="view-results" class="view view-results" data-key-scope="list"></div>
-    </main>
-    <aside id="view-preview" class="view view-preview" data-key-scope="list"></aside>
+<body data-sidebar="shown" data-pane="closed">
+<div id="splash" class="splash" role="status">
+  <div class="splash-in">
+    <img class="splash-mark app-mark" src="./icons/icon.svg" alt="" width="64" height="64">
+    <p id="splash-text" class="splash-text">Starting Sift…</p>
+    <div class="progress indeterminate splash-bar" aria-hidden="true"><span></span></div>
   </div>
-  <footer class="app-bottom">
-    <div id="view-selection" class="view view-selection"></div>
-  </footer>
+</div>
+<div id="app" class="app" hidden>
+  <nav id="view-sidebar" class="view view-sidebar app-sidebar" aria-label="Sidebar"></nav>
+  <div id="sidebar-scrim" class="app-scrim" aria-hidden="true"></div>
+  <div class="app-window">
+    <header class="app-top app-toolbar">
+      <button type="button" id="sidebar-toggle" class="icon-btn tb-sidebar" aria-label="Show sidebar" title="Show sidebar" aria-controls="view-sidebar" aria-expanded="false"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+      <div id="view-topbar" class="view view-topbar"></div>
+    </header>
+    <div class="app-filterbar" role="toolbar" aria-label="Filters and view">
+      <div id="view-chips" class="view view-chips"></div>
+      <div id="results-tools" class="results-tools"></div>
+    </div>
+    <div id="view-banners" class="view view-banners"></div>
+    <div class="app-body">
+      <main class="app-main">
+        <div id="view-home" class="view view-home"></div>
+        <div id="view-results" class="view view-results" data-key-scope="list"></div>
+      </main>
+      <aside id="view-preview" class="view view-preview app-inspector" data-key-scope="list" aria-label="Preview"></aside>
+    </div>
+    <footer class="app-bottom capsule-anchor">
+      <div id="view-selection" class="view view-selection"></div>
+    </footer>
+  </div>
   <div class="app-layers">
-  <div id="view-tagging" class="view view-tagging"></div>
+    <div id="view-suggest" class="view view-suggest"></div>
+    <div id="view-contextmenu" class="view view-contextmenu"></div>
+    <div id="view-quicklook" class="view view-quicklook"></div>
+    <div id="view-dropzone" class="view view-dropzone"></div>
+    <div id="view-tagging" class="view view-tagging"></div>
     <div id="view-organize" class="view view-organize"></div>
-  <div id="view-welcome" class="view view-welcome"></div>
-  <div id="view-activity" class="view view-activity"></div>
-  <div id="view-settings" class="view view-settings"></div>
-  <div id="view-helpers" class="view view-helpers"></div>
-  <div id="view-folders" class="view view-folders"></div>
-  <div id="view-shortcuts" class="view view-shortcuts"></div>
-  <div id="view-toasts" class="view view-toasts" aria-live="polite"></div>
+    <div id="view-welcome" class="view view-welcome"></div>
+    <div id="view-activity" class="view view-activity"></div>
+    <div id="view-settings" class="view view-settings"></div>
+    <div id="view-helpers" class="view view-helpers"></div>
+    <div id="view-folders" class="view view-folders"></div>
+    <div id="view-shortcuts" class="view view-shortcuts"></div>
+    <div id="view-toasts" class="view view-toasts" aria-live="polite"></div>
   </div>
 </div>
 </body>

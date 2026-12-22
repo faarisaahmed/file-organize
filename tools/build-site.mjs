@@ -1,7 +1,7 @@
 // site/ + vendor + models -> dist/ (docs/SPEC.md §13.6; lifted from the web-deploy spike). Owner: P00.
 //
 //   node tools/build-site.mjs [--out dist] [--base /file-organize/] [--models] [--tag v1.0.0 --sha256 <hex>]
-//                             [--no-vendor-check] [--allow-missing-vendor]
+//                             [--no-vendor-check] [--allow-missing-vendor] [--unpublished]
 //
 // 1. copy site/ -> dist/ (not install.sh.tmpl, app/vendor/, app/models/, dotfiles); dist/install.sh rendered from
 //    site/install.sh.tmpl with --tag/--sha256 when the template exists. --base rewrites the '/file-organize/'
@@ -17,7 +17,9 @@
 //    sources) but not written to dist/. Everything else lands in dist/app/models/<id>/<name>. A null hash refuses the
 //    build.
 //    dist/app/shared/models-web.json is the served view of the catalogue: build-time fields (base, src, derive,
-//    serve) and serve:false files are dropped, so the published site names no third-party host for its models.
+//    serve) and serve:false files are dropped, so the published site names no third-party host for its models, and so
+//    are "publish": false entries (nothing of them is served: the app would only ask for a file that is not there).
+//    --unpublished keeps those entries, for local test builds that add the model's files to dist/ themselves.
 // 4. dist/app/precache-manifest.js: self.SIFT_PRECACHE = {version, base, files:[{url, sha256, bytes, lazy}]} for
 //    everything under dist/app/ except models/, sw.js and the manifest itself.
 // 5. gates: file < 95 MB, dist < 700 MB, shell (non-lazy precache) < 3 MB gzip, no source maps, no third-party
@@ -45,7 +47,7 @@ const TEXT_EXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 export function parseArgs(argv) {
-  const o = { out: 'dist', base: DEFAULT_BASE, models: false, tag: null, sha256: null, vendorCheck: true, allowMissingVendor: false };
+  const o = { out: 'dist', base: DEFAULT_BASE, models: false, tag: null, sha256: null, vendorCheck: true, allowMissingVendor: false, unpublished: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out') o.out = argv[++i];
@@ -55,6 +57,7 @@ export function parseArgs(argv) {
     else if (a === '--sha256') o.sha256 = argv[++i];
     else if (a === '--no-vendor-check') o.vendorCheck = false;
     else if (a === '--allow-missing-vendor') o.allowMissingVendor = true;
+    else if (a === '--unpublished') o.unpublished = true;
     else throw new Error(`unknown argument ${a}`);
   }
   if (!o.base.startsWith('/') || !o.base.endsWith('/')) throw new Error('--base must start and end with /');
@@ -249,9 +252,10 @@ export async function fetchModels(out, o = {}) {
   return done;
 }
 
-/** The served view of a catalogue (see header step 3): no build-time fields, no serve:false files. */
-export function servedCatalog(doc) {
-  const models = (doc.models || []).map((m) => {
+/** The served view of a catalogue (see header step 3): no build-time fields, no serve:false files, no publish:false
+ * entries (kept with {unpublished: true}). */
+export function servedCatalog(doc, { unpublished = false } = {}) {
+  const models = (doc.models || []).filter((m) => unpublished || m.publish !== false).map((m) => {
     const { base, ...rest } = m;
     const files = (m.files || []).filter((f) => f.serve !== false).map((f) => {
       const { src, derive, serve, ...keep } = f;
@@ -262,10 +266,10 @@ export function servedCatalog(doc) {
   return { ...doc, models };
 }
 
-function publishCatalog(out) {
+function publishCatalog(out, opts) {
   const p = path.join(out, 'app/shared/models-web.json');
   if (!fs.existsSync(p)) return;
-  fs.writeFileSync(p, JSON.stringify(servedCatalog(JSON.parse(fs.readFileSync(p, 'utf8'))), null, 1) + '\n');
+  fs.writeFileSync(p, JSON.stringify(servedCatalog(JSON.parse(fs.readFileSync(p, 'utf8')), opts), null, 1) + '\n');
 }
 
 function gitShort() {
@@ -316,7 +320,7 @@ export async function build(opts) {
   fs.mkdirSync(out, { recursive: true });
   copySite(out, opts.base, opts);
   copyVendor(out, opts);
-  publishCatalog(out);
+  publishCatalog(out, { unpublished: opts.unpublished });
   if (opts.models) await fetchModels(out);
   const appDir = path.join(out, 'app');
   const { version, files } = precache(appDir, opts.base);

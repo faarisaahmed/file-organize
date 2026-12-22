@@ -256,8 +256,10 @@ test('whisper-base installed alone makes speech (needsModel whisper-tiny.en) run
   expect(isModelReady('whisper-base')).toBe(true);
   expect(isModelReady('mobileclip-s0')).toBe(false);
   expect(L.modelReadiness({ isReady: () => { throw new Error('x'); } })('whisper-tiny.en')).toBe(false);
-  expect(L.modelsReleasedBy('whisper-base')).toEqual(['whisper-base', 'whisper-tiny.en']);
-  expect(L.modelsReleasedBy('whisper-tiny.en')).toEqual(['whisper-tiny.en']);
+  expect(L.modelsReleasedBy('whisper-base')).toEqual(['whisper-base', 'moonshine-base', 'whisper-tiny.en', 'silero-vad']);
+  expect(L.modelsReleasedBy('whisper-tiny.en')).toEqual(['whisper-tiny.en', 'moonshine-base', 'silero-vad']);
+  expect(L.modelsReleasedBy('moonshine-base')).toEqual(['moonshine-base', 'whisper-tiny.en']);
+  expect(L.modelsReleasedBy('silero-vad')).toEqual(['silero-vad']);
   expect(L.modelsReleasedBy('mobileclip-s0')).toEqual(['mobileclip-s0']);
 
   // end to end with the scheduler and the writer: rows blocked before the install run after it
@@ -276,6 +278,39 @@ test('whisper-base installed alone makes speech (needsModel whisper-tiny.en) run
   for (const m of L.modelsReleasedBy('whisper-base')) await scheduler.modelReady(m);
   await until(() => db.value("SELECT state FROM tasks WHERE stage = 'speech'") === 2);
   expect(ran).toEqual(['a.m4a']);
+  scheduler.stop();
+});
+
+test('Moonshine without its VAD: files wait for silero-vad, and installing whisper-base instead releases them', async () => {
+  const { stage } = await mod('engine/web/stages/speech.js');
+  const { speechRoute } = await mod('engine/web/ml/moonshine.js');
+  const ready = new Set(['moonshine-base']);
+  const isModelReady = L.modelReadiness({ isReady: (id) => ready.has(id) });
+  expect(isModelReady('silero-vad')).toBe(false);                   // Moonshine does not stand in for its own VAD
+  const used = [];
+  const ml = { transcribe: async () => {                            // the MlClient's choice of model, without the models
+    const route = speechRoute((id) => ready.has(id));
+    if (!route.model) throw Object.assign(new Error('not installed'), { code: 'E_UNSUPPORTED', details: { model: route.missing } });
+    used.push(route.model);
+    return { segments: [{ start: 0, end: 1, text: 'hola' }] };
+  } };
+  const db = dbs.index;
+  const stages = [stage];
+  const repo = W.createRepo({ deps, shared, stages, isModelReady });
+  const writer = W.createWriter({ db, constants: shared.constants });
+  const scheduler = S.createScheduler({ db, writer, repo, stages, constants: shared.constants, isModelReady, emit: () => {},
+    ctxFor: (file, t, signal) => ({ getFile: async () => new Blob(['x']), signal, settings: {}, ml }) });
+  const id = repo.upsertFile(db, { root_id: addRoot(db), rel_path: 'a.m4a', path: '/Docs/a.m4a', name: 'a.m4a', kind: 'audio', size: 1, mtime: 1 });
+  repo.enqueue(db, id, { speech: 4 });
+  scheduler.start();
+  const task = () => db.get("SELECT state, error FROM tasks WHERE file_id = ? AND stage = 'speech'", [id]);
+  await until(() => task().state === 5);
+  expect(task().error).toBe('needs_model:silero-vad');
+  ready.add('whisper-base');
+  for (const m of L.modelsReleasedBy('whisper-base')) await scheduler.modelReady(m);
+  await until(() => task().state === 2);
+  expect(used).toEqual(['whisper-base']);
+  expect(db.value('SELECT transcript FROM doc_text WHERE file_id = ?', [id])).toBe('hola');
   scheduler.stop();
 });
 

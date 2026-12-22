@@ -6,7 +6,7 @@ import { forEngine } from '../../e2e/rows.mjs';
 const lecture = {
   file: 'audio/Lecture part 2.m4a', kind: 'audio', query: 'coastal erosion', engines: ['mac'], needs: 'speech',
   expect: { reasonKind: 'speech', t: 0 },
-  perEngine: { web: { query: 'coastal lecture', why: 'whisper-tiny.en mishears erosion' } },
+  perEngine: { web: { query: 'coastal lecture', why: 'this speech model mishears erosion' } },
 };
 
 test('perEngine.web replaces the query for the browser, keeps the expectation and says why', () => {
@@ -14,7 +14,7 @@ test('perEngine.web replaces the query for the browser, keeps the expectation an
   assert.equal(r.query, 'coastal lecture');
   assert.equal(r.manifestQuery, 'coastal erosion');
   assert.deepEqual(r.expect, { reasonKind: 'speech', t: 0 });
-  assert.match(r.perEngineWhy, /whisper-tiny/);
+  assert.match(r.perEngineWhy, /mishears/);
   assert.equal(r.file, lecture.file);
 });
 

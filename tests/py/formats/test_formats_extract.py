@@ -531,9 +531,55 @@ def test_dmg_marker_and_unclassifiable_image(monkeypatch, tmp_path):
     monkeypatch.setattr(tu, "_run", lambda cmd, timeout, input=None: ran.append(cmd) or (_ for _ in ()).throw(AssertionError))
     assert tu.hdiutil_info(str(v1), 5.0) == {"encrypted": True} and ran == []     # no hdiutil at all
     # isencrypted could not open the image (damaged / held by another process): no imageinfo, no error
-    monkeypatch.setattr(tu, "hdiutil_isencrypted", lambda path, timeout: None)
+    monkeypatch.setattr(tu, "hdiutil_isencrypted", lambda path, timeout, busy_wait=None: None)
     assert tu.hdiutil_info(str(tiny), 5.0) == {} and ran == []
     info = extractors.DetectInfo(kind="archive", mime="application/x-apple-diskimage", ext="dmg", lang=None,
                                  encoding=None, size=3)
     ex = extractors.extract(str(tiny), info, Limits.from_constants())
     assert not ex.error and ex.meta_text == ""
+
+
+def test_busy_disk_image_is_tried_again(corpus, tmp_path):
+    """hdiutil refuses an image another process holds ("Resource temporarily unavailable"): it is asked again until the
+    lock goes away, for a bounded time, instead of losing the format (or guessing) at the first refusal."""
+    import fcntl
+    import shutil
+    import threading
+    import time
+    from sift.formats import textutil as tu
+    root, samples = corpus
+    if "disk.dmg" not in samples:
+        pytest.skip("hdiutil could not create an image here")
+    p = tmp_path / "busy.dmg"
+    shutil.copy(root / "disk.dmg", p)
+    with open(p, "r+b") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        t0 = time.monotonic()
+        assert tu.hdiutil_isencrypted(str(p), 10.0, busy_wait=0.3) is None       # still held: gives up, bounded
+        assert time.monotonic() - t0 < 5.0
+        release = threading.Timer(0.6, lambda: fcntl.flock(fh, fcntl.LOCK_UN))
+        release.start()
+        try:
+            assert tu.hdiutil_isencrypted(str(p), 10.0) is False
+        finally:
+            release.join()
+    assert tu.hdiutil_info(str(p), 10.0)["format"] == "UDZO"
+
+
+def test_only_a_busy_disk_image_is_tried_again(monkeypatch, tmp_path):
+    import subprocess
+    from sift.formats import textutil as tu
+    p = tmp_path / "x.dmg"
+    p.write_bytes(b"x" * 64)
+    ran = []
+
+    def fake(stderr):
+        def run(cmd, timeout, input=None):
+            ran.append(cmd[1])
+            return subprocess.CompletedProcess(cmd, 1, b"", stderr)
+        return run
+    monkeypatch.setattr(tu, "_run", fake(b"hdiutil: isencrypted failed - image not recognized\n"))
+    assert tu.hdiutil_isencrypted(str(p), 5.0) is None and ran == ["isencrypted"]
+    ran.clear()
+    monkeypatch.setattr(tu, "_run", fake(b"hdiutil: isencrypted failed - Resource temporarily unavailable\n"))
+    assert tu.hdiutil_isencrypted(str(p), 5.0, busy_wait=0.5) is None and 2 <= len(ran) <= 5

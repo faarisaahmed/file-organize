@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "mac"))
 os.environ["TZ"] = "Europe/Lisbon"
 time.tzset()
 
-from sift.core import (categories, dates, derive, exclusions, filetypes, fuzzy, identifiers, lang,  # noqa: E402
+from sift.core import (categories, dates, derive, exclusions, filetypes, fuse, fuzzy, identifiers, lang,  # noqa: E402
                        naming, plan, query_parser, rank, search_flow, segments, shared as shared_mod, smarttitle,
                        snippet)
 from sift.db import connection, migrate, repo  # noqa: E402
@@ -79,6 +79,37 @@ def cq_json(cq):
 
 
 # ------------------------------------------------------------------------------------------------------ query
+# Natural phrases (docs/V2-PLAN.md W3-QUERY): every one becomes a chip ...
+NATURAL = [
+    "pdfs from march", "big videos last summer", "screenshots older than 6 months", "in march", "since march", "from may",
+    "since january tax", "from december", "invoice from march 2024", "in the last week", "from the last 30 days",
+    "notes from yesterday", "from last month receipts", "last summer", "this summer", "last winter", "this winter", "last fall",
+    "Last Autumn", "summer 2023", "winter 2023", "in spring 2024", "3 days ago", "2 weeks ago", "two months ago", "a year ago",
+    "a week ago", "since 3 days ago", "since monday", "Since Saturday", "from friday", "last monday", "last saturday",
+    "since yesterday", "since last week", "since 2023", "before 2020", "after 2020", "before 2020 tax", "after march 2024",
+    "before last summer", "in 2023", "from 2023 invoice", "from 2021 to 2023", "from january to march", "from march to 2020",
+    "older than 6 months", "newer than 2 weeks", "older than a year", "older than 2020", "newer than last summer", "this morning",
+    "pdfs", "PDFs", "spreadsheets", "slides", "slideshows", "presentations", "screenshots", "recordings", "screen recordings",
+    "python files", "python scripts", "rust files", "c++ files", "c# files", "pdf files", "audio files", "zip files",
+    "kestrel slides", "budget spreadsheets last year", "python files parse invoice", "big videos", "huge videos", "large pdfs",
+    "Big Photos", "big files", "huge python files", "big screenshots", "big documents invoice", "march pdfs",
+    "january screenshots", "march python files", "march 2024 pdfs", "-pdfs", "NOT screenshots", "-big videos",
+    "pdfs OR spreadsheets", "(slides OR pdfs) kestrel", "-(in 2023)", "invoice pdfs in:Taxes", "pdfs\u3000from  march"]
+# ... and none of these does: names, idioms and words that only look like one
+NOT_NATURAL = [
+    "march madness", "summer camp notes", "in 2023 report.docx", "report.docx in 2023", "pdfs from march.pdf", "slides.key pdfs",
+    "march", "may", "may flowers", "monday", "monday meeting", "monday notes", "last resort", "the big short", "big ben",
+    "big picture", "huge success", "since we met", "before the storm", "before march", "after hours", "after 8", "after monday",
+    "before monday", "in rainbows", "in monday", "from russia with love", "in the summer", "in summer", "summer", "winter coat",
+    "spring cleaning", "fall guys", "2020 vision", "2023", "in 1969", "in 2099", "in 20234", "3 days", "10 years",
+    "0 days ago", "an hour ago", "long ago", "older brother", "older than me", "newer than", "older", "morning routine", "in",
+    "from", "since", "files", "case files", "harbour files", "big case files", "python tutorial", "python", "pdf", "pdf editor",
+    "spreadsheet template", "slide deck", "screenshot tool", "recording studio", "screen", "photos", "wedding photos",
+    "march photos", "women's march", "may pdf", "since:monday", "in-2023", '"pdfs"', '"from march"', '"pdfs" "from march"',
+    '"big videos"', "name:pdfs", "slides NEAR photo", "photo NEAR slides", "photo NEAR/3 pdfs", "in jan", "from dec",
+    "said:screenshots", "the last of us", "this is it"]
+
+
 def query_cases() -> list[tuple[str, dict]]:
     qs: list[str] = []
     # grammar rows
@@ -151,6 +182,7 @@ def query_cases() -> list[tuple[str, dict]]:
            "rank", "bm25", "highlight", "snippet", "^start", "end$", "a-b-c", "e-mail", "re:invoice",
            "2024-03-03", "12:30", "#hashtag", "@mention", "100%", "1.5", "IMG_4821", "img 4821", "parse_invoice",
            "parseInvoice", "ParseInvoice", "parse-invoice", "pa", "par", "pars", "a", "ab", "abc"]
+    qs += NATURAL + NOT_NATURAL
     out: list[tuple[str, dict]] = []
     seen = set()
     for q in qs:
@@ -161,9 +193,13 @@ def query_cases() -> list[tuple[str, dict]]:
         out.append((q, {"prefixLast": False, "naturalDates": True, "home": HOME}))
     # option variants
     for q in ["pa", "par", "invoice ma", "invoice ma ", "wifi pass", "a b c", "name:inv", "IMG_48", "lang:py par",
-              "tag:receipts mar", '"wifi pa', "x", "budget 2024 q", "invoice -dra"]:
+              "tag:receipts mar", '"wifi pa', "x", "budget 2024 q", "invoice -dra",
+              # a month that ends the text being typed filters without a chip: its year may follow
+              "pdfs from march", "pdfs from march ", "from march 2024", "since march ", "from march invoice", "from 2023 to march ",
+              "pdfs", "in 2023", "march pdfs"]:
         out.append((q, {"prefixLast": True, "naturalDates": True, "home": HOME}))
-    for q in ["invoice last week", "today", "march 2024", "this year photos", "yesterday notes"]:
+    for q in ["invoice last week", "today", "march 2024", "this year photos", "yesterday notes",
+              "pdfs from march", "big videos last summer"]:
         out.append((q, {"prefixLast": False, "naturalDates": False, "home": HOME}))
     for q in ["in:~/Documents", "in:~", "in:Taxes", "in:/Users/u/Documents", "in:/u/Documents"]:
         out.append((q, {"prefixLast": False, "naturalDates": True, "home": None}))
@@ -190,8 +226,18 @@ def gen_dates() -> list:
           "march", "last 7 days", "last 30 days", "last 2 weeks", "last 3 months", "last 1 year", "last 0 days",
           "", " ", "garbage", "2024-1", "24-03-03", "2024/03/03", "03/03/2024", "tomorrow", "next-week",
           "last-7-days", "1000d", "100000d", "-7d", "7", "d", "2024-03-03T10:00", "2024..", "..", "2024-W10",
-          "this-quarter", "1970", "2026-03-29", "2026-10-25", "2025-03-30", "2025-10-26"]
-    return [{"s": s, "out": dates.parse_period(s, NOW)} for s in ss]
+          "this-quarter", "this-morning", "this morning", "december", "january", "sept", "mar", "this-summer", "last-summer",
+          "this-winter", "last-winter", "last autumn", "this-fall", "last-spring", "summer-2023", "winter 2023", "fall-1899",
+          "last-foo", "1-day-ago", "3 days ago", "0-days-ago", "2-weeks-ago", "1-month-ago", "12-months-ago", "2-years-ago",
+          "100-years-ago", "9999-days-ago", "9999-weeks-ago", "3-hours-ago", "monday", "saturday", "Sunday", "last-saturday",
+          "last-friday", "march-2024..may-2024", "1970", "2026-03-29", "2026-10-25", "2025-03-30", "2025-10-26"]
+    res = [{"s": s, "out": dates.parse_period(s, NOW)} for s in ss]
+    # other days: 28 February, New Year's Day, a Monday in July (summer time), the last day of August, 1 December
+    for now in (1772280000.0, 1767268800.0, 1783944000.0, 1788170400.0, 1796083200.0):
+        res += [{"s": s, "now": now, "out": dates.parse_period(s, now)} for s in (
+            "march", "february", "this-summer", "last-summer", "this-winter", "last-winter", "last-spring", "monday",
+            "last-monday", "sunday", "1-month-ago", "3-months-ago", "2-weeks-ago", "1-year-ago", "this-morning")]
+    return res
 
 
 # ------------------------------------------------------------------------------------------------------- plan
@@ -232,12 +278,32 @@ def gen_plan() -> list:
                             "names": plan.plan_names(cq, opts), "decorate": plan.plan_decorate(cq, [5], {}, SH),
                             "facets": plan.plan_facets(cq, NOW, SH, kinds_only=True),
                             "namesHl": plan.plan_names_hl(cq, [5])})})
+    # v2 (W3-QUERY): sort by size and name, for text, filter-only, names-only and 'recent' plans
+    for q in ("invoice", "type:pdf", "", "pa", "big videos last summer", "pdfs from march budget"):
+        for sort in ("largest", "name", "newest", "relevance", "bogus"):
+            cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+            for total in (10, 30000):
+                opts = {"limit": 20, "offset": 40, "sort": sort}
+                res.append({"fn": "sort", "q": q, "total": total, "opts": opts, "out": norm({
+                    "page": plan.plan_page(cq, total, opts, SH), "names": plan.plan_names(cq, opts)})})
     res.append({"fn": "seg_cols", "ids": [3, 1, 2], "out": norm(plan.plan_seg_cols([3, 1, 2]))})
     res.append({"fn": "segments", "ids": [1, 2], "cols": ["ocr", "content"], "out": norm(plan.plan_segments([1, 2], ["ocr", "content"]))})
     res.append({"fn": "files", "ids": [7, 8], "out": norm(plan.plan_files([7, 8]))})
     res.append({"fn": "tags", "ids": [7, 8], "out": norm(plan.plan_tags([7, 8]))})
     res.append({"fn": "pending", "out": norm(plan.plan_pending())})
     res.append({"fn": "vocab", "minLen": 3, "minDocs": 2, "out": norm(plan.plan_vocab(3, 2))})
+    # v2 (W1-CORE): filter_ids, doc_text, count_after, term_known
+    for q, ids, match in [("type:pdf invoice", [9, 3, 7], False), ("type:pdf invoice", [9, 3, 7], True),
+                          ("invoice -draft", [1], True), ("tag:receipts", [4, 2], True), ("", [5], False),
+                          ("is:missing beach", [1, 2], False), ("type:photos", [], False)]:
+        cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+        res.append({"fn": "filter_ids", "q": q, "ids": ids, "match": match, "out": norm(plan.filter_ids(cq, ids, match))})
+    for ids, col in [([3, 1], "content"), ([2], "ocr"), ([2], "bogus"), ([], "content"), ([4], "title")]:
+        res.append({"fn": "doc_text", "ids": ids, "col": col, "out": norm(plan.plan_doc_text(ids, col))})
+    for q, since in [("tag:receipts date:2024", 1796836000.0), ("invoice", 0), ("", 1797700000.5)]:
+        cq = query_parser.build(q, now=NOW, home=HOME, shared=SH)
+        res.append({"fn": "count_after", "q": q, "since": since, "out": norm(plan.plan_count_after(cq, since))})
+    res.append({"fn": "term_known", "expr": '"harbour"', "out": norm(plan.plan_term_known('"harbour"'))})
     return res
 
 
@@ -298,6 +364,11 @@ def gen_snippet() -> list:
                    "", f"{O}{C_}", f"line1\n{O}line2{C_}\n", f"{O}a{O}b{C_}c{C_}"]
     for s in marks_cases:
         res.append({"fn": "marks_of", "in": s, "out": norm(snippet.marks_of(s))})
+    ext_cases = [f"Security {O}harb{C_}our report", f"analysis_{O}harb{C_}our_4.md", f"{O}IMG_40{C_}10.jpg",
+                 f"no marks", f"{O}Whats{C_}App {O}app{C_}", f"x{O}ar{C_}y z{O}e{C_}", f"😀{O}é{C_}tude 𠀀",
+                 f"{O}a{C_}{O}b{C_} c", f"3{O}4{C_}5-6", f"{O}unclosed", "", f"Ünïcödé {O}cö{C_}dé"]
+    for s in ext_cases:
+        res.append({"fn": "extend_marks", "in": s, "out": snippet.extend_marks(s)})
     # make_reason / more_reasons rows
     rows = []
     rows.append(({"id": 1, "kind": "pdf", "ext": "pdf", "cats": 0, "folder": "/Users/u/Docs", "rel_path": "Docs/a.pdf", "tags": [],
@@ -429,6 +500,14 @@ def gen_fuzzy() -> list:
         res.append({"fn": "surface_of", "s": s, "out": fuzzy.surface_of(s)})
     for t in [["invoce"], ["pasport", "drawr"], []]:
         res.append({"fn": "stem_sql", "terms": t, "out": norm(fuzzy.stem_sql(t))})
+    for w in ["timetabel", "abcd", "abcde", "Recieptz", "😀😀😀😀😀😀", ""]:
+        res.append({"fn": "prefix_stems_sql", "word": w, "out": norm(fuzzy.prefix_stems_sql(w))})
+    for r in [[{"term": "timet", "docs": 71}, {"term": "time", "docs": 90}, {"term": "timeta", "docs": 1}],
+              [["abc", 2], ["abd", 2], ["ab", 9]], [], [{"term": "", "docs": 3}]]:
+        res.append({"fn": "prefix_order", "rows": r, "out": fuzzy.prefix_order(r)})
+    for w, surf in [("timetabel", "timetable"), ("timetabel", "timetables"), ("timetabel", "time"), ("harbor", "harbour"),
+                    ("ferry", "ferry"), ("Ferri", "ferry"), ("abc", None), ("kestrl", "kestrels")]:
+        res.append({"fn": "surface_close", "word": w, "surface": surf, "out": fuzzy.surface_close(w, surf)})
     for s in ["invoic", "ab", 'quo"te']:
         res.append({"fn": "candidates_sql", "stem": s, "out": norm(fuzzy.candidates_sql(s))})
         res.append({"fn": "known_sql", "term": s, "out": norm(fuzzy.known_sql(s))})
@@ -552,6 +631,48 @@ def gen_categories() -> list:
 
 
 # ------------------------------------------------------------------------------------------------- smarttitle
+OCR_LINES = [(t, [{"label": "dog", "confidence": 0.9}]) for t in (   # what tesseract reads in photos without text, then real lines
+    "np cg y | , 4", "ieee a", "eS ; \u2014 = Eat wes", "oo Dee <3 = eee", "IR ee ee ae", "2 ey! _\u2014", "op. BN Bo. ne", "= \\ S owe",
+    "THANK YOU", "TOTAL 29.54", "Oat milk 1L 2.10", "Network: Harbour-5G", "\u65e5\u672c \u8a9e", "\u0414\u0430 \u043d\u0435\u0442", "\u00c9t\u00e9 \u00e0 la mer", "Room 12")]
+
+
+SECRET_OCR = [
+    [("Network: Harbour-5G", 0.05), ("WiFi Password: lighthouse4821", 0.1)],
+    [("Guest Wi-Fi", 0.05), ("Password", 0.05), ("correct horse battery staple", 0.2)],
+    [("PASSWORD: hunter2 forever", 0.1)], [("Passcode 4821 front door", 0.1)], [("Your PIN 9047", 0.1)], [("pin: 9047 garage", 0.1)],
+    [("Pin this message to the top", 0.1)], [("IBAN PT50 0002 0123 1234 5678 9015 4", 0.1)], [("Card number 4111 1111 1111 1111", 0.1)],
+    [("Card no", 0.05), ("4111 1111 1111 1111", 0.1)], [("This card no longer works", 0.1)], [("CVV 123 valid thru 12/29", 0.1)],
+    [("Forgot your password?", 0.1), ("Enter the email address", 0.05)], [("Spinning class timetable", 0.1)],
+    [("lighthouse4821", 0.2), ("Router password", 0.05)], [("Passport control ahead", 0.1)],
+    # plural, joined, numbered and short words
+    [("Passwords: hunter2x99", 0.1)], [("WiFiPassword: hunter2x99", 0.1)], [("WIFIPASSWORD hunter2x99", 0.1)],
+    [("password1: hunter2x99", 0.1)], [("PINs: 4821 and 9921", 0.1)], [("Wifi pass: hunter2x99", 0.1)],
+    [("Card num: 4111 1111 1111 1111", 0.1)], [("Card numbers 4111 1111 1111 1111", 0.1)], [("CreditCardNumber: 4111 1111 1111", 0.1)],
+    [("Card #: 4111 1111 1111 1111", 0.1)], [("IBANs: PT50 0002 0123 1234", 0.1)], [("Account IBANPT50 0002 0123", 0.1)],
+    [("CVVs 123 and 456", 0.1)], [("Front door PIN4821", 0.1)], [("Pincode: 4821 back door", 0.1)], [("Guest passcodes 4821 9921", 0.1)],
+    [("Passw0rd: hunter two", 0.1)], [("user_password = hunter two", 0.1)], [("Wi Fi pass word hunter two", 0.1)],
+    [("Pass: hunter two blue", 0.1)], [("Pass hunter2x99", 0.1)], [("wifipwd: hunter two", 0.1)],
+    # the value is on the line below, or a list of values is
+    [("Passwords", 0.05), ("hunter two blue", 0.2)], [("Password 1", 0.05), ("hunter two blue", 0.2)],
+    [("Password1:", 0.05), ("hunter two blue", 0.2)], [("Wifi pass:", 0.05), ("hunter two blue", 0.2)],
+    [("Passwords:", 0.05), ("kestrel nine red", 0.1), ("hunter two blue", 0.2)],
+    [("Password", 0.05), ("kestrel nine red", 0.1), ("Thanks for staying here", 0.2)],
+    # no secret
+    [("Boarding pass: Lisbon to Porto", 0.1)], [("Boarding pass 77 gate B", 0.1)], [("Pass 12 Fail: 3 tests", 0.1)], [("Mountain pass road closed", 0.1)],
+    [("Passwordless login explained", 0.1)], [("Ibanez guitar catalogue", 0.1)], [("Pins and needles workshop", 0.1)],
+    [("Compass words of wisdom", 0.1)], [("Business card nominations", 0.1)]]
+SECRET_TEXT = [
+    "The wifi password is lighthouse 4821", "Lighthouse is the wifi password today", "Password policy for all employees",
+    "Password-protected zip files explained here", "My password: hunter two forever", "Password:\ncorrect horse battery staple",
+    "Remember the pin is four eight two one", "Pin the notice to the board", "The card number is on the back of it",
+    "IBAN: PT50 0002 0123 1234", "The passport is in the blue drawer", "PIN: 4821 for the front door",
+    "Pwd = kestrel launch codes", "password 4821 for the shed", "The cvv is one two three",
+    "Passwords: hunter2x99 and kestrel", "My WiFiPassword: hunter two blue", "WIFIPASSWORD hunter2x99 upstairs", "The password1: hunter two blue",
+    "PINs: 4821 and 9921", "The wifi pass is hunter two", "Card num: 4111 1111 1111 1111", "Passwords:\nhunter\nkestrel nine red blue",
+    "The password for the guest wifi is hunter two", "Password (guest): hunter two blue", "Passwords and how we store them",
+    "Boarding pass: Lisbon to Porto", "Spinning class: how to start"]
+
+
 def gen_smarttitle() -> list:
     junk_names = ["WhatsApp Image 2024-03-03 at 10.11.12.jpeg", "WhatsApp Video 2024-03-03 at 10.11.12.mp4",
                   "PHOTO-2024-03-03-10-11-12.jpg", "Screenshot_20240303-101112.png", "CleanShot 2024-03-03 at 10.11.12.png",
@@ -591,6 +712,10 @@ def gen_smarttitle() -> list:
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", camera="Apple iPhone 13", cats=2), D(), {}, [{"label": "dog", "confidence": 0.9}, {"label": "beach", "confidence": 0.7}]),
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", cats=2), D(), {}, [{"label": "dog", "confidence": 0.2}]),
         (F(name="IMG_4821.JPG", ext="jpg", kind="image", camera=None, best_date=None), D(), {}, []),
+        *[(F(name="IMG_2201.JPG", ext="jpg", kind="image", cats=2), D(ocr=t), {"ocr": [{"char_start": 0, "char_end": len(t), "box": [0.1, 0.1, 0.8, 0.1]}]}, l)
+          for t, l in OCR_LINES],
+        (F(name="IMG_2202.JPG", ext="jpg", kind="image", cats=2), D(ocr="IR ee ee ae\nHarbour street"),
+         {"ocr": [{"char_start": 0, "char_end": 11, "box": [0, 0, 1, 1]}, {"char_start": 12, "char_end": 26, "box": [0.1, 0.4, 0.2, 0.1]}]}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=125.0, cats=16), D(transcript_head="The passport is in the blue drawer next to the lighthouse photo."), {}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=4.0), D(), {}, []),
         (F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=3725.0), D(), {}, []),
@@ -614,6 +739,19 @@ def gen_smarttitle() -> list:
         (F(name="track01.mp3", ext="mp3", kind="audio", duration=200.0, embedded_title="Harbour Nights"), D(), {}, []),
         (F(name="email.eml", ext="eml", kind="email", embedded_title="Re: Lease renewal"), D(content_head="Hi there"), {}, []),
     ]
+    # secrets (docs/V2-PLAN.md section 9): the label is the title, never the value
+    def ocr_file(lines, cats=2, name="IMG_4821.JPG"):          # lines: [(text, box height)], one below the other
+        segs, at, y = [], 0, 0.05
+        for t, hgt in lines:
+            segs.append({"char_start": at, "char_end": at + len(t), "box": [0.1, y, 0.8, hgt]})
+            at, y = at + len(t) + 1, y + hgt
+        return F(name=name, ext="jpg", kind="image", cats=cats), D(ocr="\n".join(t for t, _ in lines)), {"ocr": segs}, []
+    for lines in SECRET_OCR:
+        cases += [ocr_file(lines), ocr_file(lines, 1, "Screenshot 2024-05-01 at 10.00.00.png")]
+    for t in SECRET_TEXT:
+        cases.append((F(name="document.pdf", ext="pdf", kind="pdf"), D(content_head=t), {}, []))
+        cases.append((F(name="document.pdf", ext="pdf", kind="pdf", embedded_title=t), D(), {}, []))
+        cases.append((F(name="New Recording 12.m4a", ext="m4a", kind="audio", duration=65.0), D(transcript_head=t), {}, []))
     for f, d, s, l in cases:
         title = smarttitle.smart_title(copy.deepcopy(f), d, s, l, TZ, SH)
         res.append({"fn": "smart_title", "file": f, "doc": d, "segments": s, "labels": l, "tz": TZ,
@@ -816,7 +954,7 @@ def gen_naming() -> list:
         {"name": "noext", "ext": "", "kind": "other", "best_date": 1700000000.0, "camera": None, "duration": None},
         {"name": "VID_1.MOV", "ext": "mov", "kind": "video", "best_date": 1717320000.0, "camera": "Apple iPhone 15 Pro", "duration": 61.0},
     ]
-    titles = [None, "Quarterly planning for the harbour project", "Photo · 3 Mar 2024, 10:11 · Apple iPhone 13",
+    titles = [None, "Quarterly planning for the harbour project", "Photo · 3 Mar 2024 · Apple iPhone 13",
               "Recording · 19 Dec 2026 · 2:05", "Quota exceeded: project/pelican", "x" * 200, "😀"]
     for i, f in enumerate(files):
         for t in titles[i % 3: i % 3 + 4]:
@@ -1174,6 +1312,27 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
         search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     for o in [{"mode": "submit", "offset": 990, "limit": 50}, {"mode": "submit", "offset": 0, "limit": 500}, {"mode": "submit", "offset": -5, "limit": 0}]:
         search.append({"q": "photo", "opts": o, "out": norm(_strip_took(search_flow.run_search(db, "photo", o, NOW, SH)))})
+    # v2 (W1-CORE): zero results -> per-word correction, closest tier, missing words; prefix matches carry reasons
+    for q, extra in [("harbor ferry timetabel", {}), ("harbor ferry timetabel", {"mode": "typing"}),
+                     ("harbour ferry zebraquux", {}), ("harbour ferry zebraquux", {"offset": 5, "limit": 5}),
+                     ("harbour ferry zebraquux", {"sort": "newest"}), ("harbour ferry zebraquux", {"offset": 60}),
+                     ("zebraquux quokkaflux", {}), ("zebraquux", {}), ("type:pdf harbour zebraquux", {}),
+                     ("harbour zebraquux -ferry", {}), ("reciept zebraquux", {}), ("reciept zebraquux", {"noCorrect": True}),
+                     ('"harbour ferry" zebraquux', {}), ("said:harbour zebraquux", {}), ("kestrel pelican zebraquux", {"limit": 3}),
+                     ("in:Taxes harbour zebraquux", {}), ("PRIVATE KEY", {"limit": 10}),
+                     ("lighth", {}), ("timet", {}), ("kestr", {}), ("harb", {"limit": 50}), ("harb ferr", {}), ("pelic", {"mode": "typing"})]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra}
+        search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    # v2 (W3-QUERY): sort by size and name over three pages (words, a filter, everything, names only), natural phrases
+    for q, extra in [("invoice", {}), ("type:photos", {}), ("", {}), ("sc", {"mode": "typing"}), ("harbour ferry zebraquux", {})]:
+        for sort in ("largest", "name"):
+            for offset in (0, 12, 24):
+                o = {"mode": "submit", "sort": sort, "offset": offset, "limit": 12, **extra}
+                search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    for q in ["pdfs last year", "big videos", "huge files", "large pdfs invoice", "screenshots older than 6 months", "python files parse",
+              "in 2023", "since last summer harbour"]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 5}
+        search.append({"q": q, "opts": o, "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
     facets = []
     for q in queries[:60:1][:45]:
         facets.append({"q": q, "out": norm(search_flow.run_facets(db, q, NOW, SH))})
@@ -1204,8 +1363,96 @@ def gen_search_family(corpus: dict) -> dict[str, list]:
             offset, limit, q = max(0, text.index("𠀀") - 5), 12, "astral characters"
         gettext.append({"id": r["id"], "col": col, "offset": offset, "limit": limit, "q": q,
                         "out": norm(search_flow.run_get_text(db, r["id"], col, offset, limit, q, NOW, SH))})
+    fuse = gen_fuse_cases(conn, db) + gen_v2_flow_cases(db)
     conn.close()
-    return {"search": search, "facets": facets, "home": home, "matches": matches, "gettext": gettext}
+    return {"search": search, "facets": facets, "home": home, "matches": matches, "gettext": gettext, "fuse": fuse}
+
+
+def gen_v2_flow_cases(db) -> list:
+    """fuse.json, v2 cases the v1 harnesses (tests/web/core/corpus.mjs runFamily, the Mac API vector tests) cannot
+    drive: Home with settings['saved.seenAt'] and the internal noClosest option."""
+    out = []
+    for st in [{"home.examplesDismissed": True, "saved.seenAt": {"1": 1790000000.0}},
+               {"home.examplesDismissed": True, "saved.seenAt": {"1": 1800000000.0, "2": 1790000000}},
+               {"home.examplesDismissed": True, "saved.seenAt": {"2": "soon", "1": True}},
+               {"home.examplesDismissed": True, "saved.seenAt": []}]:
+        out.append({"fn": "home", "settings": st, "out": norm(search_flow.run_home(db, NOW, SH, st))})
+    for q in ["harbour ferry zebraquux", "zebraquux quokkaflux", "harbour on a zebraquux"]:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, "noClosest": True}
+        out.append({"fn": "search", "q": q, "opts": o, "extra": None,
+                    "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH)))})
+    return out
+
+
+def gen_fuse_cases(conn, db) -> list:
+    """fuse.json: core/fuse rrf() and run_search(..., extra) over the corpus (docs/V2-PLAN.md §7.3)."""
+    out = []
+    for lists, k in [([[1, 2, 3], [3, 4, 1]], 60), ([[5, 6], [7], [6, 7, 8]], 60), ([[1, 1, 2], [2, 2]], 60), ([], 60),
+                     ([[], [9]], 60), ([[2, 1], [1, 2]], 60), ([[10, 20, 30]], 1), ([[3, 2, 1], [1, 2, 3], [2]], 0.5)]:
+        out.append({"fn": "rrf", "lists": lists, "k": k, "out": norm(fuse.rrf(lists, k))})
+
+    def ids_of(sql, params=()):
+        return [int(r["id"]) for r in db.all(sql, list(params))]
+
+    def text_items(sql, n, col="content", offsets=True):
+        items = []
+        for k, r in enumerate(db.all(sql, [])[:n]):
+            it = {"id": int(r["id"]), "score": round(0.9 - k * 0.03, 6), "col": col}
+            if offsets:
+                it["charStart"], it["charEnd"] = 0, min(120, len(r["t"] or ""))
+            items.append(it)
+        return items
+
+    lex = [h["id"] for h in search_flow.run_search(db, "invoice", {"limit": 50}, NOW, SH)["hits"]]
+    non = ids_of("SELECT f.id FROM files f JOIN doc_text d ON d.file_id = f.id WHERE f.status IN ('ok', 'offline') "
+                 "AND d.content <> '' AND d.content NOT LIKE '%invoice%' ORDER BY f.id LIMIT 30")
+    meaning_inv = [{"id": i, "score": round(0.8 - n * 0.01, 6), "col": "content", "charStart": 0, "charEnd": 80}
+                   for n, i in enumerate(non[:12] + lex[3:6] + lex[:1])]
+    photos = ids_of("SELECT id FROM files WHERE kind = 'image' AND status IN ('ok', 'offline') ORDER BY id LIMIT 20")
+    looks = [{"id": i, "score": round(0.31 - n * 0.004, 6)} for n, i in enumerate(photos)]
+    ocr_items = text_items("SELECT f.id, d.ocr AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.ocr <> '' "
+                           "ORDER BY f.id DESC LIMIT 6", 6, "ocr")
+    title_items = text_items("SELECT f.id, d.title AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.title <> '' "
+                             "ORDER BY f.id LIMIT 4", 4, "title", offsets=False)
+    missing_item = [{"id": i, "score": 0.5} for i in ids_of("SELECT id FROM files WHERE status = 'missing' ORDER BY id LIMIT 2")]
+    odd = [{"id": True, "score": 1}, {"id": "7", "score": 1}, {"id": non[0], "score": float("nan")},
+           {"id": non[1], "score": "high"}, {"id": non[2]}, {"id": non[0], "score": 0.99, "col": "", "charStart": 5,
+                                                              "charEnd": 2}, "junk", {"id": 3.5, "score": 0.2}]
+    odd = [x for x in odd if not (isinstance(x, dict) and isinstance(x.get("score"), float) and x["score"] != x["score"])]
+    M = lambda items: {"kind": "meaning", "items": items}  # noqa: E731
+    L = lambda items: {"kind": "looks", "items": items}  # noqa: E731
+    cases = [
+        ("invoice", {}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"offset": 10, "limit": 10}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"sort": "newest"}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {"limit": 50}, {"lists": [M(meaning_inv), L(looks)]}),
+        ("type:pdf invoice", {}, {"lists": [M(meaning_inv)]}),
+        ("type:photos beach", {}, {"lists": [L(looks), M(ocr_items)]}),
+        ("beach", {}, {"lists": [M(ocr_items), L(looks)]}),
+        ("zebraquux", {}, {"lists": [M(meaning_inv[:5] + title_items)]}),
+        ("harbour ferry zebraquux", {}, {"lists": [M(meaning_inv)]}),
+        ("harbour -ferry", {}, {"lists": [M(ocr_items + meaning_inv)]}),
+        ("harbour on a zebraquux", {"limit": 50}, {"lists": [L(looks), M(ocr_items)]}),
+        ("the ferry with a zebraquux", {"limit": 50}, {"lists": [M(ocr_items), L(looks)]}),
+        ("on the quokkaflux", {}, {"lists": [L(looks[:3])]}),
+        ("inv", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
+        ("pa", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
+        ("invoice", {}, {"lists": [M(missing_item + meaning_inv[:3])]}),
+        ("invoice", {}, {"lists": [M(odd)]}),
+        ("invoice", {}, {"lists": [{"kind": "colour", "items": meaning_inv}, M([])]}),
+        ("invoice", {}, {"lists": "nope"}),
+        ("invoice", {}, None),
+        ("", {}, {"lists": [L(looks)]}),
+        ("type:photos", {}, {"lists": [L(looks)]}),
+        ("dog", {}, {"lists": [L(looks[::-1])]}),
+        ("kestrel", {"limit": 5}, {"lists": [M(title_items), M(ocr_items)]}),
+        ("invoice", {"offset": 190, "limit": 50}, {"lists": [M(meaning_inv)]}),
+    ]
+    for q, extra_o, extra in cases:
+        o = {"mode": "submit", "sort": "relevance", "offset": 0, "limit": 20, **extra_o}
+        out.append({"fn": "search", "q": q, "opts": o, "extra": extra,
+                    "out": norm(_strip_took(search_flow.run_search(db, q, o, NOW, SH, extra)))})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ e2e queries
@@ -1293,7 +1540,10 @@ GENERATORS = [
     ("lang.json", gen_lang, 300), ("filetypes.json", gen_filetypes, 150), ("e2e-queries.json", gen_e2e, 60),
 ]
 EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # extra top-level keys of a file
-MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30}
+MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30, "fuse.json": 25}
+# vector files written by other generators (checked by their own tests; accepted by the presence checks here)
+EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py", "ignore.json": "tools/gen_vectors_codefolders.py",
+            "projects.json": "tools/gen_vectors_codefolders.py"}
 
 
 def generate() -> dict[str, str]:
@@ -1328,6 +1578,11 @@ def main(argv=None) -> int:
             p = out / name
             if not p.exists() or p.read_text(encoding="utf-8") != text:
                 bad.append(name)
+        stray = sorted(p.name for p in out.glob("*.json") if p.name not in files and p.name not in EXTERNAL)
+        if stray:
+            print("vector files no generator writes (add them to gen_vectors.EXTERNAL): " + ", ".join(stray),
+                  file=sys.stderr)
+            return 1
         if bad:
             print("vectors out of date (run python tools/gen_vectors.py): " + ", ".join(bad), file=sys.stderr)
             return 1

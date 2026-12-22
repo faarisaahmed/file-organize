@@ -3,12 +3,23 @@ writer job (sift.db.writer) or a test transaction, read helpers on any connectio
 
 `set_flags(conn, file_id)` is the ONLY writer of derived values (files.best_date, has_*, cats, junk_name,
 smart_title; doc_text.title and doc_text.labels). It is called by every helper that changes one of its inputs.
+
+FTS write coalescing (docs/V2-PLAN.md §8, W3-MAC): every UPDATE of doc_text runs a trigger that removes and re-adds the
+whole row in both FTS tables, so its cost is the size of the file's text, not of the change. `set_flags(conn, id, doc)`
+therefore takes the stage-owned columns that are about to be written, derives from the new text first, and writes the
+columns that really differ, title and labels included, in ONE statement (none when nothing differs). A caller that
+changes several inputs (apply_result) writes its segments and labels with `flags=False` and calls set_flags once.
+
+Meaning vectors (`embeddings`, §7.4): `set_embeddings` replaces a file's rows; a private file keeps none; when a file's
+text, name or title changes, its `embed` task (if it has one) runs again. The ids whose vectors a job changed are
+collected per thread (`note_vectors`) and handed out by the writer after the commit (`take_vector_changes`).
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
 from typing import Any, Iterable, Optional
@@ -25,11 +36,14 @@ DERIVED_DOC = frozenset({"title", "labels", "tags"})
 SEGMENT_COLS = ("content", "ocr", "transcript", "symbol")
 SEG_FIELDS = ("char_start", "char_end", "t_start", "t_end", "page", "line", "box", "symbol")
 LABEL_SOURCES = ("vision", "mobileclip", "rule")
+EMBED_STAGE = "embed"
+EMBED_TEXT = frozenset({"name", "title", "content", "ocr", "transcript"})   # a change re-queues the embed task
 _TAG_BAD = re.compile(r'["\x00-\x1f\x7f]')
 _UPSERT_COLS = tuple(c for c in FILE_COLUMNS if c not in ("id", "folder", "name_key", "best_date", "first_seen",
                                                            "has_text", "has_ocr", "has_speech", "cats",
                                                            "smart_title", "junk_name"))
 _tz: Optional[str] = None
+_vectors = threading.local()
 
 
 def set_timezone(tz: Optional[str]) -> None:
@@ -95,9 +109,8 @@ def upsert_file(conn, rec: dict) -> int:
             conn.execute(f"UPDATE files SET {', '.join(f'{k} = ?' for k in upd)} WHERE id = ?",
                          list(upd.values()) + [fid])
     f = conn.execute("SELECT name, rel_path FROM files WHERE id = ?", (fid,)).fetchone()
-    if row is None or row["name"] != f["name"] or row["rel_path"] != f["rel_path"]:
-        _write_doc(conn, fid, {"name": _ids.name_text(f["name"]), "path": _ids.path_text(_rel_folder(f["rel_path"]))})
-    set_flags(conn, fid)
+    renamed = row is None or row["name"] != f["name"] or row["rel_path"] != f["rel_path"]
+    set_flags(conn, fid, _name_doc(f["name"], f["rel_path"]) if renamed else None)
     return fid
 
 
@@ -118,11 +131,13 @@ def insert_file(conn, rec: dict) -> tuple[int, dict]:
     return fid, f
 
 
-def _write_doc(conn, file_id: int, cols: dict) -> None:
-    names = list(cols)
-    conn.execute(f"INSERT INTO doc_text(file_id, {', '.join(names)}) VALUES (?, {_qs(len(names))}) "
-                 f"ON CONFLICT(file_id) DO UPDATE SET {', '.join(f'{n} = excluded.{n}' for n in names)}",
-                 [file_id] + [cols[n] for n in names])
+def _name_doc(name: str, rel_path: str) -> dict:
+    return {"name": _ids.name_text(name), "path": _ids.path_text(_rel_folder(rel_path))}
+
+
+def clean_doc(cols: dict) -> dict:
+    """Stage columns as they are stored: None -> '', without the snippet markers \\x02/\\x03."""
+    return {k: _strip_markers(v or "") for k, v in cols.items()}
 
 
 def set_doc(conn, file_id: int, **cols: str) -> None:
@@ -136,11 +151,11 @@ def set_doc(conn, file_id: int, **cols: str) -> None:
         raise ValueError(f"unknown doc_text columns {sorted(unknown)}")
     if not cols:
         return
-    _write_doc(conn, file_id, {k: _strip_markers(v or "") for k, v in cols.items()})
-    set_flags(conn, file_id)
+    set_flags(conn, file_id, clean_doc(cols))
 
 
-def set_segments(conn, file_id: int, col: str, segs: list[dict]) -> None:
+def set_segments(conn, file_id: int, col: str, segs: list[dict], *, flags: bool = True) -> None:
+    """Replace the segments of one column. `flags=False`: the caller calls set_flags itself afterwards."""
     if col not in SEGMENT_COLS:
         raise ValueError(f"unknown segment col {col!r}")
     conn.execute("DELETE FROM segments WHERE file_id = ? AND col = ?", (file_id, col))
@@ -153,11 +168,13 @@ def set_segments(conn, file_id: int, col: str, segs: list[dict]) -> None:
                      s.get("page"), s.get("line"), box, s.get("symbol")))
     conn.executemany("INSERT OR REPLACE INTO segments(file_id, col, char_start, char_end, t_start, t_end, page, line, "
                      "box, symbol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
-    set_flags(conn, file_id)
+    if flags:
+        set_flags(conn, file_id)
 
 
-def set_labels(conn, file_id: int, labels: list[dict], source: str) -> None:
-    """Replace `source`'s labels of the file (top labels.maxPerFile by confidence); keeps `dismissed`."""
+def set_labels(conn, file_id: int, labels: list[dict], source: str, *, flags: bool = True) -> None:
+    """Replace `source`'s labels of the file (top labels.maxPerFile by confidence); keeps `dismissed`.
+    `flags=False`: the caller calls set_flags itself afterwards."""
     if source not in LABEL_SOURCES:
         raise ValueError(f"unknown label source {source!r}")
     max_n = int(_shared.C(None, "labels.maxPerFile", 8))
@@ -171,16 +188,19 @@ def set_labels(conn, file_id: int, labels: list[dict], source: str) -> None:
         conn.execute("INSERT INTO file_labels(file_id, label, confidence, source, dismissed) VALUES (?, ?, ?, ?, 0) "
                      "ON CONFLICT(file_id, label) DO UPDATE SET confidence = excluded.confidence, "
                      "source = excluded.source", (file_id, lab, conf, source))
-    set_flags(conn, file_id)
+    if flags:
+        set_flags(conn, file_id)
 
 
-def derive_inputs(conn, file_id: int) -> Optional[tuple[dict, dict, dict, list]]:
+def derive_inputs(conn, file_id: int, doc: Optional[dict] = None) -> Optional[tuple[dict, dict, dict, list]]:
+    """What core.derive.derive needs. `doc`: the file's {content, ocr, transcript} when the caller already has them."""
     f = conn.execute("SELECT * FROM files WHERE id = ?", (file_id,)).fetchone()
     if f is None:
         return None
     f = dict(f)
-    d = conn.execute("SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?", (file_id,)).fetchone()
-    doc = dict(d) if d else {"content": "", "ocr": "", "transcript": ""}
+    if doc is None:
+        d = conn.execute("SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?", (file_id,)).fetchone()
+        doc = dict(d) if d else {"content": "", "ocr": "", "transcript": ""}
     segs: dict[str, list] = {}
     for s in conn.execute("SELECT col, char_start, char_end, t_start, t_end, page, line, box, symbol FROM segments "
                           "WHERE file_id = ? AND col IN ('ocr', 'symbol') ORDER BY col, char_start", (file_id,)):
@@ -193,24 +213,74 @@ def derive_inputs(conn, file_id: int) -> Optional[tuple[dict, dict, dict, list]]
     return f, doc, segs, labels
 
 
-def set_flags(conn, file_id: int) -> None:
-    """Recompute and write every derived value of one file (pure computation: core.derive.derive)."""
-    inp = derive_inputs(conn, file_id)
+def set_flags(conn, file_id: int, doc: Optional[dict] = None) -> frozenset:
+    """Recompute every derived value of one file (pure computation: core.derive.derive) and write it together with
+    `doc`, the stage-owned doc_text columns to set now (already clean, see clean_doc): the files row when a derived
+    value differs, and doc_text in one statement holding only the columns that differ. Returns those columns."""
+    doc = dict(doc or {})
+    names = list(dict.fromkeys(("content", "ocr", "transcript", "title", "labels", *doc)))
+    cur = conn.execute(f"SELECT {', '.join(names)} FROM doc_text WHERE file_id = ?", (file_id,)).fetchone()
+    text = {c: doc.get(c, cur[c] if cur is not None else "") for c in ("content", "ocr", "transcript")}
+    inp = derive_inputs(conn, file_id, text)
     if inp is None:
-        return
-    f, doc, segs, labels = inp
-    out = _derive.derive(f, doc, segs, labels, None, _tz)
-    conn.execute("UPDATE files SET best_date = ?, has_text = ?, has_ocr = ?, has_speech = ?, cats = ?, junk_name = ?, "
-                 "smart_title = ? WHERE id = ?",
-                 (out["best_date"], out["has_text"], out["has_ocr"], out["has_speech"], out["cats"], out["junk_name"],
-                  out["smart_title"], file_id))
-    exists = conn.execute("SELECT title, labels FROM doc_text WHERE file_id = ?", (file_id,)).fetchone()
-    if exists is None:
-        _write_doc(conn, file_id, {"name": _ids.name_text(f["name"]), "path": _ids.path_text(_rel_folder(f["rel_path"])),
-                                   "title": out["doc_title"], "labels": out["doc_labels"]})
-    elif exists["title"] != out["doc_title"] or exists["labels"] != out["doc_labels"]:
-        conn.execute("UPDATE doc_text SET title = ?, labels = ? WHERE file_id = ?",
-                     (out["doc_title"], out["doc_labels"], file_id))
+        return frozenset()
+    f, _doc, segs, labels = inp
+    out = _derive.derive(f, text, segs, labels, None, _tz)
+    derived = {k: out[k] for k in ("best_date", "has_text", "has_ocr", "has_speech", "cats", "junk_name", "smart_title")}
+    if any(f[k] != v for k, v in derived.items()):
+        conn.execute(f"UPDATE files SET {', '.join(f'{k} = ?' for k in derived)} WHERE id = ?",
+                     [*derived.values(), file_id])
+    new = {**doc, "title": out["doc_title"], "labels": out["doc_labels"]}
+    if cur is None:
+        diff = {**_name_doc(f["name"], f["rel_path"]), **new}
+        conn.execute(f"INSERT INTO doc_text(file_id, {', '.join(diff)}) VALUES (?, {_qs(len(diff))})",
+                     [file_id, *diff.values()])
+    else:
+        diff = {k: v for k, v in new.items() if cur[k] != v}
+        if diff:
+            conn.execute(f"UPDATE doc_text SET {', '.join(f'{k} = ?' for k in diff)} WHERE file_id = ?",
+                         [*diff.values(), file_id])
+    if f["sensitivity"]:
+        # names-only (§7.7): no vectors, whoever made the file private
+        if conn.execute("DELETE FROM embeddings WHERE file_id = ?", (file_id,)).rowcount:
+            note_vectors((file_id,))
+    elif EMBED_TEXT & diff.keys() or f["junk_name"] != out["junk_name"]:
+        requeue_embed(conn, file_id)
+    return frozenset(diff)
+
+# --------------------------------------------------------------------------- meaning vectors
+
+
+def requeue_embed(conn, file_id: int) -> None:
+    """The text, name or title of a file changed: its embed task (when it has one) runs again. A running or reserved
+    one is reset too (new updated_at), so a result computed from the old text is discarded; a blocked one stays blocked."""
+    conn.execute("UPDATE tasks SET state = CASE state WHEN 5 THEN 5 ELSE 0 END, attempts = 0, not_before = 0, "
+                 "error = CASE state WHEN 5 THEN error END, updated_at = ? WHERE file_id = ? AND stage = ?",
+                 (_now(), file_id, EMBED_STAGE))
+
+
+def set_embeddings(conn, file_id: int, rows: list[dict], model: str) -> int:
+    """Replace the file's vectors of `model`. rows: [{col, charStart, charEnd (code points), vec: float16 LE bytes}]."""
+    conn.execute("DELETE FROM embeddings WHERE file_id = ? AND model = ?", (file_id, model))
+    conn.executemany("INSERT INTO embeddings(file_id, col, char_start, char_end, model, vec) VALUES (?, ?, ?, ?, ?, ?)",
+                     [(file_id, str(r["col"]), int(r["charStart"]), int(r["charEnd"]), model, bytes(r["vec"]))
+                      for r in rows or []])
+    note_vectors((file_id,))
+    return len(rows or [])
+
+
+def note_vectors(ids: Iterable[int]) -> None:
+    s = getattr(_vectors, "ids", None)
+    if s is None:
+        s = _vectors.ids = set()
+    s.update(int(i) for i in ids)
+
+
+def take_vector_changes() -> set[int]:
+    """The files whose vectors changed on this thread since the last call (the writer calls it after each commit)."""
+    s = getattr(_vectors, "ids", None) or set()
+    _vectors.ids = set()
+    return s
 
 
 def enqueue(conn, file_id: int, stages: dict[str, int], args: Optional[dict[str, dict]] = None,
@@ -264,6 +334,7 @@ def delete_files(conn, ids: Iterable[int]) -> None:
     ids = list(ids)
     if ids:
         conn.execute(f"DELETE FROM files WHERE id IN ({_qs(len(ids))})", ids)
+        note_vectors(ids)
 
 
 def move_file_row(conn, file_id: int, root_id: int, rel_path: str, path: str, status: str = "ok") -> None:
@@ -272,8 +343,7 @@ def move_file_row(conn, file_id: int, root_id: int, rel_path: str, path: str, st
     conn.execute("UPDATE files SET root_id = ?, rel_path = ?, path = ?, folder = ?, name = ?, name_key = ?, status = ?, "
                  "missing_since = CASE WHEN ? = 'ok' THEN NULL ELSE missing_since END WHERE id = ?",
                  (root_id, rel_path, path, _folder_of(path), name, _naming.name_key(name), status, status, file_id))
-    _write_doc(conn, file_id, {"name": _ids.name_text(name), "path": _ids.path_text(_rel_folder(rel_path))})
-    set_flags(conn, file_id)
+    set_flags(conn, file_id, _name_doc(name, rel_path))
 
 
 def file_row(conn, id: int) -> FileRow:

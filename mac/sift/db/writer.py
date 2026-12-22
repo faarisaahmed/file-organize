@@ -6,6 +6,9 @@ SAVEPOINT (an exception rolls back only that item and is set on its future). Bat
 queue and forces a commit within 50 ms. Urgent items stay FIFO among themselves (two quick user writes, e.g.
 tagFiles then untagFiles, are applied in the order they were submitted): they live in their own queue, which is
 always drained before the normal one. Futures resolve only after their transaction committed.
+
+`on_vectors(fn)`: `fn(ids)` is called on the writer thread after every commit that changed meaning vectors
+(repo.note_vectors), so the search service's matrix never reads a row before it is visible to the readers.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ from concurrent.futures import Future
 from typing import Any, Callable, TypeVar
 
 from sift import constants, log
+from sift.db import repo
 
 T = TypeVar("T")
 _LOG = log.get("writer")
@@ -42,6 +46,7 @@ class Writer:
         self._thread: threading.Thread | None = None
         self._stopping = False
         self._busy = False
+        self._on_vectors: list[Callable[[set[int]], None]] = []
         self.commits = 0
         self.items = 0
 
@@ -87,6 +92,10 @@ class Writer:
 
     def run(self, fn: Callable[[sqlite3.Connection], T], *, urgent: bool = True, timeout: float = 30.0) -> T:
         return self.submit(fn, urgent=urgent).result(timeout)
+
+    def on_vectors(self, fn: Callable[[set[int]], None]) -> None:
+        """Register a listener (kept for the writer's life; it must return quickly)."""
+        self._on_vectors.append(fn)
 
     def queued(self) -> int:
         with self._cv:
@@ -158,9 +167,16 @@ class Writer:
                 conn.execute("ROLLBACK")
             except sqlite3.Error:
                 pass
+            repo.take_vector_changes()
             for fut, _, _ in done:
                 fut.set_exception(e)
             return
+        vectors = repo.take_vector_changes()
+        for fn in self._on_vectors if vectors else ():
+            try:
+                fn(vectors)
+            except Exception as e:  # noqa: BLE001 - a listener must never break the writer
+                _LOG.warning("vector listener failed: %s", log.exc_summary(e))
         if self.on_commit is not None:
             try:
                 self.on_commit(n)
@@ -205,6 +221,9 @@ class ReadOnlyWriter:
 
     def run(self, fn: Callable[[sqlite3.Connection], T], *, urgent: bool = True, timeout: float = 30.0) -> T:
         raise self._error()
+
+    def on_vectors(self, fn: Callable[[set[int]], None]) -> None:
+        pass
 
     def queued(self) -> int:
         return 0

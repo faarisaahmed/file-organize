@@ -1,13 +1,15 @@
-// DOM helpers shared by the P11 views (docs/SPEC.md §3.5, §3.6, §3.12, §3.13). Owner: P11.
+// DOM helpers shared by the file views (docs/V2-PLAN.md §3.5.2, §3.5.6, §3.5.7; docs/SPEC.md §3.13). Owner: W2-RESULTS
+// (was P11): titles and the smart-title marker, highlighting, thumbnails, mini text previews, code lines, menus.
 // Imported lazily by views only in the page; module top level touches no DOM so Node can import the views.
 
-import { h, icon, clear } from '../../dom.js';
+import { h, icon, clear, setMarkedHtml } from '../../dom.js';
 import { cpToUtf16 } from '../../../engine/core/cp.js';
-import { tileFit, imageHasPlainEdges } from '../../thumbfit.js';
+import { tileFit, imageHasPlainEdges, isPage } from '../../thumbfit.js';
+import { kindTile } from '../../kinds.js';
 
 /** files.kind → sprite glyph (§3.11: kinds are told apart by icon, not colour). */
 export const KIND_ICON = Object.freeze({
-  image: 'photo', design: 'photo', video: 'video', audio: 'audio', pdf: 'pdf', document: 'doc', presentation: 'doc',
+  image: 'photo', design: 'photo', video: 'video', audio: 'audio', pdf: 'pdf', document: 'doc', presentation: 'slides',
   ebook: 'doc', text: 'doc', spreadsheet: 'sheet', code: 'code', data: 'code', archive: 'archive', email: 'email',
   font: 'text', app: 'folder', folder: 'folder', other: 'doc',
 });
@@ -16,16 +18,25 @@ export const KIND_ICON = Object.freeze({
 export const REASON_ICON = Object.freeze({
   filename: 'search', title: 'text', tag: 'tag', label: 'photo', folder: 'folder', code: 'code', page: 'pdf',
   text: 'doc', meta: 'filter', photo_text: 'text', screenshot_text: 'text', scan_page: 'pdf', video_text: 'video',
-  speech: 'wave',
+  speech: 'waveform', meaning: 'sparkle', looks: 'eye',
 });
 
 export function kindIcon(kind, opts) { return icon(KIND_ICON[kind] || 'doc', opts); }
 export function reasonIcon(kind, opts) { return icon(REASON_ICON[kind] || 'search', opts); }
 
-/** Line 1 of a hit (§3.5): the smart title in quotes for junk names, else the file name. */
+/** True when the shown title was made by Sift (a junk file name with a smart title). */
+export function isSmart(hit) { return Boolean(hit && hit.junkName && hit.smartTitle); }
+
+/** Line 1 of a hit: the smart title for junk names (no quotes; smartMark() marks it), else the file name. */
 export function titleOf(hit) {
-  if (hit && hit.junkName && hit.smartTitle) return `“${hit.smartTitle}”`;
-  return (hit && hit.name) || '';
+  return isSmart(hit) ? hit.smartTitle : (hit && hit.name) || '';
+}
+
+export const SMART_TIP = "Sift named this from what's inside";
+/** The small sparkle that marks a smart title, with its tooltip. Null for a file shown under its own name. */
+export function smartMark(hit) {
+  if (!isSmart(hit)) return null;
+  return h('span', { class: 'smart-mark', role: 'img', 'aria-label': SMART_TIP, title: SMART_TIP }, icon('sparkle'));
 }
 
 function foldChar(ch) {
@@ -133,12 +144,22 @@ export function invalidateThumbnails(ids) {
     }
   }
   for (const k of [...FAILED.keys()]) if (!set || set.has(k.split(':')[0])) FAILED.delete(k);
+  for (const k of [...TEXTS.keys()]) if (!set || set.has(k.split(':')[0])) TEXTS.delete(k);
 }
 
-/** <span class="thumb"> with the kind icon, replaced by the thumbnail when it arrives. */
+/** The thumbnail URL when it is already loaded (no request), else null. */
+function readyThumbnail(id, size) {
+  const e = THUMBS.get(id + ':' + size);
+  return (e && e.url) || null;
+}
+
+/** <span class="thumb"> with the kind tile (§3.5.2), replaced by the thumbnail when it arrives. */
 export function thumbBox(engine, hit, size, cls = 'thumb') {
-  const box = h('span', { class: cls, 'aria-hidden': 'true', 'data-kind': hit.kind }, kindIcon(hit.kind, { class: 'thumb-icon' }));
-  if (box.classList.contains('thumb-l')) {
+  const large = /(^|\s)thumb-l(\s|$)/.test(cls);
+  const box = h('span', { class: cls, 'aria-hidden': 'true', 'data-kind': hit.kind },
+    kindTile(hit, large ? 72 : /(^|\s)thumb-s(\s|$)/.test(cls) ? 32 : 44));
+  if (isPage(hit) && hit.hasThumb) box.classList.add('is-page');
+  if (large) {
     // grid tiles: text-heavy pictures are fitted inside the tile, photos fill it (thumbfit.js)
     box.dataset.fit = tileFit(hit);
     if (box.dataset.fit === 'contain') box.classList.add('fit-contain');
@@ -156,6 +177,8 @@ export function fillThumb(engine, box) {
   box.dataset.thumbDone = '1';
   const id = Number(box.dataset.thumbId);
   const size = Number(box.dataset.thumbSize);
+  const ready = readyThumbnail(id, size);            // seen before: no fade, so rebuilt rows never flicker
+  if (ready) { showThumb(box, id, size, ready, false); return; }
   thumbnail(engine, id, size).then((url) => {
     if (!url && box.isConnected && !box.dataset.thumbRetry) {
       // one more try for a box still on screen: the first render may have outlasted render.waitSec (a video poster
@@ -164,19 +187,121 @@ export function fillThumb(engine, box) {
       setTimeout(() => { if (box.isConnected) { delete box.dataset.thumbDone; fillThumb(engine, box); } }, FAILED_RETRY_MS + 100);
       return;
     }
-    if (!url || !box.isConnected) return;
-    const img = h('img', { alt: '', decoding: 'async', draggable: 'false' });
-    img.addEventListener('load', () => {
-      clear(box);
-      if (box.dataset.fit === 'auto' && imageHasPlainEdges(img)) box.classList.add('fit-contain');
-      box.appendChild(img);
-      // grid tiles: a play badge on video frames, so a video reads as a video even when its frame is plain
-      if (box.dataset.kind === 'video' && box.classList.contains('thumb-l')) box.appendChild(h('span', { class: 'thumb-play' }, icon('play')));
-      box.classList.add('has-img');
-    }, { once: true });
-    img.addEventListener('error', () => thumbnailFailed(id, size), { once: true });
-    img.src = url;
+    if (url && box.isConnected) showThumb(box, id, size, url, true);
   });
+}
+
+function showThumb(box, id, size, url, fade) {
+  const img = h('img', { alt: '', decoding: fade ? 'async' : 'sync', draggable: 'false', class: fade ? 'fade-in' : null });
+  img.addEventListener('load', () => {
+    clear(box);
+    if (box.dataset.fit === 'auto' && imageHasPlainEdges(img)) box.classList.add('fit-contain');
+    if (box.classList.contains('is-page')) box.classList.toggle('is-wide', img.naturalWidth > img.naturalHeight);
+    box.appendChild(img);
+    box.classList.add('has-img');
+  }, { once: true });
+  img.addEventListener('error', () => thumbnailFailed(id, size), { once: true });
+  img.src = url;
+}
+
+// ------------------------------------------------------------------ text for mini previews and code lines
+// First characters of files, cached per (id, limit); dropped by invalidateThumbnails() like the pictures.
+const TEXTS = new Map();           // 'id:limit' → Promise<string>
+const MAX_TEXTS = 300;
+
+/** The first `limit` characters of a file's text ('' when it has none or it cannot be read). */
+export function fileText(engine, id, limit) {
+  const key = `${id}:${limit}`;
+  const hit = TEXTS.get(key);
+  if (hit) { TEXTS.delete(key); TEXTS.set(key, hit); return hit; }
+  const p = Promise.resolve().then(() => engine.getText(id, { col: 'content', limit }))
+    .then((r) => (r && r.text) || '', () => { TEXTS.delete(key); return ''; });
+  TEXTS.set(key, p);
+  while (TEXTS.size > MAX_TEXTS) TEXTS.delete(TEXTS.keys().next().value);
+  return p;
+}
+
+const CODE_LINE_CHARS = 40000;     // a match further down keeps the symbol name instead of the source line
+
+/** Line `n` (1-based) of a code file, without its indentation; '' when it lies beyond the first 40,000 characters. */
+export async function sourceLine(engine, id, n) {
+  if (!(n >= 1)) return '';
+  const text = await fileText(engine, id, CODE_LINE_CHARS);
+  const lines = text.split('\n');
+  if (n > lines.length || (n === lines.length && text.length >= CODE_LINE_CHARS)) return '';
+  return lines[n - 1].trim();
+}
+
+const plainText = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * The line of `text` that shows a match on part of a symbol ('parse' in parseManifest): the first line where a word sits
+ * inside a longer identifier, else where it starts a word, else where it occurs at all. Pure; exported for tests.
+ * @returns {{line:number, text:string}|null} 1-based
+ */
+export function findCodeLine(text, words) {
+  const want = [...new Set((words || []).map((w) => plainText(w).replace(/[*"]/g, '').trim().toLowerCase()).filter(Boolean))];
+  if (!want.length) return null;
+  let best = null; let rank = 3;
+  const lines = String(text || '').split('\n');
+  for (let n = 0; n < lines.length && rank > 0; n++) {
+    const s = plainText(lines[n]);
+    const low = s.toLowerCase();
+    for (const w of want) {
+      for (let at = low.indexOf(w); at >= 0; at = low.indexOf(w, at + 1)) {
+        const before = s[at - 1] || ''; const first = s[at]; const after = s[at + w.length] || '';
+        const starts = !/[\p{L}\p{N}]/u.test(before) || (/\p{Lu}/u.test(first) && !/\p{Lu}/u.test(before));
+        const ends = !/\p{Ll}/u.test(after);
+        const r = !starts ? 2 : ends && (/[\p{L}\p{N}_]/u.test(before) || /[\p{L}\p{N}_]/u.test(after)) ? 0 : 1;
+        if (r < rank) { rank = r; best = { line: n + 1, text: lines[n].trim() }; }
+      }
+    }
+  }
+  return best;
+}
+
+/** The line of a marked snippet that holds its first <mark>, trimmed, with balanced marks ('' without a mark). */
+export function markedLine(html) {
+  const s = String(html || '');
+  const at = s.indexOf('<mark>');
+  if (at < 0) return '';
+  const a = s.lastIndexOf('\n', at) + 1;
+  const e = s.indexOf('\n', at);
+  let line = s.slice(a, e < 0 ? s.length : e).trim();
+  const open = line.split('<mark>').length - line.split('</mark>').length;
+  if (open > 0) line += '</mark>';
+  return line;
+}
+
+/**
+ * The source line of a 'code' reason with its line number, in mono: "12  def parse_invoice(text):". The match in the
+ * text shows at once from the snippet; a symbol match (whose snippet is index text, not source) shows the symbol and
+ * is replaced by the line itself when getText answers. A match on part of a symbol has no line number: the line is
+ * looked up in the text.
+ */
+export function codeLine(engine, hit, terms) {
+  const r = hit.reason || {};
+  const src = h('span', { class: 'code-src' });
+  const number = (n) => h('span', { class: 'code-no' }, String(n));
+  const el = h('span', { class: 'code-line' }, r.line != null ? number(r.line) : null, src);
+  const plain = r.col !== 'symbols' ? markedLine(r.snippetHtml) : '';
+  if (plain) setMarkedHtml(src, plain);
+  else {
+    src.appendChild(highlightTerms(r.symbol || '', terms));
+    if (r.line != null) {
+      sourceLine(engine, hit.id, r.line).then((line) => { if (line) { clear(src); src.appendChild(highlightTerms(line, terms)); } });
+    } else {
+      const words = [r.symbol, ...(terms || [])].filter(Boolean);
+      fileText(engine, hit.id, CODE_LINE_CHARS).then((text) => {
+        const found = findCodeLine(text, words);
+        if (!found) return;
+        clear(src);
+        src.appendChild(highlightTerms(found.text, words));
+        el.insertBefore(number(found.line), src);
+      });
+    }
+  }
+  return el;
 }
 
 // ------------------------------------------------------------------ floating menus and popovers
@@ -205,22 +330,26 @@ export function place(el, rect, opts = {}) {
 }
 
 /**
- * A small menu anchored to a button: items [{label, run, danger?, cap?, hidden?, checked?}] or 'sep'.
+ * A small menu anchored to a button (the kit's .menu, §3.5.1): items [{label, run, icon?, danger?, hidden?, checked?,
+ * disabled?, title?, key?}] or 'sep'. Items with `checked` are radio items with a check mark column.
  * Arrow keys move, Enter runs, Esc / outside click close; focus returns to the anchor.
  */
 export function menu(anchor, items, opts = {}) {
+  if (openMenu && openMenu.anchor === anchor) { closeMenu(); return null; }      // a second click closes it
   closeMenu();
   const list = items.filter((it) => it === 'sep' || (it && !it.hidden));
-  const el = h('div', { class: 'p11-menu', role: 'menu', 'aria-label': opts.label || 'Menu' });
+  const el = h('div', { class: 'menu cm-menu', role: 'menu', 'aria-label': opts.label || 'Menu' });
   const buttons = [];
   for (const it of list) {
-    if (it === 'sep') { el.appendChild(h('div', { class: 'p11-menu-sep', role: 'separator' })); continue; }
+    if (it === 'sep') { el.appendChild(h('div', { class: 'menu-sep', role: 'separator' })); continue; }
+    const radio = it.checked !== undefined;
     const b = h('button', {
-      type: 'button', role: it.checked !== undefined ? 'menuitemradio' : 'menuitem', class: it.danger ? 'danger' : null,
-      'aria-checked': it.checked !== undefined ? String(Boolean(it.checked)) : null, tabindex: '-1',
-    }, it.icon ? icon(it.icon) : null, h('span', null, it.label));
+      type: 'button', role: radio ? 'menuitemradio' : 'menuitem', class: ['menu-item', it.danger && 'danger'],
+      'aria-checked': radio ? String(Boolean(it.checked)) : null, tabindex: '-1', disabled: Boolean(it.disabled), title: it.title || null,
+    }, radio ? h('span', { class: 'menu-check', 'aria-hidden': 'true' }, it.checked ? icon('check') : null) : null,
+    it.icon ? icon(it.icon) : null, h('span', null, it.label), it.key ? h('span', { class: 'menu-key' }, it.key) : null);
     b.addEventListener('click', (ev) => { ev.stopPropagation(); closeMenu(); try { it.run && it.run(anchor); } catch (e) { console.warn(e); } });
-    buttons.push(b);
+    if (!it.disabled) buttons.push(b);
     el.appendChild(b);
   }
   const onDoc = (ev) => { if (!el.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) closeMenu(); };
@@ -235,11 +364,12 @@ export function menu(anchor, items, opts = {}) {
       ev.preventDefault(); ev.stopPropagation(); closeMenu(); anchor.focus();
     } else if (ev.key === 'Tab') { closeMenu(); }
   });
+  el.style.setProperty('--origin', opts.alignRight ? 'top right' : 'top left');
   document.body.appendChild(el);
   place(el, anchor.getBoundingClientRect(), opts);
   anchor.setAttribute('aria-expanded', 'true');
   const m = {
-    el,
+    el, anchor,
     close() {
       document.removeEventListener('mousedown', onDoc, true);
       el.remove();

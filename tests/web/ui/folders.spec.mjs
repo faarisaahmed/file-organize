@@ -137,7 +137,7 @@ test('Settings and Activity: the open question in words, Review, the skip line, 
   const act = page.locator('.activity-sheet');
   await expect(act.locator('[data-row="names"]')).toContainText('Finding files… 5,250');
   await expect(act.locator('[data-row="names"]')).toContainText('Skipped 81,006 files in 412 folders');
-  await expect(act.locator('.src-state')).toHaveText('Large folder: waiting for your OK');
+  await expect(act.locator('.src-row .state-chip')).toHaveText('Large folder: waiting for your OK');
   await shoot(page, '5-activity');
   await act.getByRole('button', { name: 'Review Code' }).click();
   await expect(sheet(page)).toBeVisible();

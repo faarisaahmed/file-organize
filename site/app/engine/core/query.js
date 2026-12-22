@@ -10,7 +10,7 @@
 //   * Nothing ever throws.
 //
 // All indexes (chip spans, MAX_QUERY_CHARS, lengths) are Unicode code points, as in Python.
-import { parsePeriod, MONTHS } from './dates.js';
+import { parsePeriod, ymd, MONTHS, WEEKDAYS, SEASONS } from './dates.js';
 import { resolveAlias, displayName } from './lang.js';
 import {
   PY_WS, pyIsSpace, pyStrip, pyLStrip, pyRStrip, pySplit, casefold, foldMarks, cps, pyIntDigits, asciiDigits,
@@ -92,6 +92,26 @@ export const MIN_PREFIX = 3;
 const NEAR_RE = /^NEAR(?:\/(\p{Nd}{1,3}))?$/u;
 const OPERATOR_WORDS = new Set(['OR', '|', '||', 'AND', '&&', '&', 'NOT']);
 const UNITS = ['day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years'];
+
+// Natural phrases (v2, docs/V2-PLAN.md W3-QUERY). Each becomes a natural chip whose `raw` is the whole phrase, so a chip
+// never depends on its neighbours: the search field may reorder chips and words without changing what they mean.
+const NUMBER_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const MONTH_NAMES = [...Object.keys(MONTHS).filter((m) => m.length > 3 && m !== 'sept'), 'may'];
+const TYPE_WORDS = {
+  pdfs: ['type', 'pdf'], spreadsheets: ['type', 'spreadsheet'], slides: ['type', 'presentation'],
+  slideshows: ['type', 'presentation'], presentations: ['type', 'presentation'],
+  screenshots: ['is', 'screenshot'], recordings: ['is', 'recording'],
+};
+// '<word> files' (and '<language> scripts'). Only languages people name this way: 'case files' and 'harbour files' are words
+const FILE_WORDS = ['pdf', 'text', 'audio', 'video', 'image', 'zip'];
+const LANG_WORDS = ['python', 'javascript', 'typescript', 'java', 'kotlin', 'swift', 'rust', 'ruby', 'go', 'golang', 'php', 'perl',
+  'html', 'css', 'sql', 'c++', 'c#', 'json', 'yaml', 'bash', 'shell', 'lua', 'scala', 'haskell', 'matlab',
+  'markdown', 'xml', 'csv', 'dart'];
+const SIZE_WORDS = { big: ['big', 4], large: ['big', 4], huge: ['huge', 20] };      // the largest 1/4 and 1/20 of their kind
+const SIZED_WORDS = ['photos', 'pictures', 'images', 'videos', 'movies', 'documents', 'archives'];
+const FILE_NAME = /^[^:]*[^.:]\.[a-z][a-z0-9]{1,4}$/;
+const YEAR = /^[0-9]{4}$/;
+const capital = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);      // ASCII words only
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const has = (o, k) => k !== null && k !== undefined && own(o, k);
@@ -513,8 +533,11 @@ function makeFilterUnsafe(key, value, ctx, raw, span, tagValues) {
 
 // --------------------------------------------------------------------------- parser
 class Parser {
-  constructor(Q, toks, ctx, naturalDates, chips) {
+  constructor(Q, toks, ctx, naturalDates, chips, typing = false) {
     this.Q = Q;
+    this.typing = typing;
+    // a query that holds a file name is looked up as typed: 'in 2023 report.docx' is a name, not a year and a word
+    this.hasFileName = toks.some((t) => t[0] === 'word' && t[2] === null && FILE_NAME.test(t[1].toLowerCase()));
     this.toks = toks; this.i = 0;
     this.ctx = ctx;
     this.naturalDates = naturalDates;
@@ -655,6 +678,156 @@ class Parser {
     return new Filter('date', '(f.best_date >= ? AND f.best_date < ?)', [per[0], per[1]], chip('date', phrase, label, raw, span, true));
   }
 
+  // -- natural phrases (v2). `k` are absolute token indexes; every *At returns the index after what it read.
+  wordAt(k) {
+    const t = this.toks[k];
+    return t !== undefined && t[0] === 'word' && t[2] === null ? t[1].toLowerCase() : null;
+  }
+
+  /** A date phrase at token k -> [parsePeriod value, label, end] or null. After a link word ('in', 'from', 'since',
+   * 'before', 'after') also a year, after in/from/since a month, after from/since a weekday. */
+  periodAt(k, link = null) {
+    const start = k;
+    if (link && this.wordAt(k) === 'the') k += 1;
+    const w0 = this.wordAt(k), w1 = this.wordAt(k + 1), w2 = this.wordAt(k + 2);
+    let value = null, n = 0;
+    if (w0 === null) return null;
+    if (k > start && w0 !== 'last' && w0 !== 'past') return null;
+    if ((w0 === 'last' || w0 === 'past') && w1 && /^[0-9]{1,4}$/.test(w1) && UNITS.includes(w2)) {
+      value = `last-${w1}-${w2}`; n = 3;
+    } else if (['this', 'last', 'past'].includes(w0) && ['week', 'month', 'year'].includes(w1)) {
+      value = `${w0}-${w1}`; n = 2;
+    } else if (w0 === 'today' || w0 === 'yesterday') {
+      value = w0; n = 1;
+    } else if (w0 === 'this' && w1 === 'morning') {
+      value = 'this-morning'; n = 2;
+    } else if ((w0 === 'this' || w0 === 'last') && has(SEASONS, w1)) {
+      value = `${w0}-${w1}`; n = 2;
+    } else if (w0 === 'last' && has(WEEKDAYS, w1)) {
+      value = `last-${w1}`; n = 2;
+    } else if (w2 === 'ago' && UNITS.includes(w1) && this.number(w0)) {
+      value = `${this.number(w0)}-${w1}-ago`; n = 3;
+    } else if ((own(MONTHS, w0) || own(SEASONS, w0)) && w1 && YEAR.test(w1)) {
+      value = `${w0}-${w1}`; n = 2;
+    } else if ((link === 'in' || link === 'from' || link === 'since') && MONTH_NAMES.includes(w0)) {
+      value = `${w0}-${ymd(parsePeriod(w0, this.ctx.now)[0]).slice(0, 4)}`; n = 1;
+    } else if ((link === 'from' || link === 'since') && own(WEEKDAYS, w0)) {
+      value = w0; n = 1;
+    } else if (link && YEAR.test(w0) && Number(w0) >= 1970 && Number(w0) <= Number(ymd(this.ctx.now).slice(0, 4))) {
+      value = w0; n = 1;
+    }
+    if (value === null || !parsePeriod(value, this.ctx.now)) return null;
+    const words = n === 1 ? value.split('-') : Array.from({ length: n }, (_, i) => this.wordAt(k + i));
+    const label = words.map((w, i) => (own(WEEKDAYS, w) || own(MONTHS, w) || (own(SEASONS, w) && i === 0) ? capital(w) : w)).join(' ');
+    return [value, label, k + n];
+  }
+
+  number(w) {
+    if (own(NUMBER_WORDS, w)) return NUMBER_WORDS[w];
+    return /^[0-9]{1,4}$/.test(w) ? Number(w) : null;
+  }
+
+  /** 'pdfs', 'screen recordings', 'python files' at token k -> [filter key, value, end] or null. */
+  typeAt(k) {
+    const w0 = this.wordAt(k), w1 = this.wordAt(k + 1);
+    if (w0 === 'screen' && w1 === 'recordings') return ['is', 'screen-recording', k + 2];
+    if (has(TYPE_WORDS, w0)) return [...TYPE_WORDS[w0], k + 1];
+    if (FILE_WORDS.includes(w0) && w1 === 'files') return ['type', w0, k + 2];
+    if (LANG_WORDS.includes(w0) && (w1 === 'files' || w1 === 'scripts')) return ['lang', w0, k + 2];
+    return null;
+  }
+
+  /** The v2 phrase that starts at token k -> [Filter, end, keepTyping] or null. keepTyping: a month at the end of a query
+   * still being typed filters already but shows no chip yet (its year may follow). */
+  naturalPhrase(k) {
+    const w0 = this.wordAt(k);
+    if (w0 === null || this.hasFileName || NEAR_RE.test(k ? this.toks[k - 1][1] : '')) return null;
+    let openMonth = false, key = null, value = null, label = null, end = k;
+    const now = this.ctx.now;
+    if (['in', 'from', 'since', 'before', 'after'].includes(w0)) {
+      const p = this.periodAt(k + 1, w0);
+      if (p === null) return null;
+      [value, label, end] = p;
+      key = w0 === 'since' ? 'after' : w0 === 'in' || w0 === 'from' ? 'date' : w0;
+      openMonth = end === k + 2 && MONTH_NAMES.includes(this.wordAt(k + 1));
+      if (w0 === 'from' && ['to', 'until', 'till'].includes(this.wordAt(end))) {
+        const p2 = this.periodAt(end + 1, 'from');
+        if (p2 && parsePeriod(value, now)[0] <= parsePeriod(p2[0], now)[0]) {
+          openMonth = p2[2] === end + 2 && MONTH_NAMES.includes(this.wordAt(end + 1));
+          value = `${value}..${p2[0]}`; label = `${label} to ${p2[1]}`; end = p2[2];
+        }
+      }
+      if (key !== 'date') label = `${w0} ${label}`;
+    } else if ((w0 === 'older' || w0 === 'newer') && this.wordAt(k + 1) === 'than') {
+      const w2 = this.wordAt(k + 2), w3 = this.wordAt(k + 3);
+      const n = w2 ? this.number(w2) : null;
+      key = w0 === 'older' ? 'before' : 'after';
+      if (n && UNITS.includes(w3)) {
+        value = `${n}-${w3}`; label = `${w0} than ${w2} ${w3}`; end = k + 4;
+      } else {
+        const p = this.periodAt(k + 2, key);
+        if (p === null) return null;
+        value = p[0]; label = `${w0} than ${p[1]}`; end = p[2];
+      }
+    } else {
+      const p = this.periodAt(k);
+      if (p !== null) { key = 'date'; [value, label, end] = p; }
+    }
+    if (key === null) return this.naturalType(k, w0);
+    const [span, raw] = this.phraseSpan(k, end);
+    const f = makeFilter(key, value, { now, home: null, shared: this.ctx.shared, warnings: [] }, raw, span);
+    if (f === null || this.nearAt(end)) return null;
+    Object.assign(f.chip, { label: capital(label), natural: true });
+    return [f, end, openMonth && this.typing && end === this.toks.length];
+  }
+
+  naturalType(k, w0) {
+    const size = own(SIZE_WORDS, w0) ? SIZE_WORDS[w0] : null;
+    let month = null;
+    let t = this.typeAt(size ? k + 1 : k);
+    if (size && t === null) {
+      const w1 = this.wordAt(k + 1);
+      if (w1 === 'files') t = ['', '', k + 2];
+      else if (SIZED_WORDS.includes(w1)) t = ['type', w1, k + 2];
+    } else if (t === null && MONTH_NAMES.includes(w0) && w0 !== 'may') {      // 'march pdfs'
+      t = this.typeAt(k + 1);
+      month = parsePeriod(w0, this.ctx.now);
+    }
+    if (t === null || this.nearAt(t[2])) return null;
+    const [key, value, end] = t;
+    const [span, raw] = this.phraseSpan(k, end);
+    const f = key ? makeFilter(key, value, { now: this.ctx.now, home: null, shared: this.ctx.shared, warnings: [] }, raw, span)
+      : new Filter('size', '1', [], chip('size', '', 'files', raw, span, true));
+    if (f === null) return null;
+    let name = f.chip.label;
+    f.chip.natural = true;
+    if (size) {
+      const [word, part] = size;
+      const pool = `FROM files f WHERE ${f.sql} AND ${STATUS_DEFAULT}`;
+      f.sql = `(${f.sql} AND f.size >= (SELECT f.size ${pool} ORDER BY f.size DESC LIMIT 1 ` +
+        `OFFSET (SELECT (count(*) - 1) / ${part} ${pool})))`;
+      f.params = [...f.params, ...f.params, ...f.params];
+      f.key = 'size';
+      name = key === 'lang' ? `${name} files` : name === 'PDFs' ? name : name.toLowerCase();
+      Object.assign(f.chip, { key: 'size', value: word, label: `${capital(w0)} ${name}` });
+    } else if (month) {
+      f.sql = `(${f.sql} AND f.best_date >= ? AND f.best_date < ?)`;
+      f.params = [...f.params, month[0], month[1]];
+      f.chip.label = `${name} from ${capital(w0)} ${ymd(month[0]).slice(0, 4)}`;
+    }
+    return [f, end, false];
+  }
+
+  nearAt(k) {
+    const t = this.toks[k];
+    return t !== undefined && t[0] === 'word' && t[2] === null && NEAR_RE.test(t[1]);
+  }
+
+  phraseSpan(k, end) {
+    const span = [this.toks[k][3], this.toks[end - 1][4]];
+    return [span, this.S(span[0], span[1])];
+  }
+
   parseAtom() {
     const tok = this.toks[this.i];
     const [kind, val, extra, start, end] = tok;
@@ -668,6 +841,12 @@ class Parser {
       if (f !== null) {
         this.chips.push(f.chip);
         return f;
+      }
+      const got = this.naturalPhrase(tokIndex);
+      if (got !== null) {
+        this.i = got[1];
+        if (!got[2]) this.chips.push(got[0].chip);
+        return got[0];
       }
     }
     let [key, sep, value] = partition(val, ':');
@@ -797,7 +976,7 @@ export function parse(q, now = null, home = null, naturalDates = true, prefixLas
   const chips = [];
   const ctx = { now, home, shared, warnings };
   const toks = lex(Q, prefixLast);
-  const p = new Parser(Q, toks, ctx, naturalDates, chips);
+  const p = new Parser(Q, toks, ctx, naturalDates, chips, prefixLast);
   let tree;
   try {
     tree = simplify(p.parseExpr());

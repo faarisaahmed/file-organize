@@ -1,4 +1,9 @@
-// The browser model fetcher and state machine (docs/SPEC.md §6.1 ModelState, §10.7, §10.9). Owner: P09.
+// The browser model fetcher and state machine (docs/SPEC.md §6.1 ModelState, §10.7, §10.9). Owner: P09; v2: W1-ENGINE.
+//
+// v2 (docs/V2-PLAN.md §5.2, §7.6): ModelState carries `feature`, `auto` and `role`; a model without an .onnx file
+// (catalogue `needsRuntime: false`, the potion table) downloads and verifies without the ML runtime. The leader lists
+// only the models a stage or provider declares (declaredModels / listDeclared below, used by handlers/models.js) and
+// fetches the `auto` ones in the background after the first folder (autoModelIds).
 //
 // Runs in the leader worker. Downloads happen only on an explicit downloadModels(ids): for every file
 //   fetch('./models/<id>/<name>', {headers: {'X-Sift-Model-Download': '1'}})   (the only request the service worker
@@ -55,14 +60,17 @@ export function createModelStore(o = {}) {
   const fileUrl = (m, f) => modelFileUrl(m.entry.id, f.name, base);
   const openCache = async () => (cachesApi ? cachesApi.open(MODELS_CACHE) : null);
 
+  const needsRuntime = (m) => m.entry.needsRuntime !== false;
+
   function stateOf(m) {
     const missing = m.entry.files.reduce((n, f) => n + (m.cached.has(f.name) ? 0 : f.bytes), 0);
     let rt = 0;
-    for (const r of runtime.values()) if (!r.cached) rt += r.bytes;
+    if (needsRuntime(m)) for (const r of runtime.values()) if (!r.cached) rt += r.bytes;
     const s = {
       id: m.entry.id, label: m.entry.label, purpose: m.entry.purpose, bytes: m.entry.bytes,
       downloadBytes: m.state === 'ready' ? 0 : missing + rt, host: m.entry.host, licence: m.entry.licence,
       bundle: m.entry.bundle, state: m.state,
+      feature: m.entry.feature || null, auto: m.entry.auto === true, role: m.entry.role || 'optional',
     };
     if (m.received != null && m.state !== 'ready' && m.state !== 'absent') s.received = m.received;
     if (m.error) s.error = m.error;
@@ -149,7 +157,7 @@ export function createModelStore(o = {}) {
       set(m, 'absent', { received: null, error: null });
       return false;
     }
-    try { await ensureRuntime(); } catch (e) {
+    try { if (needsRuntime(m)) await ensureRuntime(); } catch (e) {
       // the model files are fine, the runtime they need is gone and cannot be fetched now: not ready, files kept
       m.verified = false;
       set(m, 'failed', { received: null, error: toSiftError(e).code });
@@ -311,7 +319,7 @@ export function createModelStore(o = {}) {
       if (await runtimeCached(url)) continue;          // the cached flag of init can be stale (an update dropped it)
       if (r.fetched) continue;
       await fetchRuntimeFile(url, r, { signal, onBytes: (len) => { m.received += len; publish(m, false); } });
-      for (const other of models.values()) if (other !== m && other.visible && other.state !== 'ready') publish(other, true);
+      for (const other of models.values()) if (other !== m && other.visible && other.state !== 'ready' && needsRuntime(other)) publish(other, true);
     }
   }
 
@@ -336,7 +344,7 @@ export function createModelStore(o = {}) {
           }
           await fetchFile(m, f, cache, ac.signal);
         }
-        await fetchRuntime(m, ac.signal);
+        if (needsRuntime(m)) await fetchRuntime(m, ac.signal);
         set(m, 'verifying');
         for (const f of m.entry.files) {
           if (!(await cache.match(fileUrl(m, f)))) throw new SiftError(ERR.DOWNLOAD, `${f.name} vanished from the cache`);
@@ -371,7 +379,7 @@ export function createModelStore(o = {}) {
       const list = expand(ids).filter((m) => !(m.state === 'ready' && m.verified));
       if (!list.length) return { done: Promise.resolve() };
       let rt = 0;
-      for (const r of runtime.values()) if (!r.cached) rt += r.bytes;
+      if (list.some(needsRuntime)) for (const r of runtime.values()) if (!r.cached) rt += r.bytes;
       await checkQuota(list.reduce((n, m) => n + missingBytes(m), 0) + rt);
       if (o.host && typeof o.host.call === 'function') o.host.call('persist', {}).catch(() => {});   // §10.7: persist first
       for (const m of list) if (!m.job) { m.queued = true; set(m, 'downloading', { received: 0, error: null }); }
@@ -414,4 +422,71 @@ export function createModelStore(o = {}) {
     onRemoved(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     close() { closed = true; for (const m of models.values()) if (m.ac) m.ac.abort(); },
   };
+}
+
+// ------------------------------------------------------------------ declared models (docs/V2-PLAN.md §7.6)
+const ROLE_RANK = Object.freeze({ primary: 3, optional: 2, legacy: 1 });
+
+/**
+ * id -> role of every model a stage or provider declares. A stage's `models: [{id, role}]` wins; a stage without one
+ * declares its v1 `needsModel` as primary. `substitutes` ({need: [ids]}, leader MODEL_SUBSTITUTES) adds the models that
+ * stand in for a declared one as optional (whisper-base for whisper-tiny.en). The strongest role wins.
+ * @param {object[]} stages
+ * @param {object[]} [providers]
+ * @param {Object<string,string[]>} [substitutes]
+ * @returns {Map<string,string>}
+ */
+export function declaredModels(stages = [], providers = [], substitutes = {}) {
+  const out = new Map();
+  const add = (id, role) => {
+    if (typeof id !== 'string' || !id) return;
+    const r = ROLE_RANK[role] ? role : 'optional';
+    if (!out.has(id) || ROLE_RANK[r] > ROLE_RANK[out.get(id)]) out.set(id, r);
+  };
+  for (const x of [...(stages || []), ...(providers || [])]) {
+    if (!x) continue;
+    if (Array.isArray(x.models)) for (const m of x.models) add(m && m.id, m && m.role);
+    else if (x.needsModel) add(x.needsModel, 'primary');
+  }
+  for (const [need, subs] of Object.entries(substitutes || {})) {
+    if (!out.has(need)) continue;
+    for (const id of subs || []) if (id !== need) add(id, 'optional');
+  }
+  return out;
+}
+
+/** The primary model a stage blocks on (its declared primary, else its v1 needsModel), or null. */
+export function primaryModelOf(stage) {
+  if (!stage) return null;
+  if (Array.isArray(stage.models)) {
+    const p = stage.models.find((m) => m && m.role === 'primary');
+    if (p) return p.id;
+  }
+  return stage.needsModel || null;
+}
+
+/**
+ * ModelState[] -> the listed ones (§7.6): declared models with their declared role; a model nobody declares is
+ * listed only when models-web.json calls it legacy and it is installed (any state but absent).
+ * @param {object[]} list  ModelState[] of the model store
+ * @param {Map<string,string>} declared
+ */
+export function listDeclared(list, declared) {
+  const out = [];
+  for (const s of list || []) {
+    if (!s) continue;
+    const role = declared.get(s.id) || null;
+    if (role === 'legacy' || (!role && s.role === 'legacy')) {
+      if (s.state === 'absent') continue;
+      out.push({ ...s, role: 'legacy' });
+    } else if (role) out.push({ ...s, role });
+  }
+  return out;
+}
+
+/** Ids of listed `auto` models that are not installed or moving (absent, or failed and retryable). */
+export function autoModelIds(list, declared) {
+  return listDeclared(list, declared)
+    .filter((s) => s.auto === true && s.role !== 'legacy' && (s.state === 'absent' || s.state === 'failed'))
+    .map((s) => s.id);
 }

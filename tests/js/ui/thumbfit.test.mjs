@@ -1,7 +1,7 @@
 // site/app/ui/thumbfit.js: which grid tiles fit their picture inside (contain) and which fill (cover).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tileFit, plainEdges, SAMPLE } from '../../../site/app/ui/thumbfit.js';
+import { tileFit, plainEdges, isPage, miniMode, miniLines, miniTokens, SAMPLE } from '../../../site/app/ui/thumbfit.js';
 
 test('tileFit: documents and text matches contain, screenshots by name contain, other pictures and videos auto', () => {
   assert.equal(tileFit({ kind: 'pdf', name: 'Invoice.pdf' }), 'contain');
@@ -45,4 +45,36 @@ test('plainEdges: paper, page or window backgrounds are plain; photos and satura
   assert.equal(plainEdges(img(() => [90, 140, 200]), SAMPLE, SAMPLE), false);
   // the FakeEngine's pastel thumbnails (hsl(h, 45%, 82%)) stay photos
   assert.equal(plainEdges(img(() => [230, 188, 188]), SAMPLE, SAMPLE), false);
+});
+
+test('isPage and miniMode: documents are pages, code and text files preview as their first lines', () => {
+  assert.equal(isPage({ kind: 'pdf' }), true);
+  assert.equal(isPage({ kind: 'presentation' }), true);
+  assert.equal(isPage({ kind: 'image' }), false);
+  assert.equal(isPage(null), false);
+  assert.equal(miniMode({ kind: 'code' }), 'code');
+  assert.equal(miniMode({ kind: 'data' }), 'code');
+  assert.equal(miniMode({ kind: 'text' }), 'doc');
+  assert.equal(miniMode({ kind: 'document' }), 'doc');
+  for (const kind of ['image', 'video', 'audio', 'archive', 'pdf', 'other']) assert.equal(miniMode({ kind }), null, kind);
+  assert.equal(miniMode(null), null);
+});
+
+test('miniLines: ten lines of at most 600 characters, no leading or trailing blank lines, tabs as spaces', () => {
+  assert.deepEqual(miniLines('\n  \n\tpackage main\r\nfunc main() {  \n}\n\n'), ['  package main', 'func main() {', '}']);
+  assert.equal(miniLines(Array.from({ length: 40 }, (_, i) => `line ${i}`).join('\n')).length, 10);
+  assert.ok(miniLines('x'.repeat(5000)).join('').length <= 600);
+  assert.deepEqual(miniLines(''), []);
+  assert.deepEqual(miniLines(null), []);
+});
+
+test('miniTokens: tints comments, strings, numbers and keywords and never loses text', () => {
+  const cls = (line) => miniTokens(line).filter((t) => t.cls).map((t) => [t.text, t.cls]);
+  assert.deepEqual(cls('def parse(x):  # the total'), [['def', 'tk-k'], ['# the total', 'tk-c']]);
+  assert.deepEqual(cls('const a = "hi // there"; // note'), [['const', 'tk-k'], ['"hi // there"', 'tk-s'], ['// note', 'tk-c']]);
+  assert.deepEqual(cls('return 42'), [['return', 'tk-k'], ['42', 'tk-n']]);
+  assert.deepEqual(cls('important = classy'), []);
+  for (const l of ['', "it's unterminated \"string", 'color: #ff8800;', 'a -- b', '/* open', '"esc \\" q" + 1.5e3', '<!-- c -->']) {
+    assert.equal(miniTokens(l).map((t) => t.text).join(''), l);
+  }
 });
