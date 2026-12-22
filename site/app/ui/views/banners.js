@@ -1,5 +1,5 @@
 // View 'banners' (docs/SPEC.md §3.1, §3.9): one banner at a time at the top, highest severity first, each with one
-// plain-language explanation and one primary action. Owner: P12.
+// plain-language explanation and one primary action. Owner: W3-SHEETS (was P12).
 // Sources: roots (macOS blocked access / reconnect / most files gone), storage (> 80% full), the Mac disk pause,
 // the browser export reminder, and engine notices (warn/error → banner, info → a one-time toast; the
 // 'organize_interrupted' notice is the recovery dialog of views/organize.js). Also the "new version" toast (§10.6),
@@ -15,8 +15,9 @@ const DAY = 86400;
 
 function lsGet(key) { try { return globalThis.localStorage ? localStorage.getItem(key) : null; } catch { return null; } }
 function lsSet(key, v) { try { if (globalThis.localStorage) localStorage.setItem(key, v); } catch { /* blocked */ } }
-function uiPrefs() { try { return JSON.parse(lsGet('sift.ui') || '{}') || {}; } catch { return {}; } }
-function setUiPrefs(patch) { lsSet('sift.ui', JSON.stringify({ ...uiPrefs(), ...patch })); }
+/** Small per-browser preferences of the sheets (export snooze, closed offers). */
+export function uiPrefs() { try { return JSON.parse(lsGet('sift.ui') || '{}') || {}; } catch { return {}; } }
+export function setUiPrefs(patch) { lsSet('sift.ui', JSON.stringify({ ...uiPrefs(), ...patch })); }
 
 /**
  * Compute every banner that applies now, sorted by severity. Pure apart from `now` and `prefs`.
@@ -132,10 +133,10 @@ export function mount(ctx) {
       if (b.id === 'export-reminder') hidden.add(b.id);
       render();
     } }, a.label)),
-    list.length > 1 ? h('span', { class: 'banner-more muted' }, `+${list.length - 1}`) : null,
-    b.dismissable ? h('button', { type: 'button', class: 'icon-btn banner-x', 'aria-label': 'Dismiss', onclick: dismiss }, '×') : null);
+    list.length > 1 ? h('span', { class: 'badge banner-more', title: `${list.length - 1} more after this one` }, `+${list.length - 1}`) : null,
+    b.dismissable ? h('button', { type: 'button', class: 'icon-btn sm banner-x', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: dismiss }, dom.icon('x')) : null);
     put(box, h('div', { class: ['banner', `is-${b.level}`], role: b.level === 'error' ? 'alert' : 'status', 'data-banner': b.id },
-      h('span', { class: 'banner-icon', 'aria-hidden': 'true' }, dom.icon(b.level === 'info' ? 'lock' : 'warning')), text, actions));
+      h('span', { class: 'banner-icon', 'aria-hidden': 'true' }, dom.icon(b.level === 'info' ? 'info' : 'warning')), text, actions));
   };
   const offs = ['roots', 'queue', 'storage', 'settings', 'notices', 'home'].map((k) => store.on(k, render));
   render();

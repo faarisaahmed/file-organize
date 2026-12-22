@@ -1,4 +1,4 @@
-// DOM helpers (docs/SPEC.md §3.12, §3.14). Owner: W1-SHELL (was P00). The ONLY place that uses innerHTML is setMarkedHtml, and only
+// DOM helpers (docs/SPEC.md §3.12, §3.14). Owner: W3-SHEETS (was W1-SHELL, P00). The ONLY place that uses innerHTML is setMarkedHtml, and only
 // for strings whose markup is exactly <mark>…</mark>. Long text goes through markedNodes (text nodes only).
 import { cpToUtf16 } from '../engine/core/cp.js';
 

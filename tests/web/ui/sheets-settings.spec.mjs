@@ -1,6 +1,6 @@
-// P12 (docs/SPEC.md §3.8, §3.10, §14.1): Settings — six sections with keyboard navigation, Sources (rules, remove,
+// P12 (docs/SPEC.md §3.8, §3.10, §14.1): Settings — eight sections with keyboard navigation, Sources (rules, remove,
 // add), Helpers, Reading, Privacy (locations, auto backup, export/import, wipe, Technical details), History
-// (undo, Sift Trash), About — and the shortcuts sheet.
+// (undo, Sift Trash), About — and the shortcuts sheet. Search, Tags and the helper cards: v2-sheets.spec.mjs (W3-SHEETS).
 import { test, expect } from 'playwright/test';
 import { startServer, open, calls, planReqs, root, setRoots } from './sheets-util.mjs';
 
@@ -13,20 +13,19 @@ const sheet = (page) => page.locator('.settings-sheet');
 const panel = (page) => page.getByRole('tabpanel');
 const mod = async (page) => ((await page.evaluate(async () => (await import(new URL('ui/keys.js', document.baseURI).href)).isMac)) ? 'Meta' : 'Control');
 
-test('six sections, arrow-key navigation, opened with ⌘, (Ctrl+,)', async ({ page }) => {
+test('eight sections, arrow-key navigation, opened with ⌘, (Ctrl+,)', async ({ page }) => {
   const app = await open(page, srv, { kind: 'mac' });
   await page.locator('body').click({ position: { x: 5, y: 400 } });
   await page.keyboard.press(`${await mod(page)}+Comma`);
   await expect(sheet(page)).toBeVisible();
   const tabs = page.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab');
-  await expect(tabs).toHaveText(['Sources', 'Helpers', 'Reading', 'Privacy', 'History', 'About']);
+  await expect(tabs).toHaveText(['Sources', 'Search', 'Tags', 'Helpers', 'Reading', 'Privacy', 'History', 'About']);
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
   await tabs.first().focus();
-  await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('tab', { name: 'Helpers' })).toBeFocused();
   await expect(panel(page)).toContainText('Speech recognition');
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowUp');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toHaveCount(0);
@@ -183,6 +182,7 @@ test('About: version, install command (Mac) or Mac-app link (browser), licences,
   await openSettings(page, 'about');
   const p = panel(page);
   await expect(p).toContainText('Version 0.1.0');
+  await expect(p.locator('img.about-mark')).toBeVisible();
   await expect(p.locator('.cmd-box code')).toHaveText('curl -fsSL https://faarisaahmed.github.io/file-organize/install.sh | bash');
   await expect(p).toContainText('pdf.js');
   await p.getByRole('button', { name: 'Keyboard shortcuts' }).click();

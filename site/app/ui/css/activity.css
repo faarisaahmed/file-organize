@@ -1,41 +1,40 @@
-/* Activity sheet (docs/SPEC.md §3.8). Owner: P12. */
-.activity-sheet { max-width: 700px; }
-.activity-pause { display: flex; align-items: center; gap: var(--s2); margin-top: -2px; }
-.pause-reason { font-size: var(--fs-meta); color: var(--warn); font-weight: 600; }
-.pause-reason.is-soft { color: var(--text-2); font-weight: 400; }
-.caret { font-size: 10px; color: var(--text-2); }
-.activity-rows, .activity-sources { list-style: none; margin: 0; padding: 0; }
-.act-row { display: grid; grid-template-columns: 20px 168px 150px minmax(0, 1fr); align-items: center; column-gap: var(--s3);
-  padding: 10px 0; border-bottom: 1px solid var(--line); }
-.act-row:last-child { border-bottom: 0; }
-.act-label { font-weight: 600; }
-.act-count { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.act-extra { min-width: 0; font-size: var(--fs-meta); color: var(--text-2); }
-.act-note { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.act-note code { font-size: var(--fs-meta); padding: 1px 6px; border-radius: var(--r-s); background: var(--bg-sunk); color: var(--text); }
-.act-note .bar { flex-basis: 100%; }
+/* Activity sheet (docs/V2-PLAN.md §4.1 D1; docs/SPEC.md §3.8). Owner: W3-SHEETS (was P12). Tokens and the kit only.
+   A row: kind tile · label, count and state glyph · a 4 px bar while it moves · one quiet note. */
+.sheet.activity-sheet { max-width: 600px; }
+.activity-pause { display: flex; align-items: center; gap: var(--s2); }
+.pause-reason { color: var(--warn); font-size: var(--fs-meta); font-weight: var(--fw-medium); }
+.pause-reason.is-soft { color: var(--text-2); font-weight: var(--fw-regular); }
+.btn .caret { width: 12px; height: 12px; margin: 0 -4px 0 -2px; color: var(--text-2); }
+.activity-rows, .activity-sources { margin: 0; padding: 0; list-style: none; }
+.act-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--s3); align-items: start; padding: 9px 0; }
+.act-row + .act-row { box-shadow: inset 0 .5px 0 var(--line); }
+.act-main { display: grid; gap: var(--s15); min-width: 0; }
+.act-line { display: flex; align-items: center; gap: var(--s3); min-height: 28px; }
+.act-label { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: var(--fw-medium); }
+.act-count { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act-main > .bar + .act-extra { margin-top: 0; }
+.act-line + .act-extra { margin-top: -6px; }
+.act-extra { min-width: 0; color: var(--text-2); font-size: var(--fs-meta); }
+.act-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); min-width: 0; }
+.act-note code { padding: 1px 6px; border-radius: var(--r-xs); background: var(--bg-sunk); color: var(--text); font-size: var(--fs-meta); }
 .act-eta { color: var(--text); }
-.act-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.act-glyph { display: inline-grid; place-items: center; width: 16px; height: 16px; }
-.act-glyph.is-done { color: var(--accent); }
+.act-now { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-glyph { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; }
+.act-glyph.is-done { color: var(--ok); }
 .act-glyph.is-warn { color: var(--warn); }
 .act-glyph.is-lock, .act-glyph.is-cloud { color: var(--text-2); }
-.act-glyph.is-wait { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text-2) 70%, transparent); }
-.act-glyph.is-run { width: 14px; height: 14px; border-radius: 50%;
-  background: conic-gradient(var(--accent) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--accent) 20%, transparent) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent 52%, #000 56%); mask: radial-gradient(farthest-side, transparent 52%, #000 56%); }
-.act-row.is-warn .act-label { color: var(--text); }
+.act-glyph.is-wait { width: 14px; height: 14px; margin: 1px; border: 1.5px solid var(--text-3); border-radius: 50%; }
+.act-glyph.is-run {
+  width: 14px; height: 14px; margin: 1px; border-radius: 50%;
+  background: conic-gradient(var(--accent-fill) calc(var(--p, 0) * 1%), var(--line-strong) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 60%, #000 64%); mask: radial-gradient(farthest-side, transparent 60%, #000 64%);
+}
+.activity-offers { display: grid; gap: var(--s2); }
 .activity-sheet .section-title { margin-top: var(--s5); }
-.src-row { display: grid; grid-template-columns: 200px 150px minmax(0, 1fr); align-items: center; column-gap: var(--s3);
-  padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
-.src-row:last-child { border-bottom: 0; }
-.src-name { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.src-row { display: flex; align-items: center; gap: var(--s3); min-height: 36px; }
+.src-row + .src-row { box-shadow: inset 0 .5px 0 var(--line); }
+.src-name { display: flex; align-items: center; gap: var(--s2); flex: 1; min-width: 0; }
 .src-name .icon { color: var(--text-2); }
 .src-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.src-state { font-size: var(--fs-meta); color: var(--text-2); }
-.src-row.is-needs_permission .src-state, .src-row.is-needs_attention .src-state { color: var(--warn); font-weight: 600; }
-.src-count { font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) {
-  .act-row { grid-template-columns: 20px 1fr auto; row-gap: 2px; }
-  .act-extra { grid-column: 2 / -1; }
-}
+.src-count { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .src-row { flex-wrap: wrap; padding: var(--s15) 0; } }

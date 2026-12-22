@@ -1,4 +1,4 @@
-// View 'sidebar' (docs/V2-PLAN.md §3.5.10). Owner: W1-SHELL (W3-SHEETS later).
+// View 'sidebar' (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL).
 // Header (app mark, "Sift", hide button) · Home, Recents · Library (Photos, Videos, Audio, Documents, Code with a
 // languages disclosure) · Collections (Starred + the automatic collections that exist) · Tags (top 8, Show all) ·
 // Saved searches (count, "N new") · footer: Add folder and the privacy line. Every row runs its query through the

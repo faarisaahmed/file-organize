@@ -1,18 +1,25 @@
-// View 'settings' (docs/SPEC.md §3.8 Settings — exactly six sections, §3.13, §5.5, §5.6, §10.8, §10.9). Owner: P12.
-// Sources · Helpers · Reading · Privacy · History · About. ⌘, opens it.
+// View 'settings' (docs/V2-PLAN.md §3.5.1, §4.1 D3, §4.2, §5.2; docs/SPEC.md §3.8, §3.13, §5.5, §5.6, §10.8, §10.9).
+// Owner: W3-SHEETS (was P12). A macOS-preferences sheet: the sections on the left, one panel of grouped cards on the
+// right. Sources · Search · Tags · Helpers · Reading · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
-import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus } from './toasts.js';
-import { renderModelList, onStarting } from './helpers.js';
+import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus, runQuery } from './toasts.js';
+import { renderModelList, onStarting, kitSheet, featureOf } from './helpers.js';
+import { model as sidebarModel, normQ, tagQuery } from './sidebar.js';
+import { controller } from './preview/_search.js';
+import { refreshHome } from '../homedata.js';
 import { rootStateText } from './activity.js';
 import { previewUndo } from './organize.js';
 import { sourcesFromInput } from './welcome.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
+/** [id, label, icon] in nav order. */
 export const SECTIONS = [
-  ['sources', 'Sources'], ['helpers', 'Helpers'], ['reading', 'Reading'],
-  ['privacy', 'Privacy'], ['history', 'History'], ['about', 'About'],
+  ['sources', 'Sources', 'folder'], ['search', 'Search', 'search'], ['tags', 'Tags', 'tag'], ['helpers', 'Helpers', 'download'],
+  ['reading', 'Reading', 'text'], ['privacy', 'Privacy', 'lock'], ['history', 'History', 'clock'], ['about', 'About', 'info'],
 ];
+const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
+const TAG_FILTER_FROM = 12;        // a "Find a tag" field from this many tags
 export const INSTALL_CMD = 'curl -fsSL https://faarisaahmed.github.io/file-organize/install.sh | bash';
 const OCR_EXTRA = [['zh-Hans', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean']];
 const LANG_NAMES = { 'en-US': 'English', 'en-GB': 'English', 'fr-FR': 'French', 'it-IT': 'Italian', 'de-DE': 'German',
@@ -22,8 +29,17 @@ const BATCH_STATE = { done: 'Done', partial: 'Partly done', undone: 'Undone', fa
 const THIRD_PARTY = [
   ['SQLite', 'public domain'], ['highlight.js', 'BSD-3-Clause'], ['GitHub Linguist language data (v9.8.2)', 'MIT'],
   ['pdf.js', 'Apache-2.0'], ['tesseract.js', 'Apache-2.0'], ['transformers.js / ONNX Runtime', 'Apache-2.0 / MIT'],
+  ['potion-base-8M (meaning search)', 'MIT'], ['TinyCLIP (photo search)', 'MIT'],
   ['whisper.cpp and Whisper models', 'MIT'], ['Silero VAD', 'MIT'], ['mediabunny', 'MPL-2.0'], ['fflate', 'MIT'],
 ];
+
+/** What renaming tag `old` to `name` does: 'same' | 'rename' | 'merge' (the name is another tag's, in any case). Pure. */
+export function renameEffect(tags, old, name) {
+  const n = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!n || n === old) return 'same';
+  const k = n.toLowerCase();
+  return k !== String(old).toLowerCase() && (tags || []).some((t) => String(t.name).toLowerCase() === k) ? 'merge' : 'rename';
+}
 
 /** New OCR language list after ticking/unticking a CJK language: ticking puts it first (§3.8 Reading). */
 export function ocrLanguagesWith(list, code, on) {
@@ -45,11 +61,11 @@ export function mount(ctx) {
     const caps = engine.capabilities || {};
     const isMac = (engine.info && engine.info.engine) === 'mac';
     let section = SECTIONS.some(([k]) => k === args.section) ? args.section : 'sources';
-    const frame = sheetFrame(ctx, { name: 'settings', title: 'Settings', size: 'lg', className: 'settings-sheet' });
+    const frame = kitSheet(ctx, { name: 'settings', title: 'Settings', size: 'lg', className: 'settings-sheet', keepFocus: true });
     let alive = true;
     const cleanups = [];
     const nav = h('nav', { class: 'settings-nav', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Settings sections' });
-    const panel = h('div', { class: 'settings-panel', role: 'tabpanel', tabindex: '-1' });
+    const panel = h('div', { class: 'settings-panel', role: 'tabpanel', tabindex: '-1', 'data-autofocus': '' });
     frame.body.classList.add('settings-body');
     put(frame.body, nav, panel);
     frame.foot.remove();
@@ -64,15 +80,17 @@ export function mount(ctx) {
       try { await engine.setSettings(patch); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); }
     };
     const settings = () => store.get('settings') || {};
+    /** Rows on one card, split by hairlines (the grouped look of macOS settings). */
+    const card = (...kids) => h('div', { class: 'card cont set-card' }, ...kids);
     const group = (title, ...kids) => h('section', { class: 'settings-group' }, title ? h('h2', { class: 'section-title' }, title) : null, ...kids);
 
     // ----------------------------------------------------------- confirm dialog (typed confirmation)
     const confirmDialog = ({ title, body, typed, confirmLabel, danger = true }) => new Promise((resolve) => {
       const iid = uid('confirm');
-      const input = typed ? h('input', { type: 'text', id: iid, class: 'confirm-input', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${typed} to confirm` }) : null;
+      const input = typed ? h('input', { type: 'text', id: iid, class: 'field confirm-input', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${typed} to confirm` }) : null;
       const ok = h('button', { type: 'button', class: ['btn', danger ? 'danger' : 'primary'], disabled: Boolean(typed) }, confirmLabel);
       const cancel = h('button', { type: 'button', class: 'btn' }, 'Cancel');
-      const box = h('div', { class: 'confirm-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
+      const box = h('div', { class: 'confirm-box cont', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
         h('h2', { class: 'confirm-title' }, title), ...[].concat(body).map((p) => (typeof p === 'string' ? h('p', null, p) : p)),
         typed ? h('label', { for: iid, class: 'confirm-label' }, 'Type ', h('strong', null, typed), ' to confirm') : null, input,
         h('div', { class: 'sheet-actions' }, cancel, ok));
@@ -89,14 +107,17 @@ export function mount(ctx) {
       (input || cancel).focus();
     });
 
+    const emptyState = (icon, title, text) => h('div', { class: 'empty set-empty' }, h('span', { class: 'empty-icon', 'aria-hidden': 'true' }, dom.icon(icon)),
+      h('p', { class: 'empty-title' }, title), text ? h('p', { class: 'empty-text' }, text) : null);
+
     // ----------------------------------------------------------- Sources
     const renderSources = () => {
       const roots = store.get('roots') || [];
       const list = h('ul', { class: 'root-list' });
       for (const r of roots) put(list, rootCard(r));
-      if (!roots.length) put(list, h('li', { class: 'empty-note' }, 'No folders yet. Add one to start searching.'));
+      
       const dirInput = h('input', { type: 'file', class: 'p12-offscreen', webkitdirectory: '', multiple: '', tabindex: '-1', 'aria-hidden': 'true' });
-      const addBtn = h('button', { type: 'button', class: 'btn primary' }, dom.icon('folder'), h('span', null, 'Add folder'));
+      const addBtn = h('button', { type: 'button', class: 'btn primary' }, dom.icon('folder-plus'), h('span', null, 'Add folder'));
       const add = async (p) => {
         try {
           const sources = await p;
@@ -116,7 +137,7 @@ export function mount(ctx) {
       const snap = roots.some((r) => r.kind === 'snapshot') || caps.snapshotRoots;
       return [
         group(null, h('p', { class: 'section-lede' }, 'The folders Sift searches. Removing a folder only removes it from Sift’s index; your files are never touched.'),
-          list, h('div', { class: 'row-actions' }, addBtn, dirInput),
+          roots.length ? list : emptyState('folder', 'No folders yet', 'Add one to start searching.'), h('div', { class: 'row-actions' }, addBtn, dirInput),
           snap ? h('p', { class: 'muted' }, 'Live folders and file changes need Chrome, Edge or the Mac app.') : null),
       ];
     };
@@ -134,11 +155,11 @@ export function mount(ctx) {
         if (!yes) return;
         try { await engine.removeRoot(r.id); pushToast(store, `Removed ${r.name} from Sift. Your files were not touched.`); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); }
       } }, 'Remove'));
-      const rules = h('details', { class: 'root-rules', 'data-focus-key': `rules-${r.id}` }, h('summary', null, 'Skip folders and private files'),
+      const rules = h('details', { class: 'root-rules', 'data-focus-key': `rules-${r.id}` }, h('summary', null, dom.icon('chevron-right', { class: 'disc' }), 'Skip folders and private files'),
         globList(r, 'exclude', 'Skip these folders', 'Sift does not look inside them at all.', 'e.g. Archive/old or *.iso'),
         globList(r, 'namesOnly', 'Names only', 'Sift finds these by name but never reads inside them.', 'e.g. Clients/** or *.kdbx'));
-      return h('li', { class: ['root-card', `is-${r.state}`], 'data-root': String(r.id) },
-        h('div', { class: 'root-head' }, h('span', { class: 'root-icon', 'aria-hidden': 'true' }, dom.icon('folder')),
+      return h('li', { class: ['root-card', 'card', 'cont', `is-${r.state}`], 'data-root': String(r.id) },
+        h('div', { class: 'root-head' }, h('span', { class: 'root-icon kind-tile s32 k-doc', 'aria-hidden': 'true' }, dom.icon('folder')),
           h('div', { class: 'root-main' }, h('p', { class: 'root-name' }, h('bdi', null, r.name), h('span', { class: ['state-chip', `is-${r.state}`, r.kind === 'snapshot' && 'is-snapshot'] }, st)),
             h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, r.path) : null, r.path ? ' · ' : null, facts.join(' · '))),
           actions),
@@ -151,13 +172,172 @@ export function mount(ctx) {
       const save = async (next) => {
         try { await engine.setRootSettings(r.id, { [key]: next }); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); }
       };
-      for (const v of vals) put(ul, h('li', { class: 'glob-chip' }, h('code', null, v), h('button', { type: 'button', class: 'tag-chip-x', 'aria-label': `Remove ${v}`, onclick: () => save(vals.filter((x) => x !== v)) }, '×')));
+      for (const v of vals) put(ul, h('li', { class: 'glob-chip' }, h('code', null, v), h('button', { type: 'button', class: 'tag-chip-x', 'aria-label': `Remove ${v}`, title: 'Remove', onclick: () => save(vals.filter((x) => x !== v)) }, dom.icon('x'))));
       const iid = uid('glob');
-      const input = h('input', { type: 'text', id: iid, class: 'glob-input', placeholder, spellcheck: 'false', autocomplete: 'off', 'data-focus-key': `glob-${r.id}-${key}` });
+      const input = h('input', { type: 'text', id: iid, class: 'field glob-input', placeholder, spellcheck: 'false', autocomplete: 'off', 'data-focus-key': `glob-${r.id}-${key}` });
       const addIt = () => { const v = input.value.trim(); if (v && !vals.includes(v)) save([...vals, v]); input.value = ''; };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); addIt(); } });
       return h('div', { class: 'glob-group' }, h('label', { for: iid, class: 'glob-title' }, title, h('span', { class: 'setting-hint' }, hint)), ul,
         h('div', { class: 'glob-add' }, input, h('button', { type: 'button', class: 'btn btn-sm', onclick: addIt }, 'Add')));
+    };
+
+    // ----------------------------------------------------------- Search
+    const renderSearch = () => {
+      const ctl = controller(ctx);
+      const meaningState = h('p', { class: 'set-note', role: 'status', hidden: true });
+      const meaning = toggle(h, {
+        id: 'set-meaning', cap: 'semanticSearch', label: 'Also find files with a similar meaning',
+        hint: 'Searching for “rental contract” also finds your lease. It all happens on this device.', checked: settings()['search.meaning'] !== false,
+        onchange: async (on, ev) => {
+          try {
+            await engine.setSettings({ 'search.meaning': on });
+            if (String(store.get('q') || '').trim()) ctl.submit({ push: false });      // the open results follow at once
+          } catch (e) { if (!quiet(e)) { flash(errorText(e), 'error'); ev.target.checked = !on; } }
+        },
+      });
+      const remember = toggle(h, {
+        id: 'set-recent', label: 'Remember recent searches',
+        hint: 'Kept on this device and left out of exports. Turning this off deletes the list.', checked: settings()['search.rememberRecent'] !== false,
+        onchange: async (on, ev) => {
+          try { await engine.setSettings({ 'search.rememberRecent': on }); } catch (e) { if (!quiet(e)) { flash(errorText(e), 'error'); ev.target.checked = !on; } }
+        },
+      });
+      const count = h('span', { class: 'setting-name', role: 'status' });
+      const clear = h('button', { type: 'button', class: 'btn', 'data-act': 'clear-recent', 'aria-label': 'Clear recent searches', onclick: async () => {
+        clear.disabled = true;
+        try {
+          await engine.setSettings({ 'search.recent': [] });
+          ctl.clearRecent();                                // this session's list and the palette
+          sync();
+          panel.focus();
+        } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); sync(); }
+      } }, 'Clear');
+      const sync = () => {
+        const s = settings();
+        const a = meaning.querySelector('input'), b = remember.querySelector('input');
+        a.checked = s['search.meaning'] !== false;
+        b.checked = s['search.rememberRecent'] !== false;
+        const n = ctl.recent().length;
+        count.textContent = !b.checked ? 'Recent searches are off' : n ? plural(n, 'recent search', 'recent searches') : 'No recent searches';
+        clear.disabled = !n;
+        const m = (store.get('models') || []).find((x) => x && featureOf(x) === 'meaning');
+        const text = !caps.semanticSearch || !m || !a.checked || m.state === 'ready' ? '' : ['downloading', 'verifying', 'preparing'].includes(m.state)
+          ? 'Getting the word table for this…' : m.auto && m.state !== 'failed' ? 'The word table for this arrives after you add a folder.' : 'This needs a small download.';
+        meaningState.hidden = !text;
+        dom.clear(meaningState);
+        if (text) put(meaningState, text, ' ', h('button', { type: 'button', class: 'link-btn', onclick: () => show('helpers') }, 'Show helpers'));
+      };
+      sync();
+      cleanups.push(store.on('settings', sync), store.on('models', sync), ctl.on((type) => { if (type === 'recent') sync(); }));
+      return [
+        caps.semanticSearch ? group('Meaning', card(meaning), meaningState) : null,
+        group('Recent searches', card(remember, h('div', { class: 'setting-row' }, count, clear))),
+        group(null, h('button', { type: 'button', class: 'link-btn', onclick: () => store.set({ sheet: 'shortcuts', sheetArgs: {} }) }, 'Search tips and shortcuts')),
+      ];
+    };
+
+    // ----------------------------------------------------------- Tags
+    const renderTags = () => {
+      const list = h('ul', { class: 'card cont set-card tag-rows', 'aria-label': 'Tags' });
+      const box = h('div', { class: 'tag-box' }, h('p', { class: 'muted' }, 'Loading…'));
+      const find = h('input', { type: 'text', class: 'field tag-find', placeholder: 'Find a tag', 'aria-label': 'Find a tag', spellcheck: 'false', autocomplete: 'off' });
+      let tags = null;
+      let editing = null;                    // the tag whose name field is open
+      let busy = false;
+      let run = 0;
+      const load = async () => {
+        const mine = ++run;
+        let all = null;
+        try { all = await engine.listTags(); } catch (e) { if (!quiet(e) && !(store.get('home') || {}).tags) flash(errorText(e), 'error'); }
+        if (!alive || section !== 'tags' || mine !== run) return;
+        tags = sidebarModel(store.get('home'), all).tags;      // the sidebar's order and counts
+        if (!editing) draw();
+      };
+      const changed = async () => { await refreshHome({ now: true }); await load(); };
+      const draw = (focus) => {
+        const top = panel.scrollTop;
+        dom.clear(list);
+        const want = find.value.trim().toLowerCase();
+        const shown = tags.filter((t) => !want || t.name.toLowerCase().includes(want));
+        for (const t of shown) put(list, editing === t.name ? editRow(t) : tagRow(t));
+        find.hidden = tags.length < TAG_FILTER_FROM;
+        if (list.parentNode !== box || !tags.length) {
+          dom.clear(box);
+          put(box, tags.length ? list : emptyState('tag', 'No tags yet', 'Select files and press T to give them one.'));
+        }
+        if (tags.length && !shown.length) put(list, h('li', { class: 'tag-none muted' }, 'No tag has that in its name.'));
+        panel.scrollTop = top;
+        if (focus) { const b = list.querySelector(`[data-tag="${CSS.escape(focus)}"] [data-act="rename"]`); (b || panel).focus({ preventScroll: true }); }
+      };
+      const tagRow = (t) => h('li', { class: 'tag-row', 'data-tag': t.name }, dom.icon('tag'),
+        h('button', { type: 'button', class: 'tag-open', title: 'Show these files', onclick: () => runQuery(store, t.query) }, h('bdi', null, t.name)),
+        h('span', { class: 'tag-count' }, plural(t.count || 0, 'file')),
+        h('button', { type: 'button', class: 'btn btn-sm ghost', 'data-act': 'rename', 'aria-label': `Rename ${t.name}`, onclick: () => {
+          if (busy) return;
+          editing = t.name; draw();
+          const i = list.querySelector('.tag-edit input'); if (i) { i.focus(); i.select(); }
+        } }, 'Rename'),
+        h('button', { type: 'button', class: 'icon-btn sm', 'data-act': 'delete', 'aria-label': `Delete ${t.name}`, title: 'Delete', onclick: () => remove(t) }, dom.icon('trash')));
+      const editRow = (t) => {
+        const iid = uid('tag');
+        const input = h('input', { type: 'text', id: iid, class: 'field', maxlength: '40', spellcheck: 'false', autocomplete: 'off', 'aria-label': `New name for ${t.name}`, 'aria-describedby': `${iid}-n` });
+        input.value = t.name;
+        const ok = h('button', { type: 'submit', class: 'btn btn-sm primary' }, 'Rename');
+        const hint = h('p', { class: 'tag-hint', id: `${iid}-n`, role: 'status' });
+        const say = () => {
+          const merge = renameEffect(tags, t.name, input.value) === 'merge';
+          ok.textContent = merge ? 'Merge' : 'Rename';
+          ok.disabled = !input.value.trim();
+          hint.className = 'tag-hint';
+          hint.textContent = merge ? `“${input.value.trim()}” exists already. Its files and these become one tag.` : '';
+        };
+        const cancel = () => { editing = null; draw(t.name); };
+        input.addEventListener('input', say);
+        const form = h('form', { class: 'tag-edit' }, dom.icon('tag'), input, h('button', { type: 'button', class: 'btn btn-sm', onclick: cancel }, 'Cancel'), ok);
+        form.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cancel(); } });
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          if (busy) return;
+          const name = input.value.trim().replace(/\s+/g, ' ');
+          const effect = renameEffect(tags, t.name, name);
+          if (effect === 'same') { cancel(); return; }
+          // the tag it joins keeps its own spelling
+          const to = effect === 'merge' ? tags.find((x) => x.name.toLowerCase() === name.toLowerCase()).name : name;
+          busy = true; input.disabled = true; ok.disabled = true;
+          try {
+            await engine.renameTag(t.name, to);
+            if (normQ(store.get('q')) === normQ(t.query)) controller(ctx).setQuery(tagQuery(to));     // the results behind follow
+            editing = null;
+            pushToast(store, effect === 'merge' ? `Merged ${t.name} into ${to}.` : `Renamed ${t.name} to ${to}.`);
+            await changed();
+            if (alive && section === 'tags') draw(to);
+          } catch (e) {
+            input.disabled = false; ok.disabled = false;
+            if (!quiet(e)) { hint.textContent = errorText(e); hint.className = 'tag-hint is-error'; }
+            input.focus();
+          } finally { busy = false; }
+        });
+        say();
+        return h('li', { class: 'tag-row is-editing', 'data-tag': t.name }, form, hint);
+      };
+      const remove = async (t) => {
+        if (busy) return;
+        const yes = await confirmDialog({ title: `Delete the tag ${t.name}?`, body: [`${t.count ? `It is removed from ${plural(t.count, 'file')}. ` : ''}The files themselves stay where they are.`], confirmLabel: 'Delete tag' });
+        if (!yes) { const b = list.querySelector(`[data-tag="${CSS.escape(t.name)}"] [data-act="delete"]`); if (b) b.focus({ preventScroll: true }); return; }
+        busy = true;
+        try {
+          await engine.deleteTag(t.name);
+          if (normQ(store.get('q')) === normQ(t.query)) controller(ctx).goHome();
+          pushToast(store, `Deleted the tag ${t.name}. Your files were not touched.`);
+          await changed();
+          panel.focus({ preventScroll: true });
+        } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } finally { busy = false; }
+      };
+      find.addEventListener('input', () => { if (tags) draw(); });
+      find.hidden = true;
+      load();
+      cleanups.push(store.on('home', load));
+      return [group(null, h('p', { class: 'section-lede' }, 'Rename a tag, or give it the name of another one to merge them.'), find, box)];
     };
 
     // ----------------------------------------------------------- Helpers
@@ -166,8 +346,8 @@ export function mount(ctx) {
       const draw = () => renderModelList(ctx, ul, store.get('models') || []);
       draw();
       cleanups.push(store.on('models', () => { if (section === 'helpers') draw(); }), onStarting(() => { if (section === 'helpers') draw(); }));
-      return [group(null, h('p', { class: 'section-lede' }, 'Optional downloads that let Sift find more. Each one is pinned to an exact version and checked before use; after downloading, Sift works offline.'),
-        ul, (store.get('models') || []).length ? null : h('p', { class: 'empty-note' }, 'No helpers are available here.'))];
+      return [group(null, h('p', { class: 'section-lede' }, 'They let Sift find more, and they all run on this device. Each one is a fixed version, checked before use.'),
+        ul, (store.get('models') || []).length ? null : emptyState('download', 'No helpers here', 'This version of Sift needs none.'))];
     };
 
     // ----------------------------------------------------------- Reading
@@ -179,30 +359,30 @@ export function mount(ctx) {
         const names = [...new Set(langs.map((c) => LANG_NAMES[c] || c))];
         out.push(group('Text in photos',
           h('p', { class: 'section-lede' }, `Sift reads text in ${names.join(', ')}.`),
-          ...OCR_EXTRA.map(([code, name]) => toggle(h, {
+          card(...OCR_EXTRA.map(([code, name]) => toggle(h, {
             id: `set-ocr-${code}`, label: `Also read ${name}`, hint: 'Reads it first; other languages still work.', checked: langs.includes(code),
             onchange: (on) => setSetting({ 'reading.ocrLanguages': ocrLanguagesWith(settings()['reading.ocrLanguages'] || langs, code, on) }),
-          }))));
-        out.push(group('Battery', toggle(h, {
+          })))));
+        out.push(group('Battery', card(toggle(h, {
           id: 'set-battery', label: 'Pause reading photos and recordings on battery',
           hint: 'Off: Sift reads more slowly on battery and pauses in Low Power Mode, below 20% or when the Mac is hot.',
           checked: s['reading.pauseOnBattery'], onchange: (on) => setSetting({ 'reading.pauseOnBattery': on }),
-        })));
+        }))));
       } else {
         out.push(group('Text in photos', h('p', { class: 'section-lede' }, 'In the browser, Sift reads text in English only. The Mac app reads 14 languages.')));
       }
-      out.push(group('Videos', toggle(h, {
+      out.push(group('Videos', card(toggle(h, {
         id: 'set-videotext', label: 'Read on-screen text in videos automatically',
         hint: isMac ? 'Needs ffmpeg. Off: only when you ask in the preview.' : 'For videos up to 20 minutes. Longer ones with one click in the preview.',
         checked: s['reading.videoTextAuto'] !== false, onchange: (on) => setSetting({ 'reading.videoTextAuto': on }),
-      })));
+      }))));
       return out;
     };
 
     // ----------------------------------------------------------- Privacy
     const renderPrivacy = () => {
       const s = settings();
-      const locs = h('ul', { class: 'loc-list' }, h('li', { class: 'muted' }, 'Measuring…'));
+      const locs = h('ul', { class: 'loc-list card cont set-card' }, h('li', { class: 'muted' }, 'Measuring…'));
       const tech = h('div', { class: 'tech-body' }, h('p', { class: 'muted' }, 'Loading…'));
       (async () => {
         try {
@@ -214,17 +394,17 @@ export function mount(ctx) {
         } catch (e) { if (alive && !quiet(e)) { dom.clear(locs); put(locs, h('li', { class: 'is-error' }, errorText(e))); } }
       })();
       const out = [group(null,
-        h('div', { class: 'privacy-hero' }, h('span', { class: 'hero-icon', 'aria-hidden': 'true' }, dom.icon('lock')),
+        h('div', { class: 'privacy-hero card cont' }, h('span', { class: 'hero-icon', 'aria-hidden': 'true' }, dom.icon('lock')),
           h('div', null, h('p', { class: 'hero-title' }, 'What leaves this device: nothing.'),
-            h('p', { class: 'hero-text' }, 'Sift makes no network connections except the helper downloads you start.'))))];
+            h('p', { class: 'hero-text' }, isMac ? 'Sift makes no network connections except the helper downloads you start.' : 'Sift only talks to its own site: for the app itself, its small word table and the helpers you download.'))))];
       // §7.7 names-only defaults (privacy.sensitiveDefaults, both engines)
-      out.push(group('Private files', toggle(h, {
+      out.push(group('Private files', card(toggle(h, {
         id: 'set-sensitive', label: 'Keep likely-secret files names-only (.env, keys, .ssh, …)',
         hint: 'Sift lists them by name but never reads what is inside. Changing this rescans your folders.',
         checked: s['privacy.sensitiveDefaults'] !== false, onchange: (on, ev) => {
           engine.setSettings({ 'privacy.sensitiveDefaults': on }).catch((e) => { if (!quiet(e)) { flash(errorText(e), 'error'); ev.target.checked = !on; } });
         },
-      })));
+      }))));
       out.push(group('Where Sift keeps its data', locs));
       if (!isMac) {
         const st = store.get('storage');
@@ -250,7 +430,7 @@ export function mount(ctx) {
       const wipeBtn = h('button', { type: 'button', class: 'btn danger-ghost', onclick: () => doWipe() }, 'Delete all Sift data…');
       out.push(group('Your tags and saved searches',
         h('p', { class: 'section-lede' }, isMac ? 'Sift also keeps a daily copy of your tags in its data folder.' : 'Export them to keep them safe, or to move them to the Mac app.'),
-        h('div', { class: 'auto-backup', 'data-cap': 'autoBackupFile' }, toggle(h, {
+        h('div', { class: 'auto-backup card cont set-card', 'data-cap': 'autoBackupFile' }, toggle(h, {
           id: 'set-autobackup', label: 'Keep a backup of my tags in a file…', hint: 'Sift rewrites a file you choose a minute after your tags change.',
           checked: s['backup.autoExport'], onchange: (on, ev) => {
             // SPEC-GAP: the WebEngine shows showSaveFilePicker for this setting; the call stays inside the click.
@@ -258,7 +438,7 @@ export function mount(ctx) {
           },
         })),
         h('div', { class: 'row-actions' }, exportBtn, importBtn, importInput, h('span', { class: 'fill' }), wipeBtn)));
-      out.push(h('details', { class: 'tech-details' }, h('summary', null, 'Technical details'), tech));
+      out.push(h('details', { class: 'tech-details' }, h('summary', null, dom.icon('chevron-right', { class: 'disc' }), 'Technical details'), tech));
       return out;
     };
 
@@ -268,19 +448,19 @@ export function mount(ctx) {
       const kv = (k, v, ok) => h('li', { class: 'kv' }, h('span', { class: 'kv-k' }, k), h('span', { class: ['kv-v', ok === true && 'is-ok', ok === false && 'is-warn'] }, v));
       if (g.engine === 'mac') {
         const lanes = Object.entries(g.sandbox || {});
-        put(box, h('ul', { class: 'kv-list' },
+        put(box, h('ul', { class: 'kv-list card cont set-card' },
           kv('Network guard in Sift’s own code', g.socketGuard ? 'On' : 'Off', Boolean(g.socketGuard)),
           kv('Blocked connection attempts', F.count(g.blocked || 0)),
           kv('ffmpeg limited to local files', g.ffmpegWhitelist ? 'Yes' : 'No', Boolean(g.ffmpegWhitelist)),
           ...lanes.map(([lane, v]) => kv(`Sandbox: ${lane} workers`, v === 'on' ? 'On (no network)' : 'Off', v === 'on'))));
         const log = (rep.network && rep.network.log) || [];
         put(box, h('div', { 'data-cap': 'privacyNetLog' }, h('h3', { class: 'sub-title' }, 'Python network attempts'),
-          log.length ? h('ul', { class: 'net-log' }, log.slice(-50).reverse().map((e) => h('li', { class: ['net-row', e.allowed ? 'is-ok' : 'is-blocked'] },
+          log.length ? h('ul', { class: 'net-log card cont set-card' }, log.slice(-50).reverse().map((e) => h('li', { class: ['net-row', e.allowed ? 'is-ok' : 'is-blocked'] },
             h('span', { class: 'net-time' }, F.relDate(e.at, Date.now() / 1000)), h('bdi', { class: 'net-host' }, e.host), h('span', { class: 'net-purpose' }, e.purpose), h('span', { class: 'net-verdict' }, e.allowed ? 'allowed' : 'blocked'))))
             : h('p', { class: 'muted' }, 'None.'),
           h('p', { class: 'muted' }, `Allowed hosts: ${((rep.network && rep.network.allowedHosts) || []).join(', ') || 'none'}`)));
       } else {
-        put(box, h('ul', { class: 'kv-list' },
+        put(box, h('ul', { class: 'kv-list card cont set-card' },
           kv('Content Security Policy', g.csp ? 'On' : 'Off', Boolean(g.csp)),
           kv('Service worker (offline, checked files)', g.sw ? 'Active' : 'Not active', Boolean(g.sw)),
           kv('Cross-origin isolation', g.crossOriginIsolated ? 'On' : 'Off', Boolean(g.crossOriginIsolated)),
@@ -330,13 +510,13 @@ export function mount(ctx) {
 
     // ----------------------------------------------------------- History
     const renderHistory = () => {
-      const list = h('ul', { class: 'batch-list' }, h('li', { class: 'muted' }, 'Loading…'));
+      const list = h('ul', { class: 'batch-list card cont set-card' }, h('li', { class: 'muted' }, 'Loading…'));
       const load = async () => {
         try {
           const batches = await engine.listBatches({ limit: 50 });
           if (!alive) return;
           dom.clear(list);
-          if (!batches.length) put(list, h('li', { class: 'empty-note' }, `No changes yet. Renames, moves and trash show up here for ${settings()['history.keepDays'] || 90} days.`));
+          if (!batches.length) put(list, h('li', { class: 'muted' }, `No changes yet. Renames, moves and trash show up here for ${settings()['history.keepDays'] || 90} days.`));
           for (const b of batches) {
             const c = b.counts || {};
             put(list, h('li', { class: ['batch-row', `is-${b.state}`] },
@@ -354,7 +534,7 @@ export function mount(ctx) {
       if (caps.siftTrash) {
         const roots = (store.get('roots') || []).filter((r) => r.kind === 'handle');
         out.push(group('Sift Trash', h('p', { class: 'section-lede' }, 'In the browser, trashed files go to a “_Sift Trash” folder inside the folder you added. Emptying it deletes them for good.'),
-          h('ul', { class: 'trash-roots' }, roots.length ? roots.map((r) => h('li', { class: 'trash-root' }, h('bdi', null, r.name),
+          h('ul', { class: 'trash-roots card cont set-card' }, roots.length ? roots.map((r) => h('li', { class: 'trash-root' }, h('bdi', null, r.name),
             h('button', { type: 'button', class: 'btn danger-ghost', onclick: async () => {
               const yes = await confirmDialog({ title: `Empty Sift Trash in ${r.name}?`, body: ['The files in its _Sift Trash folder are deleted for good. Undo is no longer possible for those changes.'], typed: 'EMPTY', confirmLabel: 'Empty Sift Trash' });
               if (!yes) return;
@@ -367,8 +547,8 @@ export function mount(ctx) {
     // ----------------------------------------------------------- About
     const renderAbout = () => {
       const info = engine.info || {};
-      const out = [group(null, h('div', { class: 'about-hero' }, h('span', { class: 'about-mark', 'aria-hidden': 'true' }, '◆'),
-        h('div', null, h('p', { class: 'hero-title' }, 'Sift'), h('p', { class: 'muted' }, `Version ${info.version || '?'}${info.commit ? ` · ${String(info.commit).slice(0, 12)}` : ''} · ${isMac ? 'Mac app' : 'browser app'}`))))];
+      const out = [group(null, h('div', { class: 'about-hero' }, h('img', { class: 'about-mark app-mark cont', src: MARK_URL, alt: '', width: '64', height: '64', draggable: 'false' }),
+        h('div', null, h('p', { class: 'about-name' }, 'Sift'), h('p', { class: 'muted' }, `Version ${info.version || '?'}${info.commit ? ` · ${String(info.commit).slice(0, 12)}` : ''} · ${isMac ? 'Mac app' : 'browser app'}`))))];
       if (isMac) {
         const copy = h('button', { type: 'button', class: 'btn btn-sm', onclick: async (ev) => { ev.currentTarget.textContent = (await copyText(INSTALL_CMD)) ? 'Copied' : 'Copy'; } }, 'Copy');
         out.push(group('Updates', h('p', { class: 'section-lede' }, 'Sift never updates itself. To update, run the install command again in Terminal:'),
@@ -377,20 +557,21 @@ export function mount(ctx) {
         out.push(group('The Mac app', h('p', { class: 'section-lede' }, 'For whole-Mac search, live folders, 14 OCR languages and 200k+ files. ', h('a', { class: 'link', href: '../#mac' }, 'Get the Mac app →'))));
       }
       out.push(group('Licences', h('p', { class: 'section-lede' }, 'Sift is open source under the MIT licence. It is built on:'),
-        h('ul', { class: 'licence-list' }, THIRD_PARTY.map(([n, l]) => h('li', null, h('span', null, n), h('span', { class: 'muted' }, l)))),
+        h('ul', { class: 'licence-list card cont set-card' }, THIRD_PARTY.map(([n, l]) => h('li', null, h('span', null, n), h('span', { class: 'muted' }, l)))),
         h('p', { class: 'muted' }, 'Full licence texts are in the LICENSES folder of the source.')));
       out.push(group(null, h('button', { type: 'button', class: 'link-btn', onclick: () => store.set({ sheet: 'shortcuts', sheetArgs: {} }) }, 'Keyboard shortcuts')));
       return out;
     };
 
-    const RENDER = { sources: renderSources, helpers: renderHelpers, reading: renderReading, privacy: renderPrivacy, history: renderHistory, about: renderAbout };
+    const RENDER = { sources: renderSources, search: renderSearch, tags: renderTags, helpers: renderHelpers, reading: renderReading, privacy: renderPrivacy, history: renderHistory, about: renderAbout };
     const tabs = {};
-    for (const [key, label] of SECTIONS) {
-      const t = h('button', { type: 'button', role: 'tab', class: 'settings-tab', id: `settings-tab-${key}`, 'aria-selected': 'false', 'data-section': key, tabindex: '-1' }, label);
+    for (const [key, label, icon] of SECTIONS) {
+      const t = h('button', { type: 'button', role: 'tab', class: 'settings-tab', id: `settings-tab-${key}`, 'aria-selected': 'false', 'data-section': key, tabindex: '-1' }, dom.icon(icon), h('span', null, label));
       t.addEventListener('click', () => show(key));
       t.addEventListener('keydown', (ev) => {
         const i = SECTIONS.findIndex(([k]) => k === key);
-        const next = ev.key === 'ArrowDown' ? SECTIONS[(i + 1) % SECTIONS.length][0] : ev.key === 'ArrowUp' ? SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length][0] : null;
+        const n = SECTIONS.length;
+        const next = { ArrowDown: SECTIONS[(i + 1) % n][0], ArrowRight: SECTIONS[(i + 1) % n][0], ArrowUp: SECTIONS[(i + n - 1) % n][0], ArrowLeft: SECTIONS[(i + n - 1) % n][0], Home: SECTIONS[0][0], End: SECTIONS[n - 1][0] }[ev.key];
         if (next) { ev.preventDefault(); show(next); tabs[next].focus(); }
       });
       tabs[key] = t;
@@ -419,7 +600,7 @@ export function mount(ctx) {
       if (focusKey) { const el = panel.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`); if (el) el.focus({ preventScroll: true }); }
     }
     show(section);
-    tabs[section].setAttribute('data-autofocus', '');
+    if (tabs[section].scrollIntoView) requestAnimationFrame(() => tabs[section].scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     // live sections (a re-render waits while a confirmation is open)
     let pending = null;
     const refresh = (key) => {

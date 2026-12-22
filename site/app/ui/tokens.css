@@ -1,4 +1,4 @@
-/* Design tokens (docs/V2-PLAN.md §3.2, final values). Owner: W1-SHELL (W3-SHEETS later).
+/* Design tokens (docs/V2-PLAN.md §3.2, final values). Owner: W3-SHEETS (was W1-SHELL).
    Components use only these custom properties. System font only: CSP font-src 'self' is unchanged, no web fonts.
    Deprecated v1 names are kept as aliases at the end of each block until W3-SHEETS removes them. */
 :root {
@@ -60,14 +60,15 @@
   --line-strong: rgba(0,0,0,.15);
   --text: #1D1D1F;      /* 16.8:1 on --bg */
   --text-2: #616167;    /* 6.2:1 on --bg, 5.4:1 on --bg-sidebar-solid */
-  --text-3: #8A8A91;    /* 3.4:1: placeholders, tertiary meta only, never essential text */
+  --text-3: #6A6A71;    /* 5.4:1 on --bg, 4.7:1 on --bg-sidebar-solid: placeholders, dates, tertiary meta */
   --accent: #0058BF;    /* accent text, links, active icons: 6.7:1 */
   --accent-fill: #0B67DC; /* primary button, switches, progress, OCR box, focus: white text 5.3:1 */
   --on-accent: #FFFFFF;
   --accent-weak: rgba(11,103,220,.10);
   --focus: 0 0 0 3px rgba(11,103,220,.35);
   --mark: #FFE38A; --mark-text: #1D1D1F;      /* 13.3:1 */
-  --warn: #B4530A; --danger: #C62828; --ok: #1F883D;
+  --warn: #A84B06; --danger: #C62828; --ok: #1F883D;
+  --danger-fill: #C62828;                     /* filled Delete buttons: white text 5.6:1 */
   --shadow-1: 0 .5px 1px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
   --shadow-2: 0 0 0 .5px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.08);
   --shadow-3: 0 0 0 .5px rgba(0,0,0,.10), 0 12px 32px rgba(0,0,0,.14), 0 32px 80px rgba(0,0,0,.18);
@@ -81,7 +82,7 @@
 
   /* syntax */
   --syn-keyword: #A626A4; --syn-string: #2F7D32; --syn-fn: #0058BF; --syn-number: #B4530A;
-  --syn-type: #0E7490; --syn-comment: #8A8A91;
+  --syn-type: #0E7490; --syn-comment: #6A6A71;
 
   /* motion */
   --dur-1: 120ms;   /* hover, press */
@@ -121,7 +122,7 @@
     --line-strong: rgba(255,255,255,.16);
     --text: #F5F5F7;      /* 15.6:1 */
     --text-2: #A6A6AE;    /* 7.0:1 on --bg, 5.9:1 on --bg-raised */
-    --text-3: #76767E;
+    --text-3: #94949C;    /* 5.7:1 on --bg, 4.8:1 on --bg-raised */
     --accent: #5AA9FF;    /* 6.9:1 */
     --accent-fill: #0A6BE8; /* white text 4.9:1 */
     --on-accent: #FFFFFF;
@@ -129,6 +130,7 @@
     --focus: 0 0 0 3px rgba(90,169,255,.45);
     --mark: #F5C84C; --mark-text: #1C1C1E;    /* amber with dark text, 10.7:1 */
     --warn: #FFB340; --danger: #FF6B60; --ok: #3DD68C;
+    --danger-fill: #D63A30;   /* white text 4.7:1 (--danger is a text colour here) */
     --shadow-1: 0 0 0 .5px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.40);
     --shadow-2: 0 0 0 .5px rgba(255,255,255,.10), 0 4px 12px rgba(0,0,0,.40), 0 12px 32px rgba(0,0,0,.35);
     --shadow-3: 0 0 0 .5px rgba(255,255,255,.12), 0 16px 40px rgba(0,0,0,.50), 0 40px 100px rgba(0,0,0,.45);
@@ -138,6 +140,6 @@
     --k-photo: #2ED3B7; --k-video: #9B8AFB; --k-audio: #F670C7; --k-doc: #53B1FD; --k-pdf: #F97066;
     --k-sheet: #3CCB7F; --k-slides: #FF9C66; --k-code: #98A2B3; --k-archive: #D6B36A; --k-email: #528BFF;
     --syn-keyword: #D183E8; --syn-string: #7BD88F; --syn-fn: #5AA9FF; --syn-number: #FFB340;
-    --syn-type: #5EEAD4; --syn-comment: #76767E;
+    --syn-type: #5EEAD4; --syn-comment: #94949C;
   }
 }

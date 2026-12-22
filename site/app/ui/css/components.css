@@ -1,4 +1,4 @@
-/* Component kit (docs/V2-PLAN.md §3.5.1, §3.5.2). Owner: W1-SHELL (W3-SHEETS later). Tokens only.
+/* Component kit (docs/V2-PLAN.md §3.5.1, §3.5.2). Owner: W3-SHEETS (was W1-SHELL). Tokens only.
    Linked after the v1 view stylesheets (index.html) so the kit replaces the v1 global .btn/.sheet/.popover/.switch
    looks; view stylesheets that scope a component (`.view-x .btn`) still win by specificity.
    Translucency only inside @supports backdrop-filter (with -webkit- for WKWebView); the *-solid value applies
@@ -57,8 +57,9 @@
 .btn.danger { background: var(--bg-raised); color: var(--danger); }
 /* filled danger only inside confirmations */
 :is(.popover, .confirm, .confirm-layer, .menu-confirm, .sheet-foot) .btn.danger {
-  background: var(--danger); color: var(--on-accent); font-weight: var(--fw-semibold); box-shadow: var(--hi), var(--shadow-1);
+  background: var(--danger-fill); color: var(--on-accent); font-weight: var(--fw-semibold); box-shadow: var(--hi), var(--shadow-1);
 }
+:is(.popover, .confirm, .confirm-layer, .menu-confirm, .sheet-foot) .btn.danger:focus-visible { box-shadow: var(--hi), var(--focus); }
 .btn.danger-ghost { background: transparent; color: var(--danger); box-shadow: none; }
 .btn.danger-ghost:hover:not(:disabled) { background: var(--bg-hover); filter: none; }
 .btn.is-busy { cursor: progress; }
@@ -93,7 +94,7 @@
 }
 button.chip:hover, a.chip:hover { background: var(--bg-hover); text-decoration: none; }
 .chip.on { background: var(--bg-selected); color: var(--accent); box-shadow: none; }
-.chip .chip-count, .chip .count { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.chip .chip-count, .chip .count { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .chip.on .chip-count, .chip.on .count { color: var(--accent); }
 .chip.dashed { box-shadow: none; border: 1px dashed var(--line-strong); }
 .chip .icon { width: 14px; height: 14px; color: var(--text-2); }
@@ -105,6 +106,9 @@ button.chip:hover, a.chip:hover { background: var(--bg-hover); text-decoration: 
 }
 .badge.accent { background: var(--accent-fill); color: var(--on-accent); }
 .badge.warn { background: var(--bg-sunk); color: var(--warn); }
+
+.state-chip { gap: var(--s1); flex: none; }           /* the look is toasts.css's */
+.state-chip .icon { width: 12px; height: 12px; }
 
 .kbd, kbd.kbd {
   display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 5px;
@@ -151,12 +155,12 @@ button.chip:hover, a.chip:hover { background: var(--bg-hover); text-decoration: 
 .menu > button:hover .icon, .menu-item:hover .icon, .menu-item:focus-visible .icon, .menu-item.active .icon,
 .menu > button:focus-visible .icon { color: var(--on-accent); }
 .menu-item.danger, .menu > button.danger { color: var(--danger); }
-.menu-item.danger:hover, .menu-item.danger:focus-visible, .menu > button.danger:hover { background: var(--danger); color: var(--on-accent); }
+.menu-item.danger:hover, .menu-item.danger:focus-visible, .menu > button.danger:hover { background: var(--danger-fill); color: var(--on-accent); }
 .menu-item:disabled, .menu > button:disabled { opacity: .4; }
-.menu-key, .menu-item kbd { margin-left: auto; padding-left: var(--s4); color: var(--text-3); font-family: var(--font); font-size: var(--fs-meta); }
-.menu-item:hover .menu-key, .menu-item:focus-visible .menu-key { color: var(--on-accent); }
+.menu-key, .menu-item kbd { margin-left: auto; padding-left: var(--s4); color: var(--text-2); font-family: var(--font); font-size: var(--fs-meta); }
+.menu-item:hover .menu-key, .menu-item:focus-visible .menu-key, .menu-item.active .menu-key { color: var(--on-accent); }
 .menu-sep, .menu > hr, .menu > [role="separator"] { height: 1px; margin: 5px var(--s2); border: 0; background: var(--line); }
-.menu-label { padding: var(--s1) var(--s2) 2px; color: var(--text-3); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }
+.menu-label { padding: var(--s1) var(--s2) 2px; color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); }
 
 .popover {
   border: 0; border-radius: var(--r-l); box-shadow: var(--shadow-2), var(--hi); color: var(--text);
@@ -171,6 +175,12 @@ button.chip:hover, a.chip:hover { background: var(--bg-hover); text-decoration: 
   transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
 }
 .field.lg, .field.search { height: var(--h-search); font-size: var(--fs-input); border-radius: 10px; padding: 0 var(--s3); }
+/* inside a sheet or popover the kit field wins over the generic text input rules of toasts.css */
+.p12-scrim input.field, .popover input.field {
+  height: var(--h-control); min-height: 0; padding: 0 var(--s2); border: 1px solid transparent; border-radius: var(--r-s);
+  background: var(--bg-sunk); font-size: var(--fs-small);
+}
+.p12-scrim input.field:focus, .popover input.field:focus { background: var(--bg); border-color: var(--line-strong); box-shadow: var(--focus); outline: none; }
 .field:focus, .field:focus-visible { background: var(--bg); border-color: var(--line-strong); box-shadow: var(--focus); outline: none; }
 
 input.switch, .switch {
@@ -213,6 +223,7 @@ input.check:indeterminate {
 .sheet-title { font-size: var(--fs-title); font-weight: var(--fw-semibold); letter-spacing: var(--track-title); line-height: var(--lh-tight); }
 .sheet-subtitle { color: var(--text-2); font-size: var(--fs-small); }
 .sheet-foot { border-top: .5px solid var(--line); }
+.sheet-body:focus-visible { box-shadow: none; }     /* where focus lands when a sheet opens */
 .p12-scrim, .sheet-scrim {
   background: var(--scrim);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
@@ -261,7 +272,7 @@ input.check:indeterminate {
 .section-title {
   font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--text); text-transform: none; letter-spacing: 0;
 }
-.side-label { font-size: var(--fs-micro); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: .01em; }
+.side-label { font-size: var(--fs-micro); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: .01em; }
 
 /* ---------------------------------------------------------------- kind tiles (ui/kinds.js) */
 .kind-tile {

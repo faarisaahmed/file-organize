@@ -1,14 +1,81 @@
-// View 'helpers' (docs/SPEC.md §3.8 Helpers card, §3.9 model states, §10.7): optional downloads (speech, photo
-// labels). Owner: P12.
+// View 'helpers' (docs/V2-PLAN.md §5.2; docs/SPEC.md §3.8 Helpers card, §3.9 model states, §10.7): what Sift can download
+// to find more. Owner: W3-SHEETS (was P12).
 //   • the Helpers card at the top of Home (offer → progress → checking → preparing → failed/try again);
-//   • the 'helpers' sheet (every helper with Download / Cancel / Remove and progress);
-//   • modelRow(), shared with Settings → Helpers.
+//   • the 'helpers' sheet and Settings → Helpers: one card per feature (helperCards + modelRow), with size, licence,
+//     state and Download / Cancel / Remove. Models that only work together (speech + its segment finder) are one card;
+//   • the one-time offers Activity shows in context (helperOffers, probeOffers);
+//   • kitSheet(): sheetFrame() with the kit's icon close button, for the sheets of this package.
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar } from './toasts.js';
+import { uiPrefs, setUiPrefs } from './banners.js';
 import { bundleInfo } from './welcome.js';
 
 export const KEYS = [];
 
-const ACTIVE = ['downloading', 'verifying', 'preparing'];
+export const ACTIVE = ['downloading', 'verifying', 'preparing'];
+
+/** sheetFrame() with an icon instead of a text glyph as its close button; focus starts on the sheet body. */
+export function kitSheet(ctx, opts) {
+  const frame = sheetFrame(ctx, opts);
+  const x = frame.box.querySelector('.sheet-close');
+  if (x && !x.querySelector('svg')) { ctx.dom.clear(x); x.append(ctx.dom.icon('x')); }
+  if (!opts.keepFocus) { frame.body.tabIndex = -1; frame.body.setAttribute('data-autofocus', ''); }
+  return frame;
+}
+
+// ------------------------------------------------------------------------------------------------ features
+/** The features in display order: [id, icon, tint class]. */
+export const FEATURES = Object.freeze([
+  ['meaning', 'sparkle', 'k-doc'], ['photos', 'photo', 'k-photo'], ['speech', 'waveform', 'k-audio'],
+  ['speech-multi', 'waveform', 'k-video'], ['ocr', 'text', 'k-slides'], ['other', 'download', 'k-code'],
+]);
+/** The feature a model serves: ModelState.feature (v2), else read from its id and label (engines before v2). */
+export function featureOf(m) {
+  const s = `${m.id} ${m.label || ''}`;
+  if (m.feature === 'speech' && /many languages|other languages|multilingual/i.test(s)) return 'speech-multi';
+  if (m.feature) return m.feature;
+  if (/potion|meaning/i.test(s)) return 'meaning';
+  if (/tesseract|ocr|text in/i.test(s)) return 'ocr';
+  if (/clip|label|photo/i.test(s)) return 'photos';
+  if (/whisper|moonshine|speech|vad/i.test(s)) return /many languages|other languages/i.test(s) ? 'speech-multi' : 'speech';
+  return 'other';
+}
+/** Bytes a model takes (installed) or still has to fetch; 0 when unknown. */
+export function modelSize(m) { return Number(m.state === 'ready' ? m.bytes : (m.downloadBytes || m.bytes)) || 0; }
+/** "Download 65 MB", or just "Download" when the size is not known: never "Download 0 bytes" (V2-PLAN D1). */
+export function downloadLabel(bytes, F) { return bytes > 0 ? `Download ${F.bytes(bytes)}` : 'Download'; }
+
+/** Several models as one ModelState-like object: `ids` names them all, `id` stays the main one's. */
+function joined(ms) {
+  if (ms.length === 1) return { ...ms[0], ids: [ms[0].id] };
+  const sum = (f) => ms.reduce((n, m) => n + (Number(f(m)) || 0), 0);
+  const active = ms.find((m) => ACTIVE.includes(m.state));
+  const failed = ms.find((m) => m.state === 'failed');
+  const state = active ? (ms.some((m) => m.state === 'downloading') ? 'downloading' : active.state)
+    : failed ? 'failed' : ms.every((m) => m.state === 'ready') ? 'ready' : 'absent';
+  const known = ms.some((m) => m.state === 'downloading' && m.received != null);
+  return { ...ms[0], ids: ms.map((m) => m.id), state, error: failed ? failed.error : null, bytes: sum((m) => m.bytes),
+    downloadBytes: sum((m) => (m.state === 'ready' ? 0 : m.downloadBytes || (ACTIVE.includes(m.state) ? 0 : m.bytes))),
+    received: state === 'downloading' ? (known ? sum((m) => (m.state === 'ready' ? m.bytes : m.received)) : null) : (failed && failed.received) || undefined };
+}
+
+/**
+ * ModelState[] → one entry per card, in feature order. The primary models of one feature (and a speech segment finder,
+ * whatever its role) share a card; every other model has its own. Pure.
+ */
+export function helperCards(models) {
+  const list = (models || []).filter((m) => m && m.id);
+  const order = FEATURES.map(([id]) => id);
+  const cards = [];
+  for (const m of list) {
+    const feature = featureOf(m);
+    const aux = /(^|-)vad\b/i.test(m.id);
+    const mate = (m.role === 'primary' || aux) && cards.find((c) => c.feature === feature && c.main);
+    if (mate) { if (aux) mate.ms.push(m); else if (/(^|-)vad\b/i.test(mate.ms[0].id)) mate.ms.unshift(m); else mate.ms.push(m); continue; }
+    cards.push({ feature, main: m.role === 'primary' || aux, ms: [m] });
+  }
+  return cards.map((c, i) => ({ c, i })).sort((a, b) => (order.indexOf(a.c.feature) - order.indexOf(b.c.feature)) || a.i - b.i)
+    .map(({ c }) => ({ ...joined(c.ms), feature: c.feature }));
+}
 
 // "Starting download…" between the click and the engine's first `models` event for that model: the id maps to the
 // model object the store held at the click; a newer object (any event for it) ends the overlay.
@@ -85,18 +152,22 @@ export function stateText(m, F) {
     case 'verifying': return 'Checking download…';
     case 'preparing': return `Preparing ${/speech|whisper/i.test(`${m.id} ${m.label}`) ? 'speech model' : 'helper'} (first time only, ~30 s)`;
     case 'failed': return failText(m, F);
-    default: return 'Not downloaded';
+    default: return m.auto ? 'Arrives by itself after you add a folder' : 'Not downloaded';
   }
 }
 
-/** A model row: label, unlock sentence, size · host · licence, state + progress, Download / Cancel / Remove. */
+/** One helper card: name, what it unlocks, size · host · licence, state + progress, Download / Cancel / Remove. */
 export function modelRow(ctx, m, { compact = false } = {}) {
   const { dom, engine, store } = ctx;
   const h = dom.h;
   const F = fx(ctx.fmt);
-  const size = F.bytes(m.state === 'ready' ? m.bytes : (m.downloadBytes || m.bytes));
-  const status = h('p', { class: ['model-state', `is-${m.state}`], role: 'status' }, stateText(m, F));
-  const act = (label, kind, fn, cls) => h('button', { type: 'button', class: ['btn', cls], 'data-act': kind, 'data-model': m.id, onclick: async (ev) => {
+  const ids = m.ids || [m.id];
+  const bytes = modelSize(m);
+  const [, icon, tint] = FEATURES.find(([id]) => id === (m.feature || featureOf(m))) || FEATURES[FEATURES.length - 1];
+  const now = (id) => withStarting(store.get('models')).find((x) => x && x.id === id);
+  const each = async (want, fn) => { for (const id of ids) { const x = now(id); if (ids.length === 1 || (x && want(x))) await fn(id); } };
+  const status = h('p', { class: ['model-state', `is-${m.state}`], role: 'status' }, m.state === 'ready' ? dom.icon('check') : null, stateText(m, F));
+  const act = (label, kind, fn, cls) => h('button', { type: 'button', class: ['btn', cls], 'data-act': kind, 'data-model': m.id, 'aria-label': kind === 'remove' || kind === 'cancel' ? `${label} ${m.label}` : null, onclick: async (ev) => {
     // aria-disabled rather than disabled: a disabled button drops keyboard focus, and the re-rendered row should
     // keep it (Download → Cancel).
     const b = ev.currentTarget;
@@ -108,39 +179,145 @@ export function modelRow(ctx, m, { compact = false } = {}) {
     b.removeAttribute('aria-disabled');
   } }, label);
   let buttons;
-  if (m.state === 'ready') buttons = act('Remove', 'remove', async () => { await engine.removeModel(m.id); pushToast(store, `Removed ${m.label}. You can download it again any time.`); }, 'ghost');
-  else if (ACTIVE.includes(m.state)) buttons = act('Cancel', 'cancel', () => cancelModel(engine, m.id), '');
-  else buttons = act(m.state === 'failed' ? 'Try again' : `Download ${size}`, 'download', () => startDownload(engine, store, [m.id]), 'primary');
+  if (m.state === 'ready') {
+    buttons = act('Remove', 'remove', async () => {
+      await each((x) => x.state === 'ready', (id) => engine.removeModel(id));
+      pushToast(store, m.auto ? `Removed ${m.label}. Sift fetches it again when it is needed.` : `Removed ${m.label}. You can download it again any time.`);
+    }, 'ghost');
+  } else if (ACTIVE.includes(m.state)) buttons = act('Cancel', 'cancel', () => each((x) => ACTIVE.includes(x.state), (id) => cancelModel(engine, id)), '');
+  else buttons = act(m.state === 'failed' ? 'Try again' : downloadLabel(bytes, F), 'download', () => startDownload(engine, store, ids.length === 1 ? ids : ids.filter((id) => (now(id) || {}).state !== 'ready')), m.auto ? '' : 'primary');
   let bar = null;
-  if (m.state === 'downloading' || m.state === 'verifying' || m.state === 'preparing') {
+  if (ACTIVE.includes(m.state)) {
     bar = progressBar(h, `${m.label} download`);
     const p = progressOf(m);
     bar.set(p ? p.frac : null);
   }
-  return h('li', { class: ['model-row', compact && 'is-compact', `is-${m.state}`], 'data-model': m.id },
-    h('div', { class: 'model-icon', 'aria-hidden': 'true' }, dom.icon(/clip|label|photo/i.test(`${m.id} ${m.label}`) ? 'photo' : /tesseract|ocr|text in/i.test(`${m.id} ${m.label}`) ? 'text' : 'wave')),
+  const tag = m.auto ? h('span', { class: 'badge' }, 'Built in') : m.role === 'legacy' ? h('span', { class: 'badge' }, 'Older version') : null;
+  return h('li', { class: ['model-row', compact && 'is-compact', `is-${m.state}`], 'data-model': m.id, 'data-feature': m.feature || featureOf(m) },
+    h('span', { class: ['model-icon', 'kind-tile', 's32', tint], 'aria-hidden': 'true' }, dom.icon(icon)),
     h('div', { class: 'model-main' },
-      h('p', { class: 'model-label' }, m.label),
+      h('p', { class: 'model-label' }, m.label, tag),
       h('p', { class: 'model-purpose' }, m.purpose),
-      h('p', { class: 'model-facts' }, [size, m.host === 'this site' ? 'from this site' : `from ${m.host}`, m.licence ? `${m.licence} licence` : null].filter(Boolean).join(' · ')),
+      h('p', { class: 'model-facts' }, [bytes ? F.bytes(bytes) : null, m.host ? (m.host === 'this site' ? 'from this site' : `from ${m.host}`) : null, m.licence ? `${m.licence} licence` : null].filter(Boolean).join(' · ')),
       bar, status),
     h('div', { class: 'model-actions' }, buttons));
 }
 
-/** Re-render a list of model rows in place, keeping keyboard focus on the same button when possible. */
+/** Re-render the helper cards in place, keeping keyboard focus on the same button when possible. */
 export function renderModelList(ctx, ul, models, opts) {
   const a = document.activeElement;
   const keep = a && ul.contains(a) && a.dataset ? { model: a.dataset.model } : null;
   ctx.dom.clear(ul);
-  for (const m of withStarting(models)) put(ul, modelRow(ctx, m, opts));
+  for (const m of helperCards(withStarting(models))) put(ul, modelRow(ctx, m, opts));
   if (keep && keep.model) {
     const b = ul.querySelector(`button[data-model="${CSS.escape(keep.model)}"]`);
     if (b) b.focus({ preventScroll: true });
   }
 }
 
-const isSpeech = (m) => /whisper|speech/i.test(`${m.id} ${m.label}`);
-const isLabels = (m) => /clip|label/i.test(`${m.id} ${m.label}`);
+const isSpeech = (m) => /^speech/.test(featureOf(m));
+const isLabels = (m) => featureOf(m) === 'photos';
+
+// ------------------------------------------------------------------------------------------------ offers in context
+/** Photos and screenshots with text from which "Better text in photos" is worth offering (V2-PLAN §5.2). */
+export const OFFER_TEXT_PHOTOS = 20;
+const ENGLISH = new Set(('the a an and or but of to in on at for with from by is are was were be been it its this that these those i you he she we they '
+  + 'my your his her our their me him us them not no yes so if then there here what when who how do does did have has had will would can could just '
+  + 'about up out all one like know think').split(' '));
+
+/**
+ * Does the transcript of a recording read as if the English speech model did not understand it? True for almost no words
+ * in a recording of 20 s or more, a "foreign language" note, the same few words over and over, or hardly any English
+ * function words. Pure.
+ */
+export function looksForeign(text, seconds = 0) {
+  const t = String(text || '');
+  if (/foreign language|speaking in \w+/i.test(t) && t.length < 400) return true;
+  const words = (t.toLowerCase().match(/[\p{L}']+/gu) || []);
+  const sec = Number(seconds) || 0;
+  if (words.length < 3 || (sec >= 60 && words.length / (sec / 60) < 6)) return sec >= 20;
+  if (words.length < 12) return false;
+  if (words.length >= 40 && new Set(words).size / words.length < 0.15) return true;
+  return words.filter((w) => ENGLISH.has(w)).length / words.length < 0.14;
+}
+
+/**
+ * The offers to show now. `probe` = {textPhotos, foreign, heard} from probeOffers, `dismissed` = offer ids the user
+ * closed. A helper that is not listed by this engine, or is installed, is never offered. A download in progress keeps
+ * its card. Pure.
+ */
+export function helperOffers(models, probe, dismissed = []) {
+  const cards = helperCards(models);
+  const p = probe || {};
+  const find = (feature) => cards.find((m) => m.feature === feature && !m.auto && m.role !== 'legacy' && m.state !== 'ready' && modelSize(m) > 0);
+  const out = [];
+  const ocr = find('ocr');
+  if (ocr && !dismissed.includes('ocr') && (p.textPhotos || 0) >= OFFER_TEXT_PHOTOS) {
+    out.push({ id: 'ocr', icon: 'text', tint: 'k-slides', model: ocr, title: 'Better text in photos',
+      text: `You have ${local(p.textPhotos)} screenshots and photos with text. This helper also reads small, turned and faint text.` });
+  }
+  const multi = find('speech-multi');
+  if (multi && !dismissed.includes('speech-multi') && (p.foreign || 0) > 0 && p.foreign * 2 >= (p.heard || 0)) {
+    out.push({ id: 'speech-multi', icon: 'waveform', tint: 'k-video', model: multi, title: 'Speech in other languages',
+      text: `${plural(p.foreign, 'recording')} may not be in English. This helper understands many languages.` });
+  }
+  return out;
+}
+const local = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+
+/** What helperOffers needs to know about the library; asks only for features whose helper could still be offered. */
+export async function probeOffers(engine, models, home, dismissed = []) {
+  const all = helperOffers(models, { textPhotos: Infinity, foreign: 1, heard: 1 }, dismissed).map((o) => o.id);
+  const out = { textPhotos: 0, foreign: 0, heard: 0 };
+  if (all.includes('ocr')) {
+    const shelf = ((home && home.shelves) || []).find((s) => s && s.query === 'is:screenshot');
+    out.textPhotos = (shelf && shelf.count) || 0;
+    if (out.textPhotos < OFFER_TEXT_PHOTOS) {
+      try {
+        const f = await engine.facets('type:photos has:ocr', { channel: 'offers' });
+        out.textPhotos = Math.max(out.textPhotos, Number(f && f.total) || 0);
+      } catch (e) { if (!quiet(e)) console.warn('offers', e); }
+    }
+  }
+  if (all.includes('speech-multi')) {
+    try {
+      // the category leaves music out: a song without words is not a language Sift missed
+      const r = await engine.search('is:recording', { limit: 8, sort: 'newest', channel: 'offers' });
+      for (const x of (r && r.hits) || []) {
+        if (x.pendingDeep || x.error || x.status === 'missing') continue;
+        const t = await engine.getText(x.id, { col: 'transcript', limit: 4000 });
+        out.heard += 1;
+        if (looksForeign(t && t.text, x.duration)) out.foreign += 1;
+      }
+    } catch (e) { if (!quiet(e)) console.warn('offers', e); }
+  }
+  return out;
+}
+
+/** Offers the user closed (kept in this browser, like the export reminder's snooze). */
+export function dismissedOffers() { const v = uiPrefs().offersDismissed; return Array.isArray(v) ? v : []; }
+export function dismissOffer(id) { setUiPrefs({ offersDismissed: [...new Set([...dismissedOffers(), id])] }); }
+
+/** One offer card (Activity). `onDismiss()` runs after "Not now"; `onError(text)` gets a refused download. */
+export function offerCard(ctx, o, { onDismiss, onError } = {}) {
+  const { dom, engine, store } = ctx;
+  const h = dom.h;
+  const F = fx(ctx.fmt);
+  const m = o.model;
+  const say = (e) => { if (!quiet(e)) (onError || ((t) => pushToast(store, t)))(errorText(e)); };
+  const busy = ACTIVE.includes(m.state);
+  let bar = null;
+  if (busy) { bar = progressBar(h, `${o.title} download`); const p = progressOf(m); bar.set(p ? p.frac : null); }
+  return h('section', { class: 'offer-card', 'data-offer': o.id, 'aria-label': o.title },
+    h('span', { class: ['kind-tile', 's32', o.tint], 'aria-hidden': 'true' }, dom.icon(o.icon)),
+    h('div', { class: 'card-main' }, h('p', { class: 'card-title' }, o.title),
+      h('p', { class: ['card-text', m.state === 'failed' && 'is-error'], role: 'status' }, busy || m.state === 'failed' ? stateText(m, F) : o.text), bar),
+    h('div', { class: 'card-actions' }, busy
+      ? h('button', { type: 'button', class: 'btn', 'data-act': 'cancel', onclick: async () => { try { for (const id of m.ids) await cancelModel(engine, id); } catch (e) { say(e); } } }, 'Cancel')
+      : [h('button', { type: 'button', class: 'btn ghost', 'data-act': 'dismiss', onclick: () => { dismissOffer(o.id); if (onDismiss) onDismiss(); } }, 'Not now'),
+        h('button', { type: 'button', class: 'btn primary', 'data-act': 'download', onclick: async () => { try { await startDownload(engine, store, m.ids); } catch (e) { say(e); } } },
+          m.state === 'failed' ? 'Try again' : downloadLabel(modelSize(m), F))]));
+}
 
 /**
  * The Helpers card rule (§3.8). av = {audio, video, photos}. The card is about the bundle models that are not ready
@@ -228,11 +405,11 @@ export function mount(ctx) {
     card.className = `helpers-card is-${st.mode}`;
     const b = st.bundle;
     const host = b.host === 'this site' ? 'this site' : `${b.host} (fixed, verified versions)`;
-    const icon = h('div', { class: 'card-icon', 'aria-hidden': 'true' }, dom.icon(st.speech ? 'wave' : 'photo'));
+    const icon = h('span', { class: ['card-icon', 'kind-tile', st.speech ? 'k-audio' : 'k-photo'], 'aria-hidden': 'true' }, dom.icon(st.speech ? 'waveform' : 'photo'));
     if (st.mode === 'offer') {
       put(card, icon, h('div', { class: 'card-main' },
         h('p', { class: 'card-title' }, cardText(st, av)),
-        h('p', { class: 'card-text' }, `One-time download: ${F.bytes(st.bytes)} from ${host}. After that, everything stays offline.`)),
+        h('p', { class: 'card-text' }, `One-time download${st.bytes ? `: ${F.bytes(st.bytes)}` : ''} from ${host}. After that, everything stays offline.`)),
       h('div', { class: 'card-actions' },
         h('button', { type: 'button', class: 'btn ghost', onclick: async () => {
           try { await engine.setSettings({ 'helpers.cardDismissed': true }); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
@@ -243,7 +420,7 @@ export function mount(ctx) {
           ev.currentTarget.disabled = true;
           const b = ev.currentTarget;
           try { await startDownload(engine, store, st.ids); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); b.disabled = false; }
-        } }, `Download ${F.bytes(st.bytes)}`)));
+        } }, downloadLabel(st.bytes, F))));
       return;
     }
     const m = st.model;
@@ -257,7 +434,7 @@ export function mount(ctx) {
       h('p', { class: ['card-text', st.mode === 'failed' && 'is-error'], role: 'status' }, text)),
     h('div', { class: 'card-actions' }, st.mode === 'failed'
       ? h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await startDownload(engine, store, st.ids); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Try again')
-      : h('button', { type: 'button', class: 'btn', onclick: async () => { try { await cancelModel(engine, m.id); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Cancel')));
+      : h('button', { type: 'button', class: 'btn', onclick: async () => { try { for (const x of withStarting(store.get('models')).filter((y) => y && y.bundle && ACTIVE.includes(y.state))) await cancelModel(engine, x.id); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); } } }, 'Cancel')));
   };
   const offs = ['roots', 'models', 'settings', 'q'].map((k) => store.on(k, renderCard));
   offs.push(onStarting(renderCard), store.on('libraryTick', refreshAv), store.on('roots', refreshAv), store.on('home', () => { if (!av) av = avFromHome(store.get('home')); renderCard(); }));
@@ -265,15 +442,15 @@ export function mount(ctx) {
 
   // ---------------------------------------------------------------- the 'helpers' sheet
   const offSheet = bindSheet(ctx, 'helpers', root, () => {
-    const frame = sheetFrame(ctx, { name: 'helpers', title: 'Helpers', subtitle: 'Optional downloads that let Sift find more. Nothing else is ever downloaded.', size: 'md', className: 'helpers-sheet' });
+    const frame = kitSheet(ctx, { name: 'helpers', title: 'Helpers', subtitle: 'They let Sift find more. Everything runs on this device.', size: 'md', className: 'helpers-sheet' });
     const ul = h('ul', { class: 'model-list' });
     const render = () => renderModelList(ctx, ul, store.get('models') || []);
     render();
     const offA = store.on('models', render);
     const offB = onStarting(render);
     const off = () => { offA(); offB(); };
-    put(frame.body, ul, h('p', { class: 'muted helpers-note' }, 'Downloads are pinned to exact versions and checked against a fingerprint before use. After a download, Sift works offline.'));
-    put(frame.foot, h('span'), h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => store.set({ sheet: null }) }, 'Done')));
+    put(frame.body, ul, h('p', { class: 'muted helpers-note' }, dom.icon('lock'), 'Each download is a fixed version, checked before use. After that, Sift works offline.'));
+    put(frame.foot, h('span'), h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => store.set({ sheet: null }) }, 'Done')));
     return { frame, cleanup: off };
   });
 

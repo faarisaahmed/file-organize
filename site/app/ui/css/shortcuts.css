@@ -1,12 +1,16 @@
-/* Shortcuts sheet (docs/SPEC.md §3.8, §3.10). Owner: P12. */
-.shortcut-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s4) var(--s6); }
+/* Shortcuts sheet (docs/SPEC.md §3.8, §3.10). Owner: W3-SHEETS (was P12). Tokens and the kit (.kbd) only. */
+.sheet.shortcuts-sheet { max-width: 760px; }
+.shortcut-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--s5) var(--s6); }
 .shortcut-group .section-title, .tips .section-title { margin-bottom: var(--s2); }
-.shortcut-list, .tip-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--s4); margin: 0; align-items: baseline; }
-.shortcut-list dd, .tip-list dd { margin: 0; color: var(--text-2); }
+.shortcut-list, .tip-list { display: grid; margin: 0; align-items: center; font-size: var(--fs-small); }
+.shortcut-list { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: dense; }
+.shortcut-list dt { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; min-height: 28px; white-space: pre; }
+.shortcut-list dd { grid-column: 1; margin: 0; color: var(--text); }
+.tip-list { grid-template-columns: max-content minmax(0, 1fr); gap: var(--s15) var(--s4); }
+.tip-list dd { margin: 0; color: var(--text-2); }
 .combo { display: inline-flex; gap: 3px; }
-.shortcut-list kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid var(--line);
-  border-bottom-width: 2px; border-radius: var(--r-s); background: var(--bg); font-size: var(--fs-meta); color: var(--text); }
+.shortcuts-sheet .kbd { height: 20px; min-width: 20px; color: var(--text); font-size: var(--fs-meta); }
 .or { color: var(--text-2); font-size: var(--fs-meta); }
-.tips { margin-top: var(--s5) !important; padding-top: var(--s4); border-top: 1px solid var(--line); }
-.tip-list code { font-size: var(--fs-meta); padding: 1px 6px; border-radius: var(--r-s); background: var(--bg-sunk); color: var(--text); white-space: pre; }
-.shortcuts-lede { font-size: var(--fs-meta); }
+.tips { margin-top: var(--s5) !important; padding-top: var(--s4); border-top: .5px solid var(--line); }
+.tip-list code { padding: 2px 7px; border-radius: var(--r-xs); background: var(--bg-sunk); color: var(--text); font-size: var(--fs-meta); white-space: pre; }
+@media (max-width: 640px) { .tip-list { grid-template-columns: minmax(0, 1fr); gap: 2px; } .tip-list dd { margin-bottom: var(--s2); } .tip-list code { white-space: pre-wrap; } }

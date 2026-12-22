@@ -1,4 +1,4 @@
-/* Base styles (docs/V2-PLAN.md §3.5.1). Owner: W1-SHELL (W3-SHEETS later). Tokens only; no inline styles (CSP).
+/* Base styles (docs/V2-PLAN.md §3.5.1). Owner: W3-SHEETS (was W1-SHELL). Tokens only; no inline styles (CSP).
    Global resets, the one focus ring, the window backdrop and the reduced-motion kill switch. The app layout lives
    in css/shell.css; the component kit in css/components.css. */
 *, *::before, *::after { box-sizing: border-box; }
@@ -56,13 +56,8 @@ code, pre, kbd, samp { font-family: var(--mono); }
 .pill { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-micro); border-radius: var(--r-pill);
   padding: 2px var(--s2); background: var(--bg-sunk); box-shadow: inset 0 0 0 .5px var(--line-strong); }
 
-/* splash (W2-FIRSTRUN redoes it) */
+/* splash: centred before any view stylesheet matters (the rest is in css/welcome.css) */
 .splash { display: grid; place-items: center; height: 100vh; color: var(--text-2); }
-
-/* wave-0 placeholders */
-.placeholder { border: 1px dashed var(--line); border-radius: var(--r); padding: var(--s3) var(--s4); background: var(--bg); }
-.placeholder-title { font-size: var(--fs-body); }
-.placeholder-text { color: var(--text-2); font-size: var(--fs-meta); margin-top: var(--s1); }
 
 .gone { position: fixed; inset: 0; background: var(--bg); display: grid; place-content: center; gap: var(--s3);
   text-align: center; z-index: 100; }

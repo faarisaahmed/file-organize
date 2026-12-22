@@ -1,4 +1,4 @@
-/* Sidebar (docs/V2-PLAN.md §3.5.10). Owner: W1-SHELL (W3-SHEETS later). Tokens and the kit only.
+/* Sidebar (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL). Tokens and the kit only.
    The translucent material and the drawer behaviour live in shell.css (#view-sidebar.app-sidebar). */
 .sb { display: flex; flex-direction: column; width: var(--sidebar-w); max-width: 100%; height: 100%; min-height: 0; }
 
@@ -28,11 +28,11 @@
 
 .sb-label {
   display: flex; align-items: center; gap: var(--s1); width: 100%; height: 26px; padding: 0 var(--s2);
-  border-radius: var(--r-s); color: var(--text-3); text-align: left;
+  border-radius: var(--r-s); color: var(--text-2); text-align: left;
 }
 .sb-label .sb-chev { width: 12px; height: 12px; margin-left: auto; opacity: 0; color: var(--text-3); transition: opacity var(--dur-1) var(--ease-out); }
 .sb-label:hover .sb-chev, .sb-label:focus-visible .sb-chev, .sb-label[aria-expanded="false"] .sb-chev { opacity: 1; }
-.sb-label:hover { color: var(--text-2); }
+.sb-label:hover { color: var(--text); }
 
 /* rows */
 .sb-row {
@@ -48,7 +48,7 @@
 .sb-row:focus-visible { box-shadow: var(--focus); }
 .sb-row.is-sub { padding-left: calc(var(--s2) + 24px); font-weight: var(--fw-regular); }
 .sb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sb-count { flex: none; margin-left: auto; color: var(--text-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.sb-count { flex: none; margin-left: auto; color: var(--text-2); font-size: var(--fs-meta); font-weight: var(--fw-regular); font-variant-numeric: tabular-nums; }
 .sb-new { flex: none; margin-left: auto; }
 
 /* rows with a ⋯ button (tags, saved searches) and the Code disclosure */
