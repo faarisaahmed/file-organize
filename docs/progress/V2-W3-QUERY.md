@@ -35,6 +35,9 @@ Status: done in both ports. Phrases and titles: 10021ba. Sort by size and name (
 - Run 51116887966 (3d34269, Linux): all seven `v2-query` tests, the results menu test and the web-e2e photo row pass; lint, build, unit-js and
   network-audit pass. Still red, not from this package: `v2-shell` menu list (changed since in 690ec70), three `v2-mac-caps` tests and the
   web-e2e "passport drawer" row (both below). unit-py and mac-e2e were still waiting for a Mac runner.
+- Run 51126003505 (ff228e2, the title fix): web (all specs), web-e2e, network-audit, lint, build and unit-js pass on Linux. unit-py and mac-e2e
+  still wait for a Mac runner. The same two suites pass on a local Mac at ff228e2: 1536 passed, 8 skipped (`tests/py tests/audit`) and
+  100 passed, 1 skipped (`test_mac_e2e.py test_offline.py`).
 
 ## For others
 - **Titles already stored** in an index keep the old text (a password may be in one) until the file is derived again; nothing forces that
