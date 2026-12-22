@@ -32,10 +32,25 @@
 - 51120895280 (4cbdf62): all specs of this package pass; red only from `v2-mac-caps`.
 - 51124838795 (587a759, the last code commit): web green (596 passed, 2 flaky engine specs of other packages), with the
   new run-time flags test; web-e2e, network-audit, unit-js, build and lint green. unit-py and mac-e2e wait for a Mac.
+- 51141896565 and 51141804568 (both 692162d, Linux browser jobs): every spec of this package passes. `web` is green in the
+  second; in the first one test of `ml/speech.spec` failed twice ("only whisper-tiny.en … nothing is fetched"). It runs in
+  the engine harness, without this UI, and passes on the same commit in the other run. mac-e2e green on 692162d (51141804568).
+
+## Screenshots looked at
+51116887966 (3d34269, sets=all, macOS, real engine): 29 pictures of this set. Activity while indexing and idle, all eight
+Settings panels, Helpers, Shortcuts, phone Settings and phone Activity, with Mac fonts. Fixed after them (692162d):
+- Helpers offered "Speech (English) · Older version · Download 44 MB" next to the newer helper: the engine sends a legacy
+  model once although it is not installed, and `helperCards()` now leaves it out (plan §5.2: listed only while installed).
+- Privacy said "0 bytes" for the downloaded models. A browser only knows the total, so those rows say "Included above".
+- The gap above the first helper card was missing; a83ae75 had fixed it already.
+- The banner step used `engine.emit`, which the real engine does not have.
+
+The steps `tags-merge` and `confirm` got no reaction to their clicks. The likely cause is `shots/actions.mjs` (W3-ACTIONS),
+which runs earlier on the same page: its `phone` step sends touchStart, waits for the menu, and when that wait fails it
+never sends touchEnd. After that step clicks did nothing in the later sets either. Request: send touchEnd in `finally`.
 
 ## Left
-- The `sheets` screenshots have never run: the jobs in 51113431133 (older commit) and 51124838795 wait for a macOS runner.
-  When one is done: `gh run download <id> -n screenshots`, check that no step failed in `report.json`, and look at the
-  pictures. Not seen yet over the real engine or with Mac fonts: Activity while indexing and idle, tag merge, phone views.
+- Pictures of the tag-merge row, the delete-tag confirmation and the banner over the real engine, and of the two fixes
+  above: 51141896565 (692162d, sets=sheets) waits for a macOS runner. `gh run download 51141896565 -n screenshots`.
 - Optional (W3-MAC request 4): the `html.mac-vibrancy` rules still come from `VIBRANCY_CSS` in `mac/sift/shell/window.py`.
   They work there; moving them needs an edit in both files at once.
