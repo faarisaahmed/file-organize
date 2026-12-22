@@ -69,7 +69,7 @@ test('a hit found by meaning shows its reason although the words are not in the 
   await page.evaluate(() => {
     __siftFake.matches = async () => [];
     const r = __sift.store.get('result');
-    __sift.store.set({ result: { ...r, hits: r.hits.map((x) => ({ ...x, reason: { kind: 'meaning', snippetHtml: 'Boat times to the island' } })) } });
+    __sift.store.set({ result: { ...r, hits: r.hits.map((x) => ({ ...x, reason: { kind: 'meaning', snippetHtml: 'Boat times to the island' } })) }, previewId: null });       // the first hit was previewed already
   });
   await row(page, 12).click();
   await expect(page.locator('.pv-why-label')).toHaveText('Similar meaning');
@@ -181,6 +181,7 @@ test('Quick Look: Space opens a modal dialog, arrows move, Tab stays inside, Spa
   await expect(dlg).toHaveAccessibleName(/Invoice/);
   await expect(dlg.locator('.pv-page')).toBeVisible();
   await expect(dlg.locator('.ql-count')).toHaveText('1 of 2');
+  await expect(dlg).toBeFocused();
   const box = await dlg.boundingBox();
   expect(box.width).toBeLessThanOrEqual(1280 * 0.92 + 1);
   expect(box.height).toBeLessThanOrEqual(900 * 0.88 + 1);
