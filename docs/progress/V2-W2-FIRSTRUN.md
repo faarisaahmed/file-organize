@@ -1,7 +1,8 @@
 # V2 W2-FIRSTRUN: splash, Welcome, Home, drop anywhere
 
-Status: done; the review fixes below wait for a finished CI run. Before them, CI run 51019961859 (46ec1bd) passed all
-30 specs of this package. Screenshots: run 50998579553 (1376938), 28 `firstrun` pictures. There are no pictures of the Mac
+Status: done, review fixes included. CI run 51052212556 (7669d00, contains fb3987e): all 38 specs of this package pass
+(11 sheets-welcome, 27 v2-firstrun), none flaky. That `web` job is red on one spec of another package (ml/photos.spec 42).
+mac-e2e passed on c60ac9a (run 51040208778). Screenshots: run 50998579553 (1376938), 28 `firstrun` pictures. There are no pictures of the Mac
 engine; it is covered by specs and mac-e2e.
 
 ## Review fixes
