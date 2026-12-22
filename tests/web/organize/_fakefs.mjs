@@ -9,12 +9,15 @@
 // getFile() and may throw (unreadable / locked files); beforeWrite(path) is awaited in createWritable().close()
 // before the bytes land (tests hold a write open with it). `log` records every mutation in order:
 // {op: 'write'|'move'|'remove'|'mkdir', path, to?}.
+// `windows: {prefix}` acts like Chromium on a Windows disk (measured, tests/windows/facts.spec.mjs): names Windows refuses
+// throw TypeError, nothing can be made at a path of more than 259 characters (prefix: length of the folder path the page
+// never sees), and a file whose path is in `openElsewhere` cannot be moved (InvalidStateError).
 const enc = new TextEncoder();
 const keyOf = (fs, name) => (fs.caseInsensitive ? String(name).normalize('NFC').toLowerCase() : String(name));
 const err = (name, msg) => new DOMException(msg || name, name);
 
 export class FakeFs {
-  constructor({ caseInsensitive = true, moveOverwrites = false, noMove = false, clock = 1700000000000 } = {}) {
+  constructor({ caseInsensitive = true, moveOverwrites = false, noMove = false, clock = 1700000000000, windows = null } = {}) {
     this.caseInsensitive = caseInsensitive;
     this.moveOverwrites = moveOverwrites;
     this.noMove = noMove;
@@ -24,7 +27,18 @@ export class FakeFs {
     this.beforeMove = null;
     this.onGetFile = null;
     this.beforeWrite = null;
+    this.windows = windows;
+    this.openElsewhere = new Set();
     this.top = { type: 'dir', name: '', children: new Map(), parent: null };
+  }
+
+  /** Would Windows (and Chromium on it) take this name here? */
+  check(dirNode, name, { creating = false } = {}) {
+    if (!this.windows) return;
+    if (/[<>:"/\\|?*\x00-\x1f]|^ |[. ]$|\.(lnk|url|scf)$/i.test(name) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) {
+      throw new TypeError('Name is not allowed.');
+    }
+    if (creating && this.windows.prefix + 1 + `${this.pathOf(dirNode)}/${name}`.split('/').slice(1).join('/').length > 259) throw err('NotFoundError');
   }
 
   tick() { this.clock += 1000; return this.clock; }
@@ -111,6 +125,7 @@ export class FakeDirHandle {
 
   async getDirectoryHandle(name, opts = {}) {
     this._alive();
+    this.fs.check(this._node, name, { creating: Boolean(opts.create) && !this._child(name) });
     let c = this._child(name);
     if (c && c.type !== 'dir') throw err('TypeMismatchError');
     if (!c) {
@@ -125,6 +140,7 @@ export class FakeDirHandle {
 
   async getFileHandle(name, opts = {}) {
     this._alive();
+    this.fs.check(this._node, name, { creating: Boolean(opts.create) && !this._child(name) });
     let c = this._child(name);
     if (c && c.type !== 'file') throw err('TypeMismatchError');
     if (!c) {
@@ -201,6 +217,8 @@ export class FakeFileHandle {
     const name = typeof a === 'string' ? a : b;
     const from = fs.pathOf(node);
     const to = dest === fs.top ? name : `${fs.pathOf(dest)}/${name}`;
+    fs.check(dest, name, { creating: true });
+    if (fs.openElsewhere.has(from)) throw err('InvalidStateError');
     if (fs.beforeMove) await fs.beforeMove(from, to);
     const k = keyOf(fs, name);
     const existing = dest.children.get(k);

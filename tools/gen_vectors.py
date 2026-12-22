@@ -998,7 +998,7 @@ def gen_naming() -> list:
            "Nul.tar.gz", "aux .txt", "COM1.log", "com0", "com10.txt", "LPT9", "lpt\u00b2.txt", "CONIN$", "Clock$.md", "console.txt",
            "context", "trailing.", "trailing. . ", "trailing ", " lead.txt", "...", "???", "", "Thumbs.db", "DESKTOP.INI",
            "my desktop.ini", ".gitignore", "R\u00e9sum\u00e9?.docx", "e\u0301cole\u00b7.txt", "nul?.txt", "?con", "a.b.", "x" * 300 + ".txt",
-           "x" * 119 + ". tail", "\U0001f600?.png", "dots....txt", "clock\u212a$"]
+           "x" * 119 + ". tail", "???.txt", "....txt", "\U0001f600?.png", "dots....txt", "clock\u212a$"]
     for n in win:
         res.append({"fn": "sanitize_windows", "in": n, "out": naming.sanitize(n, True)})
         res.append({"fn": "windows_name", "in": n, "out": naming.windows_name(n)})

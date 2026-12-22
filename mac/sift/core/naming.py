@@ -100,6 +100,8 @@ def sanitize(name: str, windows: bool = False) -> str:
     """Strip / : NUL, control characters and leading dots; '·' -> space; collapse spaces; stem ≤ 120 code
     points; whole name ≤ 255 UTF-8 bytes; extension kept as given; with `windows` a name Windows accepts. '' when nothing
     usable is left."""
+    if windows and split_name(name or "")[1] and not _clean(split_name(name)[0], True):
+        return ""  # '???.txt': an extension alone is no name
     stem, ext = split_name(_clean(name, windows))
     stem = _clean(stem, windows)
     ext = _clean(ext, windows).replace(" ", "")

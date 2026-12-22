@@ -53,6 +53,10 @@ export function fsErr(e, what = 'That file') {
     return new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied' });
   }
   if (n === 'NoModificationAllowedError') return new SiftError(ERR.PERMISSION, `${what} is locked by another program`, { reason: 'locked' });
+  // Windows: a file that is open in another program cannot be renamed or moved (Chromium: InvalidStateError). It concerns
+  // that one file, not the folder: a batch goes on with the others.
+  if (n === 'InvalidStateError') return new SiftError(ERR.IO, `${what} is open in another program`, { reason: 'open_elsewhere' });
+  if (n === 'TypeError') return new SiftError(ERR.BAD_REQUEST, `The browser does not allow the name of ${what === 'That folder' ? 'that folder' : 'that file'}`, { reason: 'bad_name' });
   if (n === 'QuotaExceededError') return new SiftError(ERR.NO_SPACE, 'The disk is full');
   if (n === 'InvalidModificationError' || n === 'TypeMismatchError') {
     return new SiftError(ERR.CONFLICT, `${what}: the name is taken`, { reason: 'name_exists' });
@@ -141,13 +145,29 @@ export async function listKeys(dir) {
 
 export async function listKeysAt(root, rel) { return listKeys(await maybeDir(root, rel)); }
 
-/** Temp name for the two-step moves: hidden, ends in .tmp (the scan skips both), ≤ 255 UTF-8 bytes. */
-export function tempName(name, opId) {
+/** Temp name for the two-step moves: hidden, ends in .tmp (the scan skips both), ≤ 255 UTF-8 bytes. `maxUnits`: at most
+ *  this long (Windows path limit); the file's own name is what gets cut. */
+export function tempName(name, opId, maxUnits = Infinity) {
   const enc = new TextEncoder();
   let base = String(name);
   const tail = `.sift-${opId}.tmp`;
-  while (base && enc.encode(`.${base}${tail}`).length > 255) base = Array.from(base).slice(0, -1).join('');
-  return `.${base}${tail}`;
+  while (base && (enc.encode(`.${base}${tail}`).length > 255 || base.length + tail.length + 1 > maxUnits)) base = Array.from(base).slice(0, -1).join('');
+  return base ? `.${base}${tail}` : tail;
+}
+
+/** Room a folder must have for a file name: the shortest temp name (tempName) fits, whatever the operation's number. */
+export const MIN_NAME_ROOM = 24;
+
+export const isOpenElsewhere = (e) => Boolean(e && ((e.details && e.details.reason === 'open_elsewhere') || e.name === 'InvalidStateError'));
+
+/** Windows virus scanners and thumbnail makers open a file for a moment right after it changed: try again a little later. */
+async function patiently(fn, waits) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (!isOpenElsewhere(e) || i >= waits.length) throw e;
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
+  }
 }
 
 async function moveHandle(fh, srcDir, destDir, name) {
@@ -186,7 +206,7 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
   }
   if (!overwrites && !caseOnly) {
     for (let i = 0; i < 100; i++) {
-      try { await moveHandle(fh, srcDir, destDir, want); return { name: want }; } catch (e) {
+      try { await patiently(() => moveHandle(fh, srcDir, destDir, want), [150]); return { name: want }; } catch (e) {
         if (e instanceof SiftError) throw e;
         if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
         throw fsErr(e);
@@ -201,7 +221,7 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
     // the file already sits at the journaled temp name (finishing an interrupted two-step move)
   } else {
     if (await entryExists(destDir, t)) throw new SiftError(ERR.CONFLICT, 'Sift temp name is taken', { reason: 'name_exists' });
-    try { await moveHandle(fh, srcDir, destDir, t); } catch (e) { throw fsErr(e); }
+    try { await patiently(() => moveHandle(fh, srcDir, destDir, t), [150]); } catch (e) { throw fsErr(e); }
   }
   if (onTemp) await onTemp(t);                       // test builds: fault point with the file at its temp name
   try {
@@ -210,7 +230,7 @@ export async function moveNoOverwrite(root, srcRel, destRel, name, { overwrites 
     for (let i = 0; i < 100; i++) {
       // re-probe: the old name of a case-only rename is free now (the file sits at the temp name)
       if (await entryExists(destDir, want)) { await nextName(); continue; }
-      try { await th.move(want); return { name: want }; } catch (e) {
+      try { await patiently(() => th.move(want), [100, 300, 900]); return { name: want }; } catch (e) {
         if (e && (e.name === 'InvalidModificationError' || e.name === 'TypeMismatchError') && (await entryExists(destDir, want))) { await nextName(); continue; }
         throw fsErr(e);
       }
@@ -232,7 +252,7 @@ async function moveBack(dir, t, srcDir, name) {
   try {
     if (await entryExists(srcDir, name)) return false;
     const th = await dir.getFileHandle(t);
-    await moveHandle(th, dir, srcDir, name);
+    await patiently(() => moveHandle(th, dir, srcDir, name), [100, 300, 900]);
     return true;
   } catch {
     return false;
@@ -359,6 +379,34 @@ export async function probeMoveOverwrites(root) {
       overwrites = f.size === 1;
     }
     return overwrites;
+  } catch {
+    return null;
+  } finally {
+    if (trash) { try { await trash.removeEntry(name, { recursive: true }); } catch { /* best effort */ } }
+  }
+}
+
+/**
+ * Windows: how long a path inside this folder may be. The browser cannot use a path of more than 259 characters and never
+ * says how long the folder's own path is, so it is measured with empty Sift-owned files of growing names in
+ * `_Sift Trash/.sift-probe-<rand>/` (removed afterwards). Returns the longest relative path in UTF-16 units, Infinity when
+ * there is no such limit, or null when it could not be measured.
+ */
+export async function probePathLimit(root) {
+  const name = PROBE_PREFIX + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  let trash = null;
+  try {
+    trash = await dirAt(root, TRASH_DIR, { create: true });
+    const dir = await trash.getDirectoryHandle(name, { create: true });
+    const base = joinRel(TRASH_DIR, name).length + 1;
+    const fits = async (n) => { try { await dir.getFileHandle('p'.repeat(n), { create: true }); return true; } catch { return false; } };
+    const TOP = 240;                                       // well past the limit for any folder, below the 255 of one name
+    if (!(await fits(1))) return null;
+    if (await fits(TOP)) return Infinity;
+    let lo = 1;
+    let hi = TOP;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (await fits(mid)) lo = mid; else hi = mid; }
+    return base + lo;
   } catch {
     return null;
   } finally {

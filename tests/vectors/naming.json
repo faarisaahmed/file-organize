@@ -1643,6 +1643,44 @@
   },
   {
    "fn": "sanitize_windows",
+   "in": "???.txt",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "???.txt",
+   "out": ".txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "???.txt",
+   "out": {
+    "chars": "?",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
+   "in": "....txt",
+   "out": ""
+  },
+  {
+   "fn": "windows_name",
+   "in": "....txt",
+   "out": "....txt"
+  },
+  {
+   "fn": "windows_problems",
+   "in": "....txt",
+   "out": {
+    "chars": "",
+    "ends": false,
+    "reserved": false
+   }
+  },
+  {
+   "fn": "sanitize_windows",
    "in": "😀?.png",
    "out": "😀.png"
   },

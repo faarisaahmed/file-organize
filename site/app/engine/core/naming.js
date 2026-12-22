@@ -84,6 +84,7 @@ const utf8Len = (s) => enc.encode(s).length;
  * whole name ≤ 255 UTF-8 bytes; extension kept as given; with `windows` a name Windows accepts. '' when nothing usable is
  * left. */
 export function sanitize(name, windows = false) {
+  if (windows && splitName(name)[1] && !clean(splitName(name)[0], true)) return '';     // '???.txt': an extension alone is no name
   let [stem, ext] = splitName(clean(name, windows));
   stem = clean(stem, windows);
   ext = clean(ext, windows).replace(/ /g, '');
