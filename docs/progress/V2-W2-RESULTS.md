@@ -48,6 +48,11 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - 51019961859 (46ec1bd): `thumbs`, `main-units`, `review-ui` and
   `v2-results` pass except two `v2-results` tests with faults of their own (sizes cleared too late; a row measured
   while it rises), fixed in dec1e9f.
+- 51052212556 (7669d00): `v2-results` 20/20, `thumbs`, `main-units`, `review-ui` pass; `web` red for `ml/photos` only.
+- 51058005255 (7d24252, failed search + touch): `v2-results` 24/24 at the first try, `thumbs`, `main-units`, `main-flow`,
+  `review-ui` pass; unit-js, unit-py, build, web-e2e, network-audit green; `web` red for `ml/photos:42` only (486 passed);
+  mac-e2e got no macOS runner. Screenshots `sets=results`: 39 pictures, no failed step, console error or external request
+  (new: `touch-*`, `failed`).
 
 ## Contracts for others
 - Sort menu entries: exported `SORTS` in results.js (`{id, label, words}`); W3-QUERY appends to it.
