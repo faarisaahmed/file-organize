@@ -38,3 +38,7 @@ index on disk: 159 s in the background, longest batch 58 ms, an urgent write wai
   `doc_text.title`. A PDF titled "WiFi Password: ..." shows the label, but a search for the password still matches the title column and shows it in the
   highlight. This also holds for newly read files. The fix is in `core/derive` and `core/smarttitle`, which this package does not own.
 - A file the user renamed to a suggested name that held a password keeps that name.
+
+## CI
+- Run 51141804568 (692162d, holds af18b41, Linux): lint, build, unit-js, web (with `retitle-leader.spec`), web-e2e and network-audit pass. unit-py and
+  mac-e2e were still waiting for a Mac runner; `test_retitle.py` and its neighbours pass on a Mac here.
