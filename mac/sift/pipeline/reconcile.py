@@ -559,9 +559,7 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         rec = _new_record(rid, rpath, e, now)
         if qh:
             rec["quick_hash"] = qh
-        fid = repo.upsert_file(c, rec)
-        if e.kind == "file" and not e.names_only:
-            A.queue_new_file(c, fid, aenv)
+        fid = A.add_new_file(c, rec, aenv, e.kind == "file" and not e.names_only)
         stats.added += 1
         stats.note(fid)
         return

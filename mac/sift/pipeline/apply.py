@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
@@ -102,7 +103,7 @@ def enqueue(conn, file_id: int, prios: dict[str, int], env: Env, args: Optional[
                      (cost, sort_key, file_id, s))
 
 
-def hash_rule(conn, file_id: int, env: Env) -> int:
+def hash_rule(conn, file_id: int, env: Env, f: Optional[dict] = None) -> int:
     """§6.7: after an upsert that sets `size`, enqueue `hash` for the file and every same-size row that has no done
     hash task. Names-only rows are never read, so they are never hashed. Returns the number of rows enqueued.
 
@@ -112,7 +113,7 @@ def hash_rule(conn, file_id: int, env: Env) -> int:
     st = env.stages.get("hash")
     if st is None:
         return 0
-    f = conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
+    f = f or conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
     if f is None or int(f["size"] or 0) <= 0 or f["sensitivity"] or f["status"] != "ok":
         return 0
     size = int(f["size"])
@@ -604,6 +605,33 @@ def content_changed(conn, file_id: int, env: Env) -> None:
     if "meta" in env.stages:
         enqueue(conn, file_id, {"meta": env.stages["meta"].priority}, env, reset=True)
     hash_rule(conn, file_id, env)
+
+
+def add_new_file(conn, rec: dict, env: Env, read: bool) -> int:
+    """A file the scan found for the first time: its row, and (when `read`: a plain file that is not names-only) the
+    `meta` task and the hash rule. The same result as repo.upsert_file + queue_new_file, in a few statements."""
+    try:
+        fid, f = repo.insert_file(conn, rec)
+    except sqlite3.IntegrityError:                  # the path has a row the scan did not load (trashed ...)
+        fid = repo.upsert_file(conn, rec)
+        if read:
+            queue_new_file(conn, fid, env)
+        return fid
+    if not read:
+        return fid
+    st = env.stages.get("meta")
+    if st is not None:
+        why = blocked_reason(st, env)
+        try:
+            cost = float(st.cost(FileRow.from_row({"id": fid, **f})))
+        except Exception:  # noqa: BLE001 - a plug-in bug must not break the writer
+            cost = 1.0
+        conn.execute("INSERT INTO tasks(file_id, stage, state, priority, version, cost, sort_key, error, updated_at) "
+                     "VALUES (?, 'meta', ?, ?, ?, ?, ?, ?, ?)",
+                     (fid, BLOCKED if why else QUEUED, int(st.priority), int(constants.get("stageVersions.meta", 1)), cost,
+                      -float(f["best_date"] or 0), why, time.time()))
+    hash_rule(conn, fid, env, f)
+    return fid
 
 
 def queue_new_file(conn, file_id: int, env: Env) -> None:

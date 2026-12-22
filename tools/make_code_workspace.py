@@ -1257,11 +1257,11 @@ def measure_mac(root: Path, labels: dict, full: bool) -> dict:
     from sift.core import exclusions
     from sift.pipeline import scan
     calls = Counter()
-    orig = exclusions.classify
+    orig = exclusions.ScanFilter.classify
 
-    def counting(*a, **k):
+    def counting(self, *a, **k):
         calls["n"] += 1
-        return orig(*a, **k)
+        return orig(self, *a, **k)
 
     out = {}
     rs = scan.effective_settings(str(root), {})
@@ -1269,16 +1269,14 @@ def measure_mac(root: Path, labels: dict, full: bool) -> dict:
         t = time.perf_counter()
         res = scan.walk(str(root), rs, True)
         out[f"walkSeconds{i + 1}"] = round(time.perf_counter() - t, 2)
-    exclusions.classify = counting
-    scan.exclusions.classify = counting
+    exclusions.ScanFilter.classify = counting
     t = time.perf_counter()
     scan.walk(str(root), rs, True)
     out["walkSecondsCounted"] = round(time.perf_counter() - t, 2)
-    exclusions.classify = orig
-    scan.exclusions.classify = orig
+    exclusions.ScanFilter.classify = orig
     t = time.perf_counter()
     for rel in list(labels)[:200000]:
-        orig(rel, False, rs, True)
+        res.rules.filter.classify(rel, False)
     out["classifyMicros"] = round((time.perf_counter() - t) / min(len(labels), 200000) * 1e6, 2)
     out["classifyCalls"] = calls["n"]
     out["entries"] = len(res.entries)
@@ -1304,12 +1302,20 @@ def measure_mac_full(root: Path) -> dict:
             t = time.perf_counter()
             r = roots.add({"source": "path", "path": str(root)})
             roots.run_pending()
+            asked = (roots.list()[0]["attention"] or {}).get("reason") == "large_folder"
+            if asked:                           # > scan.confirmFiles new files: the user says yes
+                roots.rescan(r["id"], accept_large=True)
+                roots.run_pending()
             st.writer.flush()
             secs = time.perf_counter() - t
+            t = time.perf_counter()
+            roots.count_skipped()
+            count_secs = time.perf_counter() - t
             n = H.q1(st, "SELECT COUNT(*) AS n FROM files")["n"]
             tasks = H.q1(st, "SELECT COUNT(*) AS n FROM tasks")
             row = H.q1(st, "SELECT state FROM roots")
-            return {"seconds": round(secs, 2), "fileRows": n, "taskRows": tasks["n"] if tasks else None,
+            return {"seconds": round(secs, 2), "askedLarge": asked, "countSkippedSeconds": round(count_secs, 2),
+                    "skipped": roots.list()[0]["skipped"], "fileRows": n, "taskRows": tasks["n"] if tasks else None,
                     "rootState": row and row["state"], "rootId": r.get("id") if isinstance(r, dict) else None,
                     "dbBytes": sum(f.stat().st_size for f in data.glob("index.sqlite3*"))}
         finally:

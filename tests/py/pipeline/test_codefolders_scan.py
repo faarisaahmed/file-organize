@@ -347,3 +347,39 @@ def test_small_synthetic_workspace_matches_the_oracle(tmp_path):
     got = {e.rel for e in res.entries}
     assert got == {r for r, v in want.items() if v != "skip"}
     assert len(res.listed) < 1000
+
+
+def test_new_file_fast_path_equals_the_general_one(pstate, lib):
+    """apply.add_new_file writes the tasks queue_new_file would, and falls back when the path has a row already."""
+    from sift.db import repo
+    from sift.pipeline import apply as A
+    from pipeline_fakes import FakeMeta
+    from sift.stages.hash import STAGE as HASH
+    sched, roots = make_pipeline(pstate, {"meta": FakeMeta(), "hash": HASH})
+    rid = add_and_scan(roots, lib)["id"]
+
+    def rec(name, size):
+        return {"root_id": rid, "rel_path": name, "path": f"{lib}/{name}", "name": name, "ext": "txt", "kind": "text",
+                "mime": None, "lang": None, "size": size, "mtime": 1.7e9, "ctime": None, "inode": 1, "sensitivity": 0,
+                "status": "ok", "first_seen": 5.0, "error": None}
+
+    def tasks(add):
+        def job(c):
+            for i, size in enumerate((0, 7, 7, 7, 9)):
+                add(c, rec(f"f{i}.txt", size))
+            rows = [dict(r) for r in c.execute("SELECT f.name, t.stage, t.state, t.priority, t.version, t.cost, t.sort_key, "
+                                               "t.args, t.error, t.attempts, t.not_before FROM tasks t JOIN files f ON "
+                                               "f.id = t.file_id ORDER BY f.name, t.stage")]
+            c.execute("DELETE FROM files")
+            return rows
+        return pstate.writer.run(job)
+    slow = tasks(lambda c, r: A.queue_new_file(c, repo.upsert_file(c, r), sched.env))
+    fast = tasks(lambda c, r: A.add_new_file(c, r, sched.env, True))
+    assert slow == fast and sum(t["stage"] == "hash" for t in fast) == 3
+
+    def again(c):
+        a = A.add_new_file(c, rec("x.txt", 3), sched.env, True)
+        c.execute("UPDATE files SET status = 'trashed' WHERE id = ?", (a,))
+        return a, A.add_new_file(c, rec("x.txt", 4), sched.env, True)
+    a, b = pstate.writer.run(again)
+    assert a == b and q1(pstate, "SELECT status, size FROM files WHERE id = ?", (a,)) == {"status": "ok", "size": 4}
