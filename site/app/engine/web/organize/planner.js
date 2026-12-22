@@ -106,7 +106,8 @@ function requestCount(req) {
 function rootSettings(root) {
   let s = {};
   try { s = JSON.parse(root.settings || '{}') || {}; } catch { s = {}; }
-  return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [] };
+  return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [],
+    include: Array.isArray(s.include) ? s.include : [] };
 }
 
 async function pool(list, n, fn) {

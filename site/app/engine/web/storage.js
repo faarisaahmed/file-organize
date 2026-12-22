@@ -35,7 +35,7 @@ export const RECENT_MAX = 20;
 export function settingsDefaults() {
   return JSON.parse(JSON.stringify(SETTINGS_DEFAULTS));
 }
-export const INTERNAL_KEYS = Object.freeze(['import.pending', 'roots.attention', 'schema.fts_tokenizer_version', 'session.clean', 'session.id', 'userdata.dirty']);
+export const INTERNAL_KEYS = Object.freeze(['import.pending', 'roots.attention', 'roots.scans', 'schema.fts_tokenizer_version', 'session.clean', 'session.id', 'userdata.dirty']);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isBool = (v) => typeof v === 'boolean';

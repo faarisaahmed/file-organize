@@ -1326,18 +1326,20 @@ import { pathToFileURL } from 'node:url';
 const [repo, root, outFile, mode, maxFiles] = process.argv.slice(1);
 const { walkHandle, walkFiles } = await import(pathToFileURL(path.join(repo, 'site/app/engine/web/fs.js')));
 const ex = await import(pathToFileURL(path.join(repo, 'site/app/engine/core/exclusions.js')));
-let calls = 0, iterSteps = 0, getFiles = 0;
-const classify = (...a) => { calls++; return ex.classify(...a); };
+let calls = 0, iterSteps = 0, getFiles = 0, dirsListed = 0;
+const count = ex.ScanFilter.prototype.classify;
+ex.ScanFilter.prototype.classify = function classify(...a) { calls++; return count.apply(this, a); };
 // FileSystemDirectoryHandle / FileSystemFileHandle stand-ins over node:fs (one await per entry, like the browser)
-function fileH(p, name) { return { kind: 'file', name, async getFile() { getFiles++; const s = await fsp.lstat(p); return { size: s.size, lastModified: s.mtimeMs }; } }; }
+function fileH(p, name) { return { kind: 'file', name, async getFile() { getFiles++; const s = await fsp.lstat(p); return { size: s.size, lastModified: s.mtimeMs, text: () => fsp.readFile(p, 'utf8') }; } }; }
 function dirH(p, name) {
-  return { kind: 'directory', name, async *entries() {
+  return { kind: 'directory', name, async getFileHandle(n) { return fileH(path.join(p, n), n); }, async getDirectoryHandle(n) { return dirH(path.join(p, n), n); }, async *entries() {
+    dirsListed++;
     const d = await fsp.opendir(p);
     for await (const e of d) { iterSteps++; const c = path.join(p, e.name); yield [e.name, e.isDirectory() ? dirH(c, e.name) : fileH(c, e.name)]; }
   } };
 }
 const res = {};
-const o = { classify, isBundle: ex.isBundle, settings: { exclude: [], namesOnly: [] }, sensitive: true,
+const o = { settings: { exclude: [], namesOnly: [] }, sensitive: true,
             maxFiles: maxFiles === 'inf' ? Infinity : Number(maxFiles) };
 let r;
 const t0 = performance.now();
@@ -1354,18 +1356,18 @@ if (mode === 'handle') {
     for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
       const r2 = rel ? rel + '/' + e.name : e.name;
       if (e.isDirectory()) stack.push(r2);
-      else if (!e.isSymbolicLink()) { const s = fs.lstatSync(path.join(root, r2)); files.push({ name: e.name, size: s.size, lastModified: s.mtimeMs, webkitRelativePath: top + '/' + r2 }); }
+      else if (!e.isSymbolicLink()) { const s = fs.lstatSync(path.join(root, r2)); files.push({ name: e.name, size: s.size, lastModified: s.mtimeMs, webkitRelativePath: top + '/' + r2, text: () => fsp.readFile(path.join(root, r2), 'utf8') }); }
     }
   }
   res.fileListSeconds = (performance.now() - tl) / 1000;
   res.fileListLength = files.length;
   const t1 = performance.now();
-  r = walkFiles(files, null, o);
+  r = await walkFiles(files, null, o);
   res.walkFilesSeconds = (performance.now() - t1) / 1000;
 }
 res.seconds = (performance.now() - t0) / 1000;
 res.files = r.files.length; res.truncated = r.truncated; res.failedDirs = r.failedDirs.length;
-res.classifyCalls = calls; res.iterSteps = iterSteps; res.getFileCalls = getFiles;
+res.classifyCalls = calls; res.dirsListed = dirsListed; res.iterSteps = iterSteps; res.getFileCalls = getFiles;
 fs.writeFileSync(outFile, r.files.map((f) => f.rel + '\t' + (f.sens ? 1 : 0)).join('\n'));
 console.log(JSON.stringify(res));
 """

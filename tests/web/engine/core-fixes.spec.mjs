@@ -48,7 +48,7 @@ function mkFs({ constants = shared.constants, onRootRemoved } = {}) {
   return { db, repo, writer, fs, notices };
 }
 
-const classifyAll = { classify: () => 'index', isBundle: () => false, settings: {}, sensitive: true };
+const classifyAll = { settings: {}, sensitive: true };
 
 // ------------------------------------------------------------------ 2. quick-hash backfill
 test('quick-hash backfill passes over rows it cannot read: 150 rows, the first 100 locked -> rows 101-150 get hashes', async () => {
@@ -93,10 +93,10 @@ test('walks never add a file past the limit: no slot left -> nothing added, trun
   expect([all.files.length, all.truncated]).toEqual([3, false]);
   const files = Object.keys(tree).map((n) => new File([n], n));
   const paths = Object.keys(tree);
-  expect(F.walkFiles(files, paths, { ...classifyAll, maxFiles: 0 })).toMatchObject({ files: [], truncated: true });
-  const w2 = F.walkFiles(files, paths, { ...classifyAll, maxFiles: 2 });
+  expect(await F.walkFiles(files, paths, { ...classifyAll, maxFiles: 0 })).toMatchObject({ files: [], truncated: true });
+  const w2 = await F.walkFiles(files, paths, { ...classifyAll, maxFiles: 2 });
   expect([w2.files.length, w2.truncated]).toEqual([2, true]);
-  const w3 = F.walkFiles(files, paths, { ...classifyAll, maxFiles: 3 });
+  const w3 = await F.walkFiles(files, paths, { ...classifyAll, maxFiles: 3 });
   expect([w3.files.length, w3.truncated]).toEqual([3, false]);
 });
 
