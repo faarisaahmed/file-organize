@@ -20,7 +20,10 @@ Brief: docs/V2-PLAN.md §11.3 (W2-RESULTS), §3.5.5-§3.5.7, §4.1 D1 D2 B14, §
 - 512 px thumbnails: `engine/web/render.js` (W2-SPEED), `engine/mac/http-engine.js`, `mac/sift/server/media.py` know
   96/256/1024 only. Tiles ask for 512; until those land the engines answer with their nearest size, so tiles are
   not sharp at DPR 2 yet.
-- W2-SEARCH: set `result.typing` for results that came while typing; `.p11-menu` in topbar.css is unused by `menu()`.
+- W2-SEARCH, bug in `_search.js` `runFacets()`: a filter typed after a word ("passport type:pdf") is absorbed and the
+  query becomes "type:pdf passport"; the facets of the old spelling are then dropped (`composeQ(...) === q` is false),
+  so the filter bar has no counts and "Remove <filter> (N files)" is missing from the empty state. Compare with the
+  absorbed form of `q`, or run the facets again when absorb changed the query.
 - W2-FIRSTRUN: `views/home.js` still puts curly quotes around examples and saved searches.
 - `tests/web/lib.mjs` FakeEngine has no `closest`, `missing`, `meaning`; the spec patches them in the page.
 - `tests/e2e/shots/legacy-ux.mjs` clicks `.res-save`; it moved into the ⋯ menu ("Save search").

@@ -55,7 +55,7 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
   border-radius: var(--r); cursor: default; user-select: none; -webkit-user-select: none;
   transition: background-color var(--dur-1) var(--ease-out);
 }
-.hit-row:hover { background: var(--bg-hover); }
+.hit-row:is(:hover, .active) { background: var(--bg-hover); }      /* active: the file in the preview, picked or not */
 .hit-row.selected { background: var(--bg-selected); }
 .res-list.by-keys:focus-within .hit-row.active::before {
   content: ""; position: absolute; left: 0; top: var(--s2); bottom: var(--s2); width: 2px; border-radius: 1px; background: var(--accent-fill);
@@ -147,7 +147,7 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 }
 .tile-media.no-pic { background: var(--bg-sunk); background: color-mix(in srgb, var(--k) 6%, var(--bg-sunk)); }
 .tile.selected .tile-media { outline-color: var(--accent-fill); }
-.res-list.by-keys:focus-within .tile.active:not(.selected) .tile-media { outline-color: var(--line-strong); }
+.tile.active:not(.selected) .tile-media { outline-color: var(--line-strong); }
 .view-results .thumb-l { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: transparent; }
 .view-results .thumb-l.has-img::after { content: none; }
 .view-results .thumb-l img { transition: transform var(--dur-3) var(--ease-out); }
