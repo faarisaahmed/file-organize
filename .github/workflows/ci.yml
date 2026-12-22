@@ -23,12 +23,18 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      web_runner:
+        description: "Machine for the fixtures and the browser specs (macos-15-intel when no Apple silicon runner is free)"
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: true
 
 env:
@@ -129,7 +135,7 @@ jobs:
   fixtures:
     # macOS: the speech fixtures are spoken by `say` (the voice the speech rows of the e2e tests were tuned with;
     # espeak-ng's voice is not transcribed reliably by whisper-tiny.en)
-    runs-on: macos-15
+    runs-on: ${{ inputs.web_runner || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -154,7 +160,7 @@ jobs:
     # macOS like the developers' machines: on Linux the Chromium headless shell does not report a renderer killed by
     # CDP Page.crash while the page is busy (tests/web/engine/lifecycle.spec.mjs)
     needs: fixtures
-    runs-on: macos-15
+    runs-on: ${{ inputs.web_runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
