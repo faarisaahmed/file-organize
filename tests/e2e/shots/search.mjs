@@ -28,7 +28,7 @@ export async function whileIndexing(t) {
     await t.page.locator('.tb-progress:not([hidden])').waitFor({ timeout: 20000 });
     await t.page.waitForTimeout(600);
     await t.closeAll();                                                   // the first-run sheet lies over the toolbar
-    await t.shoot('indexing-progress', { themes: ['light'] });
+    await t.shoot('indexing-progress', { settleMs: 250 });
   });
 }
 
@@ -60,7 +60,7 @@ export async function run(t) {
   });
   await t.step('palette-pdf', async () => { await type(t, 'pdf'); await t.shoot('palette-pdf'); });
   await t.step('palette-inv', async () => { await type(t, 'inv'); await page.keyboard.press('ArrowDown'); await t.shoot('palette-inv'); });
-  await t.step('typing-ha', async () => { await type(t, 'ha'); await t.shoot('typing-ha', { themes: ['light'] }); });
+  await t.step('typing-ha', async () => { await type(t, 'ha'); await t.shoot('typing-ha'); });
   await t.step('palette-actions', async () => { await type(t, '>'); await t.shoot('palette-actions'); await page.keyboard.press('Escape'); });
 
   await t.step('type-menu', async () => {

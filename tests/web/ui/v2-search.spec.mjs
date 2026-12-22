@@ -324,7 +324,7 @@ test('filter bar: a menu choice becomes a pill, shows on its button and is repla
   clean(app);
 });
 
-test('filter bar: date, tag and starred; menus work from the keyboard; ⋯ keeps size, language and found in', async ({ page }) => {
+test('filter bar: date and tag; menus work from the keyboard; ⋯ keeps size, language and found in', async ({ page }) => {
   const app = await boot(page);
   const bar = page.locator('#view-chips');
   await bar.locator('[data-fb="date"]').click();
@@ -355,6 +355,75 @@ test('filter bar: date, tag and starred; menus work from the keyboard; ⋯ keeps
   await expect(more).toContainText('Found in');
   await more.locator('[data-raw="size:>10mb"]').click();
   await expect(page.locator('.qpill')).toHaveAttribute('data-raw', 'size:>10mb');
+  clean(app);
+});
+
+test('filter bar: Starred turns on and off, and is not offered when nothing is starred', async ({ page }) => {
+  const app = await boot(page);
+  const star = page.locator('#view-chips [data-fb="starred"]');
+  await expect(star).toHaveText('Starred');
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await star.click();
+  await expect(page.locator('.qpill')).toHaveAttribute('data-raw', 'is:favorite');
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(hits(page)).toHaveCount(1);
+  expect((await get(page, 'result')).hits.map((x) => x.favorite)).toEqual([true]);
+  await star.click();
+  await expect(page.locator('.qpill')).toHaveCount(0);
+  await expect(page.locator('.view-home .home')).toBeVisible();
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  // it narrows a search, too, next to its words
+  await search(page, 'pelican');
+  await expect(hits(page).nth(1)).toBeVisible();
+  await star.click();
+  await expect.poll(() => get(page, 'q')).toBe('is:favorite pelican');
+  await star.click();
+  await expect.poll(() => get(page, 'q')).toBe('pelican');
+  // nothing starred: no button, on Home or on results
+  await page.evaluate(async () => {
+    const e = __sift.engine;
+    await e.setFavorite(e.state.files.filter((x) => x.favorite).map((x) => x.id), false);
+    await (await import(new URL('ui/homedata.js', document.baseURI).href)).refreshHome({ now: true });
+  });
+  await expect(star).toHaveCount(0);
+  await page.locator('#view-sidebar .sb-row[data-key="home"]').click();
+  await expect(page.locator('#view-chips [data-fb="type"]')).toBeVisible();
+  await expect(star).toHaveCount(0);
+  clean(app);
+});
+
+test('filter bar: Folder lists the folders of the library on Home and those of the matches on results', async ({ page }) => {
+  const app = await boot(page);
+  const bar = page.locator('#view-chips');
+  const menu = page.getByRole('menu', { name: 'Folder' });
+  await bar.locator('[data-fb="folder"]').click();
+  await expect(menu.locator('.fb-item', { hasText: 'Documents' })).toBeVisible();
+  await expect(menu.locator('.fb-item', { hasText: 'Music' })).toBeVisible();
+  await expect(menu.locator('.fb-item', { hasText: '.ssh' })).toHaveCount(0);
+  expect(await calls(page, 'listFolders')).toContainEqual([1, '']);
+  await menu.locator('.fb-item', { hasText: 'Documents' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('.qpill')).toHaveAttribute('data-raw', /^in:"?[^"]+\/Documents"?$/);
+  await expect(bar.locator('[data-fb-active="folder"]')).toContainText('Folder: Documents');
+  await bar.locator('[data-fb-active="folder"] .fb-x').click();
+  await expect(page.locator('.qpill')).toHaveCount(0);
+
+  // on results: only the folders the matches are in, with their counts; another choice replaces the first
+  await search(page, 'invoice');
+  await expect(hits(page)).toHaveCount(2);
+  await bar.locator('[data-fb="folder"]').click();
+  await expect(menu.locator('.fb-item')).toHaveCount(2);
+  await expect(menu.locator('.fb-item', { hasText: 'Code' }).locator('.menu-key')).toHaveText('1');
+  await menu.locator('.fb-item', { hasText: 'Code' }).click();
+  await expect(page.locator('.qpill')).toHaveAttribute('data-raw', 'in:Code');
+  await expect(hits(page)).toHaveCount(1);
+  await expect(hits(page).first()).toContainText('parse_invoice.py');
+  await bar.locator('[data-fb="folder"]').click();
+  await expect(menu.locator('.fb-item[aria-checked="true"]')).toHaveText(/Code/);
+  await menu.locator('.fb-item', { hasText: 'Documents' }).click();
+  await expect(page.locator('.qpill')).toHaveCount(1);
+  await expect.poll(() => get(page, 'q')).toBe('in:Documents invoice');
+  await expect(bar.locator('[data-fb-active="folder"]')).toContainText('Folder: Documents');
   clean(app);
 });
 
@@ -483,6 +552,59 @@ test('history: the browser\'s Back and Forward walk the searches; the URL never 
   clean(app);
 });
 
+test('history: "Delete all Sift data" forgets the searches: neither Back nor any storage of the page has them', async ({ page }) => {
+  const app = await boot(page);
+  const url = page.url();
+  // what this tab keeps: the text is in sessionStorage only, never in the browser's own history entries
+  const kept = () => page.evaluate(() => JSON.stringify([history.state, { ...sessionStorage }, { ...localStorage }]));
+  await search(page, 'pelican');
+  await expect(hits(page).first()).toBeVisible();
+  await search(page, 'lighthouse4821');
+  await expect(hits(page)).toHaveCount(1);
+  expect(await kept()).toContain('lighthouse4821');
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(/lighthouse|pelican/);
+
+  // the browser app's wipe: the engine's data goes and the page reloads into an empty library
+  const js = await page.evaluate(() => fetch(new URL('engine/index.js', document.baseURI).href).then((r) => r.text()));
+  expect(js).toContain('const OPTS = {');
+  await page.route(/\/app\/engine\/index\.js(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: js.replace('const OPTS = {', 'const OPTS = {"empty":true,') }));
+  await page.reload();
+  await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready);
+  expect(await get(page, 'roots')).toEqual([]);
+  expect(await kept()).not.toMatch(/lighthouse|pelican/);
+  for (const go of ['goBack', 'goBack', 'goForward', 'goForward']) {
+    await page[go]();
+    await page.waitForTimeout(300);
+    expect(await get(page, 'q')).toBe('');
+    expect(await get(page, 'result')).toBeNull();
+    await expect(input(page)).toHaveValue('');
+    expect(await kept()).not.toMatch(/lighthouse|pelican/);
+  }
+  expect(page.url()).toBe(url);
+  clean(app);
+});
+
+test('history: a later visit in the same tab keeps the searches of the earlier one apart', async ({ page }) => {
+  const app = await boot(page);
+  await search(page, 'invoice');
+  await expect(hits(page)).toHaveCount(2);
+  await page.goto(srv.url);                                     // the landing page, then the app again
+  await page.goto(srv.appUrl + '?sw=0');
+  await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready);
+  await expect(input(page)).toHaveValue('');
+  await expect(page.locator('.tb-back')).toBeDisabled();
+  await search(page, 'pelican');
+  await expect(hits(page).first()).toBeVisible();
+  await page.goBack();
+  await expect(input(page)).toHaveValue('');
+  await page.goBack();                                          // the landing page
+  await page.goBack();                                          // the first visit: its own search
+  await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready);
+  await expect(input(page)).toHaveValue('invoice');
+  await expect(hits(page)).toHaveCount(2);
+  expect(app.requests.external()).toEqual([]);
+});
+
 // ---------------------------------------------------------------------------------------------------- recents, saved
 test('recent searches: stored newest first, offered on an empty field, cleared; not kept when turned off', async ({ page }) => {
   const app = await boot(page);
@@ -503,11 +625,20 @@ test('recent searches: stored newest first, offered on an empty field, cleared; 
   await expect(section(page, 'recent')).toHaveCount(0);
   await expect(palette(page)).toBeVisible();
   await expect.poll(async () => (await get(page, 'settings'))['search.recent']).toEqual([]);
+  // turned off: what was stored is erased, nothing new is stored, and turning it on again brings nothing back
+  await search(page, 'pelican');
+  await expect.poll(async () => (await get(page, 'settings'))['search.recent']).toEqual(['pelican']);
   await page.evaluate(() => __siftFake.setSettings({ 'search.rememberRecent': false }));
+  await expect.poll(() => page.evaluate(() => __siftFake.state.settings['search.recent'])).toEqual([]);
   await search(page, 'harbour');
   await expect(hits(page).first()).toBeVisible();
   await page.fill('#search-input', '');
   await input(page).click();
+  await expect(section(page, 'recent')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => __siftFake.setSettings({ 'search.rememberRecent': true }));
+  await input(page).click();
+  await expect(palette(page)).toBeVisible();
   await expect(section(page, 'recent')).toHaveCount(0);
   expect((await get(page, 'settings'))['search.recent']).toEqual([]);
   clean(app);
@@ -535,7 +666,7 @@ test('opening Sift writes no history entry; the first search does', async ({ pag
   const app = await boot(page);
   expect(await page.evaluate(() => Boolean(history.state && history.state.sift))).toBe(false);
   await search(page, 'invoice');
-  await expect.poll(() => page.evaluate(() => history.state && history.state.sift && history.state.sift.q)).toBe('invoice');
+  await expect.poll(() => page.evaluate(() => Boolean(history.state && history.state.sift && history.state.sift.n))).toBe(true);
   await page.goBack();
   await expect.poll(() => get(page, 'q')).toBe('');
   await expect(page.locator('body')).not.toHaveClass(/mode-results/);

@@ -13,8 +13,13 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
   `.p11-pop.mf` kept) as popover kind `filterbar`, on Home too, plus at most three suggestions that narrow.
 - `views/preview/_search.js`: `result.typing`, auto-preview of the top hit from 1,000 px (previewId only; closing it is
   respected for that query), history, recent searches, `saved.seenAt`.
-- History: entries `{n, q, sort, layout, previewId, all?}` in `history.state.sift` and `sessionStorage['sift.view']`; the
-  URL never changes; one entry per burst of typing. Without a usable browser history the in-app list works alone.
+- History: entries `{n, q, sort, layout, previewId, all?}` live in `sessionStorage['sift.view']` (this tab only); the
+  browser's history entries hold only their number (`history.state.sift = {n}`). This differs from the plan's
+  `{q, sort, layout, previewId}` on purpose: a page cannot erase history entries it is not on, so searches kept there
+  came back with Back after "Delete all Sift data". Now a wipe (`start({restoreView:false})`, `forgetView()`) removes one
+  key and every search of the tab is gone. The URL never changes; one entry per burst of typing. Without a usable
+  browser history the in-app list works alone. A later visit in the same tab has its own list.
+- Recent searches: turning `search.rememberRecent` off erases the stored `search.recent` list.
 - `waiting.js`: models by `ModelState.feature` (optional `models` argument), names as fallback, `unavailable:*` ignored.
 - Tests: `tests/web/ui/v2-search.spec.mjs` (pure + browser), `main-flow.spec.mjs` updated; `tests/e2e/shots/search.mjs`.
 
@@ -34,6 +39,6 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
 - `waitingOnModel(queue, models)`, `hitNeeds(hit, queue, models)`: pass `store.get('models')` where it is at hand.
 
 ## Requests
-- `tests/web/ui/v2-shell.spec.mjs` ("inspector: hidden until a file is focused", W1-SHELL): expects `data-pane=closed`
-  after a search at 1,280 px. The required auto-preview opens the pane there; the expectation has to become `open`
-  (line 247, and the `#view-preview` hidden check on line 248). This keeps the `web` CI job red until it is changed.
+- W3-SHEETS: the Settings switch for `search.rememberRecent` can say that turning it off deletes the recent searches.
+- Done here, although the file is W1-SHELL's: the inspector test in `tests/web/ui/v2-shell.spec.mjs` now expects the
+  previewed top hit (it kept the `web` CI job red).

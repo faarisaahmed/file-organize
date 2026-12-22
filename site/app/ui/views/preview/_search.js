@@ -4,10 +4,12 @@
 // and quiet live refreshes. Store keys it sets: q, pills, text, result, facets, newMatches, layout, sort, back,
 // forward, selection, previewId.
 //
-// History: each committed query is one entry {n, q, sort, layout, previewId, all?}. The entries live here and, as
-// history.state.sift, in the browser's session history, so ⌘[ ⌘], the toolbar arrows and the browser's Back/Forward
-// walk the same list. The URL never changes (a query must not end up in an address bar or a server log). The list is
-// also kept in sessionStorage (this tab only), so a reload comes back to the same search.
+// History: each committed query is one entry {n, q, sort, layout, previewId, all?}. The entries live here and in
+// sessionStorage (this tab only), so a reload comes back to the same search. The browser's session history holds only
+// their numbers (history.state.sift = {n}), so ⌘[ ⌘], the toolbar arrows and the browser's Back/Forward walk the same
+// list. The URL never changes (a query must not end up in an address bar or a server log). A page cannot reach into the
+// history entries it is not on, so text put there would survive "Delete all Sift data": it is never put there, and
+// removing the one sessionStorage key forgets every search of this tab.
 //
 // result.typing (v2): true while the text is still being typed or has fewer than 3 characters. Views show "Keep
 // typing", never "Nothing contains", for such a result.
@@ -20,9 +22,10 @@ import {
 
 const DEFAULTS = { debounceMs: 120, settleMs: 600, liveRefreshMs: 5000, pageSize: 50, maxRows: 1000, facetsWaitMs: 300, gridShare: 0.8 };
 const BACK_MAX = 50;
+const OLD_MAX = 200;                  // entries no longer in the list that the browser's Back may still reach
 const WIDE_PX = 1000;                 // the inspector is docked from here on (css/shell.css)
 const VIEW_KEY = 'sift.view';         // sessionStorage: this tab's search history
-const REPLACE_MS = 300;               // Safari allows 100 history calls per 30 s
+const SAVE_MS = 300;                  // changes to the current entry (layout, preview) are written together
 const RECENT_MAX = 20;
 const RECENT_SETTLE_MS = 1500;        // a query that settled without Enter counts as a search after this long
 const GRID_GROUPS = new Set(['photos', 'videos']);
@@ -46,6 +49,14 @@ export function cleanEntry(x) {
     layout: x.layout === 'grid' ? 'grid' : 'list', previewId: isId(x.previewId) ? x.previewId : null, ...(x.all && !x.q.trim() ? { all: true } : {}),
   };
 }
+
+/** Entry numbers are never used twice in a tab, not even after a wipe: a number that is not known is a forgotten one. */
+let lastN = 0;
+function nextN(list = []) {
+  lastN = list.reduce((m, x) => Math.max(m, x.n), Math.max(lastN, Date.now() - 1)) + 1;
+  return lastN;
+}
+const cleanList = (x, max) => (Array.isArray(x) ? x : []).map(cleanEntry).filter(Boolean).slice(-max);
 
 function isSuperseded(e) { return e && (e.code === ERR.SUPERSEDED || e.code === ERR.CANCELLED); }
 
@@ -106,8 +117,10 @@ function createController(ctx) {
   }
 
   // ---------------------------------------------------------------- history (V2-PLAN §4.2)
-  const nav = { list: [{ n: 0, q: '', sort: sortFor(), layout: 'list', previewId: null }], i: 0, target: null, waiters: [], timer: null, broken: false };
-  let replaceTimer = null;
+  const homeEntry = () => ({ n: nextN(), q: '', sort: sortFor(), layout: 'list', previewId: null });
+  // `old`: entries the list dropped (cut off, too many, or from an earlier visit in this tab), for the browser's Back
+  const nav = { list: [homeEntry()], old: [], i: 0, target: null, waiters: [], timer: null, broken: false };
+  let saveTimer = null;
   const cur = () => nav.list[nav.i];
   const isAll = () => !normQuery(store.get('q')) && Boolean(store.get('result'));
   /** True when the store still shows the entry on top (its layout and preview may be recorded there). */
@@ -121,17 +134,17 @@ function createController(ctx) {
     } catch { return null; }
   }
   function saveView() {
-    try { globalThis.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ i: nav.i, list: nav.list })); } catch { /* storage off or full */ }
+    clearTimeout(saveTimer); saveTimer = null;
+    try { globalThis.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ i: nav.i, list: nav.list, old: nav.old })); } catch { /* storage off or full */ }
   }
   function publishNav() {
     store.set({ back: nav.list.slice(0, nav.i), forward: nav.list.slice(nav.i + 1).reverse() });
   }
   function writeState(how) {
-    clearTimeout(replaceTimer); replaceTimer = null;
     const H = sessionHistory();
     if (H) {
       try {
-        const state = { ...(H.state && typeof H.state === 'object' ? H.state : {}), sift: { ...cur() } };
+        const state = { ...(H.state && typeof H.state === 'object' ? H.state : {}), sift: { n: cur().n } };
         if (how === 'push') H.pushState(state, '', globalThis.location.href); else H.replaceState(state, '', globalThis.location.href);
       } catch { if (how === 'push') nav.broken = true; }    // too many calls: from now on only the in-app list
     }
@@ -146,11 +159,11 @@ function createController(ctx) {
     const e = cur();
     if (!Object.keys(patch).some((k) => e[k] !== patch[k])) return;
     nav.list[nav.i] = { ...e, ...patch };
-    if (!replaceTimer) replaceTimer = setTimeout(() => writeState('replace'), REPLACE_MS);
+    if (!saveTimer) saveTimer = setTimeout(saveView, SAVE_MS);
   }
   /** Commit a query: a new entry, or the same entry when it only continues the typing that made it (`typed`). */
   function pushEntry(entry, { typed = false, field = false } = {}) {
-    if (replaceTimer || !recorded()) writeState('replace');
+    if (!recorded()) writeState('replace');
     const e = cur();
     // Recents is always newest first; the next search goes back to the user's own order
     if (e.all && !entry.all) store.set({ sort: (store.get('settings') || {})['ui.sort'] === 'newest' ? 'newest' : 'relevance' });
@@ -158,10 +171,13 @@ function createController(ctx) {
     if ((typed || field) && e.typed && isSameTyping(e.q, next.q)) {
       nav.list[nav.i] = { n: e.n, ...next, typed };
       publishNav();
-      writeState('replace');
+      saveView();                                            // the browser's entry already carries this number
       return;
     }
-    nav.list = [...nav.list.slice(0, nav.i + 1), { n: nav.list.reduce((m, x) => Math.max(m, x.n), 0) + 1, ...next, ...(typed ? { typed: true } : {}) }].slice(-(BACK_MAX + 1));
+    const kept = nav.list.slice(0, nav.i + 1);
+    const cut = kept.splice(0, Math.max(0, kept.length - BACK_MAX));
+    nav.old = [...nav.old, ...cut].slice(-OLD_MAX);
+    nav.list = [...kept, { n: nextN(nav.list), ...next, ...(typed ? { typed: true } : {}) }];
     nav.i = nav.list.length - 1;
     publishNav();
     writeState('push');
@@ -173,7 +189,6 @@ function createController(ctx) {
     if (j < 0 || j >= nav.list.length) return null;
     const H = sessionHistory();
     if (!H) return jump(j);
-    if (replaceTimer) writeState('replace');
     nav.target = j;
     try { if (d < 0) H.back(); else H.forward(); } catch { nav.target = null; return jump(j); }
     return new Promise((resolve) => {
@@ -199,11 +214,17 @@ function createController(ctx) {
     return restore(cur());
   }
   function onPopState(ev) {
-    const e = cleanEntry(ev.state && ev.state.sift);
-    if (!e) return;
-    clearTimeout(replaceTimer); replaceTimer = null;
-    let j = nav.list.findIndex((x) => x.n === e.n);
-    if (j < 0) {                                             // older than the list keeps: its state says what it was
+    const mark = ev.state && ev.state.sift;
+    if (!mark || typeof mark !== 'object') return;
+    let j = nav.list.findIndex((x) => x.n === mark.n);
+    if (j < 0) {
+      const e = nav.old.find((x) => x.n === mark.n);
+      if (!e) {                                              // a search from before a wipe: it becomes the current entry
+        writeState('replace');
+        if (nav.target != null) settleStep(null);
+        return;
+      }
+      nav.old = nav.old.filter((x) => x !== e);              // older than the list keeps
       nav.list = e.n > cur().n ? [...nav.list, e] : [e, ...nav.list];
       j = nav.list.indexOf(e);
       nav.target = null;
@@ -224,9 +245,17 @@ function createController(ctx) {
   let lastRecent = null;                // the entry a longer form of the same typing may replace
   let recentTimer = null;
   const setting = (k) => (store.get('settings') || {})[k];
+  /** Turned off means forgotten: the stored list is erased, so turning it on again starts with an empty one. */
+  function forgetRecentWhenOff(st) {
+    if (!st || st['search.rememberRecent'] !== false) return;
+    clearTimeout(recentTimer);
+    lastRecent = null;
+    recent = [];
+    if ((st['search.recent'] || []).length) saveRecent([]);
+  }
   store.on('settings', (st) => {
     if (st && Array.isArray(st['search.recent'])) recent = null;
-    if (st && st['search.rememberRecent'] === false) { recent = []; clearTimeout(recentTimer); }
+    forgetRecentWhenOff(st);
   });
   function recentList() {
     if (setting('search.rememberRecent') === false) return [];
@@ -550,24 +579,39 @@ function createController(ctx) {
      * back; `restoreView` false (no folders any more) starts afresh.
      */
     start({ restoreView = true } = {}) {
+      forgetRecentWhenOff(store.get('settings'));
       const w = globalThis.window;
       if (!w || !w.history) return false;
       w.addEventListener('popstate', onPopState);
-      const here = cleanEntry(w.history.state && w.history.state.sift);
+      const mark = w.history.state && w.history.state.sift;
+      if (!restoreView) { api.forgetView(); return false; }
       let stored = null;
       try { stored = JSON.parse(w.sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { /* none */ }
-      if (!here) return false;
-      if (!restoreView) { writeState('replace'); return false; }
-      const list = (stored && Array.isArray(stored.list) ? stored.list : []).map(cleanEntry).filter(Boolean).slice(-(BACK_MAX + 1));
-      const i = list.findIndex((x) => x.n === here.n);
-      if (i >= 0) { nav.list = list; nav.i = i; } else { nav.list = [here]; nav.i = 0; }
+      const list = cleanList(stored && stored.list, BACK_MAX + 1);
+      const old = cleanList(stored && stored.old, OLD_MAX);
+      const n = mark ? mark.n : null;
+      const i = list.findIndex((x) => x.n === n);
+      const e = i >= 0 ? list[i] : old.find((x) => x.n === n);
+      nav.old = (i >= 0 ? old : [...old, ...list].filter((x) => x !== e)).slice(-OLD_MAX);
+      if (!e) {                                              // a new visit, or a number that was forgotten
+        if (mark) writeState('replace');
+        return false;
+      }
+      if (i >= 0) { nav.list = list; nav.i = i; } else { nav.list = [e]; nav.i = 0; }
       publishNav();
-      if (!here.q.trim() && !here.all) return false;
+      if (!e.q.trim() && !e.all) return false;
       restore(cur());
       return true;
     },
-    /** Forget this tab's searches (the library is gone). */
-    forgetView() { try { globalThis.sessionStorage.removeItem(VIEW_KEY); } catch { /* storage off */ } },
+    /** Forget this tab's searches (the library is gone): the list, its copy in storage, and what Back would find. */
+    forgetView() {
+      clearTimeout(saveTimer); saveTimer = null;
+      nav.list = [homeEntry()]; nav.i = 0; nav.old = [];
+      publishNav();
+      const H = sessionHistory();
+      if (H && H.state && H.state.sift) writeState('replace');
+      try { globalThis.sessionStorage.removeItem(VIEW_KEY); } catch { /* storage off */ }
+    },
 
     /** Recent searches, newest first (search.recent; [] when search.rememberRecent is off). */
     recent: recentList,

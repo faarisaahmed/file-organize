@@ -237,13 +237,18 @@ test('drawer at 900 px: closed by default, opens over a scrim, closes on item cl
   expect(app.errors).toEqual([]);
 });
 
-test('inspector: hidden until a file is focused, and for 0 results', async ({ page }) => {
+test('inspector: hidden on Home, open with the previewed top hit, and hidden for 0 results', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   const app = await boot(page);
   await expect(page.locator('body')).toHaveAttribute('data-pane', 'closed');
   await page.fill('#search-input', 'invoice');
   await page.press('#search-input', 'Enter');
   await expect(page.locator('#results-list [role=option]').first()).toBeVisible();
+  // a settled search previews its top hit in a wide window without selecting it (V2-PLAN §4.2)
+  await expect(page.locator('body')).toHaveAttribute('data-pane', 'open');
+  expect(await page.evaluate(() => __sift.store.get('selection').size)).toBe(0);
+  // closed by the user, the inspector stays away until a file is focused
+  await page.evaluate(() => __sift.store.set({ previewId: null }));
   await expect(page.locator('body')).toHaveAttribute('data-pane', 'closed');
   await expect(page.locator('#view-preview')).toBeHidden();
   await page.locator('#results-list [role=option]').first().click();
