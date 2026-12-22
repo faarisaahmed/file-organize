@@ -1,6 +1,6 @@
 // View 'tagging' (docs/SPEC.md §3.7, §11.1): the Tag popover. Autocompleting input over listTags(); Enter adds the tag
 // to every target file; the selection's existing tags show as chips (dashed when only some files have the tag;
-// clicking a dashed chip gives it to all). No colours, no hierarchy. Owner: P12.
+// clicking a dashed chip gives it to all). No colours, no hierarchy. Owner: W3-ACTIONS (was P12).
 import { put, bind, popoverFrame, showLayer, placePopover, plural, errorText, quiet, uid } from './toasts.js';
 
 export const KEYS = [];
@@ -39,7 +39,7 @@ export function mount(ctx) {
     put(frame.body, 
       h('h2', { class: 'pop-title' }, ids.length === 1 ? 'Tag this file' : `Tag ${plural(ids.length, 'file')}`),
       chips, h('div', { class: 'tag-input-wrap' }, input, sugg), status,
-      h('p', { class: 'muted pop-foot' }, 'Tags are kept by Sift and never written into your files.'));
+      h('p', { class: 'pop-foot' }, 'Tags are kept by Sift and never written into your files.'));
 
     const setStatus = (t, err) => { status.textContent = t || ''; status.className = 'pop-status' + (err ? ' is-error' : ''); };
 
@@ -50,9 +50,9 @@ export function mount(ctx) {
       for (const t of list) {
         const partial = t.n < ids.length;
         const label = partial ? `${t.name} (${t.n} of ${ids.length})` : t.name;
-        const chip = h('span', { class: ['tag-chip', partial && 'is-partial'], role: 'listitem', title: partial ? `Only ${t.n} of ${ids.length} files ${t.n === 1 ? 'has' : 'have'} this tag. Click to tag them all.` : t.name },
-          h('button', { type: 'button', class: 'tag-chip-name', 'aria-label': partial ? `Give ${t.name} to all ${ids.length} files` : `Tag ${t.name}`, disabled: !partial, onclick: () => add(t.name) }, dom.icon('tag'), h('span', null, label)),
-          h('button', { type: 'button', class: 'tag-chip-x', 'aria-label': `Remove ${t.name}`, onclick: () => remove(t.name) }, '×'));
+        const chip = h('span', { class: ['chip', 'tag-chip', partial && 'dashed is-partial'], role: 'listitem', title: partial ? `Only ${t.n} of ${ids.length} files ${t.n === 1 ? 'has' : 'have'} this tag. Click to tag them all.` : t.name },
+          h('button', { type: 'button', class: 'tag-chip-name', 'aria-label': partial ? `Give ${t.name} to all ${ids.length} files` : `Tag ${t.name}`, disabled: !partial, onclick: () => add(t.name) }, dom.icon(partial ? 'plus' : 'tag'), h('span', null, label)),
+          h('button', { type: 'button', class: 'tag-chip-x', 'aria-label': `Remove ${t.name}`, title: 'Remove', onclick: () => remove(t.name) }, dom.icon('x')));
         put(chips, chip);
       }
     };
@@ -74,7 +74,7 @@ export function mount(ctx) {
       if (active >= opts.length) active = opts.length - 1;
       opts.forEach((o, i) => {
         const li = h('li', { role: 'option', id: `${listId}-${i}`, class: ['tag-opt', i === active && 'is-active', o.create && 'is-create'], 'aria-selected': String(i === active), 'data-name': o.name },
-          h('span', null, o.label), o.count != null ? h('span', { class: 'muted' }, String(o.count)) : null);
+          dom.icon(o.create ? 'plus' : 'tag'), h('span', { class: 'tag-opt-name' }, o.label), o.count != null ? h('span', { class: 'tag-opt-n' }, String(o.count)) : null);
         li.addEventListener('mousedown', (ev) => { ev.preventDefault(); add(o.name); });
         put(sugg, li);
       });
@@ -84,6 +84,7 @@ export function mount(ctx) {
       if (active >= 0 && opts[active]) input.setAttribute('aria-activedescendant', `${listId}-${active}`);
       else input.removeAttribute('aria-activedescendant');
       sugg.opts = opts;
+      if (frame.box.isConnected) placePopover(frame.box, p.anchor);        // the list made it taller or shorter
     };
 
     async function add(name) {
@@ -120,6 +121,15 @@ export function mount(ctx) {
     input.addEventListener('input', () => { active = input.value.trim() ? 0 : -1; renderSuggest(); });
     input.addEventListener('focus', renderSuggest);
     input.addEventListener('blur', () => { sugg.hidden = true; input.setAttribute('aria-expanded', 'false'); });
+    // the pointer and the arrow keys share one highlight, as in a menu
+    sugg.addEventListener('mousemove', (ev) => {
+      const li = ev.target.closest('.tag-opt');
+      const i = li ? [...sugg.children].indexOf(li) : -1;
+      if (i < 0 || i === active) return;
+      active = i;
+      [...sugg.children].forEach((x, k) => { x.classList.toggle('is-active', k === i); x.setAttribute('aria-selected', String(k === i)); });
+      input.setAttribute('aria-activedescendant', li.id);
+    });
     input.addEventListener('keydown', (ev) => {
       const opts = sugg.opts || [];
       if (ev.key === 'ArrowDown') { ev.preventDefault(); active = Math.min(opts.length - 1, active + 1); renderSuggest(); }
@@ -152,7 +162,7 @@ export function mount(ctx) {
             have.set(k, cur);
           }
         }
-        if (!detailOk) put(chips, h('p', { class: 'muted' }, `Tags you add go to all ${ids.length.toLocaleString('en-US')} files.`));
+        if (!detailOk) put(chips, h('p', { class: 'pop-hint' }, `Tags you add go to all ${ids.length.toLocaleString('en-US')} files.`));
         renderChips(); renderSuggest();
         placePopover(frame.box, p.anchor);
       } catch (e) { if (alive && !quiet(e)) setStatus(errorText(e), true); }
@@ -172,4 +182,3 @@ export function mount(ctx) {
   sync();
   return () => { off(); if (close) close(); dom.clear(root); };
 }
-

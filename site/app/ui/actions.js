@@ -1,12 +1,14 @@
-// Cross-view actions (docs/SPEC.md §3.14, §3.7). Owner: P12.
-// P11 (results, preview, home, topbar) calls these; every function returns a Promise and handles its own errors with
-// a toast (it never rejects). Exact exports: tag, rename, move, trash, dedupe, undoLast, saveSearch, toast,
-// openSheet. The views that render the popovers and sheets are P12's selection/tagging/organize views; this module
-// only decides what to open and computes plans.
-import { getCtx, whenCtx, pushToast, errorText, quiet } from './views/toasts.js';
+// Cross-view actions (docs/SPEC.md §3.14, §3.7; docs/V2-PLAN.md §4.3). Owner: W3-ACTIONS (was P12).
+// Results, preview, Home, the toolbar and the menus call these; every function returns a Promise and handles its own errors with
+// a toast (it never rejects). Exact exports: tag, rename, move, trash, dedupe, undoBatch, undoLast, saveSearch, toast,
+// openSheet. The selection, tagging and organize views render the popovers and sheets; this module decides what to
+// open and computes plans. Only undoBatch (the toast's Undo and Redo) changes files by itself.
+import { getCtx, whenCtx, pushToast, dropToast, errorText, quiet, plural } from './views/toasts.js';
+import { applyAndTrack, reportDone } from './views/organize.js';
 
 const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers'];
 const TOAST_MS = 10000;          // constants.json ui.toastMs
+const SLOW_MS = 500;             // an undo that takes longer than this says what it is doing
 
 async function ctxOrWait() { return getCtx() || whenCtx(); }
 
@@ -145,6 +147,39 @@ export async function dedupe(req = {}) {
     const want = r.keepId != null ? { op: 'dedupe', keepId: Number(r.keepId) } : { op: 'dedupe', strategy: r.strategy };
     const plan = await ctx.engine.planOrganize(want);
     return openPlan(ctx, plan, want);
+  });
+}
+
+/**
+ * Undo in a toast (and Redo, the undo of an undo): plans the undo of that batch and applies it at once, without the
+ * preview sheet. Files that changed since stay as they are; the toast says how many. History and ⌘Z keep the preview.
+ */
+export async function undoBatch(batchId, { redo = false } = {}) {
+  return guarded(async (ctx) => {
+    if (!ctx.engine.capabilities || !ctx.engine.capabilities.organize) throw Object.assign(new Error('undo'), { code: 'E_UNSUPPORTED' });
+    let busy = null;
+    let timer = null;
+    const settle = () => { clearTimeout(timer); if (busy) dropToast(ctx.store, busy); busy = null; };
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const plan = await ctx.engine.planOrganize({ op: 'undo', batchId });
+        const n = plan.totals ? plan.totals.count : 0;
+        if (!n) {
+          settle();
+          pushToast(ctx.store, 'Nothing was put back: the files changed since then.');
+          return undefined;
+        }
+        if (!timer) timer = setTimeout(() => { busy = pushToast(ctx.store, `${redo ? 'Changing' : 'Putting back'} ${plural(n, 'file')}…`, undefined, 600000); }, SLOW_MS);
+        try {
+          const b = await applyAndTrack(ctx, plan);
+          settle();
+          reportDone(ctx, plan, b, { redo });
+          return b;
+        } catch (e) {
+          if (attempt > 0 || !e || e.code !== 'E_PLAN_STALE') throw e;       // a file moved in between: one new plan
+        }
+      }
+    } finally { settle(); }
   });
 }
 

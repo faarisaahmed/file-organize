@@ -1,5 +1,6 @@
-// P12 (docs/SPEC.md §14.1): actions.js used by a fake P11 caller, the selection bar per capability (2+ files, B11),
-// Tag / Trash / Rename / Save popovers, organize preview → apply → undo toast, dedupe "Keep one of each…", ⌘Z.
+// W3-ACTIONS, was P12 (docs/SPEC.md §14.1): actions.js used by another view, the selection capsule per capability (2+
+// files, B11), Tag / Trash / Rename / Save popovers, organize preview → apply → Undo from the toast, dedupe, ⌘Z.
+// v2-actions.spec.mjs has the context menu, the capsule's place on the page and the direct Undo in detail.
 import { test, expect } from 'playwright/test';
 import { startServer, open, calls, planReqs } from './sheets-util.mjs';
 
@@ -15,7 +16,7 @@ const mod = async (page) => ((await page.evaluate(async () => (await import(new 
 test('actions.js exports exactly the §4.3 API and every call is safe for a P11 caller', async ({ page }) => {
   const app = await open(page, srv, { kind: 'mac' });
   const names = await page.evaluate(() => Object.keys(__p12.actions).sort());
-  expect(names).toEqual(['dedupe', 'move', 'openSheet', 'rename', 'saveSearch', 'tag', 'toast', 'trash', 'undoLast']);
+  expect(names).toEqual(['dedupe', 'move', 'openSheet', 'rename', 'saveSearch', 'tag', 'toast', 'trash', 'undoBatch', 'undoLast']);
   // a fake P11 caller: openSheet, toast, tag/trash with an anchor element
   await page.evaluate(() => __p12.actions.openSheet('shortcuts'));
   await expect(page.locator('.sheet[data-sheet="shortcuts"], .shortcuts-sheet')).toBeVisible();
@@ -59,7 +60,7 @@ test('selection bar per capability: Mac', async ({ page }) => {
   const bar = page.getByRole('toolbar', { name: 'Selected files' });
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('3 files selected');
-  for (const n of ['Tag', 'Star', 'Rename…', 'Move…', 'Trash', 'Reveal']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeVisible();
+  for (const n of ['Tag', 'Star', 'Rename', 'Move', 'Trash', 'Clear selection']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeVisible();
   await sel(page, []);
   await expect(bar).toBeHidden();
 });
@@ -68,8 +69,7 @@ test('selection bar per capability: browser with live folders', async ({ page })
   await open(page, srv, { kind: 'web' });
   await sel(page, [1, 2]);
   const bar = page.getByRole('toolbar', { name: 'Selected files' });
-  await expect(bar.getByRole('button', { name: 'Rename…' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Reveal' })).toBeHidden();
+  for (const n of ['Tag', 'Star', 'Rename', 'Move', 'Trash']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeVisible();
 });
 
 test('selection bar per capability: browser snapshot (no organize)', async ({ page }) => {
@@ -78,16 +78,16 @@ test('selection bar per capability: browser snapshot (no organize)', async ({ pa
   const bar = page.getByRole('toolbar', { name: 'Selected files' });
   await expect(bar).toContainText('2 files selected');
   await expect(bar.getByRole('button', { name: 'Tag' })).toBeVisible();
-  for (const n of ['Rename…', 'Move…', 'Trash']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeHidden();
+  for (const n of ['Rename', 'Move', 'Trash']) await expect(bar.getByRole('button', { name: n, exact: true })).toBeHidden();
 });
 
-test('Star in the selection bar calls setFavorite and the × clears the selection', async ({ page }) => {
+test('Star in the capsule calls setFavorite, and x clears the selection', async ({ page }) => {
   await open(page, srv, { kind: 'mac' });
   await sel(page, [1, 2]);
   await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Star' }).click();
   await expect.poll(async () => (await calls(page, 'setFavorite')).length).toBe(1);
   expect((await calls(page, 'setFavorite'))[0].args).toEqual([[1, 2], true]);
-  await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: /Clear selection|×/ }).click();
+  await page.getByRole('toolbar', { name: 'Selected files' }).getByRole('button', { name: 'Clear selection' }).click();
   expect(await page.evaluate(() => __sift.store.get('selection').size)).toBe(0);
 });
 
@@ -132,14 +132,12 @@ test('trash popover lists the files and the skipped ones, then applies with an U
   await expect(toast(page)).toContainText('Moved 2 files to Trash', { timeout: 5000 });
   expect(await page.evaluate(() => __sift.store.get('selection').size)).toBe(0);
   expect((await planReqs(page))[0]).toMatchObject({ op: 'trash', ids: [2, 3, 21] });
-  // Undo → preview of the undo plan
+  // Undo puts them back at once, without a second sheet
   await toast(page).getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.organize-sheet')).toBeVisible();
-  await expect(page.locator('.organize-sheet')).toContainText('Undo');
-  expect((await planReqs(page)).at(-1)).toMatchObject({ op: 'undo' });
-  await page.locator('.organize-sheet [data-primary]').click();
   await expect(toast(page)).toContainText('Put back', { timeout: 5000 });
   await expect(toast(page).getByRole('button', { name: 'Redo' })).toBeVisible();
+  await expect(page.locator('.organize-sheet')).toHaveCount(0);
+  expect((await planReqs(page)).at(-1)).toMatchObject({ op: 'undo' });
   expect(app.errors).toEqual([]);
 });
 
@@ -170,6 +168,7 @@ test('organize preview: batch rename with editable rows → apply → Undo toast
   // untick one row → re-plan with an empty name for it → 2 files
   await sheet.locator('.plan-row input[type="checkbox"]').nth(1).uncheck();
   await expect(sheet.getByRole('button', { name: 'Rename 2 files' })).toBeVisible();
+  await expect(sheet.locator('.plan-row')).toHaveCount(3);       // it stays in the list, to be ticked again
   // edit a name → re-plan with the edited name
   const edit = sheet.locator('.plan-row input[type="text"]').first();
   await edit.fill('Router.png');
@@ -213,9 +212,10 @@ test('dedupe "Keep one of each…" asks for a strategy, then previews', async ({
   const sheet = page.locator('.organize-sheet');
   await expect(sheet.getByRole('heading', { name: 'Keep one of each…' })).toBeVisible();
   await sheet.getByRole('radio', { name: /Keep the newest/ }).check();
-  await sheet.getByRole('button', { name: 'Preview' }).click();
+  await sheet.getByRole('button', { name: /^Preview · frees / }).click();
   await expect(sheet.getByRole('button', { name: /Move \d+ duplicates? to Trash/ })).toBeVisible();
-  expect((await planReqs(page))[0]).toEqual({ op: 'dedupe', strategy: 'newest' });
+  // the default is planned first, for the size on the button; the preview shows the plan of the chosen strategy
+  expect(await planReqs(page)).toEqual([{ op: 'dedupe', strategy: 'oldest' }, { op: 'dedupe', strategy: 'newest' }]);
   // keepId from the preview's duplicates block plans straight away
   await page.evaluate(() => __sift.store.set({ sheet: null }));
   await page.evaluate(() => __p12.actions.dedupe({ keepId: 2 }));

@@ -1,11 +1,13 @@
-// View 'organize' (docs/SPEC.md §3.7, §11.6, §11.8): the Organize preview sheet (plan → preview → apply), batch
-// progress, the Undo toast, ⌘Z and the recovery dialog after an interrupted batch. Owner: P12.
+// View 'organize' (docs/V2-PLAN.md §3.5.13; docs/SPEC.md §3.7, §11.6, §11.8): the Organize preview sheet (plan →
+// preview → apply), batch progress, the result toast with Undo, ⌘Z and the recovery dialog after an interrupted batch.
+// Owner: W3-ACTIONS (was P12).
 //
-// sheetArgs (§3.14 organize {plan}, extended): {plan, req?} — req is the planOrganize request the plan came from,
-// so the sheet can re-plan (edited names, the date-subfolder checkbox, PLAN_STALE). Two pre-plan steps use
-// plan:null: {move:{ids}} (browser folder tree, listFolders) and {dedupe:{}} ("Keep one of each…").
+// sheetArgs (§3.14 organize {plan}, extended): {plan, req?}. req is the planOrganize request the plan came from, so the
+// sheet can re-plan (edited names, the date-subfolder checkbox, PLAN_STALE). Two pre-plan steps use plan:null:
+// {move:{ids}} (browser folder tree, listFolders) and {dedupe:{}} ("Keep one of each…").
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
 import { controller } from './preview/_search.js';
+import { kindTile } from '../kinds.js';
 
 export const KEYS = [{ combo: 'Mod+Z', scope: 'global', label: 'Undo last organize' }];
 
@@ -36,8 +38,18 @@ function progressWord(op) {
   return { rename: 'Renaming', move: 'Moving', trash: 'Moving to Trash', dedupe: 'Moving duplicates to Trash', undo: 'Putting back' }[op] || 'Applying';
 }
 
-/** Toast text after a batch finished. */
-export function doneMessage(plan, b, caps) {
+/** What the undo of an undo did, by what its items do: "Renamed 2 files again". */
+function redoneMessage(plan, n, caps) {
+  const kinds = new Set((plan.items || []).filter((i) => i.status !== 'skip').map((i) => i.kind));
+  const kind = kinds.size === 1 ? [...kinds][0] : null;
+  if (kind === 'rename') return `Renamed ${plural(n, 'file')} again`;
+  if (kind === 'trash') return `Moved ${plural(n, 'file')} to ${trashWord(caps)} again`;
+  if (kind === 'move') return `Moved ${plural(n, 'file')} again`;
+  return `Changed ${plural(n, 'file')} again`;
+}
+
+/** Toast text after a batch finished. `redo`: the plan was the undo of an undo. */
+export function doneMessage(plan, b, caps, { redo = false } = {}) {
   const n = b.done != null ? b.done : (plan.totals ? plan.totals.count : 0);
   let msg;
   switch (plan.op) {
@@ -52,7 +64,7 @@ export function doneMessage(plan, b, caps) {
       break;
     }
     case 'trash': case 'dedupe': msg = `Moved ${plural(n, 'file')} to ${trashWord(caps)}`; break;
-    case 'undo': msg = `Put back ${plural(n, 'file')}`; break;
+    case 'undo': msg = redo ? redoneMessage(plan, n, caps) : `Put back ${plural(n, 'file')}`; break;
     default: msg = `Done: ${plural(n, 'file')}`;
   }
   const skipped = (b.total != null && b.done != null ? Math.max(0, b.total - b.done - (b.failed || 0)) : 0) + ((plan.totals && plan.totals.skipped) || 0);
@@ -117,48 +129,54 @@ export async function previewUndo(ctx, batchId) {
   }
 }
 
-/** After a batch: clear the selection, toast with Undo (Redo for an undo). */
 /** Ids a finished batch moved to the Trash (all of its trash items when every one was applied), else []. */
 export function trashedIds(plan, b) {
   if (!plan || !b || b.state !== 'done' || (b.failed || 0) > 0) return [];
-  if (plan.op !== 'trash' && plan.op !== 'dedupe') return [];
   return (plan.items || []).filter((i) => i.status !== 'skip' && i.kind === 'trash' && i.id != null).map((i) => i.id);
 }
 
-export function reportDone(ctx, plan, b) {
+/**
+ * After a batch: clear the selection and say what happened, with Undo (Redo after an undo). The toast's button acts at
+ * once (ui/actions.js undoBatch), without another preview.
+ */
+export function reportDone(ctx, plan, b, { redo = false } = {}) {
   const caps = ctx.engine.capabilities || {};
   // trashed files leave the result and the preview now, not at the next live refresh (which also drops them)
   const gone = trashedIds(plan, b);
   if (gone.length) { try { controller(ctx).removeIds(gone); } catch (e) { console.error(e); } }
   ctx.store.set({ selection: new Set() });
+  const again = plan.op === 'undo' && !redo;
   const canUndo = caps.organize && b.state !== 'failed' && (b.done || 0) > 0;
-  const action = canUndo ? { label: plan.op === 'undo' ? 'Redo' : 'Undo', run: () => previewUndo(ctx, b.batchId) } : undefined;
-  pushToast(ctx.store, doneMessage(plan, b, caps), action, 10000);
+  const action = canUndo ? { label: again ? 'Redo' : 'Undo', run: () => ctx.actions.undoBatch(b.batchId, { redo: again }) } : undefined;
+  pushToast(ctx.store, doneMessage(plan, b, caps, { redo }), action, 10000);
 }
 
 // ------------------------------------------------------------------------------------------------ sheet parts
-function itemRow(h, item, plan, caps, edit) {
-  const skip = item.status === 'skip';
-  const cls = ['plan-row', skip && 'is-skip', item.status === 'renamed' && 'is-renamed'];
-  const badge = skip ? h('span', { class: 'badge badge-skip', title: item.reason || '' }, item.reason ? `Skipped: ${item.reason}` : 'Skipped')
+/** The badge and the note under a row: skipped (why), a number added, "tags move to the kept file". */
+function rowMeta(h, item) {
+  const badge = item.status === 'skip' ? h('span', { class: 'badge badge-skip', title: item.reason || '' }, item.reason ? `Skipped: ${item.reason}` : 'Skipped')
     : item.status === 'renamed' ? h('span', { class: 'badge', title: 'A file with that name exists, so Sift adds a number' }, `Name taken: ${suffixOf(item.dst)}`) : null;
-  const note = item.note ? h('div', { class: 'plan-note' }, item.note) : null;
-  if (edit) return edit(item, cls, badge, note);
+  return badge || item.note ? h('div', { class: 'plan-meta' }, badge, item.note ? h('span', { class: 'plan-note' }, item.note) : null) : null;
+}
+/** A row of a move, Trash, dedupe or undo plan: what, and where it goes. */
+function itemRow(h, icon, item, plan, caps, hit) {
   const trashy = item.kind === 'trash' || plan.op === 'trash' || plan.op === 'dedupe';
-  const dst = trashy ? h('span', { class: 'plan-dst is-trash' }, `→ ${trashWord(caps)}`)
-    : item.displayDst ? h('span', { class: 'plan-dst' }, '→ ', h('bdi', null, item.displayDst)) : null;
-  return h('li', { class: cls, 'data-seq': String(item.seq) },
-    h('div', { class: 'plan-main' }, h('bdi', { class: 'plan-src', title: item.src || '' }, item.displaySrc || item.src), dst),
-    badge || note ? h('div', { class: 'plan-meta' }, badge, note) : null);
+  const to = trashy ? trashWord(caps) : item.displayDst;
+  return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip', item.status === 'renamed' && 'is-renamed'], 'data-seq': String(item.seq) },
+    kindTile(hit, 28),
+    h('div', { class: 'plan-text' },
+      h('bdi', { class: 'plan-src', title: item.src || '' }, item.displaySrc || item.src),
+      to && item.status !== 'skip' ? h('span', { class: ['plan-dst', trashy && 'is-trash'] }, icon(trashy ? 'trash' : 'arrow-right'), h('span', { class: 'sr-only' }, 'to '), h('bdi', null, to)) : null,
+      rowMeta(h, item)));
 }
 function suffixOf(dst) { const m = / \((\d+)\)(\.[^./]*)?$/.exec(base(dst)); return m ? `(${m[1]}) added` : 'number added'; }
 
-function warningsBlock(h, plan) {
+function warningsBlock(h, icon, plan) {
   const w = (plan.warnings || []).filter((x) => x && x.message);
   if (!w.length) return null;
   return h('ul', { class: 'plan-warnings', 'aria-label': 'Warnings' }, w.map((x) =>
-    h('li', { class: ['plan-warning', `w-${x.code}`] }, h('span', { class: 'warn-glyph', 'aria-hidden': 'true' }, '!'),
-      h('span', null, x.message, x.count > 1 ? h('span', { class: 'muted' }, ` (${local(x.count)})`) : null))));
+    h('li', { class: ['plan-warning', `w-${x.code}`] }, icon('warning'),
+      h('span', null, x.message, x.count > 1 ? h('span', { class: 'plan-note' }, ` (${local(x.count)})`) : null))));
 }
 
 function totalsLine(h, plan, F) {
@@ -166,7 +184,7 @@ function totalsLine(h, plan, F) {
   const parts = [plural(t.count, 'file')];
   if (t.bytes) parts.push(F.bytes(t.bytes));
   if (t.skipped) parts.push(`${local(t.skipped)} skipped`);
-  return h('p', { class: ['plan-totals', (plan.op === 'trash' || plan.op === 'dedupe') && 'is-danger'] }, parts.join(' · '));
+  return h('p', { class: 'plan-totals' }, parts.join(' · '));
 }
 
 export function mount(ctx) {
@@ -187,7 +205,7 @@ export function mount(ctx) {
     let plan = args.plan || null;
     let req = args.req || null;
     let busy = false;
-    let edits = new Map();                 // id -> {on, name} for rename plans
+    let roster = null;                     // rename plans: every file of the first plan, ticked or not (renderRename)
     let template = req && req.op === 'move' ? (req.template || null) : null;
     const frame = sheetFrame(ctx, { name: 'organize', title: 'Preview', size: 'lg', className: 'organize-sheet' });
     const status = h('p', { class: 'sheet-status', role: 'status', 'aria-live': 'polite' });
@@ -201,7 +219,7 @@ export function mount(ctx) {
       try {
         const p = await engine.planOrganize(nextReq);
         if (!alive) return;
-        plan = p; req = nextReq; edits = new Map();
+        plan = p; req = nextReq;
         setStatus('');
       } catch (e) {
         if (!alive) return;
@@ -211,7 +229,7 @@ export function mount(ctx) {
 
     const footer = (primaryText, onPrimary, { disabled = false, danger = false, note } = {}) => {
       dom.clear(frame.foot);
-      put(frame.foot, 
+      put(frame.foot,
         h('p', { class: 'sheet-footnote' }, note || ''),
         h('div', { class: 'sheet-actions' },
           h('button', { type: 'button', class: 'btn', onclick: () => store.set({ sheet: null }) }, 'Cancel'),
@@ -253,7 +271,7 @@ export function mount(ctx) {
         for (const f of list) {
           const kids = h('ul', { role: 'group', class: 'folder-kids', hidden: true });
           let loaded = false;
-          const tw = h('button', { type: 'button', class: 'twisty', 'aria-label': `Show folders in ${f.name}`, 'aria-expanded': 'false' }, '›');
+          const tw = h('button', { type: 'button', class: 'twisty', 'aria-label': `Show folders in ${f.name}`, 'aria-expanded': 'false' }, dom.icon('chevron-right'));
           tw.addEventListener('click', async () => {
             const open = tw.getAttribute('aria-expanded') !== 'true';
             tw.setAttribute('aria-expanded', String(open));
@@ -271,7 +289,7 @@ export function mount(ctx) {
       const sub = h('ul', { role: 'group', class: 'folder-kids' });
       put(tree, sub);
       const dated = h('input', { type: 'checkbox', id: uid('dated') });
-      put(frame.body, 
+      put(frame.body,
         h('p', { class: 'sheet-lede' }, 'Pick a folder inside the same folder you added.'),
         h('div', { class: 'tree-box' }, tree), pathEl,
         h('label', { class: 'check-row', for: dated.id }, dated, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))), status);
@@ -299,68 +317,159 @@ export function mount(ctx) {
         opt('newest', 'Keep the newest', 'Useful when later copies were edited.', false),
         opt('notDownloads', 'Keep the one not in Downloads', 'Copies in Downloads go to the Trash first.', false));
       put(frame.body, h('p', { class: 'sheet-lede' }, 'Sift keeps one file of each group of identical files and moves the others to the Trash. Tags and stars move onto the file that stays.'), group, status);
-      footer('Preview', () => {
-        const v = (group.querySelector('input:checked') || {}).value || 'oldest';
+      // The choice is planned right away, so the button can say how much it frees; Preview then shows that very plan.
+      const plans = new Map();                 // strategy -> plan
+      const chosen = () => (group.querySelector('input:checked') || {}).value || 'oldest';
+      const primary = (text, disabled) => {
+        const b = frame.foot.querySelector('[data-primary]');
+        if (b) { b.textContent = text; b.disabled = disabled; }
+      };
+      const show = () => {
+        const p = plans.get(chosen());
+        if (!p) { primary('Finding copies…', true); return; }
+        const n = p.totals ? p.totals.count : 0;
+        primary(n ? `Preview · frees ${F.bytes(p.totals.bytes)}` : 'Nothing to remove', !n);
+        setStatus(n ? `${plural(n, 'copy', 'copies')} can go to ${trashWord(caps())}.` : 'There are no identical files to clean up.');
+      };
+      const measure = async () => {
+        const strategy = chosen();
+        show();
+        if (plans.has(strategy)) return;
+        setStatus('');
+        try {
+          const p = await engine.planOrganize({ op: 'dedupe', strategy });
+          plans.set(strategy, p);
+        } catch (e) {
+          if (alive && args.dedupe && strategy === chosen()) { setStatus(errorText(e), 'error'); primary('Preview', false); }
+          return;
+        }
+        if (alive && args.dedupe && strategy === chosen()) show();
+      };
+      footer('Finding copies…', () => {
+        const strategy = chosen();
+        const nextReq = { op: 'dedupe', strategy };
+        const p = plans.get(strategy);
         args.dedupe = null;
-        replan({ op: 'dedupe', strategy: v }, 'Finding the copies to remove…');
-      });
+        setStatus('');
+        if (!p) { replan(nextReq, 'Finding the copies to remove…'); return; }
+        plan = p; req = nextReq;
+        render();
+        focusPrimary();
+      }, { disabled: true });
+      group.addEventListener('change', measure);
+      measure();
     };
 
     // -- step: the plan preview
-    const renameEditor = (item, cls, badge, note) => {
-      const e = edits.get(item.id) || { on: item.status !== 'skip', name: item.dst ? base(item.dst) : '' };
-      edits.set(item.id, e);
-      const cb = h('input', { type: 'checkbox', class: 'row-check', 'aria-label': `Rename ${base(item.src)}`, checked: e.on });
-      cb.checked = e.on;
-      const input = h('input', { type: 'text', class: 'name-input', value: e.name, 'aria-label': `New name for ${base(item.src)}`, spellcheck: 'false', disabled: !e.on });
-      input.value = e.name;
-      cb.addEventListener('change', () => { e.on = cb.checked; input.disabled = !cb.checked; dirty(); });
-      input.addEventListener('change', () => { e.name = input.value; dirty(); });
-      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.name = input.value; dirty(true); } });
-      return h('li', { class: cls.concat('is-edit'), 'data-seq': String(item.seq) },
-        h('div', { class: 'plan-main' }, cb, h('bdi', { class: 'plan-src', title: item.src || '' }, base(item.src)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), input),
-        badge || note ? h('div', { class: 'plan-meta' }, badge, note) : null);
+    const hits = new Map(((store.get('result') && store.get('result').hits) || []).map((x) => [x.id, x]));
+    const isRename = () => Boolean(plan && plan.op === 'rename' && req && req.op === 'rename' && Array.isArray(req.items));
+
+    // Renames are edited in place: the rows are built once from the first plan and updated after each re-plan, so an
+    // unticked file stays in the list, and the field being typed in keeps its focus and text.
+    const planned = (item) => ({ item, name: item.dst ? base(item.dst) : base(item.src) });
+    const renameRow = (e, i) => {
+      const old = base(e.item.src);
+      e.cb = h('input', { type: 'checkbox', class: 'row-check', 'aria-label': `Rename ${old}` });
+      e.input = h('input', { type: 'text', class: 'name-input', 'aria-label': `New name for ${old}`, spellcheck: 'false', autocomplete: 'off' });
+      e.meta = h('div', { class: 'plan-metaslot' });
+      e.cb.addEventListener('change', () => { e.on = e.cb.checked; e.touched = true; paint(e); dirty(); });
+      e.input.addEventListener('input', () => { e.name = e.input.value; });
+      e.input.addEventListener('change', () => { e.name = e.input.value; dirty(); });
+      e.input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.name = e.input.value; dirty(true); } });
+      e.el = h('li', { class: 'plan-row is-edit', 'data-seq': String(e.item.seq) },
+        e.cb, kindTile(hits.get(e.item.id) || null, 28),
+        h('div', { class: 'plan-names' },
+          h('bdi', { class: 'plan-old', title: e.item.src || '' }, old),
+          h('span', { class: 'plan-new' }, dom.icon('arrow-right'), e.input), e.meta));
+      e.el.style.setProperty('--i', String(Math.min(i, 12)));
+      paint(e);
+      return e.el;
+    };
+    function paint(e) {
+      e.cb.checked = e.on;
+      e.input.disabled = !e.on;
+      if (document.activeElement !== e.input && e.input.value !== e.name) e.input.value = e.name;
+      const skip = e.on || !e.touched ? e.item.status === 'skip' : false;
+      e.el.classList.toggle('is-off', !e.on);
+      e.el.classList.toggle('is-skip', skip);
+      dom.clear(e.meta);
+      if (e.on || skip) put(e.meta, rowMeta(h, e.item));
+    }
+    const renderRename = () => {
+      if (roster) {
+        const now = new Map(plan.items.map((i) => [i.id, i]));
+        for (const e of roster.rows) {
+          const item = now.get(e.item.id);
+          // the plan may have added a number to the name; one that is refused stays as typed, with the reason
+          if (e.on && item) { const typed = e.name; Object.assign(e, planned(item)); if (!item.dst) e.name = typed; }
+          if (e.el) paint(e);
+        }
+      } else {
+        const rows = plan.items.filter((i) => i.id != null).map((i) => ({ ...planned(i), on: i.status !== 'skip', touched: false }));
+        const list = h('ol', { class: 'plan-list is-editable is-intro', 'aria-label': 'Changes' }, rows.slice(0, MAX_ROWS).map(renameRow));
+        roster = { rows, top: h('div', { class: 'plan-top' }), list };
+        dom.clear(frame.body);
+        put(frame.body, roster.top, list, rows.length > MAX_ROWS ? h('p', { class: 'plan-more' }, `+ ${local(rows.length - MAX_ROWS)} more`) : null, status);
+      }
+      dom.clear(roster.top);
+      put(roster.top, totalsLine(h, plan, F), warningsBlock(h, dom.icon, plan));
     };
     let dirtyTimer = null;
+    /** Ask for a new plan with the ticked files and the names as they are now. */
+    const replanNames = async () => {
+      clearTimeout(dirtyTimer); dirtyTimer = null;
+      if (!roster || !isRename()) return;
+      const items = roster.rows.filter((e) => e.on).map((e) => ({ id: e.item.id, newName: e.name.trim() }));
+      if (!items.length) { plan = { ...plan, items: [], totals: { ...plan.totals, count: 0, bytes: 0, skipped: 0 }, warnings: [] }; render(); return; }
+      await replan({ op: 'rename', items }, 'Updating the preview…');
+    };
     const dirty = (now) => {
       clearTimeout(dirtyTimer);
-      const go = () => {
-        if (!plan || !req || req.op !== 'rename') return;
-        const items = plan.items.filter((i) => i.id != null).map((i) => ({ id: i.id, e: edits.get(i.id) })).filter((x) => x.e && x.e.on).map((x) => ({ id: x.id, newName: x.e.name.trim() }));
-        if (!items.length) { plan = { ...plan, totals: { ...plan.totals, count: 0 } }; render(); return; }
-        replan({ ...req, items }, 'Updating the preview…');
-      };
-      if (now) go(); else dirtyTimer = setTimeout(go, 250);
+      if (now) replanNames(); else dirtyTimer = setTimeout(replanNames, 250);
     };
 
     const renderPlan = () => {
       const c = caps();
-      frame.setTitle(plan.title || primaryLabel(plan, c));
-      dom.clear(frame.body);
-      const editable = plan.op === 'rename' && req && req.op === 'rename' && Array.isArray(req.items);
-      const items = plan.items || [];
-      const list = h('ol', { class: ['plan-list', editable && 'is-editable'], 'aria-label': 'Changes' },
-        items.slice(0, MAX_ROWS).map((it) => itemRow(h, it, plan, c, editable && it.id != null ? renameEditor : null)));
-      const more = items.length > MAX_ROWS ? h('p', { class: 'muted plan-more' }, `+ ${local(items.length - MAX_ROWS)} more`) : null;
-      let dated = null;
-      if (plan.op === 'move' && req && req.op === 'move') {
-        const cb = h('input', { type: 'checkbox', id: uid('dated'), checked: Boolean(template) });
-        cb.checked = Boolean(template);
-        cb.addEventListener('change', () => { template = cb.checked ? '{yyyy}/{mm}' : null; replan({ ...req, template }); });
-        const destText = req.dest && req.dest.path ? req.dest.path : null;
-        dated = h('div', { class: 'move-options' },
-          destText ? h('p', { class: 'move-dest' }, 'To: ', h('bdi', null, destText)) : null,
-          h('label', { class: 'check-row', for: cb.id }, cb, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))));
+      frame.setTitle(isRename() ? primaryLabel(plan, c) : plan.title || primaryLabel(plan, c));
+      if (isRename()) renderRename();
+      else {
+        dom.clear(frame.body);
+        const items = plan.items || [];
+        const list = items.length ? h('ol', { class: 'plan-list', 'aria-label': 'Changes' },
+          items.slice(0, MAX_ROWS).map((it) => itemRow(h, dom.icon, it, plan, c, hits.get(it.id) || null))) : null;
+        const more = items.length > MAX_ROWS ? h('p', { class: 'plan-more' }, `+ ${local(items.length - MAX_ROWS)} more`) : null;
+        let dated = null;
+        if (plan.op === 'move' && req && req.op === 'move') {
+          const cb = h('input', { type: 'checkbox', id: uid('dated') });
+          cb.checked = Boolean(template);
+          cb.addEventListener('change', () => { template = cb.checked ? '{yyyy}/{mm}' : null; replan({ ...req, template }); });
+          const destText = req.dest && req.dest.path ? req.dest.path : null;
+          dated = h('div', { class: 'move-options' },
+            destText ? h('p', { class: 'move-dest' }, 'To: ', h('bdi', null, destText)) : null,
+            h('label', { class: 'check-row', for: cb.id }, cb, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))));
+        }
+        put(frame.body, totalsLine(h, plan, F), warningsBlock(h, dom.icon, plan), dated, list, more, status);
       }
-      put(frame.body, totalsLine(h, plan, F), warningsBlock(h, plan), dated, list, more, status);
-      const note = plan.op === 'undo' ? 'Files changed since Sift moved them are left alone.' : 'You can undo this from History.';
       const danger = plan.op === 'trash' || plan.op === 'dedupe';
-      footer(primaryLabel(plan, c), apply, { disabled: !(plan.totals && plan.totals.count > 0), danger, note });
+      const note = plan.op === 'undo' ? 'Files changed since Sift moved them are left alone.'
+        : danger ? `The space is free once ${trashWord(c)} is emptied. You can undo this from History.` : 'You can undo this from History.';
+      const freed = plan.op === 'dedupe' && plan.totals && plan.totals.count && plan.totals.bytes ? ` · frees ${F.bytes(plan.totals.bytes)}` : '';
+      footer(primaryLabel(plan, c) + freed, apply, { disabled: !(plan.totals && plan.totals.count > 0), danger, note });
     };
+    const focusPrimary = () => queueMicrotask(() => { const pb = frame.foot.querySelector('[data-primary]'); if (alive && pb && !pb.disabled) pb.focus(); });
 
     const apply = async () => {
       if (!plan || busy) return;
+      if (dirtyTimer) {
+        // a name was edited or a file unticked just before the click: plan that first, and apply it only when it still
+        // does what the button said
+        const n = plan.totals.count;
+        await replanNames();
+        const on = roster ? roster.rows.filter((e) => e.on).length : 0;
+        if (!alive || busy || status.classList.contains('is-error') || !plan.totals.count || plan.totals.count !== n || on !== n) return;
+      }
       busy = true;
+      roster = null;
       const p = plan;
       const bar = progressBar(h, 'Organize progress');
       bar.set(0);
@@ -398,7 +507,7 @@ export function mount(ctx) {
     if (!plan) {
       // nothing else to do; the steps call replan()
     } else {
-      queueMicrotask(() => { const pb = frame.foot.querySelector('[data-primary]'); if (pb && !pb.disabled && !frame.body.querySelector('.name-input')) pb.focus(); });
+      if (!frame.body.querySelector('.name-input')) focusPrimary();
     }
     return { frame, cleanup: () => { alive = false; clearTimeout(dirtyTimer); } };
   });
@@ -419,9 +528,9 @@ export function mount(ctx) {
     const close = () => { handled.add(n.id); if (dialog) { dialog(); dialog = null; } showRecovery(); };
     const frame = sheetFrame(ctx, { name: 'recovery', title: 'Organizing was interrupted', size: 'sm', dismissable: false, className: 'recovery-dialog' });
     const status = h('p', { class: 'sheet-status', role: 'status' });
-    put(frame.body, 
+    put(frame.body,
       h('p', { class: 'sheet-lede' }, total ? `Sift stopped after ${local(done)} of ${local(total)} files. Nothing was lost.` : (n.message || 'Nothing was lost.')),
-      h('p', { class: 'muted' }, 'Choose what to do with the rest. Undo and Finish show a preview first.'), status);
+      h('p', { class: 'sheet-footnote' }, 'Choose what to do with the rest. Undo and Finish show a preview first.'), status);
     const run = async (a, btn) => {
       for (const b of frame.foot.querySelectorAll('button')) b.disabled = true;
       btn.classList.add('is-busy');
@@ -458,7 +567,7 @@ export function mount(ctx) {
     if (typingIn(ev && ev.target) || store.get('sheet') || store.get('popover')) return false;
     ctx.actions.undoLast();
     return true;
-  }, { scope: 'global', label: 'Undo last organize', owner: 'P12' });
+  }, { scope: 'global', label: 'Undo last organize', owner: 'W3-ACTIONS' });
   return () => { offSheet(); offNotices(); offKey(); if (dialog) dialog(); dom.clear(root); };
 }
 

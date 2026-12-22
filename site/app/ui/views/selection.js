@@ -1,10 +1,12 @@
-// View 'selection' (docs/SPEC.md §3.7, §3.10): the selection bar (N selected · Tag · Star · Rename… · Move… ·
-// Trash · Reveal · ×), the Trash confirmation, Save search and single-file Rename popovers, and the keys
-// T / R / M / ⌘⌫ / ⌘S. Owner: P12. Buttons whose capability is false are hidden (data-cap, §3.13).
+// View 'selection' (docs/V2-PLAN.md §3.5.13; docs/SPEC.md §3.7, §3.10): the capsule that floats over the results while
+// two or more files are selected (N selected · Tag · Star · Rename · Move · Trash · x), the Trash confirmation, the Save
+// search and single-file Rename popovers, and the keys T / R / M / ⌘⌫ / ⌘S. Owner: W3-ACTIONS (was P12). Buttons
+// whose capability is false are hidden (data-cap, §3.13).
 import { applyCapabilities } from '../../engine/contract.js';
 import { put, bind, popoverFrame, showLayer, placePopover, plural, pushToast, errorText, quiet, typingIn } from './toasts.js';
 import { applyAndTrack, reportDone } from './organize.js';
 import { tokenize, SCOPE_FIELDS } from './preview/_query.js';
+import { kindTile } from '../kinds.js';
 
 export const KEYS = [
   { combo: 'T', scope: 'list', label: 'Tag' },
@@ -47,9 +49,7 @@ export function mount(ctx) {
   const root = dom.slot('selection');
   if (!root) return () => {};
   dom.clear(root);
-  const bar = h('div', { class: 'selbar', role: 'toolbar', 'aria-label': 'Selected files', hidden: true });
   const popHost = h('div', { class: 'p12-host' });
-  put(root, bar);
   document.body.appendChild(popHost);
   const caps = () => engine.capabilities || {};
 
@@ -62,42 +62,100 @@ export function mount(ctx) {
     return p != null ? [p] : [];
   };
   const hitsById = () => new Map(((store.get('result') && store.get('result').hits) || []).map((x) => [x.id, x]));
-  const btnRect = (name) => { const b = bar.querySelector(`[data-act="${name}"]`); return b && !bar.hidden ? b : document.activeElement; };
 
-  // ---------------------------------------------------------------- bar
-  const renderBar = () => {
-    const sel = selected();
-    dom.clear(bar);
-    // B11 (V2-PLAN §4.1): a single click selects a row without raising the bar; the bar (capsule) is for 2+ files.
-    // One file is acted on from the preview, the context menu and the keys T / R / M / ⌘⌫.
-    if (sel.length < 2) { bar.hidden = true; return; }
-    bar.hidden = false;
+  // ---------------------------------------------------------------- capsule
+  // Built once and updated in place: a rebuilt bar would drop the keyboard focus after every star, silence the live
+  // count and spring in again.
+  const count = h('span', { class: 'selbar-n' });
+  const button = (act, label, iconName, title, onclick, opts = {}) => h('button', {
+    type: 'button', class: ['selbar-btn', opts.danger && 'is-danger'], 'data-act': act, 'data-cap': opts.cap || null,
+    'aria-label': label, title, onclick,
+  }, dom.icon(iconName), h('span', { class: 'selbar-label' }, label));
+  const delKey = keys.isMac ? '⌘⌫' : 'Ctrl+Backspace';
+  const trashTitle = caps().siftTrash && !caps().systemTrash ? 'Move to the Sift Trash folder' : 'Move to Trash';
+  const starBtn = button('star', 'Star', 'star', 'Star (S)', () => toggleStar());
+  const bar = h('div', { class: 'selbar', role: 'toolbar', 'aria-label': 'Selected files', hidden: true },
+    // the word "files" is read out, not shown
+    h('span', { class: 'selbar-count', 'aria-live': 'polite' }, count, h('span', { class: 'sr-only' }, ' files'), ' selected'),
+    h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
+    button('tag', 'Tag', 'tag', 'Tag (T)', (ev) => actions.tag(selected(), ev.currentTarget)),
+    starBtn,
+    button('rename', 'Rename', 'sparkle', 'Rename with readable names (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
+    button('move', 'Move', 'folder', 'Move to a folder (M)', () => actions.move(selected()), { cap: 'moveFiles' }),
+    button('trash', 'Trash', 'trash', `${trashTitle} (${delKey})`, (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true }),
+    h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
+    h('button', { type: 'button', class: 'icon-btn selbar-clear', 'aria-label': 'Clear selection', title: 'Clear selection (Esc)', onclick: () => store.set({ selection: new Set() }) }, dom.icon('x')));
+  put(root, bar);
+
+  const allStarred = () => {
     const hits = hitsById();
-    const known = sel.map((id) => hits.get(id)).filter(Boolean);
-    const allStarred = known.length === sel.length && known.every((x) => x.favorite);
-    const c = caps();
-    const btn = (act, label, iconName, onclick, opts = {}) => h('button', {
-      type: 'button', class: ['selbar-btn', opts.danger && 'is-danger'], 'data-act': act, 'data-cap': opts.cap || null,
-      title: opts.title || label, 'aria-pressed': opts.pressed == null ? null : String(Boolean(opts.pressed)), onclick,
-    }, iconName ? dom.icon(iconName) : null, h('span', null, label));
-    put(bar, 
-      h('span', { class: 'selbar-count', 'aria-live': 'polite' }, `${plural(sel.length, 'file')} selected`),
-      h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
-      btn('tag', 'Tag', 'tag', (ev) => actions.tag(selected(), ev.currentTarget), { title: 'Tag (T)' }),
-      btn('star', allStarred ? 'Unstar' : 'Star', 'star', async () => {
-        try { await engine.setFavorite(selected(), !allStarred); } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
-      }, { pressed: allStarred, title: allStarred ? 'Remove the star' : 'Star (S)' }),
-      btn('rename', 'Rename…', null, (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles', title: 'Rename (R)' }),
-      btn('move', 'Move…', null, () => actions.move(selected()), { cap: 'moveFiles', title: 'Move (M)' }),
-      btn('trash', 'Trash', 'trash', (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true, title: c.siftTrash && !c.systemTrash ? 'Move to the Sift Trash folder (⌘⌫)' : 'Move to Trash (⌘⌫)' }),
-      btn('reveal', 'Reveal', 'reveal', async () => {
-        for (const id of selected().slice(0, 5)) { try { await engine.reveal(id); } catch (e) { if (!quiet(e)) { pushToast(store, errorText(e)); break; } } }
-      }, { cap: 'revealInFileManager', title: 'Show in Finder' }),
-      h('span', { class: 'selbar-fill' }),
-      h('button', { type: 'button', class: 'icon-btn selbar-clear', 'aria-label': 'Clear selection', title: 'Clear selection (Esc)', onclick: () => store.set({ selection: new Set() }) }, '×'));
-    applyCapabilities(bar, c);
+    const sel = selected();
+    return sel.length > 0 && sel.every((id) => hits.get(id) && hits.get(id).favorite);
+  };
+  async function toggleStar() {
+    const ids = selected();
+    const on = !allStarred();
+    try {
+      await engine.setFavorite(ids, on);
+      const res = store.get('result');           // show it now, not at the next live refresh
+      if (!res) return;
+      const set = new Set(ids);
+      store.set({ result: { ...res, hits: res.hits.map((x) => (set.has(x.id) ? { ...x, favorite: on } : x)), __derived: true } });
+    } catch (e) { if (!quiet(e)) pushToast(store, errorText(e)); }
+  }
+
+  let before = new Set();
+  const renderBar = () => {
+    const sel = store.get('selection') || new Set();
+    // B11 (V2-PLAN §4.1): the capsule is for 2+ files. One file is acted on from the preview, the context menu and
+    // the keys T / R / M / ⌘⌫.
+    const show = sel.size >= 2;
+    const was = before; before = new Set(sel);
+    if (!show && bar.contains(document.activeElement)) {
+      const list = document.getElementById('results-list');
+      if (list) list.focus({ preventScroll: true });
+    }
+    bar.hidden = !show;
+    document.body.classList.toggle('has-capsule', show);      // the list makes room at its end (selection.css)
+    if (!show) return;
+    const n = sel.size.toLocaleString('en-US');
+    if (count.textContent !== n) count.textContent = n;
+    const on = allStarred();
+    starBtn.setAttribute('aria-pressed', String(on));
+    starBtn.classList.toggle('on', on);
+    starBtn.title = on ? 'Remove the star (S)' : 'Star (S)';
+    const added = [...sel].filter((id) => !was.has(id));
+    if (added.length) uncover(added);
+  };
+  /** Scroll the row that was just picked out from under the capsule; ⌘A and other whole ranges stay where they are. */
+  function uncover(added) {
+    const pid = store.get('previewId');
+    const id = added.length === 1 ? added[0] : added.includes(pid) ? pid : null;
+    if (id == null) return;
+    requestAnimationFrame(() => {
+      const row = document.getElementById(`hit-${id}`);
+      const scroller = row && row.closest('.res-scroll');
+      if (!scroller || bar.hidden) return;
+      const cap = root.parentElement.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const by = r.bottom + 8 - cap.top;
+      if (by <= 0 || r.top > cap.bottom) return;
+      const still = globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scroller.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' });
+    });
+  }
+  /** Where a popover opened by a key belongs: at the capsule's button, else at the file's row, else in the middle. */
+  const anchorFor = (name, ids) => {
+    const b = bar.hidden ? null : bar.querySelector(`[data-act="${name}"]`);
+    if (b && !b.hidden) return b;
+    const row = ids.length === 1 ? document.getElementById(`hit-${ids[0]}`) : null;
+    const box = row && row.closest('.res-scroll');
+    if (!box) return null;
+    const r = row.getBoundingClientRect(); const v = box.getBoundingClientRect();
+    return r.bottom > v.top && r.top < v.bottom ? row : null;
   };
   const offs = [store.on('selection', renderBar), store.on('result', renderBar)];
+  applyCapabilities(bar, caps());
   renderBar();
 
   // ---------------------------------------------------------------- popovers
@@ -122,7 +180,7 @@ export function mount(ctx) {
     const c = caps();
     const where = c.siftTrash && !c.systemTrash ? 'the Sift Trash folder' : 'Trash';
     const head = h('h2', { class: 'pop-title' }, `Move ${plural(list.length, 'file')} to ${where}?`);
-    const body = h('div', { class: 'pop-content' }, h('p', { class: 'muted' }, 'Checking the files…'));
+    const body = h('div', { class: 'pop-content' }, h('p', { class: 'pop-hint' }, 'Checking the files…'));
     const status = h('p', { class: 'pop-status', role: 'status' });
     const cancel = h('button', { type: 'button', class: 'btn', onclick: () => store.set({ popover: null }) }, 'Cancel');
     const go = h('button', { type: 'button', class: 'btn danger', disabled: true, 'data-autofocus': '' }, 'Move to Trash');
@@ -136,13 +194,14 @@ export function mount(ctx) {
         const skip = plan.items.filter((i) => i.status === 'skip');
         dom.clear(body);
         head.textContent = ok.length ? `Move ${plural(ok.length, 'file')} to ${where}?` : 'Nothing can be moved to the Trash';
-        const names = h('ul', { class: 'trash-names' }, ok.slice(0, 10).map((i) => h('li', null, h('bdi', null, base(i.displaySrc || i.src)))));
+        const hits = hitsById();
+        const names = h('ul', { class: 'trash-names' }, ok.slice(0, 10).map((i) => h('li', null, kindTile(hits.get(i.id) || null, 16), h('bdi', null, base(i.displaySrc || i.src)))));
         put(body, ok.length ? names : null,
-          ok.length > 10 ? h('p', { class: 'muted' }, `+ ${(ok.length - 10).toLocaleString('en-US')} more`) : null,
+          ok.length > 10 ? h('p', { class: 'pop-hint' }, `+ ${(ok.length - 10).toLocaleString('en-US')} more`) : null,
           skip.length ? h('div', { class: 'trash-skipped' }, h('p', { class: 'skip-head' }, `${plural(skip.length, 'file')} will be left alone:`),
-            h('ul', null, skip.slice(0, 10).map((i) => h('li', null, h('bdi', null, base(i.displaySrc || i.src)), h('span', { class: 'muted' }, ` — ${i.reason || 'skipped'}`))))) : null,
+            h('ul', null, skip.slice(0, 10).map((i) => h('li', null, h('bdi', null, base(i.displaySrc || i.src)), h('span', { class: 'muted' }, `: ${i.reason || 'skipped'}`))))) : null,
           (plan.warnings || []).filter((w) => w.code !== 'missing' || !skip.length).map((w) => h('p', { class: 'pop-warning' }, w.message)),
-          h('p', { class: 'muted pop-foot' }, 'You can undo this right after, or later from History.'));
+          h('p', { class: 'pop-foot' }, 'You can undo this right after, or later from History.'));
         go.textContent = `Move ${ok.length.toLocaleString('en-US')} to ${c.siftTrash && !c.systemTrash ? 'Sift Trash' : 'Trash'}`;
         go.disabled = !ok.length;
         if (ok.length) go.focus(); else cancel.focus();
@@ -183,7 +242,7 @@ export function mount(ctx) {
     const save = h('button', { type: 'submit', class: 'btn primary' }, 'Save');
     const form = h('form', { class: 'pop-form' },
       h('h2', { class: 'pop-title' }, 'Save this search'),
-      h('p', { class: 'muted pop-query' }, h('code', null, query)),
+      h('p', { class: 'pop-query' }, dom.icon('search'), h('code', null, query)),
       input, status,
       h('div', { class: 'pop-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => store.set({ popover: null }) }, 'Cancel'), save));
     form.addEventListener('submit', async (ev) => {
@@ -195,7 +254,7 @@ export function mount(ctx) {
         await engine.saveSearch(name, query);
         if (!isAlive()) return;
         store.set({ popover: null });
-        pushToast(store, `Saved “${name}”. It's on Home under Saved.`);
+        pushToast(store, `Saved “${name}”. It's in the sidebar under Saved searches.`);
       } catch (e) {
         if (!isAlive()) return;
         save.disabled = false;
@@ -210,7 +269,7 @@ export function mount(ctx) {
   function renderRename(frame, args, isAlive) {
     const id = (args.ids || [])[0];
     const input = h('input', { type: 'text', class: 'pop-input name-input', 'aria-label': 'New name', 'data-autofocus': '', spellcheck: 'false', disabled: true });
-    const current = h('p', { class: 'muted pop-current' }, 'Loading…');
+    const current = h('p', { class: 'pop-current' }, 'Loading…');
     const reason = h('p', { class: 'pop-hint' });
     const status = h('p', { class: 'pop-status', role: 'status' });
     const ok = h('button', { type: 'submit', class: 'btn primary', disabled: true }, 'Rename');
@@ -223,9 +282,13 @@ export function mount(ctx) {
         const [s] = await engine.suggestNames([id]);
         if (!isAlive()) return;
         cur = s ? s.current : '';
-        current.textContent = `Now: ${cur}`;
+        dom.clear(current);
+        put(current, 'Now: ', h('bdi', null, cur));
         input.value = (s && s.suggested) || cur;
-        reason.textContent = s && s.suggested ? s.reason || 'Suggested from what is inside the file.' : 'Sift has no better name to suggest.';
+        dom.clear(reason);
+        const better = Boolean(s && s.suggested && s.suggested !== cur);
+        put(reason, better ? dom.icon('sparkle') : null, better ? s.reason || 'Suggested from what is inside the file.' : 'Sift has no better name to suggest.');
+        reposition(frame, store.get('popover') && store.get('popover').anchor);
         input.disabled = false; ok.disabled = false;
         input.focus();
         const dot = input.value.lastIndexOf('.');
@@ -274,12 +337,12 @@ export function mount(ctx) {
     return true;
   };
   const offKeys = [
-    keys.register('T', guard((t) => actions.tag(t, btnRect('tag'))), { scope: 'list', label: 'Tag', owner: 'P12' }),
-    keys.register('R', guard((t) => { if (caps().renameFiles) actions.rename(t, btnRect('rename')); }), { scope: 'list', label: 'Rename', owner: 'P12' }),
-    keys.register('M', guard((t) => { if (caps().moveFiles) actions.move(t); }), { scope: 'list', label: 'Move', owner: 'P12' }),
-    keys.register('Mod+Backspace', guard((t) => { if (caps().organize) actions.trash(t, btnRect('trash')); }), { scope: 'list', label: 'Trash', owner: 'P12' }),
-    keys.register('Mod+S', () => { actions.saveSearch(); return true; }, { scope: 'global', label: 'Save search', owner: 'P12' }),
+    keys.register('T', guard((t) => actions.tag(t, anchorFor('tag', t))), { scope: 'list', label: 'Tag', owner: 'W3-ACTIONS' }),
+    keys.register('R', guard((t) => { if (caps().renameFiles) actions.rename(t, anchorFor('rename', t)); }), { scope: 'list', label: 'Rename', owner: 'W3-ACTIONS' }),
+    keys.register('M', guard((t) => { if (caps().moveFiles) actions.move(t); }), { scope: 'list', label: 'Move', owner: 'W3-ACTIONS' }),
+    keys.register('Mod+Backspace', guard((t) => { if (caps().organize) actions.trash(t, anchorFor('trash', t)); }), { scope: 'list', label: 'Trash', owner: 'W3-ACTIONS' }),
+    keys.register('Mod+S', () => { actions.saveSearch(); return true; }, { scope: 'global', label: 'Save search', owner: 'W3-ACTIONS' }),
   ];
 
-  return () => { offs.forEach((f) => f()); offKeys.forEach((f) => f()); if (closePop) closePop(); popHost.remove(); dom.clear(root); };
+  return () => { offs.forEach((f) => f()); offKeys.forEach((f) => f()); if (closePop) closePop(); document.body.classList.remove('has-capsule'); popHost.remove(); dom.clear(root); };
 }

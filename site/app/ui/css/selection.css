@@ -1,21 +1,67 @@
-/* Selection bar and its popovers (docs/SPEC.md §3.7). Owner: P12. */
-/* the footer only holds the selection bar: hide the empty strip when nothing is selected (SPEC-GAP, base.css) */
+/* The selection capsule and its popovers (docs/V2-PLAN.md §3.5.13). Owner: W3-ACTIONS. Tokens only.
+   .app-bottom.capsule-anchor is the shell's strip at the bottom of the content column; here it spans the results (not
+   the inspector), centres the capsule and is the container its icon-only form is measured against. */
+.app-bottom.capsule-anchor {
+  left: 0; right: 0; bottom: var(--s4); display: flex; justify-content: center; max-width: none; padding: 0 var(--s3); transform: none;
+  container: capsule / inline-size;
+}
+@media (min-width: 1000px) {
+  body[data-pane="open"] .app-bottom.capsule-anchor { right: var(--pane-w); }
+}
+@supports (bottom: env(safe-area-inset-bottom)) {
+  .app-bottom.capsule-anchor { bottom: max(var(--s4), env(safe-area-inset-bottom)); }
+}
+/* nothing selected: no empty strip */
 .app-bottom:has(.selbar[hidden]) { display: none; }
-.selbar { display: flex; align-items: center; gap: var(--s1); min-height: 36px; flex-wrap: wrap; animation: p12-rise 120ms ease-out; }
-.selbar-count { font-weight: 600; padding: 0 var(--s2) 0 0; white-space: nowrap; }
-.selbar-sep { width: 1px; height: 18px; background: var(--line); margin: 0 var(--s2) 0 0; }
-.selbar-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 var(--s3); border: 1px solid transparent;
-  background: transparent; border-radius: var(--r); color: var(--text); cursor: pointer; white-space: nowrap; }
+
+#view-selection:has(.selbar:not([hidden])) {
+  display: block; height: var(--h-bar); max-width: 100%; padding: 0; border-radius: var(--r-pill); background: var(--material-solid);
+  box-shadow: var(--shadow-2), var(--hi); animation: capsule-in var(--dur-3) var(--ease-spring);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #view-selection:has(.selbar:not([hidden])) { background: var(--material); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+}
+@keyframes capsule-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.selbar { display: flex; align-items: center; gap: 2px; height: 100%; padding: 0 var(--s15) 0 var(--s4); font-size: var(--fs-small); }
+.selbar-count { padding-right: var(--s1); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.selbar-sep { flex: none; width: 1px; height: 18px; margin: 0 var(--s15); background: var(--line); }
+.selbar-btn {
+  display: inline-flex; align-items: center; gap: var(--s15); height: 32px; padding: 0 10px; border-radius: var(--r-pill); color: var(--text);
+  font-size: var(--fs-small); font-weight: var(--fw-medium); white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
 .selbar-btn .icon { color: var(--text-2); }
-.selbar-btn:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
-.selbar-btn[aria-pressed="true"] .icon { color: var(--accent); fill: var(--accent); }
-.selbar-btn.is-danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
-.selbar-btn.is-danger:hover .icon { color: var(--danger); }
-.selbar-fill { flex: 1; }
-.trash-names { list-style: none; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--bg-sunk); display: grid; gap: 2px; max-height: 220px; overflow: auto; }
-.trash-names li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selbar-btn:hover { background: var(--bg-hover); }
+.selbar-btn:active { background: var(--bg-active); transform: scale(.97); }
+.selbar-btn.on .icon { color: var(--accent); fill: currentColor; }
+.selbar-btn.is-danger:is(:hover, :focus-visible), .selbar-btn.is-danger:is(:hover, :focus-visible) .icon { color: var(--danger); }
+.selbar-clear { width: 32px; height: 32px; border-radius: 50%; }
+.selbar-clear .icon { width: 13px; height: 13px; }
+/* below 600 px of room (a phone, or the results beside the inspector): icons only; the names stay as tooltips and for
+   screen readers (aria-label) */
+@media (max-width: 599px) { .selbar-label { display: none; } .selbar-btn { width: 36px; padding: 0; justify-content: center; } }
+@container capsule (max-width: 599px) { .selbar-label { display: none; } .selbar-btn { width: 36px; padding: 0; justify-content: center; } }
+@media (pointer: coarse) {
+  .selbar-btn { min-width: 40px; height: 40px; }
+  .selbar-clear { width: 40px; height: 40px; min-height: 0; }
+}
+
+/* room at the end of the list, so the last row can always be scrolled above the capsule */
+body.has-capsule .res-scroll { padding-bottom: calc(var(--h-bar) + 2 * var(--s4)); scroll-padding-bottom: calc(var(--h-bar) + 2 * var(--s4)); }
+body.has-capsule .res-footer:not(:empty) { padding-bottom: calc(var(--h-bar) + 2 * var(--s4)); }
+
+/* ---------------------------------------------------------------- popovers */
+.trash-names { display: grid; gap: 2px; max-height: 220px; margin: 0; padding: var(--s2) 10px; overflow: auto; border-radius: var(--r); background: var(--bg-sunk); list-style: none; }
+.trash-names li { display: flex; align-items: center; gap: var(--s2); min-width: 0; line-height: 22px; }
+.trash-names bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-content { display: grid; gap: var(--s2); }
 .trash-skipped { font-size: var(--fs-meta); }
-.trash-skipped ul { margin: var(--s1) 0 0; padding-left: var(--s4); }
-.skip-head { color: var(--warn); font-weight: 600; }
-.pop-trash .pop-title { color: var(--text); }
-.pop-rename .name-input { font-family: var(--font); }
+.trash-skipped ul { margin: var(--s1) 0 0; padding-left: var(--s4); overflow-wrap: anywhere; }
+.skip-head { color: var(--warn); font-weight: var(--fw-semibold); }
+.pop-query { display: flex; align-items: center; gap: var(--s15); min-width: 0; color: var(--text-2); }
+.pop-query .icon { width: 13px; height: 13px; }
+.pop-query code { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-meta); }
+.pop-current { overflow-wrap: anywhere; }
+.pop-hint { display: flex; align-items: flex-start; gap: 5px; }
+.pop-hint .icon { width: 13px; height: 13px; margin-top: 2px; color: var(--accent); }

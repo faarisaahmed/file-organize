@@ -1,46 +1,84 @@
-/* Organize preview sheet, move/dedupe steps, recovery dialog (docs/SPEC.md §3.7). Owner: P12. */
-.plan-totals { font-weight: 600; }
-.plan-totals.is-danger { color: var(--danger); }
-.plan-warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-.plan-warning { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s2) var(--s3); border-radius: var(--r);
-  background: color-mix(in srgb, var(--warn) 9%, transparent); color: var(--text); font-size: var(--fs-meta); }
-.warn-glyph { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--warn); color: var(--bg); font-weight: 600; font-size: 11px; }
-.plan-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
-.plan-row { padding: var(--s2) var(--s3); }
-.plan-row + .plan-row { border-top: 1px solid var(--line); }
-.plan-main { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; flex-wrap: wrap; }
-.plan-src { min-width: 0; overflow-wrap: anywhere; }
-.plan-dst { color: var(--text-2); overflow-wrap: anywhere; }
-.plan-dst.is-trash { color: var(--danger); }
-.plan-row.is-skip .plan-src { color: var(--text-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-2) 50%, transparent); }
-.plan-meta { display: flex; gap: var(--s2); align-items: center; margin-top: 2px; flex-wrap: wrap; }
-.plan-note { font-size: var(--fs-meta); color: var(--text-2); }
-.plan-list.is-editable .plan-main { flex-wrap: nowrap; align-items: center; }
-.plan-list.is-editable .plan-src { flex: 0 1 38%; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plan-list.is-editable .arrow { color: var(--text-2); flex: none; }
-.plan-list.is-editable .name-input { flex: 1; min-width: 0; min-height: 28px; padding: 3px var(--s2); }
-.plan-more { padding: var(--s2) var(--s3); }
+/* Organize preview sheet, its move and dedupe steps, and the recovery dialog (docs/V2-PLAN.md §3.5.13; docs/SPEC.md
+   §3.7). Owner: W3-ACTIONS. Tokens only. */
+.organize-sheet .sheet-title { font-variant-numeric: tabular-nums; }
+.plan-top { display: grid; gap: var(--s2); }
+.plan-totals { color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.plan-warnings { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.plan-warning { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s2) 10px; border-radius: var(--r); background: var(--bg-sunk); color: var(--text); font-size: var(--fs-meta); }
+.plan-warning .icon { width: 14px; height: 14px; margin-top: 1px; color: var(--warn); }
+
+/* ---------------------------------------------------------------- the changes */
+.plan-list { margin: 0; padding: 0; border-radius: var(--r-l); background: var(--bg-sunk); list-style: none; overflow: hidden; }
+.plan-row { position: relative; display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s2) var(--s3); }
+/* a hairline that starts at the text, as in a grouped list */
+.plan-row + .plan-row::before { content: ""; position: absolute; top: 0; right: 0; left: 52px; height: .5px; background: var(--line); }
+.plan-row > .kind-tile { flex: none; }
+.plan-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.plan-src { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-small); }
+.plan-dst { display: flex; align-items: flex-start; gap: 5px; min-width: 0; color: var(--text-2); font-size: var(--fs-meta); }
+.plan-dst .icon { width: 12px; height: 12px; margin-top: 3px; color: var(--text-3); }
+.plan-dst bdi { min-width: 0; overflow-wrap: anywhere; }
+.plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s15); margin-top: 2px; }
+.plan-note { color: var(--text-2); font-size: var(--fs-meta); }
+.plan-row.is-skip :is(.plan-src, .plan-old) { color: var(--text-2); }
+.plan-more { color: var(--text-2); font-size: var(--fs-meta); }
+
+/* ---------------------------------------------------------------- renames: the old name struck through, the new one beside it */
+.plan-list.is-editable .plan-row + .plan-row::before { left: 80px; }
+.plan-names { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 2px var(--s2); flex: 1; min-width: 0; }
+.plan-old { position: relative; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: var(--fs-small); }
+.plan-old::after { content: ""; position: absolute; top: 54%; left: 0; right: 0; height: 1px; background: currentColor; transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
+.plan-row:is(.is-off, .is-skip) .plan-old::after { transform: scaleX(0); }
+.plan-new { display: flex; align-items: center; gap: var(--s2); min-width: 0; transition: opacity var(--dur-1) var(--ease-out); }
+.plan-new .icon { width: 13px; height: 13px; color: var(--text-3); }
+.plan-new .name-input { flex: 1; min-width: 0; height: 30px; font-weight: var(--fw-medium); }
+.plan-row.is-off .plan-new { opacity: .5; }
+.plan-metaslot { grid-column: 1 / -1; }
+.plan-metaslot:empty { display: none; }
+/* once, when the preview opens: the line sweeps over the old name, then the new one slides in */
+.plan-list.is-intro .plan-row:not(.is-off, .is-skip) .plan-old::after { animation: plan-strike 260ms var(--ease-out) backwards; animation-delay: calc(120ms + var(--i, 0) * 40ms); }
+.plan-list.is-intro .plan-row:not(.is-off, .is-skip) .plan-new { animation: plan-new-in var(--dur-3) var(--ease-spring) backwards; animation-delay: calc(260ms + var(--i, 0) * 40ms); }
+@keyframes plan-strike { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes plan-new-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .plan-names { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------------------------------------------------------- applying */
+.apply-progress { display: grid; gap: var(--s3); padding: var(--s6) 0; }
+.apply-label { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- move: options and the folder tree */
 .move-options { display: grid; gap: var(--s2); }
-.move-dest { color: var(--text-2); overflow-wrap: anywhere; }
-.apply-progress { display: grid; gap: var(--s2); padding: var(--s5) 0; }
-.apply-label { font-weight: 600; }
-.tree-box { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); max-height: 300px; overflow: auto; padding: var(--s1); }
-.folder-tree, .folder-kids { list-style: none; margin: 0; padding: 0; }
+.move-dest { color: var(--text-2); font-size: var(--fs-meta); overflow-wrap: anywhere; }
+.tree-box { max-height: 300px; padding: var(--s15); overflow: auto; border-radius: var(--r-l); background: var(--bg-sunk); }
+.folder-tree, .folder-kids { margin: 0; padding: 0; list-style: none; }
 .folder-kids { padding-left: var(--s4); }
 .folder-line { display: flex; align-items: center; gap: 2px; }
-.twisty { width: 20px; height: 24px; border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 0; transition: transform 120ms ease-out; flex: none; }
-.twisty[aria-expanded="true"] { transform: rotate(90deg); }
+.twisty { display: inline-grid; place-items: center; flex: none; width: 20px; height: 28px; color: var(--text-2); }
+.twisty .icon { width: 11px; height: 11px; transition: transform var(--dur-1) var(--ease-out); }
+.twisty[aria-expanded="true"] .icon { transform: rotate(90deg); }
 .twisty.is-leaf { visibility: hidden; }
-.folder-btn { display: flex; align-items: center; gap: var(--s2); flex: 1; min-width: 0; border: 0; background: none; padding: 4px var(--s2); border-radius: var(--r-s); cursor: pointer; text-align: left; }
+.folder-btn { display: flex; align-items: center; gap: var(--s2); flex: 1; min-width: 0; height: 28px; padding: 0 var(--s2); border-radius: var(--r-s); font-size: var(--fs-small); text-align: left; }
+.folder-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-btn .icon { color: var(--text-2); }
-.folder-btn:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-.folder-btn[aria-selected="true"] { background: var(--accent-weak); }
-.folder-btn[aria-selected="true"] .icon { color: var(--accent); }
-.choices { display: grid; gap: var(--s2); }
-.choice { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
-.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
+.folder-btn:hover { background: var(--bg-hover); }
+.folder-btn[aria-selected="true"], .folder-btn[aria-selected="true"] .icon { background: var(--accent-fill); color: var(--on-accent); }
+
+/* ---------------------------------------------------------------- dedupe: which copy to keep */
+.choices { border-radius: var(--r-l); background: var(--bg-sunk); overflow: hidden; }
+.choice { position: relative; display: flex; align-items: flex-start; gap: var(--s3); padding: 10px var(--s3); cursor: pointer; }
+.choice + .choice::before { content: ""; position: absolute; top: 0; right: 0; left: 40px; height: .5px; background: var(--line); }
+.choice:hover { background: var(--bg-hover); }
 .choice input { margin-top: 2px !important; }
-.choice-text { display: grid; gap: 2px; }
+.choice-text { display: grid; gap: 1px; }
+.choice-label { font-size: var(--fs-small); font-weight: var(--fw-medium); }
 .choice-hint { color: var(--text-2); font-size: var(--fs-meta); }
-.recovery-dialog .sheet-foot { border-top: 0; padding-top: 0; }
+
+.recovery-dialog .sheet-foot { padding-top: 0; border-top: 0; }
+
+@media (pointer: coarse) {
+  .plan-new .name-input { height: 40px; }
+  .folder-btn, .twisty { height: 40px; }
+  .twisty { width: 32px; }
+}

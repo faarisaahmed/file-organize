@@ -1,4 +1,26 @@
-/* View 'contextmenu' styles (docs/V2-PLAN.md §3.5.13). Owner: W3-ACTIONS (basic version by W1-SHELL).
-   The menu look is the kit's .menu (components.css); this file only places it. Tokens only. */
-.ctx-menu { position: fixed; z-index: 80; right: auto; bottom: auto; min-width: 220px; max-width: min(320px, calc(100vw - 16px)); }
-.ctx-menu .menu-item > span:not(.menu-key) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* View 'contextmenu' styles (docs/V2-PLAN.md §3.5.13). Owner: W3-ACTIONS. Tokens only.
+   The menu look is the kit's .menu (components.css); here is where it sits, one highlight at a time and the ring around
+   the file it is about. */
+.ctx-menu {
+  position: fixed; z-index: 80; right: auto; bottom: auto; min-width: 220px; max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px); overflow: hidden auto; outline: none; user-select: none; -webkit-user-select: none;
+}
+.ctx-menu .menu-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ctx-menu .menu-key { font-variant-numeric: tabular-nums; }
+/* after an arrow key the resting pointer highlights nothing until it moves */
+.ctx-menu.by-keys .menu-item:hover:not(:focus) { background: transparent; color: var(--text); }
+.ctx-menu.by-keys .menu-item.danger:hover:not(:focus) { color: var(--danger); }
+.ctx-menu.by-keys .menu-item:hover:not(:focus) .icon { color: var(--text-2); }
+.ctx-menu.by-keys .menu-item:hover:not(:focus) .menu-key { color: var(--text-3); }
+.ctx-menu .menu-item.danger .icon { color: inherit; }
+
+.hit-row[data-context] { box-shadow: inset 0 0 0 2px var(--accent-fill); }
+.tile[data-context] .tile-media { outline-color: var(--accent-fill); }
+.hcard[data-context] .hc-media { box-shadow: 0 0 0 2px var(--accent-fill); }
+
+@media (pointer: coarse) {
+  .ctx-menu .menu-key { display: none; }                 /* no keyboard: the hints are noise */
+  .ctx-menu { min-width: 240px; }
+}
+/* a long press opens Sift's menu, not the browser's callout */
+:is(#results-list [role="option"], .hcard) { -webkit-touch-callout: none; }
