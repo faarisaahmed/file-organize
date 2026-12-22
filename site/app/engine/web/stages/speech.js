@@ -1,9 +1,9 @@
-// Browser stage 'speech': speech to text with whisper-tiny.en (q8) via transformers.js (docs/SPEC.md §6.7, §7.1,
-// §7.4, §7.5). Owner: P09.
+// Browser stage 'speech': speech to text with Moonshine base over Silero VAD segments (docs/SPEC.md §6.7, §7.1, §7.4,
+// §7.5; docs/V2-PLAN.md §5.3, §7.6). Owner: P09; v2: W3-SPEECH.
 // Applies to audio, and to video with audio_track 1 or NULL and no subtitles (embedded subtitles already fill the
 // transcript), with duration <= limits.speechMaxSecWeb (2 h; unknown counts as short) unless enqueued by
-// prioritize(ids, {include:['speech']}) (args.force). Blocked as 'needs_model:whisper-tiny.en' until the model is
-// ready; whisper-base is used instead when installed (MlClient). Audio <= limits.webAudioMaxSec is decoded by Web
+// prioritize(ids, {include:['speech']}) (args.force). Blocked as 'needs_model:moonshine-base' until a
+// speech model is ready; whisper-base (other languages) and an installed whisper-tiny.en also do (MlClient). Audio <= limits.webAudioMaxSec is decoded by Web
 // Audio in the page, longer audio in pieces by mediabunny + WebCodecs in the speech worker; WebKit skips
 // opus/vorbis/webm (E_CODEC). Output: doc.transcript (one segment per line) + segments.transcript
 // {char_start, char_end, t_start, t_end} ("Said at 2:05"). Silence and files without audio finish done, empty.
@@ -12,11 +12,15 @@ import { K, mediaTimeoutMs } from '../ml/limits.js';
 import { speechToDoc } from '../ml/docs.js';
 import { eligible, forced, infoOf } from '../ml/stagekit.js';
 
-const PRODUCER = 'whisper-transformers.js';
+const PRODUCER = 'speech-transformers.js';
 
 export const stage = {
   name: 'speech', lane: 'speech', version: K.stageVersions.speech, priority: K.priorities.speech,
-  requires: ['meta'], needsModel: 'whisper-tiny.en',
+  requires: ['meta'], needsModel: 'moonshine-base',
+  models: [
+    { id: 'moonshine-base', role: 'primary' }, { id: 'silero-vad', role: 'primary' },
+    { id: 'whisper-base', role: 'optional' }, { id: 'whisper-tiny.en', role: 'legacy' },
+  ],
   applies(file) {
     if (!eligible(file)) return false;
     if (file.kind === 'video') {
@@ -35,7 +39,7 @@ export const stage = {
     try {
       r = await ctx.ml.transcribe(blob, infoOf(file), { signal: ctx.signal, maxSec: force ? 0 : K.limits.speechMaxSecWeb });
     } catch (e) {
-      if (e && e.code === 'E_UNSUPPORTED' && e.details && e.details.model) return { blocked: `needs_model:${this.needsModel}` };
+      if (e && e.code === 'E_UNSUPPORTED' && e.details && e.details.model) return { blocked: `needs_model:${e.details.model}` };
       throw e;
     }
     const { text, rows } = speechToDoc(r && r.segments);

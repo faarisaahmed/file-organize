@@ -152,10 +152,10 @@ export function liveSettings(get) {
   });
 }
 
-// Model ids a stage may block on, and the installed models that satisfy them: stages/speech.js declares
-// 'whisper-tiny.en', while the MlClient transcribes with whisper-base when that is what the user installed (P09
-// SPEC-GAP 5), so either whisper model makes speech runnable.
-export const MODEL_SUBSTITUTES = Object.freeze({ 'whisper-tiny.en': Object.freeze(['whisper-tiny.en', 'whisper-base']) });
+// Model ids a stage may block on, and the installed models that satisfy them: any speech model makes speech runnable
+// (ml/moonshine.js speechRoute picks which one runs). Rows blocked before v2 still wait for 'whisper-tiny.en'.
+const SPEECH_MODELS = Object.freeze(['moonshine-base', 'whisper-base', 'whisper-tiny.en']);
+export const MODEL_SUBSTITUTES = Object.freeze({ 'moonshine-base': SPEECH_MODELS, 'whisper-tiny.en': SPEECH_MODELS });
 
 /** isModelReady(id) over ml.isReady with MODEL_SUBSTITUTES (a throwing or missing client counts as not ready). */
 export function modelReadiness(ml) {
@@ -422,7 +422,8 @@ export function startLeader({ port }) {
     // Welcome would offer a Download that does nothing) nor fetched automatically, until W2 drops the flag.
     const realStages = stages.filter((s) => s && !s.stub);
     const realProviders = providerList.filter((p) => p && !p.stub);
-    const declared = declaredModels(realStages, realProviders, MODEL_SUBSTITUTES);
+    // stages declare their stand-ins themselves (substitutes would turn the legacy whisper-tiny.en into an offered one)
+    const declared = declaredModels(realStages, realProviders, {});
     const autoDeclared = declaredModels(realStages, realProviders, {});
     // ml.ready() resolved with a catalogue that actually loaded (a non-empty list): only then does a model missing from
     // listModels() mean "not offered" (a failed catalogue fetch must not mark every stage unavailable for the session)

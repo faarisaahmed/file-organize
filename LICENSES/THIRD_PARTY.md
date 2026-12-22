@@ -2300,7 +2300,6 @@ Pinned source: https://huggingface.co/onnx-community/whisper-base/resolve/27a07b
 
 Files served:
 
-- `onnx/encoder_model_quantized.onnx`, 23201314 bytes
 - `onnx/encoder_model_fp16.onnx`, 41332612 bytes
 - `onnx/decoder_model_merged_quantized.onnx`, 53693315 bytes
 - `tokenizer.json`, 2480466 bytes

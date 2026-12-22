@@ -14,7 +14,7 @@
 //   folder (OPFS directory behind a test-only showDirectoryPicker shim) → index → 20 searches → preview of every kind
 //   in the real UI → tag, rename, undo → export (user data + index) → assert 0 requests under /app/models/ except the
 //   pinned files of the small `auto` models the engine offers (the meaning table), and none before the folder →
-//   downloadModels(['whisper-tiny.en']) (the "Download" click) → exactly the 7 pinned files are fetched → speech
+//   downloadModels(['moonshine-base', 'silero-vad']) (the "Download" click) → exactly their pinned files are fetched → speech
 //   indexing → reload offline (context.setOffline) → search again.
 // Second run with serviceWorkers:'block': the app runs online-only, the ML lanes stay off, nothing leaks.
 // Negative controls (the audit must be able to fail): a page embedding a third-party image, a worker that fetches
@@ -33,7 +33,8 @@ const { chromium, firefox, webkit } = await import(path.join(ROOT, 'node_modules
 const { startStaticServer } = await import(path.join(ROOT, 'tools/dev-server.mjs'));
 
 const CATALOG = JSON.parse(readFileSync(path.join(ROOT, 'site/app/shared/models-web.json'), 'utf8'));
-const SPEECH = CATALOG.models.find((m) => m.id === 'whisper-tiny.en');
+const SPEECH_IDS = ['moonshine-base', 'silero-vad'];
+const SPEECH = CATALOG.models.filter((m) => SPEECH_IDS.includes(m.id));
 const MODEL_CACHE = path.join(ROOT, 'node_modules/.cache/sift-models');
 const FOLDER = 'Sift audit';
 
@@ -373,12 +374,11 @@ async function fullSession(btype, site, lib) {
     else check('no HEAD probe for a model this site does not serve', net.probes().length === 0, net.probes());
     net.step('download');
     const t0 = Date.now();
-    await page.evaluate(() => globalThis.__sift.engine.downloadModels(['whisper-tiny.en']));
+    await page.evaluate((ids) => globalThis.__sift.engine.downloadModels(ids), SPEECH_IDS);
     const idle2 = await waitQuiet(page, { timeoutMs: 15 * 60000 });
-    const speech = idle2.models.find((m) => m.id === 'whisper-tiny.en');
-    check('speech model installed after Download', speech && speech.state === 'ready', idle2.models);
-    const want = SPEECH.files.map((f) => new URL(`app/models/${SPEECH.id}/${f.name}`, site.url).pathname).sort();
-    check('exactly the 7 pinned speech files were fetched', JSON.stringify(net.models(t0)) === JSON.stringify(want), { got: net.models(t0), want });
+    check('speech models installed after Download', SPEECH_IDS.every((id) => idle2.models.some((m) => m.id === id && m.state === 'ready')), idle2.models);
+    const want = SPEECH.flatMap((m) => m.files.map((f) => new URL(`app/models/${m.id}/${f.name}`, site.url).pathname)).sort();
+    check('exactly the pinned speech files were fetched', JSON.stringify(net.models(t0)) === JSON.stringify(want), { got: net.models(t0), want });
     const said = await search(page, 'said:passport');
     log(`said:passport → ${said.hits.map((h) => h.relPath).join(', ') || 'none'}`);
 
@@ -421,9 +421,9 @@ async function noSwSession(btype, site, lib) {
     // the user may still download the speech model (same origin, pinned hashes), but no ML lane may start: no
     // tesseract/ORT worker is loaded and nothing is transcribed
     const beforeDownload = Date.now();
-    const dl = await page.evaluate(async () => {
-      try { await globalThis.__sift.engine.downloadModels(['whisper-tiny.en']); return 'accepted'; } catch (e) { return e.code || e.message; }
-    });
+    const dl = await page.evaluate(async (ids) => {
+      try { await globalThis.__sift.engine.downloadModels(ids); return 'accepted'; } catch (e) { return e.code || e.message; }
+    }, SPEECH_IDS);
     await waitQuiet(page, { stalledOk: true, timeoutMs: 5 * 60000 });
     await page.waitForTimeout(10000);
     const s = await state(page);
@@ -432,7 +432,7 @@ async function noSwSession(btype, site, lib) {
     // the download flow fetch()es the runtime files to show the true size (§10.7); an ML lane would load them as code
     const mlCode = net.all.filter((r) => /\/app\/vendor\/(tesseract|transformers)\//.test(r.url) && r.type !== 'fetch')
       .map((r) => `${r.type} ${new URL(r.url).pathname}`);
-    const want = SPEECH.files.map((f) => new URL(`app/models/${SPEECH.id}/${f.name}`, site.url).pathname);
+    const want = SPEECH.flatMap((m) => m.files.map((f) => new URL(`app/models/${m.id}/${f.name}`, site.url).pathname));
     log(`no-SW downloadModels → ${dl}; models ${JSON.stringify(s.models)}; fetched ${net.models().length} model files`);
     check('no-SW: ML lanes stay off (no ML worker code loaded, nothing transcribed or read from pictures)',
       mlCode.length === 0 && said.total === 0 && ocr.total === 0, { mlCode, said: said.total, ocr: ocr.total });
@@ -473,7 +473,7 @@ async function controls(btype, site) {
     const page = await context.newPage();
     await page.goto(site.url + 'app/');
     await waitReady(page);
-    const url = `./models/${SPEECH.id}/config.json`;
+    const url = `./models/${SPEECH[0].id}/config.json`;
     const res = await page.evaluate(async (u) => { try { const r = await fetch(u); return r.status; } catch (e) { return 'refused: ' + e.message; } }, url);
     check('negative control detected: model request without the download header', net.models().length > 0, { status: res, models: net.models() });
     log(`model request without header → ${res} (the service worker ${res === 200 ? 'served it' : 'refused it'})`);

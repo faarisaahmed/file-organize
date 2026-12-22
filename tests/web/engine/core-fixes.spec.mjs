@@ -256,8 +256,9 @@ test('whisper-base installed alone makes speech (needsModel whisper-tiny.en) run
   expect(isModelReady('whisper-base')).toBe(true);
   expect(isModelReady('mobileclip-s0')).toBe(false);
   expect(L.modelReadiness({ isReady: () => { throw new Error('x'); } })('whisper-tiny.en')).toBe(false);
-  expect(L.modelsReleasedBy('whisper-base')).toEqual(['whisper-base', 'whisper-tiny.en']);
-  expect(L.modelsReleasedBy('whisper-tiny.en')).toEqual(['whisper-tiny.en']);
+  expect(L.modelsReleasedBy('whisper-base')).toEqual(['whisper-base', 'moonshine-base', 'whisper-tiny.en']);
+  expect(L.modelsReleasedBy('whisper-tiny.en')).toEqual(['whisper-tiny.en', 'moonshine-base']);
+  expect(L.modelsReleasedBy('moonshine-base')).toEqual(['moonshine-base', 'whisper-tiny.en']);
   expect(L.modelsReleasedBy('mobileclip-s0')).toEqual(['mobileclip-s0']);
 
   // end to end with the scheduler and the writer: rows blocked before the install run after it

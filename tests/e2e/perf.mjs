@@ -76,7 +76,7 @@ export function stageRates(rows, sec = 5) {
 }
 
 /** Models a user installs from Helpers whose stages would otherwise stay blocked: photo labels and speech. */
-const HELPERS = ['tinyclip-39m', 'whisper-tiny.en'];
+const HELPERS = ['tinyclip-39m', 'moonshine-base', 'silero-vad'];
 
 /** One line per kind of task that never ran, so that a missing rate is never read as "nothing to do". */
 export function notRunNotes(failed) {

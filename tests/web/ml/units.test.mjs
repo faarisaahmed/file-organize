@@ -288,7 +288,9 @@ test('labels stage: needs tinyclip-39m, keeps canonical labels >= 0.3, max 8', a
 
 test('speech stage: applies to audio and video with audio and no subtitles, <= 2 h unless forced', async () => {
   const { stage } = await mod('engine/web/stages/speech.js');
-  assert.equal(stage.needsModel, 'whisper-tiny.en');
+  assert.equal(stage.needsModel, 'moonshine-base');
+  assert.deepEqual(stage.models, [{ id: 'moonshine-base', role: 'primary' }, { id: 'silero-vad', role: 'primary' },
+    { id: 'whisper-base', role: 'optional' }, { id: 'whisper-tiny.en', role: 'legacy' }]);
   assert.equal(stage.applies(row({ kind: 'audio', duration: 60 })), true);
   assert.equal(stage.applies(row({ kind: 'audio' })), true);
   assert.equal(stage.applies(row({ kind: 'audio', duration: 7201 })), false);
@@ -306,8 +308,8 @@ test('speech stage: applies to audio and video with audio and no subtitles, <= 2
   assert.deepEqual(r.segments.transcript, [{ char_start: 0, char_end: 8, t_start: 0, t_end: 1 }]);
   assert.equal((await stage.run(row({ kind: 'audio', duration: 9000 }), ctx, null)).skip, 'E_TOO_LARGE');
   assert.equal((await stage.run(row({ kind: 'audio', duration: 9000 }), ctx, { forced: true })).doc.transcript, 'hi there');
-  const blocked = { ...ctx, ml: { transcribe: async () => { const e = new Error('x'); e.code = 'E_UNSUPPORTED'; e.details = { model: 'whisper-tiny.en' }; throw e; } } };
-  assert.deepEqual(await stage.run(row({ kind: 'audio', duration: 5 }), blocked, null), { blocked: 'needs_model:whisper-tiny.en' });
+  const blocked = { ...ctx, ml: { transcribe: async () => { const e = new Error('x'); e.code = 'E_UNSUPPORTED'; e.details = { model: 'silero-vad' }; throw e; } } };
+  assert.deepEqual(await stage.run(row({ kind: 'audio', duration: 5 }), blocked, null), { blocked: 'needs_model:silero-vad' });
 });
 
 test('video stage: automatic <= 20 min, setting off -> skipped unless forced', async () => {
@@ -651,7 +653,7 @@ test('MlClient contract: createMlClient returns every §6.7 method', async () =>
   // labels / transcribe without the model: E_UNSUPPORTED with details.model (the stages turn it into needs_model)
   await assert.rejects(ml.labels({ width: 1, height: 1 }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'tinyclip-39m');
   await assert.rejects(ml.embedText(['a dog']), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'tinyclip-39m');
-  await assert.rejects(ml.transcribe(new Blob(['x']), { name: 'a.m4a' }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'whisper-tiny.en');
+  await assert.rejects(ml.transcribe(new Blob(['x']), { name: 'a.m4a' }), (e) => e.code === 'E_UNSUPPORTED' && e.details.model === 'moonshine-base');
   await assert.rejects(ml.ocr(null), (e) => e.code === 'E_BAD_REQUEST');
   assert.equal(await ml.frameAt(new Blob(['x']), {}, 0, 320), null);           // never rejects
   assert.equal(await ml.posterFrame(new Blob(['x']), {}, 256), null);

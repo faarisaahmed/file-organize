@@ -251,7 +251,7 @@
    "licence": "MIT",
    "feature": "speech",
    "auto": false,
-   "bundle": true,
+   "bundle": false,
    "host": "this site",
    "upstream": "https://huggingface.co/onnx-community/whisper-tiny.en",
    "licenceFile": "LICENSES/models/whisper-tiny.en.txt",
@@ -307,11 +307,6 @@
    "licenceFile": "LICENSES/models/whisper-base.txt",
    "base": "https://huggingface.co/onnx-community/whisper-base/resolve/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c/",
    "files": [
-    {
-     "name": "onnx/encoder_model_quantized.onnx",
-     "bytes": 23201314,
-     "sha256": "5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46"
-    },
     {
      "name": "onnx/encoder_model_fp16.onnx",
      "bytes": 41332612,

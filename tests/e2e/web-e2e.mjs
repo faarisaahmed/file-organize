@@ -187,7 +187,8 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
         expect(idle.timedOut, 'queue reached idle').toBeFalsy();
         const modelsReady = Object.fromEntries(idle.models.map((m) => [m.id, m.state]));
         log(`models: ${JSON.stringify(modelsReady)} (served: ${env.models.join(', ')})`);
-        expect(modelsReady['whisper-tiny.en'], 'speech model installed through the Welcome flow').toBe('ready');
+        for (const id of ['moonshine-base', 'silero-vad']) expect(modelsReady[id], `${id} installed through the Welcome flow`).toBe('ready');
+        expect(modelsReady['whisper-tiny.en'], 'the old speech model is not offered').toBeUndefined();
         if (env.models.includes('tinyclip-39m')) expect(modelsReady['tinyclip-39m'], 'photo search installed through the Welcome flow').toBe('ready');
         expect(idle.roots).toHaveLength(1);
         expect(idle.roots[0].fileCount).toBe(env.files.length);
@@ -244,7 +245,7 @@ for (const mode of ['drop', 'fsa', 'snapshot']) {
         }
 
         expect(failures.map((f) => `${f.row.query} -> ${f.fail}`)).toEqual([]);
-        // the models that ran: tesseract (OCR rows), whisper-tiny.en (speech rows) and TinyCLIP-39M (labels rows; its
+        // the models that ran: tesseract (OCR rows), Moonshine base over Silero VAD (speech rows) and TinyCLIP-39M (labels rows; its
         // labels are stored with the source 'mobileclip')
         const labelled = await page.evaluate(() => globalThis.__sift.engine._call('_query', [
           "SELECT f.rel_path AS file, l.label, round(l.confidence, 2) AS c FROM file_labels l JOIN files f ON f.id = l.file_id WHERE l.source = 'mobileclip' ORDER BY f.rel_path, l.confidence DESC"]));

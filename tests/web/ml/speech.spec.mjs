@@ -174,7 +174,7 @@ test('download whisper-tiny.en in-app: states, hashes, cache, SW model rule', as
   expect(await call(page, 'fetchStatus', `../models/${MODEL}/config.json`)).toBe(403);
   const before = await call(page, 'ready');
   const m0 = before.find((m) => m.id === MODEL);
-  expect(m0).toMatchObject({ state: 'absent', bundle: true });
+  expect(m0).toMatchObject({ state: 'absent', bundle: false });
   expect(m0.downloadBytes).toBeGreaterThan(m0.bytes);       // + the lazy ORT wasm, fetched in the same flow
   expect(before.find((m) => m.id === 'tinyclip-39m')).toBeUndefined();   // not served here
   const after = await call(page, 'download', [MODEL]);
@@ -322,6 +322,20 @@ test('Moonshine + Silero VAD: the say fixture, sentences after a long silence, n
   expect((await worker(null, { silence: 40 })).segments).toEqual([]);
   expect((await worker('audio/song.mp3')).segments).toEqual([]);
   expect(log.requests.external()).toEqual([]);
+});
+
+test('the client uses Moonshine when it is installed and an installed whisper-tiny.en when it is not', async () => {
+  test.setTimeout(300000);
+  await fresh();
+  await call(page, 'ready');
+  const a = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4, mime: 'audio/webm' });
+  expect(wer(SPEECH_TEXT, a.text)).toBeLessThanOrEqual(0.1);
+  expect((await call(page, 'debug')).speech).toMatchObject({ alive: true, loaded: 'moonshine-base' });
+  await call(page, 'removeModel', 'silero-vad');                       // half of the pair is not enough
+  expect((await call(page, 'debug')).speech.alive).toBe(false);
+  const b = await callWithFile(page, 'transcribe', 'audio/voice note.webm', { duration: 4, mime: 'audio/webm' });
+  expect(wer(SPEECH_TEXT, b.text)).toBeLessThanOrEqual(0.25);
+  expect((await call(page, 'debug')).speech).toMatchObject({ alive: true, loaded: MODEL });
 });
 
 test('the lecture: Moonshine is not worse than whisper-tiny.en and keeps the sentence after 52 s of room tone', async () => {

@@ -10,7 +10,8 @@
 //   labelTable()                        the prompts of shared/labels.json embedded once by the text tower, kept in
 //                                       memory and in IndexedDB (`sift`/`backup`, so a wipe removes it; key: model id +
 //                                       revision + prompts)
-//   transcribe(file, info, {signal})    speech worker (whisper-tiny.en, or whisper-base when installed). Audio up to
+//   transcribe(file, info, {signal})    speech worker (Moonshine + Silero VAD; whisper-base for other languages;
+//                                       whisper-tiny.en when only that is installed: moonshine.js speechRoute). Audio up to
 //                                       limits.webAudioMaxSec (by metadata) is decoded by Web Audio in the page
 //                                       (host.call('decodeAudio')); longer audio, or what Web Audio refuses, is
 //                                       demuxed + decoded with mediabunny/WebCodecs in the speech worker in pieces.
@@ -34,12 +35,12 @@ import { createModelStore } from './models.js';
 import { createOcrPool } from './ocr.js';
 import { isWebKit, webkitUnsafe } from './audio.js';
 import { ORT_API_URL, PHOTO_MODEL } from './ppocr.js';
+import { speechRoute } from './moonshine.js';
 import { K } from './limits.js';
 import { LABELS_URL } from './paths.js';
 import { CLIP_MODEL, CLIP_TAG, DIM, promptRows, promptText, tableKey, TABLE_PREFIX, validTable } from './clip.js';
 import { idbDelete, idbGet, idbKeys, idbPut } from '../fs.js';
 
-const SPEECH_MODELS = ['whisper-base', 'whisper-tiny.en'];   // preference order when both are installed
 const TABLE_BATCH = 16;            // prompts per call, so a query can slip in between two batches
 const VIDEO_IDLE_MS = 120000;
 // Photo text is short work in long queues, and changing the heavy model costs a second or two: it keeps the slot for a
@@ -159,7 +160,7 @@ export function createMlClient(opts = {}) {
   }
 
   store.onRemoved((id) => {
-    if (speech.loaded === id) speech.kill();
+    if (speech.loaded && speechNeeds.includes(id)) speech.kill();
     if (ml.loaded === id) ml.kill();
     if (ppocr.loaded === id) ppocr.kill();
     if (id === CLIP_MODEL) {
@@ -220,9 +221,16 @@ export function createMlClient(opts = {}) {
     return tableMemo;
   }
 
-  function speechModel() {
-    for (const id of SPEECH_MODELS) if (store.isReady(id)) return id;
-    return null;
+  let speechNeeds = [];              // every model the speech worker has loaded
+  /** Load the models of a speechRoute(): Moonshine comes with its VAD, and with whisper-base when that is installed. */
+  async function ensureSpeech({ model, needs, detect }) {
+    if (speech.worker && speech.loaded === model && String(speechNeeds) === String(needs)) return;
+    for (const id of needs) {
+      if (!(await store.verify(id))) throw new SiftError(ERR.UNSUPPORTED, `${id} is not ready (it failed verification, or its runtime is missing)`, { model: id });
+    }
+    await speech.call('load', [model, { detect }]);
+    speech.loaded = model;
+    speechNeeds = needs;
   }
 
   async function withAbort(lane, signal, fn) {
@@ -324,8 +332,9 @@ export function createMlClient(opts = {}) {
 
     async transcribe(file, info = {}, o = {}) {
       await store.ready;
-      const id = speechModel();
-      if (!id) throw new SiftError(ERR.UNSUPPORTED, 'The speech helper is not installed.', { model: 'whisper-tiny.en' });
+      const route = speechRoute((m) => store.isReady(m));
+      const { model: id, detect } = route;
+      if (!id) throw new SiftError(ERR.UNSUPPORTED, 'The speech helper is not installed.', { model: route.missing });
       const name = (file && file.name) || info.name || '';
       if (webkit && webkitUnsafe({ mime: info.mime || (file && file.type), ext: info.ext || extOf(name) })) {
         throw new SiftError(ERR.CODEC, 'This browser can’t safely decode this audio.');
@@ -335,11 +344,11 @@ export function createMlClient(opts = {}) {
       await enterHeavy(speech);
       try {
         return await withAbort(speech, o.signal, async () => {
-          await ensureModel(speech, id);
+          await ensureSpeech(route);
           if (webkit) {
             // WebKit: read the codec from the container (demux only) before anything decodes it
             const p = await speech.call('probe', [file], { signal: o.signal });
-            if (!p.hasAudio) return { text: '', segments: [], language: /\.en$/.test(id) ? 'en' : 'und', noAudio: true };
+            if (!p.hasAudio) return { text: '', segments: [], language: 'und', noAudio: true };
             if (/opus|vorbis/i.test(String(p.codec))) throw new SiftError(ERR.CODEC, 'This browser can’t safely decode this audio.');
           }
           let pcm = null;
@@ -353,9 +362,9 @@ export function createMlClient(opts = {}) {
           }
           let r;
           if (pcm) {
-            r = await speech.call('transcribePcm', [pcm, { model: id, maxSec }], { transfer: [pcm.buffer], signal: o.signal });
+            r = await speech.call('transcribePcm', [pcm, { model: id, detect, maxSec }], { transfer: [pcm.buffer], signal: o.signal });
           } else {
-            r = await speech.call('transcribeFile', [file, { model: id, maxSec }], { signal: o.signal });
+            r = await speech.call('transcribeFile', [file, { model: id, detect, maxSec }], { signal: o.signal });
           }
           return { text: r.text || '', segments: r.segments || [], language: r.language || 'und', ...(r.noAudio ? { noAudio: true } : {}) };
         });
