@@ -33,6 +33,11 @@ Brief: docs/V2-PLAN.md §3.5.3-§3.5.5, §4.1 D1, §4.2, §11.2 W2-SEARCH.
   passes, with Starred, Folder, wipe + reload + Back, a later visit in the same tab, and recents turned off. Red are
   `engine/lifecycle` "reloading the tab during OCR" and `ml/photos` "without the helper nothing changes" (not this package).
 - Screenshots of run 51039790058: no failed step; "typing ha" and the progress line now also in dark.
+- After the last review (a0a2fbf): the status also covers the browser's last stage, `embed` ("Finishing up · N left"), and
+  any stage it does not know, so it never says "Up to date" while the progress line moves. The `indexing-progress` step
+  now fails in `report.json` when no line shows. Run 51059198427 got no macOS runner from GitHub (no pictures);
+  run 51066647680 (`sets=search`, all jobs, `web_runner=macos-15-intel`) is its replacement: look at
+  `indexing-progress-light.png` in its `screenshots` artifact.
 - Screenshots looked at in light and dark, desktop and phone. Fixed from them: "ha" lost its name matches once it
   settled, Photos twice in the Type menu, the old mark in the toolbar, filter counts that ignored hits found by meaning.
 - Fixed from the specs: opening Sift wrote a history entry's state; the counts were dropped when "passport type:pdf"
