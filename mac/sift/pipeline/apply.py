@@ -3,14 +3,18 @@
 Every function here takes the writer connection and runs inside a writer job (`sift.db.writer.Writer.submit`),
 so each one is a single short transaction slice. Nothing here reads user files.
 
-- `apply_result`: applies one `StageResult` (files whitelist, doc, segments, labels -> `repo.set_flags`), moves
-  the task to done / skipped / failed / back-off, then enqueues follow-up stages (rule 2) and the result's
-  overrides (rule 3). A result with `skip='private'` (the text stage found a private-key header and blanked the
+- `apply_result`: applies one `StageResult` (files whitelist, segments, labels, then the doc columns together with
+  every derived value in ONE doc_text write: `repo.set_flags(conn, id, doc)`), moves the task to done / skipped /
+  failed / back-off, then enqueues follow-up stages (rule 2) and the result's overrides (rule 3). A result with `skip='private'` (the text stage found a private-key header and blanked the
   doc) or a doc that still holds such a header makes the file names-only (§7.7). A `labels` list, even an empty
   one, replaces the labels of every source it covers ('vision' at least), so stale labels never survive a rerun.
 - Follow-ups of a file the user prioritized (a P0 task that is pending or finished within PRIORITIZE_WINDOW_S)
   are enqueued at P0 too (§7.4: files the user previewed are P0).
 - Cached renders (`paths.remove_thumbs`) are dropped when a file's content changes or it becomes names-only.
+- Meaning vectors (V2-PLAN §7.4): a result with `embeddings` / `embedding_model` (sift.stages.embed) replaces the
+  file's vectors of that model. `repo.set_flags` re-queues the `embed` task when text, name or title change; a file
+  whose text could not be read gets one here (its name still says something), and `requeue_versions` queues it once
+  for files indexed before the stage existed.
 - `hash_rule`: the `hash` stage is enqueued by the writer for size collisions, never by `applies()`.
 - `claim`, `start_claim`, `requeue_running`, `recover_session`, `prioritize`, `retry`, `unblock`: the task state
   machine. Only a task that has started is a running row (a crash suspect); the rest of a claimed batch stays
@@ -208,11 +212,10 @@ def _make_private(conn, file_id: int, keep_stage: str = "") -> None:
     are dropped, except `keep_stage` (the running task that found the key; it is marked PRIVATE_BY_CONTENT).
     Cached renders are deleted: names-only files are never rendered."""
     conn.execute("UPDATE files SET sensitivity = 1 WHERE id = ?", (file_id,))
-    repo.set_doc(conn, file_id, **_DOC_CLEAR)
     conn.execute("DELETE FROM segments WHERE file_id = ?", (file_id,))
     conn.execute("DELETE FROM file_labels WHERE file_id = ? AND dismissed = 0", (file_id,))
     conn.execute("DELETE FROM tasks WHERE file_id = ? AND state IN (0, 1, 5) AND stage <> ?", (file_id, keep_stage))
-    repo.set_flags(conn, file_id)
+    repo.set_flags(conn, file_id, _DOC_CLEAR)
     drop_thumbs([file_id])
 
 
@@ -265,11 +268,8 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
         if upd:
             conn.execute(f"UPDATE files SET {', '.join(f'{k} = ?' for k in upd)} WHERE id = ?",
                          list(upd.values()) + [fid])
-        if result.doc:
-            repo.set_doc(conn, fid, **result.doc)
-            doc_changed = True
         for col, segs in (result.segments or {}).items():
-            repo.set_segments(conn, fid, col, segs or [])
+            repo.set_segments(conn, fid, col, segs or [], flags=False)
         if result.labels is not None:
             # A list (even an empty one) is the stage's complete answer: every source it covers is replaced, so
             # labels of an older result never survive. 'vision' (owned by the labels stage) is always covered
@@ -280,16 +280,21 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
             if not result.labels or stage_name == "labels":
                 by_src.setdefault(OWN_LABEL_SOURCE, [])
             for src, labs in by_src.items():
-                repo.set_labels(conn, fid, labs, src)
-            doc_changed = True
+                repo.set_labels(conn, fid, labs, src, flags=False)
+        model = getattr(result, "embedding_model", None)
+        if model:
+            repo.set_embeddings(conn, fid, getattr(result, "embeddings", None) or [], str(model))
         conn.execute("UPDATE tasks SET state = 2, error = NULL, producer = ?, version = ?, updated_at = ? "
                      "WHERE file_id = ? AND stage = ?", (result.producer, version, now, fid, stage_name))
         if stage_name == "text":
             conn.execute("UPDATE files SET indexed_at = ? WHERE id = ?", (now, fid))
-        repo.set_flags(conn, fid)
+        # last, so it sees the new segments, labels and task states: one derive, at most one doc_text write
+        doc_changed = bool(repo.set_flags(conn, fid, repo.clean_doc(result.doc or {})))
         _clear_file_error(conn, fid)
     f = _file_row(conn, fid)
     enqueue_followups(conn, fid, env, f)
+    if result.skip and stage_name == "text":
+        _embed_without_text(conn, fid, env)
     if result.enqueue:
         overrides = {s: p for s, p in result.enqueue.items() if s in env.stages}
         if overrides and f is not None and not f.sensitivity:
@@ -297,6 +302,15 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
     if env.on_changed:
         env.on_changed(fid, doc_changed)
     return {"applied": True, "state": SKIPPED if result.skip else DONE}
+
+
+def _embed_without_text(conn, fid: int, env: Env) -> None:
+    """The text stage failed or was skipped, so indexed_at stays empty and rule 2 does not queue `embed` (its applies()
+    waits for the text): queue it here, the words of the file's name and title still have a meaning."""
+    st = env.stages.get(repo.EMBED_STAGE)
+    f = _file_row(conn, fid) if st is not None else None
+    if f is not None and f.status == "ok" and not f.sensitivity:
+        enqueue(conn, fid, {st.name: int(st.priority)}, env, f=f)
 
 
 def _apply_error(conn, fid: int, stage_name: str, attempts: int, result: StageResult, env: Env, now: float) -> dict:
@@ -326,6 +340,8 @@ def _apply_error(conn, fid: int, stage_name: str, attempts: int, result: StageRe
                  (attempts, code, now, fid, stage_name))
     conn.execute("UPDATE files SET error = ? WHERE id = ?", (code, fid))
     repo.add_activity(conn, "stage_failed", fid, {"stage": stage_name, "code": code}, at=now)
+    if stage_name == "text":
+        _embed_without_text(conn, fid, env)
     if env.on_changed:
         env.on_changed(fid, False)
     return {"applied": True, "state": FAILED}
@@ -571,7 +587,24 @@ def requeue_versions(conn, env: Env, now: float) -> int:
         n += conn.execute("UPDATE tasks SET state = 0, priority = ?, attempts = 0, not_before = 0, updated_at = ? "
                           "WHERE stage = ? AND state = 2 AND version < ? AND file_id IN (SELECT id FROM files WHERE sensitivity = 0)",
                           (prio, now, name, int(st.version))).rowcount
-    return n
+    return n + backfill_embed(conn, env, now)
+
+
+def backfill_embed(conn, env: Env, now: float) -> int:
+    """Files indexed before the `embed` stage existed (rule 2 only adds a stage when another one finishes): one task
+    for every readable file that has none and whose meta and text stages are over."""
+    st = env.stages.get(repo.EMBED_STAGE)
+    if st is None:
+        return 0
+    reason = blocked_reason(st, env)
+    return conn.execute(
+        "INSERT INTO tasks(file_id, stage, state, priority, version, cost, sort_key, error, updated_at) "
+        "SELECT f.id, ?, ?, ?, ?, 0.01, -coalesce(f.best_date, 0), ?, ? FROM files f "
+        "WHERE f.status = 'ok' AND f.sensitivity = 0 "
+        "AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = ?) "
+        "AND EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = 'meta' AND t.state IN (2, 4)) "
+        "AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = 'text' AND t.state IN (0, 1, 5))",
+        (st.name, BLOCKED if reason else QUEUED, int(st.priority), int(st.version), reason, now, st.name)).rowcount
 
 
 def content_changed(conn, file_id: int, env: Env) -> None:

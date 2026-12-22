@@ -1,8 +1,10 @@
 // P07 writer (docs/SPEC.md §6.6, §6.7, §7.2, §7.3, §11.1): the repo port on sqlite-wasm with the real schema and the
 // real core/derive.js, the "who enqueues what" rule, task transitions, offsets, and the adaptive write queue.
 // Node-side (no browser): sqlite-wasm in-memory.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect } from 'playwright/test';
-import { memoryDbs, coreDeps, sharedData, fakeStage, mod, addRoot, sleep } from './_node.mjs';
+import { memoryDbs, coreDeps, sharedData, fakeStage, mod, addRoot, sleep, ROOT } from './_node.mjs';
 
 let W; let dbs; let deps; let shared;
 test.beforeAll(async () => { W = await mod('engine/web/writer.js'); deps = await coreDeps(); shared = sharedData(); });
@@ -420,4 +422,127 @@ test('D1: a stage whose primary model is not offered blocks as unavailable:<stag
   expect(task(db, b, 'speech')).toMatchObject({ state: 5, error: 'needs_model:whisper-tiny.en' });
   expect(task(db, b, 'photos')).toMatchObject({ state: 5, error: 'unavailable:photos' });
   expect(repo.blockFor(labels, repo.fileRow(db, b))).toBe('unavailable:labels');
+});
+
+// ------------------------------------------------------------------ v2 (W3-MAC): FTS write coalescing
+// Twin of tests/py/db/test_fts_coalesce.py. legacyWriter is the v1 write order (stage columns, then title and labels, once
+// per input that changed), kept here as the reference.
+function legacyWriter(repo, tz) {
+  const writeDoc = (db, id, cols) => {
+    const names = Object.keys(cols);
+    db.run(`INSERT INTO doc_text(file_id, ${names.join(', ')}) VALUES (?, ${names.map(() => '?').join(', ')})
+      ON CONFLICT(file_id) DO UPDATE SET ${names.map((n) => `${n} = excluded.${n}`).join(', ')}`, [id, ...names.map((n) => cols[n])]);
+  };
+  const flags = (db, id) => {
+    const f = db.get('SELECT * FROM files WHERE id = ?', [id]);
+    const text = db.get('SELECT content, ocr, transcript FROM doc_text WHERE file_id = ?', [id]);
+    const segs = {};
+    for (const x of db.all("SELECT * FROM segments WHERE file_id = ? AND col IN ('ocr', 'symbol') ORDER BY col, char_start", [id])) (segs[x.col] ||= []).push(x);
+    f.speech_done = Boolean(db.get("SELECT 1 AS x FROM tasks WHERE file_id = ? AND stage = 'speech' AND state = 2", [id]));
+    const labels = db.all('SELECT label, confidence, source, dismissed FROM file_labels WHERE file_id = ?', [id]);
+    const o = deps.derive(f, text, segs, labels, shared, tz);
+    db.run('UPDATE files SET best_date = ?, has_text = ?, has_ocr = ?, has_speech = ?, cats = ?, junk_name = ?, smart_title = ? WHERE id = ?',
+      [o.best_date, o.has_text, o.has_ocr, o.has_speech, o.cats, o.junk_name, o.smart_title, id]);
+    const ex = db.get('SELECT title, labels FROM doc_text WHERE file_id = ?', [id]);
+    if (ex.title !== o.doc_title || ex.labels !== o.doc_labels) db.run('UPDATE doc_text SET title = ?, labels = ? WHERE file_id = ?', [o.doc_title, o.doc_labels, id]);
+  };
+  return {
+    apply(db, id, stage, r) {
+      for (const [k, v] of Object.entries(r.files || {})) db.run(`UPDATE files SET ${k} = ? WHERE id = ?`, [v, id]);
+      if (r.doc) {
+        // eslint-disable-next-line no-control-regex
+        writeDoc(db, id, Object.fromEntries(Object.entries(r.doc).map(([k, v]) => [k, String(v ?? '').replace(/[\x02\x03]/g, '')])));
+        flags(db, id);
+      }
+      for (const [col, segs] of Object.entries(r.segments || {})) { repo.setSegments(db, id, col, segs, { flags: false }); flags(db, id); }
+      if (r.labels) { repo.setLabels(db, id, r.labels, 'mobileclip', { flags: false }); flags(db, id); }
+      db.run('UPDATE tasks SET state = 2 WHERE file_id = ? AND stage = ?', [id, stage]);
+      flags(db, id);
+    },
+  };
+}
+
+/** Counts the doc_text rows written while fn() runs (inserts and updates). */
+function docWrites(db, fn) {
+  db.exec(`CREATE TEMP TABLE IF NOT EXISTS w(n);
+    CREATE TEMP TRIGGER IF NOT EXISTS w_i AFTER INSERT ON main.doc_text BEGIN INSERT INTO w VALUES (1); END;
+    CREATE TEMP TRIGGER IF NOT EXISTS w_u AFTER UPDATE ON main.doc_text BEGIN INSERT INTO w VALUES (1); END;
+    DELETE FROM w;`);
+  fn();
+  return db.value('SELECT count(*) FROM w');
+}
+
+function ftsDump(db) {
+  const out = { docs: db.all('SELECT * FROM doc_text ORDER BY file_id'), labels: db.all('SELECT * FROM file_labels ORDER BY file_id, label') };
+  for (const t of ['fts_docs', 'fts_names']) {
+    db.run(`INSERT INTO ${t}(${t}, rank) VALUES ('integrity-check', 1)`);
+    db.exec(`CREATE VIRTUAL TABLE temp.v_${t} USING fts5vocab(main, ${t}, 'instance')`);
+    out[t] = db.all(`SELECT term, doc, col, "offset" AS o FROM temp.v_${t} ORDER BY term, doc, col, o`).map((r) => Object.values(r).join('|'));
+  }
+  return out;
+}
+
+test('FTS coalescing: over the vectors corpus the rows and the FTS index are those of the v1 writer, with one write per result', async () => {
+  const other = await memoryDbs();
+  try {
+    const { tables } = JSON.parse(readFileSync(path.join(ROOT, 'tests/vectors/corpus.json'), 'utf8'));
+    const rows = (name) => { const t = tables.find((x) => x.name === name); return t.rows.map((r) => Object.fromEntries(t.columns.map((c, i) => [c, r[i]]))); };
+    const docs = new Map(rows('doc_text').map((d) => [d.file_id, d]));
+    const labels = rows('file_labels');
+    const stages = ['meta', 'text', 'ocr', 'speech', 'labels'].map((n) => fakeStage(n, { applies: () => false }));
+    const repo = repoWith({ stages });
+    const legacy = legacyWriter(repo, undefined);
+    const [a, b] = [dbs.index, other.index];
+    for (const db of [a, b]) addRoot(db);
+    let nNew = 0; let nOld = 0;
+    for (const f of rows('files')) {
+      const d = docs.get(f.id) || {};
+      const extra = Object.fromEntries(['kind', 'ext', 'size', 'mtime', 'taken_at', 'duration', 'width', 'height', 'camera', 'embedded_title'].filter((k) => f[k] != null).map((k) => [k, f[k]]));
+      let id = 0;
+      expect(docWrites(a, () => { id = newFile(repo, a, 1, f.rel_path, extra); })).toBe(1);
+      expect(newFile(repo, b, 1, f.rel_path, extra)).toBe(id);
+      const text = { doc: { content: d.content, symbols: d.symbols, meta: d.meta } };
+      const results = [['meta', { doc: { meta: d.meta } }], ['text', text], ['ocr', { doc: { ocr: d.ocr } }], ['speech', { doc: { transcript: d.transcript } }],
+        ['labels', { labels: labels.filter((l) => l.file_id === f.id).map((l) => ({ label: l.label, confidence: l.confidence, source: 'mobileclip' })) }],
+        ['text', text], ['labels', { labels: [] }], ['text', { doc: { content: `\x02Harbour\x03 lease, second version ${(d.content || '').slice(0, 50)}` } }]];
+      for (const [stage, r] of results) {
+        for (const db of [a, b]) db.run('INSERT INTO tasks(file_id, stage, state, priority, updated_at) VALUES (?, ?, 1, 1, 0) ON CONFLICT(file_id, stage) DO UPDATE SET state = 1', [id, stage]);
+        const n = docWrites(a, () => expect(repo.applyResult(a, id, stage, r)).toBe('done'));
+        expect(n).toBeLessThanOrEqual(1);
+        nNew += n;
+        nOld += docWrites(b, () => legacy.apply(b, id, stage, r));
+      }
+    }
+    const [x, y] = [ftsDump(a), ftsDump(b)];
+    expect(x.docs).toEqual(y.docs);
+    expect(x.labels).toEqual(y.labels);
+    for (const t of ['fts_docs', 'fts_names']) {
+      expect(x[t].length).toBeGreaterThan(1000);
+      expect(x[t].join('\n') === y[t].join('\n')).toBe(true);
+    }
+    const files = 'SELECT best_date, has_text, has_ocr, has_speech, cats, junk_name, smart_title FROM files ORDER BY id';
+    expect(a.all(files)).toEqual(b.all(files));
+    expect(nNew).toBeLessThan(nOld * 0.75);
+  } finally { other.close(); }
+});
+
+test('FTS coalescing: nothing changed writes nothing; a rename and a private file write once', () => {
+  const db = dbs.index;
+  const repo = repoWith({ stages: [fakeStage('text', { applies: () => false }), fakeStage('ocr', { applies: () => false })] });
+  const id = newFile(repo, db, addRoot(db), 'a/IMG_1.jpg', { kind: 'image' });
+  const res = { doc: { content: 'the lease of the flat' }, segments: { content: [{ char_start: 0, char_end: 9 }] } };
+  repo.enqueue(db, id, { text: 1, ocr: 1 });
+  repo.takeChanges();
+  run(db, id, 'text');
+  expect(docWrites(db, () => repo.applyResult(db, id, 'text', res))).toBe(1);
+  expect(repo.takeChanges().docs).toBe(1);
+  run(db, id, 'text');
+  expect(docWrites(db, () => repo.applyResult(db, id, 'text', res))).toBe(0);
+  expect(repo.takeChanges().docs).toBe(0);
+  expect(docWrites(db, () => { repo.setFlags(db, id); repo.setDoc(db, id, { content: 'the lease of the flat' }); })).toBe(0);
+  expect(docWrites(db, () => newFile(repo, db, 1, 'a/IMG_1.jpg', { kind: 'image' }))).toBe(0);
+  run(db, id, 'ocr');
+  expect(docWrites(db, () => repo.applyResult(db, id, 'ocr', { doc: { ocr: '-----BEGIN RSA PRIVATE KEY-----\nabc' } }))).toBe(1);
+  expect(db.get('SELECT content, ocr FROM doc_text WHERE file_id = ?', [id])).toEqual({ content: '', ocr: '' });
+  expect(db.all("SELECT rowid FROM fts_docs WHERE fts_docs MATCH 'lease'")).toEqual([]);
 });
