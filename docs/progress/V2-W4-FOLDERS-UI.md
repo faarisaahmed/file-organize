@@ -50,6 +50,14 @@ Done, and a review's findings are fixed (c51fa0b, 26d45cf):
 - found by the new page test: rows were built again on every refresh while Sift reads files, which could end a drag before it began.
   Rows that did not change now stay (`refreshFolder` keeps their objects).
 
+Second review (16f22ce and the test fix after it; CI run 51338723856, all jobs green, web jobs on Linux, Mac jobs on Apple silicon):
+
+- "This folder is empty" and the number of files no longer come from the rows of the folder or mode before; loading state (see above);
+- further rows, refreshes and late answers are dropped when they belong to another mode of the same folder;
+- both modes in the path bar's menu where the control has no room; Auto-sort as an action of the search field.
+
+Notes:
+
 - On Windows the browser gives a moved file today's date, so a drop there always opens the preview with that warning.
 - An auto-sort rule leaves files alone that are already in a folder below its destination. With the added folder itself as the
   destination only loose files move, and the editor says so; the starters therefore begin with Pictures, Documents or Archive when there is one.
