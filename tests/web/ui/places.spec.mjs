@@ -26,7 +26,7 @@ const lastSetting = async (page, key) => (await calls(page, 'setSettings')).map(
 test('all six are added: Finder\'s order, own icons, counts; Folders stands under Home and Recents', async ({ page }) => {
   const app = await boot(page, { added: ['Music', 'Code', ...ALL.filter((n) => n !== 'Music').reverse()] });
   await expect(names(page)).toHaveText([...ALL, 'Code']);
-  expect(await side(page).locator('.sb-label').allTextContents()).toEqual(['Folders', 'Library', 'Collections', 'Tags', 'Saved searches']);
+  await expect(side(page).locator('.sb-label')).toHaveText(['Folders', 'Library', 'Collections', 'Tags', 'Saved searches']);
   for (const [n, i] of [['Desktop', 'desktop'], ['Documents', 'documents'], ['Downloads', 'downloads'], ['Pictures', 'pictures'], ['Movies', 'movies'], ['Music', 'music'], ['Code', 'folder']]) expect(await icon(row(page, n))).toBe(`#i-${i}`);
   await expect(row(page, 'Movies').locator('.ft-count')).toHaveText('2');
   await row(page, 'Documents').click();
@@ -289,6 +289,7 @@ test('Collections: four and "Show all", remembered; the open one keeps its row. 
   await all.click();
   await expect(list).toHaveCount(7);
   expect(await lastSetting(page, 'ui.sidebarCollapsed')).toEqual(['tags', 'collections-all']);
+  await expect(side(page).getByRole('button', { name: 'Show fewer' })).toBeFocused();       // also after the setting came back
   await side(page).locator('.sb-row[data-key="is:music"]').click();
   await side(page).getByRole('button', { name: 'Show fewer' }).click();
   await expect(list).toHaveText(['Starred', 'Screenshots', 'Receipts', 'Scans', 'Music']);

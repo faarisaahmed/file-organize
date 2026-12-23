@@ -7,6 +7,7 @@ import json
 import os
 import sqlite3
 import time
+from pathlib import Path
 
 import pytest
 
@@ -206,7 +207,7 @@ def test_reveal_takes_a_folder_inside_an_added_one_only(api, native, tmp_path):
     add_root(api, root)
     for rel, want in (("", root), (None, root), ("Trips/2026", root / "Trips" / "2026")):
         api.call("reveal", {"rootId": 10, "rel": rel})
-        assert native.log[-1] == ("reveal", str(want))
+        assert (native.log[-1][0], Path(native.log[-1][1])) == ("reveal", want)      # Windows takes both kinds of slash
     n = len(native.log)
     for place, code in (({"rootId": 10, "rel": "../away"}, E_BAD_REQUEST), ({"rootId": 10, "rel": "link"}, E_NOT_FOUND),
                         ({"rootId": 10, "rel": "note.txt"}, E_NOT_FOUND), ({"rootId": 10, "rel": "Gone"}, E_NOT_FOUND),

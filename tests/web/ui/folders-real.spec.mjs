@@ -173,9 +173,7 @@ test('standard folders on the Mac app: listed without being read, added with one
   await expect(page.locator('#view-folders .fb-crumb')).toHaveText(['Documents'], { timeout: 20000 });
   expect(await roots()).toEqual(['Documents']);
   await expect(row('Documents').locator('.ft-count')).toHaveText('2', { timeout: 30000 });
-  await expect(row('Letters')).toHaveCount(0);                                             // closed until its arrow is used
-  await row('Documents').locator('.ft-twist').click();
-  await expect(row('Letters')).toHaveAttribute('aria-level', '2');
+  await expect(row('Letters')).toHaveAttribute('aria-level', '2');                         // the only added folder opens by itself
   // a folder that is not there (no Music in this home): the panel says so
   await row('Music').click();
   await page.locator('.add-place').getByRole('button', { name: 'Add' }).click();

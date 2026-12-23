@@ -346,6 +346,7 @@ export function mount(ctx) {
     pendingRender = false;
     const focusUid = root.contains(document.activeElement) && document.activeElement.dataset ? (document.activeElement.dataset.uid || null) : null;
     const inTree = Boolean(tree) && tree.el.contains(document.activeElement);
+    const button = !focusUid && !inTree && scroll.contains(document.activeElement) ? sameButton(document.activeElement) : null;
     const top = scroll.scrollTop;
     const m = model(store.get('home'), tagList);
     curUid = currentUid(m);
@@ -411,6 +412,14 @@ export function mount(ctx) {
       const el = scroll.querySelector(`.sb-row[data-uid="${CSS.escape(focusUid)}"]`);
       if (el) el.focus({ preventScroll: true });
     } else if (inTree) tree.focus();
+    else if (button) { const el = scroll.querySelector(button); if (el) el.focus({ preventScroll: true }); }
+  }
+
+  /** Finds a section's button again after the rows were built anew: its heading, "Show all", the arrow of the languages. */
+  function sameButton(el) {
+    if (el.matches('.sb-label[data-sec]')) return `.sb-label[data-sec="${el.dataset.sec}"]`;
+    if (el.matches('.sb-showall[data-all]')) return `.sb-showall[data-all="${el.dataset.all}"]`;
+    return el.matches('.sb-disclose') ? '.sb-disclose' : null;
   }
 
   /** The one row to mark current: the last clicked row if it still matches q, else the first match in order. */
