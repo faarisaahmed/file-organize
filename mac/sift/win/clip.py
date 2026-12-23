@@ -17,7 +17,7 @@ import numpy as np
 
 MODEL_ID = "tinyclip-39m"
 TAG = "tinyclip-39m@3db5c5bb"                    # written with every image vector (clip.js CLIP_TAG)
-MODEL_FILE, TOKENIZER_FILE = "model_quantized.onnx", "tokenizer.json"
+TOKENIZER_FILE = "tokenizer.json"
 DIM, SIDE, MAX_TOKENS = 512, 224, 77
 MEAN = np.array([0.48145466, 0.4578275, 0.40821073], np.float32)
 STD = np.array([0.26862954, 0.26130258, 0.27577711], np.float32)
@@ -106,14 +106,13 @@ def _words() -> Path:
 
 # ------------------------------------------------------------------------------------------------ the model
 class Clip:
-    def __init__(self, folder: Any, threads: int = 0) -> None:
+    def __init__(self, file: Any, threads: int = 0) -> None:
         import onnxruntime as ort
         if hasattr(ort, "disable_telemetry_events"):
             ort.disable_telemetry_events()
         o = ort.SessionOptions()
         o.intra_op_num_threads, o.inter_op_num_threads, o.log_severity_level = threads, 1, 3
-        d = Path(folder)
-        self._s = ort.InferenceSession((d / MODEL_FILE).read_bytes(), o, providers=["CPUExecutionProvider"])
+        self._s = ort.InferenceSession(Path(file).read_bytes(), o, providers=["CPUExecutionProvider"])
         self._only = ort.RunOptions()
         self._only.only_execute_path_to_fetches = True
         self.tokens = Tokenizer(json.loads((_words() / TOKENIZER_FILE).read_text("utf-8")))
@@ -150,14 +149,14 @@ class Table:
         self.emb = clip.texts([f"a photo of {p}" for p, _ in rows])
 
 
-def get(folder: Any) -> tuple[Clip, Table]:
+def get(file: Any) -> tuple[Clip, Table]:
     """The process's one model and vocabulary (about two seconds the first time)."""
     global _loaded
     with _lock:
-        if _loaded is None or _loaded[0] != str(folder):
+        if _loaded is None or _loaded[0] != str(file):
             from sift.win.models import threads
-            c = Clip(folder, threads())
-            _loaded = (str(folder), c, Table(c))
+            c = Clip(file, threads())
+            _loaded = (str(file), c, Table(c))
         return _loaded[1], _loaded[2]
 
 

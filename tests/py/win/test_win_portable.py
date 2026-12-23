@@ -170,3 +170,10 @@ def test_photo_model_is_the_browsers():
     pins = {f["sha256"]: f["bytes"] for f in web["files"]}
     for f in win["files"]:
         assert pins[f["sha256"]] == f["bytes"] and f["url"].startswith(web["base"])
+
+
+def test_photo_model_is_one_file():
+    """The model service hands out the file itself for a model of one file, a folder otherwise; sift.win.clip expects the file."""
+    import json
+    m = json.loads((ROOT / "site/app/shared/models-win.json").read_text("utf-8"))["models"]
+    assert [len(x["files"]) for x in m if x["id"] == "tinyclip-39m"] == [1]
