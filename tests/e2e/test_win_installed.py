@@ -65,7 +65,7 @@ def install() -> float:
 
 
 def uninstall(*args: str) -> None:
-    subprocess.run([str(UNINSTALL), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / 'uninstall.log'}", *args], timeout=200)
+    subprocess.run([str(UNINSTALL), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / ('uninstall-all.log' if args else 'uninstall.log')}", *args], timeout=200)
     end = time.monotonic() + 60
     while APP.exists() and time.monotonic() < end:                                 # its last step runs from a copy of itself
         time.sleep(0.5)
@@ -165,7 +165,13 @@ def test_window_like_a_person():
     p = _open()
     try:
         print("window:", gui("window", p.pid, seconds=90), round(time.monotonic() - t0, 1), "s")
-        gui("wait", p.pid, "^Start$", 60)
+        for i in range(12):                                             # a first start on a new PC: what does it show meanwhile?
+            if "there:" in gui("wait", p.pid, "^Start$", 15, check=False):
+                break
+            shot(f"0-starting-{i:02d}", p.pid)
+            print("still starting", round(time.monotonic() - t0, 1), "s", flush=True)
+        else:
+            raise AssertionError("the welcome page did not come")
         print("start to usable:", round(time.monotonic() - t0, 1), "s (with the time of the test's own tools)")
         shot("1-welcome", p.pid)
         gui("press", p.pid, "^Start$")

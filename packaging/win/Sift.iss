@@ -55,6 +55,7 @@ var
 begin
   Result := True;
   if CheckForMutexes('SiftAppRunning') and FileExists(ExpandConstant('{app}\Sift.exe')) then begin
+    Log('asking the running Sift to quit');
     Exec(ExpandConstant('{app}\Sift.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Result := not CheckForMutexes('SiftAppRunning');
   end;
@@ -78,7 +79,9 @@ begin
       SuppressibleMsgBox('Sift is still running. Quit Sift, then uninstall it again.', mbError, MB_OK, IDOK);
       Abort;
     end;
+    Log('removing the container of the readers');
     Exec(ExpandConstant('{app}\Sift.exe'), '--remove-sandbox', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Log('removed: ' + IntToStr(Code));
   end;
   if Step = usPostUninstall then begin
     Data := ExpandConstant('{localappdata}\Sift');

@@ -18,9 +18,13 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--quit"]:
         return _quit()
     if argv[:1] == ["--remove-sandbox"]:
+        import os
+        import threading
         from sift.win import sandbox
-        sandbox.remove()
-        return 0
+        t = threading.Thread(target=sandbox.remove, daemon=True)
+        t.start()
+        t.join(10)                                      # Windows' own service does it; the uninstaller does not wait longer
+        os._exit(1 if t.is_alive() else 0)
     if argv[:1] == ["--check"]:
         return _check(argv[1])
     from sift.app import main as app
