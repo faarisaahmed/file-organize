@@ -276,9 +276,11 @@ export async function writeJson(root, rel, obj) {
   const dir = await dirAt(root, dirRel, { create: true });
   try {
     const fh = await dir.getFileHandle(name, { create: true });
-    const w = await fh.createWritable();
-    try { await w.write(JSON.stringify(obj)); } catch (e) { try { await w.abort(); } catch { /* aborted */ } throw e; }
-    await w.close();
+    await patiently(async () => {
+      const w = await fh.createWritable();
+      try { await w.write(JSON.stringify(obj)); } catch (e) { try { await w.abort(); } catch { /* aborted */ } throw e; }
+      await w.close();
+    }, [100, 300, 900]);
   } catch (e) { throw fsErr(e, 'The Sift journal file'); }
 }
 
