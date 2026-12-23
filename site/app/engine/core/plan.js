@@ -129,13 +129,16 @@ function segColsEntries(segCols) {
   return Object.entries(segCols);
 }
 
-/** Has the MATCH a word in column i of this row? bm25 with weight 0 everywhere else: 0 exactly when it has none. It
- * reads the positions in the index, while snippet() and highlight() read the whole text of the column. */
-const holds = (i) => `bm25(fts_docs, ${FTS_COLUMNS.map((_, k) => (k === i ? '1' : '0')).join(', ')}) <> 0`;
+const ASK_CHARS = 8000;   // a shorter text is read at once: the question below goes through the word's whole list, once per column
+
+/** False: a long text without a word of the MATCH in column i of this row. bm25 with weight 0 everywhere else is 0 exactly
+ * then. It reads the positions in the index, while snippet() and highlight() read the whole text of the column. */
+const holds = (i) => `(length(fts_docs.${FTS_COLUMNS[i]}) < ${ASK_CHARS} OR ` +
+  `bm25(fts_docs, ${FTS_COLUMNS.map((_, k) => (k === i ? '1' : '0')).join(', ')}) <> 0)`;
 
 /** files columns + per FTS column highlight (short) / snippet (long) + full highlight for content/ocr/transcript
  * of the ids whose segCols contain that column ('symbol' counts for content). segCols: {id: Set|array} or Map. A long
- * column is NULL when it holds no word of the query, and hl_<col> when full_<col> says it all: a text can be a whole book.
+ * text is NULL when it holds no word of the query, and hl_<col> when full_<col> says it all: a text can be a whole book.
  * With long > 0, full_<col> of a text longer than that is only an opening marker: planFirstMarks then finds the place. */
 export function planDecorate(cq, ids, segCols, shared = null, long = 0) {
   const m = cq.match;

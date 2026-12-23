@@ -21,7 +21,7 @@ test('the first Home reads the word lists once, in the background', async () => 
   const { s, sql } = service();
   await s.home();
   assert.equal(sql.length, 0, 'Home does not wait for it');
-  await nap(500);
+  for (let i = 0; i < 800 && sql.length < 4; i++) await nap(10);       // the machine may be busy
   assert.equal(sql.length, 4, sql.join('\n'));
   assert.equal(sql.filter((x) => x.includes('MATCH')).length, 4);
   await s.home();

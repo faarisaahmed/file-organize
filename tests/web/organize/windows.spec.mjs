@@ -202,6 +202,16 @@ test('a virus scanner that holds the file for a moment does not stop a rename ha
   expect(userFiles(W.fs)).toEqual(['b.txt']);
 });
 
+test('a virus scanner that holds Sift\u2019s own journal file for a moment does not refuse the change', async () => {
+  W = await winWorld({ 'a.txt': 'aa' });
+  let n = 0;
+  W.fs.beforeWrite = async (p) => { if (p.includes('/journal/') && n++ < 2) throw new DOMException('', 'InvalidStateError'); };
+  const { result } = await planApply(W.organizer({ windows: true }), { op: 'rename', items: [{ id: W.ids('a.txt'), newName: 'b.txt' }] });
+  expect(result.state).toBe('done');
+  expect(n).toBeGreaterThan(2);
+  expect(userFiles(W.fs)).toEqual(['b.txt']);
+});
+
 test('duplicates that are one file seen through a linked folder are never trashed', async () => {
   const H = 'h'.repeat(64);
   W = await winWorld({ 'Real/a.txt': { body: 'same', contentHash: H }, 'Link/a.txt': { body: 'same', contentHash: H } });

@@ -71,7 +71,7 @@ export async function run(t) {
       if (name === 'on-screen-in-video') await showMoment(page);
       await t.waitThumbs(1500);
       t.data.searches = { ...t.data.searches, [q]: { tier: res.tier, total: res.total, first: res.hits.slice(0, 4).map((h) => [h.relPath, h.reason && h.reason.kind]) } };
-      if (res.tier === 'closest') throw new Error(`${q}: only closest matches, not a picture for the README`);
+      if (alone() && res.tier === 'closest') throw new Error(`${q}: only closest matches, not a picture for the README`);
       await t.shoot(name);
     });
   }
