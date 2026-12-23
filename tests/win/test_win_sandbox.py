@@ -96,7 +96,7 @@ def test_reader_gets_the_file_of_its_job(app, tmp_path):
         assert "harbour" in (r.doc or {}).get("content", ""), r
         got = w.call("sift.fsutil:read_head", wpath.internal(str(other)), 64)
         assert got[0] == "err", got
-        assert w.call("sift.fsutil:read_head", wpath.internal(str(f)), 64)[0] == "ok"      # still the current job's file
+        assert w.call("sift.fsutil:read_head", wpath.internal(str(f)), 64)[0] == "err"     # and this one no longer: its job is done
     finally:
         w.close()
 

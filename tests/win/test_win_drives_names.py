@@ -199,7 +199,7 @@ def test_a_watched_drive_can_be_ejected_and_is_watched_again(drive, monkeypatch)
         assert res[0] == 0, res
         assert not os.path.isdir(f"{letter}:\\")
         end = time.monotonic() + 20
-        while not w.lost(1) and time.monotonic() < end:
+        while not (w.lost(1) and {""} in seen) and time.monotonic() < end:
             time.sleep(0.1)
         assert w.lost(1) and w.watching() == [] and {""} in seen                      # looked at once more: that finds it offline
         w.unwatch(1)

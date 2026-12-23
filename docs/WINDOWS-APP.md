@@ -56,7 +56,9 @@ and on both test systems all five are "on".
 | Server, index, watching folders | works |
 | Search in documents, code, text in photos and scans; code folders follow their `.gitignore` | works |
 | Window: light, dark, small screens, one instance, keys, menu | works |
-| Icon next to the clock when the window is closed while files are being read; dragging files in; the folder dialog | built, not tested by a machine or a person |
+| Closing the window while files are being read hides it; shutdown, sign-out and Task Manager end Sift at once and in order | works (tested with the messages Windows sends, not with a real shutdown) |
+| Clicking the icon next to the clock; dragging files in; the folder dialog | built, not tested by a machine or a person |
+| A drive that is ejected: Sift lets go of it, and watches it again when it is back | works with a virtual disk |
 | Rename, move, Recycle Bin, undo | works |
 | Speech, text in videos, search by meaning, photo search | works, after the helpers are downloaded (one switch, 263 MB) |
 | Installer, uninstaller (keeps the data unless told otherwise), no connection without a click | works |
@@ -83,6 +85,11 @@ Words that differ from the Mac's are in one place for the page (`site/app/ui/wor
 - Office thumbnails: only when the file carries a preview picture. Sift does not start Windows' preview handlers: they are other
   programs' code and may fetch what a document links to.
 - Documents, Pictures and the other standard folders are asked from Windows, so they are right when OneDrive has moved them.
+- New names are ones Windows takes. The preview shows the changed name with the reason, in the words of the browser version. A file whose
+  name already ends in a dot or a space (Windows' own programs read another name there) is listed, renamed and moved, but not opened and
+  not put into the Recycle Bin; Sift says why.
+- The installer uses its own folder. With `/DIR=` it refuses a folder that holds other files, and an update deletes exactly the files on
+  the old version's list (`sift-files.txt`), never a whole folder.
 - Files that are only online in OneDrive are found by name. Sift checks the file's attributes first and never opens them.
 
 ## 6. Tests and measurements
@@ -127,7 +134,8 @@ GitHub has only Windows Server. Not tested on a person's PC:
 - OneDrive: online-only files, "Documents" moved by OneDrive (the attribute check is tested with made-up attributes only);
 - several screens and screen scaling, a laptop's battery saver, sleep;
 - dragging files into and out of the window with a mouse;
-- USB sticks and network drives: Sift watches the folder, which may make "Safely remove" say the drive is in use;
+- a real USB stick (a virtual disk stands in for it) and network drives, which do not say when they are about to go;
+- a real shutdown or sign-out with Sift at work;
 - a first start on a slow disk, a library of 100,000 real files;
 - Windows on ARM.
 

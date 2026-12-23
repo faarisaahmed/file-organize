@@ -9,7 +9,7 @@ import pytest
 import pipeline_fakes as F
 from pl_helpers import add_and_scan, drain, make_pipeline, q, q1, write
 from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
-from sift.core import derive, naming, smarttitle
+from sift.core import dates, derive, naming, smarttitle
 from sift.formats import media_meta
 
 
@@ -63,11 +63,10 @@ class NoOldDates(dt.datetime):
 
 def test_dates_before_1970(monkeypatch):
     ts = -1e9 + 3600                                                    # 1938-04-24 23:13 UTC
-    want = dt.datetime.fromtimestamp(ts).strftime("%Y/%m")
     monkeypatch.setattr(smarttitle.dt, "datetime", NoOldDates)
     d = smarttitle.local_dt(ts, "Europe/Lisbon")
     assert (d.year, d.month) == (1938, 4)
-    assert naming.expand_template("{yyyy}/{mm}", {"best_date": ts}, "Europe/Lisbon") == want == "1938/04"
+    assert naming.expand_template("{yyyy}/{mm}", {"best_date": ts}, "Europe/Lisbon") == "1938/04"
 
 
 def test_local_time_of_windows_without_a_zone(monkeypatch):
@@ -80,7 +79,7 @@ def test_local_time_of_windows_without_a_zone(monkeypatch):
 
 def test_photo_from_1955():
     ts = media_meta.exif_time("1955:06:02 10:00:00")
-    assert ts is not None and ts < 0 and dt.datetime.fromtimestamp(ts) == dt.datetime(1955, 6, 2, 10)
+    assert ts is not None and ts < 0 and dates._local(ts) == dt.datetime(1955, 6, 2, 10)
 
 
 class Watcher:
