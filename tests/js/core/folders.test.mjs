@@ -8,10 +8,10 @@ import * as F from '../../../site/app/engine/core/folders.js';
 const S = shared();
 const PORT = {
   natural: (names) => [...names].sort(F.compareNatural),
-  rule_problem: (r) => F.ruleProblem(r, S),
-  valid_rules: (v) => F.validRules(v, S),
   plan_rule: (r, base, now) => F.planRule(r, base, now, S),
 };
+test('the rule file types are the groups of filetypes.json', () => assert.deepEqual([...F.KIND_GROUPS], Object.keys(S.filetypes.groups)));
+
 const camel = (s) => s.replace(/_(\w)/g, (_m, c) => c.toUpperCase());
 
 vectors('folders.json').forEach((e, i) => {

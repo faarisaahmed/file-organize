@@ -1,0 +1,39 @@
+# V2 W4-FOLDERS-ENGINE: code-folder merge, folder views and auto-sort in both engines
+
+## Done
+- Merged `code-folders` into main (c499ae1). One conflict (`tests/web/engine/core-fixes.spec.mjs`), main's line kept.
+- API (`site/app/engine/contract.js` has the typedefs). Same shapes in the Mac engine, the browser engine and the sample engine:
+  - `browseFolder(rootId, rel?)`: a folder with its own and total file counts, and its subfolders with `files`, `total`,
+    `hasFolders`, `project`. Counts come from the index; empty folders are read from the disk. `exists` is null when the
+    browser has no permission to look. One level per call.
+  - `folderFiles(rootId, rel?, {sort: 'name'|'newest'|'largest', offset, limit <= 200, deep})`: a page of Hits and `total`.
+  - `suggestDestinations(ids, {limit})`: folders where files with the same tags, words or type are, with a `reason`.
+  - `createFolder(rootId, rel, name)`: makes the folder through a journaled batch and returns `batchId`.
+  - `planOrganize({op: 'newFolder', dest: {rootId, rel}, name})` and `planOrganize({op: 'sort', rules?|ruleIds?})`: previews.
+    Without `rules` the enabled rules of the setting `organize.rules` are used. Items of a sort carry `rule` (its id).
+- Rule: `{id, name, enabled, match: {kinds?, tags?, olderThanDays?, project?}, from?, dest: {rootId, rel}, template?}`. The first
+  rule that matches a file decides. Files already below the destination stay. Files inside a code project move only with a
+  `project` rule; files kept private never move. Rules never run by themselves, and are not in the settings export.
+- One code path touches files: the organize executor, with its journal, undo and crash recovery. New item kinds `newFolder` and
+  `removeFolder` (only while the folder is empty). Undoing a move also removes the folders Sift made for it, while empty.
+- After a folder is made or removed: event `library` with `folders: true`.
+- Shared logic: `mac/sift/core/folders.py` and `site/app/engine/core/folders.js`, vectors in `tests/vectors/folders.json`.
+
+## For the UI package
+- No new capability flags: browsing works in every engine, writes follow the existing `organize` flag.
+- Plan warnings to show: `sort_folder_gone`, `sort_next_folder`, `sort_other_folder`, `sort_more`, `sort_not_ready` (contract.js explains them).
+- A browser plan covers one added folder. The others need another run (`sort_next_folder`).
+
+## Requests (files of others, not edited here)
+- `tests/web/lib.mjs`: FakeEngine lacks the four methods, the ops `newFolder` and `sort`, and the setting `organize.rules`. The
+  contract tests tolerate that until they are added. `site/app/engine/demo-folders.js` has the logic over a plain file list.
+
+## Files outside this package's list that were edited
+- `tools/gen_vectors.py` (registers the generator) and `tools/gen_vectors_folders.py` (new).
+
+## Tests
+- Mac: `tests/py/organize/test_organize_folders.py`, `test_organize_recovery.py`. Browser: `tests/web/engine/folders.spec.mjs` (Node only).
+- Shared: `tests/js/core/folders.test.mjs`. Sample engine: `tests/js/preview/demo-engine.test.mjs`.
+
+## CI
+- 51232103395 (c499ae1, the merge): green.

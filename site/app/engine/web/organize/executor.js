@@ -21,10 +21,12 @@
 // Mac, §14.5, plus at_temp: inside a two-step move, with the file at its temp name) to close the page between steps.
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { nameKey, resolveConflict, shortenName } from '../../core/naming.js';
+import { freeFolderName } from '../../core/folders.js';
 import { hashBlob } from '../stages/hash.js';
 import { ulid } from './journal.js';
+import { FOLDER_KINDS } from './planner.js';
 import { splitRel, joinRel, statAt, fileAt, listKeysAt, sameIdentity, moveNoOverwrite, tempName, trashRel, journalRel,
-  writeJson, isOpenElsewhere, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
+  writeJson, isOpenElsewhere, missingDirs, removeEmptyDir, dirAt, maybeDir, isEmptyDir, entryExists, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
 
 const MAX_SUFFIX = 99;
 const EMIT_MS = 250;
@@ -94,6 +96,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
     if (!keys.has(k)) keys.set(k, await listKeysAt(handle, folder));
     return keys.get(k);
   };
+  const there = new Set();                             // folders known to exist (missingDirs)
   const unionDone = new Set();
   let needRescan = false;
   let stop = null;
@@ -142,7 +145,41 @@ async function runOps(env, plan, batchId, root, handle, run) {
     if (o.kind === 'trash' && env.cancelFiles) env.cancelFiles([o.fileId]);
   }
 
+  /** A new empty folder under a free name, or its undo: that folder, only while it is empty. */
+  async function runFolder(o) {
+    if (o.kind === 'removeFolder') {
+      const dir = await maybeDir(handle, o.src);
+      if (!dir || !(await isEmptyDir(dir))) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
+      await hit(o.seq, 'before_intent');
+      journal.setIntent(batchId, o.seq, o.src, null);
+      await hit(o.seq, 'after_intent');
+      if (!(await removeEmptyDir(handle, o.src))) throw new SiftError(ERR.IO, 'That folder could not be removed');
+      await hit(o.seq, 'after_op');
+      journal.setDone(batchId, o.seq, o.src, { folder: true });
+      await hit(o.seq, 'after_done');
+      return 'done';
+    }
+    const [parentRel, planned] = splitRel(o.dst);
+    const parent = await maybeDir(handle, parentRel);
+    if (!parent) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
+    if (o.dst.length > limit - FOLDER_SPARE) throw new SiftError(ERR.BAD_REQUEST, 'The path would be too long for Windows', { reason: 'path_too_long' });
+    await hit(o.seq, 'before_intent');
+    const taken = await listKeysAt(handle, parentRel);
+    let name = freeFolderName(o.want || planned, taken);
+    // getDirectoryHandle({create}) would quietly take a folder that is there: ask first
+    while (await entryExists(parent, name)) { taken.add(nameKey(name)); name = freeFolderName(o.want || planned, taken); }
+    const rel = joinRel(parentRel, name);
+    journal.setIntent(batchId, o.seq, rel, null);
+    await hit(o.seq, 'after_intent');
+    await dirAt(handle, rel, { create: true });
+    await hit(o.seq, 'after_op');
+    journal.setDone(batchId, o.seq, rel, { folder: true });
+    await hit(o.seq, 'after_done');
+    return 'done';
+  }
+
   async function runOne(o) {
+    if (FOLDER_KINDS.includes(o.kind)) return runFolder(o);
     // a. preflight
     const st = await statAt(handle, o.src);
     if (!sameIdentity(st, o.pre)) { journal.setOpState(batchId, o.seq, 'skipped', ERR.FILE_CHANGED); return 'skipped'; }
@@ -187,6 +224,8 @@ async function runOps(env, plan, batchId, root, handle, run) {
     }
     const tempRel = temp ? joinRel(tempDir, temp) : null;
     let resultNow = joinRel(folder, name);
+    const made = o.kind === 'trash' ? [] : await missingDirs(handle, folder, there);
+    if (made.length) journal.setMade(batchId, o.seq, made);
     journal.setIntent(batchId, o.seq, resultNow, tempRel);
     await hit(o.seq, 'after_intent');
     // c. move, never over an existing entry; a name that got taken meanwhile → next suffix, journaled first
@@ -300,14 +339,23 @@ export async function finishBatch(env, plan, batchId, root, handle, { needRescan
   const extra = [];
   if (plan.undoOf) {
     markUndone(journal, plan.undoOf, ops, env.now);
+    await removeMadeDirs(handle, journal.ops(plan.undoOf));
     extra.push(plan.undoOf);
   }
   for (const id of [batchId, ...extra]) {
     try { await writeJson(handle, journalRel(id), journal.exportDoc(id, root.name)); } catch { /* best effort */ }
   }
   env.emit('batch', { batchId, state, done: doneN, total: ops.length, failed: counts.failed, ...(openElsewhere ? { openElsewhere } : {}) });
+  if (ops.some((o) => o.state === 'done' && FOLDER_KINDS.includes(o.kind))) env.emit('library', { added: 0, changed: 0, removed: 0, folders: true });
   if (needRescan && env.rescan) { try { await env.rescan(plan.rootId); } catch { /* best effort */ } }
   return { batchId, state, counts, interrupted };
+}
+
+/** After an undo: folders the original batch created for its files are removed again if they are empty. */
+async function removeMadeDirs(handle, origOps) {
+  const made = new Set(origOps.filter((o) => o.state === 'undone' && o.pre && Array.isArray(o.pre.made)).flatMap((o) => o.pre.made)
+    .filter((p) => typeof p === 'string' && p && !p.split('/').includes('..')));
+  for (const rel of [...made].sort((a, b) => b.split('/').length - a.split('/').length)) await removeEmptyDir(handle, rel);
 }
 
 /** After an undo batch: the original's undone ops become 'undone', its unfinished ops 'skipped', the batch 'undone'. */

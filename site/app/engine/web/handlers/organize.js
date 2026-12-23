@@ -27,6 +27,7 @@ export const handlers = {
     const { batchId } = await organizerOf(ctx).apply(planId, planHash);
     return { batchId };
   },
+  createFolder: async (ctx, rootId, rel, name) => organizerOf(ctx).createFolder(rootId, rel, name),
   listBatches: async (ctx, opts) => organizerOf(ctx).listBatches(opts),
   recoverBatch: async (ctx, batchId, action) => organizerOf(ctx).recover(batchId, action),
   emptySiftTrash: async (ctx, rootId) => organizerOf(ctx).emptySiftTrash(rootId),

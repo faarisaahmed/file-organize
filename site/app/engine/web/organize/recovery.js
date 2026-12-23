@@ -9,12 +9,14 @@
 //     folder) → stays 'intent' with error 'at_temp' and temp_path set to where it is (finish moves temp → result,
 //     undo moves temp → src, leave moves it back to src);
 //   - none of these → 'failed' (E_FILE_CHANGED; listed for the user).
+// A new folder that is there is done, one that is not is pending; the other way round for its undo.
 // Done ops whose index update did not happen are fixed in the index (idempotent), incl. the dedupe tag/star union.
 // Browser eviction (§11.8): `_Sift Trash/journal/*.json` of a root are imported into an empty journal, so the
 // batches show in History and can be undone ("Restore from _Sift Trash").
 import { ERR, SiftError, toSiftError } from '../../contract.js';
 import { statAt, sameIdentity, movedIdentity, readJournalFiles, moveNoOverwrite, maybeDir, entryExists, splitRel, joinRel, journalRel, writeJson, TRASH_DIR } from './fsa-ops.js';
 import { applyUnion } from './executor.js';
+import { FOLDER_KINDS } from './planner.js';
 
 async function granted(handle, mode) {
   if (!handle) return false;
@@ -38,6 +40,14 @@ export async function resolveBatch(env, batchId) {
     if (o.state !== 'intent') continue;
     let st;
     let tmpAt = null;
+    if (FOLDER_KINDS.includes(o.kind)) {
+      // the name was free (or the folder was there) when the intent was written, so what is there now tells what happened
+      let dir;
+      try { dir = await maybeDir(handle, o.resultPath); } catch { return { resolved: false }; }
+      if (Boolean(dir) === (o.kind === 'newFolder')) journal.setDone(batchId, o.seq, o.resultPath, { folder: true });
+      else journal.setOpState(batchId, o.seq, 'pending', null);
+      continue;
+    }
     try {
       st = {
         src: await statAt(handle, o.src),

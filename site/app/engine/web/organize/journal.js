@@ -9,7 +9,9 @@
 // {total, done, skipped, failed} plus two internal keys: planSkipped (items the planner skipped) and purged (the
 // batch's `_Sift Trash/<batch>` folder was emptied, so trashed files cannot come back).
 // Op rows: kind rename|move|trash|restore (restore = the inverse of trash; SPEC-GAP: §5.2 lists rename|move|trash|
-// mkdir, the browser creates folders implicitly and needs no mkdir op), src/dst/result_path/temp_path are paths
+// mkdir, the browser creates folders implicitly and needs no mkdir op) and newFolder|removeFolder (a folder the user asked for,
+// and its undo). pre_json of a moved file may carry `made`: the folders created for it (written with the intent), which an undo
+// removes again while they are empty. src/dst/result_path/temp_path are paths
 // relative to the root, pre_json/post_json are JSON, state pending|intent|done|skipped|failed|undone.
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -114,6 +116,13 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
       [resultPath, tempPath, now(), batchId, seq]);
   }
 
+  /** The folders about to be created for this op's file (kept in pre_json; a finish after a crash finds them there). */
+  function setMade(batchId, seq, made) {
+    const r = jdb.get('SELECT pre_json FROM ops WHERE batch_id = ? AND seq = ?', [batchId, seq]);
+    const pre = parse(r && r.pre_json, {}) || {};
+    jdb.run('UPDATE ops SET pre_json = ? WHERE batch_id = ? AND seq = ?', [JSON.stringify({ ...pre, made: [...(pre.made || []), ...made] }), batchId, seq]);
+  }
+
   function setDone(batchId, seq, resultPath, post) {
     jdb.run("UPDATE ops SET state = 'done', result_path = ?, post_json = ?, error = NULL, at = ? WHERE batch_id = ? AND seq = ?",
       [resultPath, JSON.stringify(post), now(), batchId, seq]);
@@ -208,7 +217,7 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
     if (!b || typeof b.id !== 'string' || !ULID_RX.test(b.id)) return false;
     const known = batchRow(b.id);
     if (known) return known.root_id == null && rootId != null ? adopt(known.id, rootId) : false;
-    const KINDS = new Set(['rename', 'move', 'trash', 'restore']);
+    const KINDS = new Set(['rename', 'move', 'trash', 'restore', 'newFolder', 'removeFolder']);
     const STATES = new Set(['pending', 'intent', 'done', 'skipped', 'failed', 'undone']);
     const opList = (Array.isArray(doc.ops) ? doc.ops : []).filter((o) => o && KINDS.has(o.kind) && typeof o.src === 'string' && Number.isInteger(o.seq))
       .map((o) => ({ seq: o.seq, kind: o.kind, fileId: null, src: o.src, dst: typeof o.dst === 'string' ? o.dst : null,
@@ -241,6 +250,6 @@ export function createJournal(jdb, { now = () => Date.now() / 1000 } = {}) {
     return true;
   }
 
-  return { batchRow, ops, insertBatch, setIntent, setDone, setOpState, recount, setBatchState, setCountsFlag, toBatch,
+  return { batchRow, ops, insertBatch, setIntent, setMade, setDone, setOpState, recount, setBatchState, setCountsFlag, toBatch,
     list, applying, prune, exportDoc, importDoc, undoneBy };
 }

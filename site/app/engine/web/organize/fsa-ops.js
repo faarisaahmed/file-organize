@@ -155,6 +155,37 @@ export async function listKeys(dir) {
 
 export async function listKeysAt(root, rel) { return listKeys(await maybeDir(root, rel)); }
 
+/** The folders of the path `rel` that are not there yet, outermost first. `known`: name keys of folders that are (updated). */
+export async function missingDirs(root, rel, known = new Set()) {
+  const parts = String(rel || '').split('/').filter(Boolean);
+  const out = [];
+  for (let i = 1; i <= parts.length; i++) {
+    const p = parts.slice(0, i).join('/');
+    if (!known.has(nameKey(p)) && (out.length || !(await maybeDir(root, p)))) out.push(p);
+    known.add(nameKey(p));
+  }
+  return out;
+}
+
+/** Is there anything in this folder? */
+export async function isEmptyDir(dir) {
+  try { for await (const name of dir.keys()) { void name; return false; } } catch (e) { throw fsErr(e, 'That folder'); }
+  return true;
+}
+
+/** Remove one folder, only while it is empty (never recursive: the browser refuses any other). False when it was not removed. */
+export async function removeEmptyDir(root, rel) {
+  const [parentRel, name] = splitRel(rel);
+  if (!name || isInTrash(rel)) return false;
+  try {
+    const parent = await maybeDir(root, parentRel);
+    const dir = parent && (await childHandle(parent, name, 'directory'));
+    if (!dir || !(await isEmptyDir(dir))) return false;
+    await parent.removeEntry(dir.name);
+    return true;
+  } catch { return false; }
+}
+
 /** Temp name for the two-step moves: hidden, ends in .tmp (the scan skips both), ≤ 255 UTF-8 bytes. `maxUnits`: at most
  *  this long (Windows path limit); the file's own name is what gets cut. */
 export function tempName(name, opId, maxUnits = Infinity) {

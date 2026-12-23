@@ -295,6 +295,9 @@ export function createFs(o) {
     } catch (e) { throw permErr(e, row.name || 'This file'); }
   }
 
+  /** The code projects the last scan found in a folder (contract CodeProject); null before the first one. */
+  const projects = (rootId) => { const s = scans.get(Number(rootId)); return s ? s.summary.projects || [] : null; };
+
   /** Move-destination tree (§6.2 listFolders): sub-folders of rel, minus exclusions and _Sift Trash. */
   async function listDir(rootId, rel = '') {
     const row = rootRow(rootId);
@@ -1017,7 +1020,7 @@ export function createFs(o) {
     for (const id of [...observers.keys()]) unwatch(id);
   }
 
-  return { getRootHandle, getFile, listDir, isSnapshotLive, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings,
+  return { getRootHandle, getFile, listDir, projects, isSnapshotLive, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings,
     listRoots, toRoot, rootRow, probe, startup, onFocus, idle, hold, close, reconcile, backfillQuickHashes,
     rootSkipSummary, scanPreview, settingsOf: (rootId) => rootSettings(rootRow(rootId)),
     scanning: () => [...scanning.entries()].map(([rootId, s]) => ({ rootId, found: s.found, ...(s.tally ? { skipped: s.tally.skipped(),

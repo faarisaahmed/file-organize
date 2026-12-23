@@ -119,6 +119,8 @@ export function createOrganizer(ctx, opts = {}) {
     maxOps: Number(C('limits.organizeMaxOps', 5000)), ttlSec: Number(C('limits.planTtlSec', 1800)),
     sensitive: settings()['privacy.sensitiveDefaults'] !== false,
     isApplying: (id) => busyWith(id),
+    shared: ctx.shared, rules: () => settings()['organize.rules'] || [],
+    projects: (id) => (ctx.fs && ctx.fs.projects ? ctx.fs.projects(id) : null),
   });
 
   function writable() {
@@ -317,6 +319,16 @@ export function createOrganizer(ctx, opts = {}) {
         applying = null;
         throw toSiftError(e);
       }
+    },
+
+    /** createFolder: plan and apply one new, empty folder (there is nothing to look over). -> {batchId, rootId, rel, name} */
+    async createFolder(rootId, rel, name) {
+      const p = await this.plan({ op: 'newFolder', dest: { rootId, rel }, name });
+      const { batchId, _done } = await this.apply(p.planId, p.planHash);
+      await _done;
+      const op = journal.ops(batchId)[0];
+      if (op.state !== 'done') throw new SiftError(op.error || ERR.IO, 'The folder could not be made.', { batchId });
+      return { batchId, rootId, rel: op.resultPath, name: op.resultPath.slice(op.resultPath.lastIndexOf('/') + 1) };
     },
 
     async listBatches(o) {

@@ -108,7 +108,7 @@ VALIDATORS: dict[str, Callable[[Any], bool]] = {
     "saved.seenAt": _seen_at,
     "ui.sidebar": lambda v: v in ("auto", "shown", "hidden"),
     "ui.sidebarCollapsed": lambda v: _str_list(v, 50, 64),
-    "organize.rules": lambda v: folders.valid_rules(v),
+    "organize.rules": folders.valid_rules,
 }
 assert set(VALIDATORS) == set(DEFAULTS)
 

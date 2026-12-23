@@ -339,6 +339,7 @@ def rank_destinations(feat: dict, found: list, totals: list, ctx: dict, limit: i
 
 MAX_RULES = 50
 MAX_AGE_DAYS = 36500
+KIND_GROUPS = ("photos", "videos", "audio", "documents", "code", "archives", "other")       # the groups of filetypes.json
 TEMPLATES = (None, "{yyyy}", "{yyyy}/{mm}")
 _RULE_KEYS = {"id", "name", "enabled", "match", "from", "dest", "template"}
 _MATCH_KEYS = {"kinds", "tags", "olderThanDays", "project"}
@@ -362,7 +363,7 @@ def _place(v: Any) -> bool:
             and isinstance(v.get("rel", ""), str) and len(v.get("rel", "")) <= 4096 and clean_rel(v.get("rel", "")) is not None)
 
 
-def rule_problem(r: Any, shared: Optional[dict] = None) -> Optional[str]:
+def rule_problem(r: Any) -> Optional[str]:
     """What is wrong with one rule, in words, or None. Rule: {id, name, enabled, match: {kinds?, tags?, olderThanDays?, project?},
     from?: {rootId, rel} | null, dest: {rootId, rel}, template?: '{yyyy}' | '{yyyy}/{mm}' | null}."""
     if not isinstance(r, dict) or not set(r) <= _RULE_KEYS:
@@ -376,7 +377,7 @@ def rule_problem(r: Any, shared: Optional[dict] = None) -> Optional[str]:
     m = r.get("match")
     if not isinstance(m, dict) or not set(m) <= _MATCH_KEYS or not m:
         return "a rule needs something to match: kinds, tags, olderThanDays or project"
-    if "kinds" in m and not (_texts(m["kinds"], 20, 40) and all(k in _shared.get(shared)["filetypes"]["groups"] for k in m["kinds"])):
+    if "kinds" in m and not (_texts(m["kinds"], 20, 40) and all(k in KIND_GROUPS for k in m["kinds"])):
         return "unknown file type"
     if "tags" in m and not _texts(m["tags"], 20, 40):
         return "tags must be a list of tag names"
@@ -397,9 +398,9 @@ def rule_problem(r: Any, shared: Optional[dict] = None) -> Optional[str]:
     return None
 
 
-def valid_rules(v: Any, shared: Optional[dict] = None) -> bool:
+def valid_rules(v: Any) -> bool:
     """The value of the setting organize.rules: at most 50 good rules with different ids."""
-    return (isinstance(v, list) and len(v) <= MAX_RULES and all(rule_problem(r, shared) is None for r in v)
+    return (isinstance(v, list) and len(v) <= MAX_RULES and all(rule_problem(r) is None for r in v)
             and len({r["id"] for r in v}) == len(v))
 
 

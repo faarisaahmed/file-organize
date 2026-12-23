@@ -15,7 +15,7 @@ test('stage registry: names, lanes and the fixed shape', () => {
 });
 
 test('worker handlers cover RPC_METHODS minus WEB_UNSUPPORTED exactly once', async () => {
-  const mods = await Promise.all(['core', 'organize', 'models'].map((m) => import(`../../../site/app/engine/web/handlers/${m}.js`)));
+  const mods = await Promise.all(['core', 'organize', 'folders', 'models'].map((m) => import(`../../../site/app/engine/web/handlers/${m}.js`)));
   const names = mods.flatMap((m) => Object.keys(m.handlers));
   assert.equal(new Set(names).size, names.length, 'duplicate handler');
   const want = RPC_METHODS.filter((m) => !WEB_UNSUPPORTED.includes(m));

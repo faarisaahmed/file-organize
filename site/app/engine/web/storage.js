@@ -14,6 +14,7 @@
 //                                                      APIs are window-only)
 // Never localStorage.clear(), never another cache, database or registration: the origin is shared (§10.9).
 import { ERR, NEVER_EXPORT_SETTINGS, SETTINGS_KEYS, SORT_VALUES, SiftError } from '../contract.js';
+import { validRules } from '../core/folders.js';
 import { IDB_NAME, idbGet } from './fs.js';
 
 /** sessionStorage key of boot.js's cross-origin-isolation reload guard (removed by the page half of the wipe). */
@@ -28,6 +29,7 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   // v2 (docs/V2-PLAN.md §7.1)
   'search.recent': Object.freeze([]), 'search.rememberRecent': true, 'search.meaning': true,
   'saved.seenAt': Object.freeze({}), 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': Object.freeze([]),
+  'organize.rules': Object.freeze([]),
 });
 /** Most queries kept in search.recent (constants recent.max). */
 export const RECENT_MAX = 20;
@@ -67,6 +69,7 @@ const VALIDATORS = {
   'saved.seenAt': seenAt,
   'ui.sidebar': (v) => ['auto', 'shown', 'hidden'].includes(v),
   'ui.sidebarCollapsed': (v) => strList(v, 50, 64),
+  'organize.rules': validRules,
 };
 
 /** Validate a settings patch (unknown keys and bad values -> E_BAD_REQUEST). */
@@ -103,7 +106,7 @@ function readPending(db) {
 const PENDING_DAYS = 30;
 const MAX_PENDING = 100000;
 // settings that describe the user's choices: exported in every document (same list as mac/sift/search/userdata.py).
-// Never NEVER_EXPORT_SETTINGS (search.recent, saved.seenAt: local history); the v2 keys are not exported yet.
+// Never NEVER_EXPORT_SETTINGS (local history; rules name folders by this device's ids); the v2 keys are not exported yet.
 export const EXPORT_SETTINGS = Object.freeze(['ui.sort', 'home.examplesDismissed', 'reading.ocrLanguages', 'reading.pauseOnBattery',
   'reading.videoTextAuto', 'privacy.sensitiveDefaults', 'helpers.cardDismissed', 'history.keepDays', 'backup.autoExport']);
 // applied on import where the current value is still the default (as on the Mac), except: reading.ocrLanguages (the

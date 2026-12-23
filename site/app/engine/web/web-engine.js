@@ -282,6 +282,12 @@ export class WebEngine {
     return this._call('applyPlan', [planId, planHash]);
   }
 
+  /** createFolder(rootId, rel, name) writes to the folder: readwrite is asked for here, inside the click. */
+  async createFolder(rootId, rel, name) {
+    await this._askReadwrite(await this._rootEntries([rootId]));
+    return this._call('createFolder', [rootId, rel ?? '', name]);
+  }
+
   /** emptySiftTrash(rootId) deletes inside the folder: readwrite is asked for here, inside the click. */
   async emptySiftTrash(rootId) {
     await this._askReadwrite(await this._rootEntries([rootId]));

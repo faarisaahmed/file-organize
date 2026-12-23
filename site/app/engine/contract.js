@@ -155,8 +155,9 @@ export const savedSort = (v) => (SORT_VALUES.includes(v) ? v : 'relevance');
  *  ones, {op:'sort', ruleIds:[...]} just those, {op:'sort', rules:[...]} tries rules that are not saved; each makes a plan of
  *  moves to look over and never more than that. Files already in the destination (or in a folder below it) stay, so running the
  *  rules again changes nothing. Files Sift keeps private are left alone, and so are files inside code projects unless the rule
- *  names the project (then all but its code). Warnings: 'sort_more', 'sort_folder_gone', 'sort_not_ready', 'sort_other_folder'
- *  (browser: files cannot move from one added folder to another).
+ *  names the project (then all but its code). Warnings: 'sort_more', 'sort_folder_gone', 'sort_not_ready'; browser only, where a
+ *  plan changes one added folder: 'sort_next_folder' (files of the other ones: run the rules again), 'sort_other_folder' (rules
+ *  with from and dest in different added folders).
  * @typedef {{id:string, name:string, enabled:boolean, match:{kinds?:string[], tags?:string[], olderThanDays?:number,
  *   project?:string}, from?:{rootId:number, rel:string}|null, dest:{rootId:number, rel:string},
  *   template?:'{yyyy}'|'{yyyy}/{mm}'|null}} SortRule

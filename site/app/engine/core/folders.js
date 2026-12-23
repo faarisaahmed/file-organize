@@ -316,6 +316,8 @@ export function rankDestinations(feat, found, totals, ctx, limit = 5) {
 
 export const MAX_RULES = 50;
 const MAX_AGE_DAYS = 36500;
+/** The groups of filetypes.json. */
+export const KIND_GROUPS = Object.freeze(['photos', 'videos', 'audio', 'documents', 'code', 'archives', 'other']);
 const TEMPLATES = [null, '{yyyy}', '{yyyy}/{mm}'];
 const RULE_KEYS = ['id', 'name', 'enabled', 'match', 'from', 'dest', 'template'];
 const MATCH_KEYS = ['kinds', 'tags', 'olderThanDays', 'project'];
@@ -329,14 +331,14 @@ const place = (v) => isObj(v) && only(v, ['rootId', 'rel']) && Number.isInteger(
 
 /** What is wrong with one rule, in words, or null. Rule: {id, name, enabled, match: {kinds?, tags?, olderThanDays?, project?},
  * from?: {rootId, rel} | null, dest: {rootId, rel}, template?: '{yyyy}' | '{yyyy}/{mm}' | null}. */
-export function ruleProblem(r, shared) {
+export function ruleProblem(r) {
   if (!isObj(r) || !only(r, RULE_KEYS)) return 'a rule is {id, name, enabled, match, from, dest, template}';
   if (typeof r.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(r.id)) return 'a rule needs an id';
   if (typeof r.name !== 'string' || cps(r.name).length > 80) return 'a rule needs a name of at most 80 characters';
   if (typeof r.enabled !== 'boolean') return 'enabled must be true or false';
   const m = r.match;
   if (!isObj(m) || !only(m, MATCH_KEYS) || !Object.keys(m).length) return 'a rule needs something to match: kinds, tags, olderThanDays or project';
-  if ('kinds' in m && !(texts(m.kinds, 20, 40) && m.kinds.every((k) => Object.hasOwn(shared.filetypes.groups, k)))) return 'unknown file type';
+  if ('kinds' in m && !(texts(m.kinds, 20, 40) && m.kinds.every((k) => KIND_GROUPS.includes(k)))) return 'unknown file type';
   if ('tags' in m && !texts(m.tags, 20, 40)) return 'tags must be a list of tag names';
   if ('olderThanDays' in m && !(Number.isInteger(m.olderThanDays) && m.olderThanDays >= 1 && m.olderThanDays <= MAX_AGE_DAYS)) {
     return 'olderThanDays must be a number of days';
@@ -351,8 +353,8 @@ export function ruleProblem(r, shared) {
 }
 
 /** The value of the setting organize.rules: at most 50 good rules with different ids. */
-export function validRules(v, shared) {
-  return Array.isArray(v) && v.length <= MAX_RULES && v.every((r) => ruleProblem(r, shared) === null) && new Set(v.map((r) => r.id)).size === v.length;
+export function validRules(v) {
+  return Array.isArray(v) && v.length <= MAX_RULES && v.every((r) => ruleProblem(r) === null) && new Set(v.map((r) => r.id)).size === v.length;
 }
 
 /** {rootId, rel} of the folder a rule looks in: `from`, else the whole added folder its destination is in. */

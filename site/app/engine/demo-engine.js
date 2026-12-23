@@ -13,6 +13,9 @@
 // on-screen text line up with what is drawn. The toolbar's "Sample library" chip (ui/views/topbar.js) reads
 // info.demo and info.examples. Adapted from FakeEngine in tests/web/lib.mjs (P00).
 import { SiftError, ERR, THUMB_SIZES } from './contract.js';
+import * as folders from './demo-folders.js';
+import { cleanFolderName, freeFolderName, validRules } from './core/folders.js';
+import { nameKey } from './core/naming.js';
 import { parsePeriod, bucket as dateBucket } from './core/dates.js';
 
 const DAY = 86400;
@@ -292,13 +295,14 @@ const DEFAULT_SETTINGS = {
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': true,
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
   'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': [],
+  'organize.rules': [],
 };
 const isStrings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const SETTING_CHECKS = {
   'ui.sort': (v) => SORT_VALUES.includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
   'log.level': (v) => ['debug', 'info', 'warning', 'error'].includes(v),
   'reading.ocrLanguages': (v) => Array.isArray(v) && v.length > 0 && v.length <= 20,
-  'search.recent': isStrings, 'ui.sidebarCollapsed': isStrings, 'saved.seenAt': (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v),
+  'organize.rules': validRules, 'search.recent': isStrings, 'ui.sidebarCollapsed': isStrings, 'saved.seenAt': (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v),
 };
 const MIME = { png: 'image/png', jpg: 'image/jpeg', heic: 'image/heic', psd: 'image/vnd.adobe.photoshop', pdf: 'application/pdf',
   m4a: 'audio/mp4', mp3: 'audio/mpeg', mov: 'video/quicktime', mp4: 'video/mp4', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -1069,6 +1073,35 @@ export class DemoEngine {
   }
   async pickDestination() { await this._enter('pickDestination'); return null; }
 
+  // ------------------------------------------------------------------ folders (demo-folders.js; new ones live in this tab only)
+  _dirs() { return (this.state.dirs ||= []); }
+  async browseFolder(rootId, rel) { await this._enter('browseFolder'); return folders.browse(this.state.files, this._root(rootId), rel, this._dirs()); }
+  async folderFiles(rootId, rel, opts) { await this._enter('folderFiles'); return folders.page(this.state.files, this._root(rootId), rel, opts, (f) => this._hit(f, null, 0)); }
+  async suggestDestinations(ids, opts) { await this._enter('suggestDestinations'); return folders.suggest(this.state.files, this.state.roots, ids, opts); }
+
+  _planNewFolder(req) {
+    const rel = folders.relArg(req.dest && req.dest.rel);
+    const root = this._root(req.dest && req.dest.rootId);
+    const want = cleanFolderName(req.name);
+    if (!want) throw this._err(ERR.BAD_REQUEST, 'Please give the folder a name.');
+    const v = folders.browse(this.state.files, root, rel, this._dirs());
+    if (!v.exists) throw this._err(ERR.NOT_FOUND, 'That folder isn\u2019t there now.', { rootId: root.id });
+    const here = this.state.files.filter((f) => f.relPath.slice(0, Math.max(0, f.relPath.lastIndexOf('/'))) === rel).map((f) => f.name);
+    const name = freeFolderName(want, new Set([...v.folders.map((f) => f.name), ...here].map(nameKey)));
+    const dst = rel ? `${rel}/${name}` : name;
+    return this._plan('newFolder', [{ seq: 1, id: null, kind: 'newFolder', src: rel ? `${rel}/${want}` : want, dst, displaySrc: want, displayDst: dst,
+      status: name === want ? 'ok' : 'renamed' }], [{ dir: dst, make: true }], { title: `New folder \u201c${name}\u201d` });
+  }
+
+  async createFolder(rootId, rel, name) {
+    await this._enter('createFolder');
+    const p = this._planNewFolder({ dest: { rootId, rel }, name });
+    const { batchId } = await this.applyPlan(p.planId, p.planHash);
+    const made = p.items[0].dst;
+    if (!this._dirs().includes(made)) await new Promise((done) => { const off = this.on('batch', (b) => { if (b.batchId === batchId && b.state === 'done') { off(); done(); } }); });
+    return { batchId, rootId, rel: made, name: made.slice(made.lastIndexOf('/') + 1) };
+  }
+
   // ------------------------------------------------------------------ search
   _filterOk(f, flt) {
     const v = fold(flt.value).trim();
@@ -1603,27 +1636,33 @@ export class DemoEngine {
   async planOrganize(req = {}) {
     await this._enter('planOrganize');
     const op = req.op || 'rename';
-    if (!['rename', 'move', 'trash', 'dedupe', 'undo'].includes(op)) throw this._err(ERR.BAD_REQUEST, 'bad op', { op });
+    if (!['rename', 'move', 'trash', 'dedupe', 'undo', 'newFolder', 'sort'].includes(op)) throw this._err(ERR.BAD_REQUEST, 'bad op', { op });
     if (op === 'undo') return this._planUndo(req.batchId);
+    if (op === 'newFolder') return this._planNewFolder(req);
+    const sorted = new Map(op === 'sort' ? folders.sortMoves(this.state.files, this.state.roots, req, this.state.settings['organize.rules'], Date.now() / 1000).map((m) => [m.id, m]) : []);
     const names = new Map(Array.isArray(req.items) ? req.items.map((i) => [Number(i.id), i.newName]) : Object.entries(req.names || {}).map(([k, v]) => [Number(k), v]));
     const keepOf = new Map(op === 'dedupe' ? this._dedupeIds(req).map((x) => [x.id, x.keep]) : []);
-    const ids = op === 'dedupe' ? [...keepOf.keys()] : op === 'rename' && Array.isArray(req.items) ? req.items.map((i) => i.id) : (req.ids || []);
+    const ids = op === 'sort' ? [...sorted.keys()] : op === 'dedupe' ? [...keepOf.keys()] : op === 'rename' && Array.isArray(req.items) ? req.items.map((i) => i.id) : (req.ids || []);
     if (op === 'move' && !(req.dest && (req.dest.path != null || req.dest.rel != null || typeof req.dest === 'string'))) throw this._err(ERR.BAD_REQUEST, 'move needs a destination');
     const taken = new Set(this.state.files.map((f) => fold(f.path)));
     const items = [], changes = [];
     for (const id of ids) {
       const f = this._get(id);
-      const item = { seq: items.length + 1, id: f.id, kind: op === 'dedupe' ? 'trash' : op, src: f.path, dst: null, displaySrc: f.relPath, displayDst: null, status: 'ok' };
-      if (op === 'rename' || op === 'move') {
+      const item = { seq: items.length + 1, id: f.id, kind: op === 'dedupe' ? 'trash' : op === 'sort' ? 'move' : op, src: f.path, dst: null, displaySrc: f.relPath, displayDst: null, status: 'ok' };
+      const auto = sorted.get(f.id);
+      if (auto) item.rule = auto.rule;
+      if (op === 'rename' || op === 'move' || auto) {
         let folder = f.folder, name = f.name;
         if (op === 'rename') {
           name = String(names.get(f.id) ?? (this._suggest(id).suggested || f.name)).normalize('NFC').trim().replace(/[/:\\]/g, '-');
           if (!name || name.startsWith('.')) { Object.assign(item, { status: 'skip', reason: 'Not a usable name' }); items.push(item); continue; }
           if (!/\.[^.]+$/.test(name)) name += `.${f.ext}`;
         } else {
-          const rel = String(req.dest.rel ?? req.dest.path ?? req.dest).replace(/^\/+|\/+$/g, '').replace(/^Sample files(?:\/|$)/, '');
+          const dest = auto || req.dest;
+          const template = auto ? auto.template : req.template;
+          const rel = String(dest.rel ?? dest.path ?? dest).replace(/^\/+|\/+$/g, '').replace(/^Sample files(?:\/|$)/, '');
           const d = new Date(f.date * 1000);
-          const sub = req.template ? `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}` : '';
+          const sub = template ? template.replace('{yyyy}', d.getFullYear()).replace('{mm}', String(d.getMonth() + 1).padStart(2, '0')) : '';
           folder = ['/Sample files', rel, sub].filter(Boolean).join('/');
         }
         let dst = `${folder}/${name}`;
@@ -1648,8 +1687,8 @@ export class DemoEngine {
     const n = live.length;
     const bytes = live.reduce((s, i) => s + ((this._any(i.id) || {}).size || 0), 0);
     const planId = 'P' + String(++this.seq).padStart(25, '0');
-    const verb = { rename: 'Rename', move: 'Move', trash: 'Move to Trash:', dedupe: 'Remove duplicates:', undo: 'Put back' }[op];
-    const plan = { planId, planHash: 'demo' + this.seq, op, title: `${verb} ${n} sample file${n === 1 ? '' : 's'}`, items,
+    const verb = { rename: 'Rename', move: 'Move', trash: 'Move to Trash:', dedupe: 'Remove duplicates:', undo: 'Put back', sort: 'Sort' }[op];
+    const plan = { planId, planHash: 'demo' + this.seq, op, title: extra.title || `${verb} ${n} sample file${n === 1 ? '' : 's'}`, items,
       totals: { count: n, bytes, skipped: items.length - n },
       warnings: op === 'undo' ? [] : [{ code: 'demo', message: 'Sample library: only this list changes, nothing on your computer.' }],
       expiresAt: Math.floor(Date.now() / 1000) + 900 };
@@ -1665,6 +1704,13 @@ export class DemoEngine {
     if (!b) throw this._err(ERR.NOT_FOUND, 'no such batch', { batchId });
     const items = [], changes = [];
     for (const c of b.canUndo ? [...b._done].reverse() : []) {
+      if (c.dir) {
+        const used = c.make && (this.state.files.some((f) => f.relPath.startsWith(`${c.dir}/`)) || this._dirs().some((d) => d.startsWith(`${c.dir}/`)));
+        items.push({ seq: items.length + 1, id: null, kind: c.make ? 'removeFolder' : 'newFolder', src: c.dir, dst: c.make ? null : c.dir, displaySrc: c.dir,
+          displayDst: c.make ? null : c.dir, status: used ? 'skip' : 'ok', ...(used ? { reason: 'not empty' } : {}) });
+        if (!used) changes.push({ dir: c.dir, make: !c.make });
+        continue;
+      }
       const f = this._any(c.id);
       if (!f) continue;
       const here = this.state.files.includes(f);
@@ -1677,6 +1723,11 @@ export class DemoEngine {
 
   /** Put a file where `to` says (null = the Trash) and return the step for the batch. */
   _step(change) {
+    if (change.dir) {
+      this.state.dirs = this._dirs().filter((d) => d !== change.dir);
+      if (change.make) this.state.dirs.push(change.dir);
+      return { dir: change.dir, make: change.make };
+    }
     const f = this._any(change.id);
     if (!f) return null;
     const from = this.state.files.includes(f) ? this._place(f) : null;
@@ -1719,7 +1770,7 @@ export class DemoEngine {
         if (src) Object.assign(src, { state: 'undone', undoneBy: batchId, canUndo: false });
         this._vocabCache = null;
         this.emit('batch', { batchId, state: 'done', done, total, failed: 0 });
-        this._library(changes.map((c) => c.id));
+        this._library(changes.map((c) => c.id).filter((id) => id != null));
       }
     };
     setTimeout(step, 40);
@@ -1738,7 +1789,7 @@ export class DemoEngine {
     if (!['undo', 'finish', 'leave'].includes(action)) throw this._err(ERR.BAD_REQUEST, 'bad action', { action });
     if (action !== 'undo') { if (action === 'leave') b.state = 'abandoned'; return null; }
     // undo: put the sample list back right away, then hand the UI an empty, already-done plan
-    for (const c of [...b._done].reverse()) this._step({ id: c.id, to: c.from });
+    for (const c of [...b._done].reverse()) this._step(c.dir ? { dir: c.dir, make: !c.make } : { id: c.id, to: c.from });
     Object.assign(b, { _done: [], canUndo: false, state: 'undone' });
     this._vocabCache = null;
     this._library(this.state.files.map((f) => f.id));

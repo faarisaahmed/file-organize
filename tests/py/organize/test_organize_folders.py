@@ -8,6 +8,7 @@ import pytest
 
 from org_helpers import listing, tree_hashes
 from sift import settings as settings_mod
+from sift.core import folders
 from sift.errors import SiftError
 from sift.rpc import folders as rpc_folders
 from sift.server import dispatch
@@ -161,7 +162,8 @@ def test_suggest_destinations_from_where_similar_files_are(env):
 
 
 # ------------------------------------------------------------------ auto-sort rules
-def test_rules_setting_is_validated():
+def test_rules_setting_is_validated(shared):
+    assert folders.KIND_GROUPS == tuple(shared["filetypes"]["groups"])
     assert settings_mod.validate({"organize.rules": [rule()]})
     for bad in ([{}], [rule(), rule()], [rule(rel="")], [rule(match={"kinds": ["x"]})], None):
         with pytest.raises(SiftError):

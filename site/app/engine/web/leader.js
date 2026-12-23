@@ -29,6 +29,7 @@ import { createRpc, withTransfer } from '../rpc.js';
 import { CAPABILITY_FLAGS, ERR, NO_CAPABILITIES, SiftError, toSiftError } from '../contract.js';
 import { handlers as coreHandlers } from './handlers/core.js';
 import * as organizeModule from './handlers/organize.js';
+import { handlers as folderHandlers } from './handlers/folders.js';
 import { handlers as modelHandlers } from './handlers/models.js';
 import { STAGES } from './stages/index.js';
 import { PROVIDERS } from './providers/index.js';
@@ -71,7 +72,7 @@ export function mergeHandlers(...tables) {
   return out;
 }
 
-export const HANDLERS = mergeHandlers(coreHandlers, organizeModule.handlers, modelHandlers);
+export const HANDLERS = mergeHandlers(coreHandlers, organizeModule.handlers, folderHandlers, modelHandlers);
 
 /**
  * Capabilities the worker can see (§6.5; the page adds the window-only ones, web-engine.js).

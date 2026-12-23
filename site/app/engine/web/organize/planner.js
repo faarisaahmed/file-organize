@@ -11,12 +11,15 @@
 // journal's post_json / pre_json instead.
 import { ERR, SiftError } from '../../contract.js';
 import { nameKey, sanitize, resolveConflict, expandTemplate, shortenName, windowsName, windowsPath, windowsProblems } from '../../core/naming.js';
+import { cleanFolderName, freeFolderName, joinBase, pickMoves, planRule, ruleProblem, ruleSource, validRules } from '../../core/folders.js';
 import { sha256Hex } from '../../core/sha256.js';
 import { WIN_MAX_PATH } from '../platform.js';
 import { RootFilter, feedFolders } from '../scan.js';
-import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, movedIdentity, isInTrash, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
+import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, movedIdentity, isInTrash, isEmptyDir, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
 
-export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
+export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo', 'newFolder', 'sort']);
+/** Ops on an empty folder (no file, no index row): made for the user, and removed again by the undo. */
+export const FOLDER_KINDS = Object.freeze(['newFolder', 'removeFolder']);
 export const TEMPLATES = Object.freeze(['{yyyy}/{mm}', '{yyyy}']);
 export const STRATEGIES = Object.freeze(['oldest', 'newest', 'notDownloads']);
 export const R_CHANGED = 'changed since, will not be undone';
@@ -35,6 +38,11 @@ export const MSG = Object.freeze({
   outside_root: "These files will leave Sift's search until you add that folder; their tags are kept and come back when you do.",
   large: 'This changes more than 1,000 files.',
   names_only: 'Some of these files are private (Sift keeps only their names).',
+  sort_more: 'More files match than Sift can move at once. Run the rules again after this.',
+  sort_next_folder: 'These files are in another added folder. The browser changes one folder at a time: run the rules again after this.',
+  sort_other_folder: 'Some rules were left out: in the browser, files can\u2019t move from one added folder to another.',
+  sort_folder_gone: 'Some rules were left out: one of their folders is not there.',
+  sort_not_ready: 'Some rules were left out: Sift has not finished looking through their folders.',
   windows_names: 'Some names were changed because Windows does not allow them. Each one says why.',
   windows_dates: 'On Windows the browser gives every file it moves or renames today\u2019s modified date and marks it as downloaded from the internet. Undo does not bring the old date back.',
 });
@@ -114,6 +122,11 @@ export function validateRequest(req) {
     ids(req.ids);
   } else if (req.op === 'dedupe') {
     if (!(isInt(req.keepId) || STRATEGIES.includes(req.strategy))) throw bad('dedupe needs keepId or strategy');
+  } else if (req.op === 'newFolder') {
+    if (!req.dest || !isInt(req.dest.rootId) || (req.dest.rel != null && typeof req.dest.rel !== 'string')) throw bad('newFolder needs dest: {rootId, rel}');
+    if (typeof req.name !== 'string') throw bad('Please give the folder a name.');
+  } else if (req.op === 'sort') {
+    if (req.ruleIds != null && !(Array.isArray(req.ruleIds) && req.ruleIds.every((i) => typeof i === 'string'))) throw bad('ruleIds must be a list of rule ids');
   } else if (req.op === 'undo') {
     if (typeof req.batchId !== 'string' || !req.batchId) throw bad('undo needs batchId');
   }
@@ -141,7 +154,7 @@ async function pool(list, n, fn) {
 
 /**
  * @param {object} env {db, journal, now, tz, maxOps, ttlSec, sensitive:boolean, roots:{row(id), handle(id)},
- *   isApplying(batchId), windows:boolean, pathLimit(rootId, {measure, guess})}
+ *   isApplying(batchId), rules() -> SortRule[], projects(rootId) -> CodeProject[]|null, shared, windows:boolean, pathLimit(rootId, {measure, guess})}
  * @param {object} req validated request
  * @param {object} [extra] {finishOf: batchRow} for recovery 'finish' plans
  * @returns {Promise<object>} PlanRec (internal; toJSON() gives the §6.1 Plan)
@@ -156,6 +169,7 @@ export async function buildPlan(env, req, extra = {}) {
   let continueBatch = null;
   let undoTitle = null;
   let keepSeqs = false;
+  const notes = [];                                   // more warnings: [code, count]
   const purge = [];                                   // trashed rows whose Sift Trash item is gone
 
   if (requestCount(req) > env.maxOps) {
@@ -172,7 +186,31 @@ export async function buildPlan(env, req, extra = {}) {
     return o;
   };
 
-  if (op === 'rename') {
+  const moveOp = (row, id, destRoot, destRel, template) => {
+    const o = fromRow(row, 'move', id);
+    if (row) {
+      o.folder = joinRel(destRel, template ? expandTemplate(template, row, env.tz, env.windows) : '');
+      o.want = row.name;
+      if (o.status === 'ok' && row.root_id !== destRoot) { o.status = 'skip'; o.reason = R_OTHER_ROOT; }
+    }
+    return o;
+  };
+
+  if (op === 'newFolder') {
+    rootId = req.dest.rootId;
+    env.roots.row(rootId);
+    const parent = cleanRel(req.dest.rel || '');
+    if (isInTrash(parent)) throw bad("Folders can't be made in _Sift Trash.");
+    const want = cleanFolderName(req.name, env.windows);
+    if (!want) throw bad('Please give the folder a name.');
+    ops.push({ kind: 'newFolder', fileId: null, rootId, src: joinRel(parent, want), folder: parent, want, pre: {}, status: 'ok', size: 0,
+      winNote: env.windows && want !== cleanFolderName(req.name) ? windowsNote(req.name.trim()) : '' });
+  } else if (op === 'sort') {
+    const s = sortMoves(env, req);
+    rootId = s.rootId;
+    notes.push(...s.notes);
+    for (const m of s.moves) ops.push({ ...moveOp(fileRow(m.id), m.id, m.rootId, m.rel, m.template), rule: m.rule });
+  } else if (op === 'rename') {
     for (const it of req.items) {
       const row = fileRow(it.id);
       const o = fromRow(row, 'rename', it.id);
@@ -201,16 +239,7 @@ export async function buildPlan(env, req, extra = {}) {
     env.roots.row(destRoot);                          // E_NOT_FOUND for an unknown root
     if (isInTrash(destRel)) throw bad("Files can't be moved into _Sift Trash; use Trash instead.");
     rootId = destRoot;
-    for (const id of req.ids) {
-      const row = fileRow(id);
-      const o = fromRow(row, 'move', id);
-      if (row) {
-        o.folder = joinRel(destRel, req.template ? expandTemplate(req.template, row, env.tz, env.windows) : '');
-        o.want = row.name;
-        if (o.status === 'ok' && row.root_id !== destRoot) { o.status = 'skip'; o.reason = R_OTHER_ROOT; }
-      }
-      ops.push(o);
-    }
+    for (const id of req.ids) ops.push(moveOp(fileRow(id), id, destRoot, destRel, req.template));
   } else if (op === 'trash') {
     for (const id of req.ids) ops.push(fromRow(fileRow(id), 'trash', id));
   } else if (op === 'dedupe') {
@@ -237,7 +266,7 @@ export async function buildPlan(env, req, extra = {}) {
         if (jo.state !== 'pending' && !atTemp) continue;
         const src = atTemp ? jo.tempPath : jo.src;
         const row = rowFor(jo, jo.src);
-        const [folder, want] = jo.kind === 'trash' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
+        const [folder, want] = jo.kind === 'trash' || jo.kind === 'removeFolder' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
         ops.push({ seq: jo.seq, kind: jo.kind, fileId: row ? row.id : jo.fileId, rootId: b.root_id, src, folder, want, pre: jo.pre,
           status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity), journalSeq: jo.seq,
           fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null });
@@ -246,16 +275,16 @@ export async function buildPlan(env, req, extra = {}) {
       if (b.state === 'undone' || env.journal.undoneBy(b.id)) throw new SiftError(ERR.CONFLICT, 'This change was already undone', { reason: 'already_undone' });
       undoOf = b.id;
       undoTitle = b.title;
-      const INV = { rename: 'rename', move: 'move', trash: 'restore', restore: 'trash' };
+      const INV = { rename: 'rename', move: 'move', trash: 'restore', restore: 'trash', newFolder: 'removeFolder', removeFolder: 'newFolder' };
       for (const jo of [...jops].reverse()) {
         const atTemp = jo.state === 'intent' && jo.error === 'at_temp' && jo.tempPath;
         if (jo.state !== 'done' && !atTemp) continue;
         const src = atTemp ? jo.tempPath : jo.resultPath;
         if (!src) continue;
         const row = rowFor(jo, atTemp ? jo.src : jo.resultPath);
-        const [folder, want] = splitRel(jo.src);
-        ops.push({ kind: INV[jo.kind], fileId: row ? row.id : null, rootId: b.root_id, src, folder: INV[jo.kind] === 'trash' ? null : folder,
-          want: INV[jo.kind] === 'trash' ? null : want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
+        const kind = INV[jo.kind];
+        const [folder, want] = kind === 'trash' || kind === 'removeFolder' ? [null, null] : splitRel(jo.src);
+        ops.push({ kind, fileId: row ? row.id : null, rootId: b.root_id, src, folder, want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
           size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity),
           origSeq: jo.seq, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
       }
@@ -286,7 +315,7 @@ export async function buildPlan(env, req, extra = {}) {
     const handle = await env.roots.handle(rootId);
     if (!handle) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
     // live (size, lastModified) of every source (§11.6: pre); undo/finish items must still be the file Sift left
-    await pool(runnable(), 16, async (o) => {
+    await pool(runnable().filter((o) => !FOLDER_KINDS.includes(o.kind)), 16, async (o) => {
       let st;
       try { st = await statAt(handle, o.src); } catch (e) {
         if (e && e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
@@ -330,7 +359,10 @@ export async function buildPlan(env, req, extra = {}) {
       // journal) still re-hashes against the kept file and writes the union (same place as the Mac's pre.keep)
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
-    await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { guess: undoOf == null && continueBatch == null }) } : null);
+    const limit = await env.pathLimit(rootId, { guess: undoOf == null && continueBatch == null });
+    for (const o of runnable()) if (FOLDER_KINDS.includes(o.kind)) await resolveFolder(handle, o, limit, rootId);
+    if (op === 'newFolder' && ops[0].dst == null) throw folderRefused(ops[0], rootId);
+    await resolveDestinations(handle, ops, op, env.windows ? { limit } : null);
     await markOutside(handle, ops, new RootFilter({ ...rootSettings(root), windows: Boolean(env.windows) }, env.sensitive, { rootName }));
   }
 
@@ -338,7 +370,7 @@ export async function buildPlan(env, req, extra = {}) {
   for (const o of ops) {
     const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(rel.split('/').length > 2 ? 2 : 1).join('/')}` : joinRel(rootName || '', rel));
     o.displaySrc = o.src ? show(o.src) : '(unknown file)';
-    if (o.kind === 'trash') o.displayDst = null;
+    if (o.kind === 'trash' || o.kind === 'removeFolder') o.displayDst = null;
     else o.displayDst = show(o.dst || (o.folder != null && o.want ? joinRel(o.folder, o.want) : null));
   }
   const run = runnable();
@@ -347,11 +379,13 @@ export async function buildPlan(env, req, extra = {}) {
   warn('outside_root', run.filter((o) => o.outsideRoot).length);
   warn('large', run.length > 1000 ? run.length : 0);
   warn('names_only', run.filter((o) => o.namesOnly).length);
-  warn('windows_dates', env.windows ? run.length : 0);
+  warn('windows_dates', env.windows ? run.filter((o) => !FOLDER_KINDS.includes(o.kind)).length : 0);
   warn('windows_names', run.filter((o) => o.winNote).length);
+  for (const [code, count] of notes) warn(code, count);
 
   const now = env.now();
-  const title = extra.finishOf ? `Finish \u201c${undoTitle}\u201d` : makeTitle(op, run.length, undoTitle);
+  const title = extra.finishOf ? `Finish \u201c${undoTitle}\u201d` : op === 'newFolder' ? `New folder \u201c${splitRel(ops[0].dst)[1]}\u201d`
+    : makeTitle(op, run.length, undoTitle);
   return {
     planId: null, planHash: planHash(op, ops), op, title, ops, warnings, rootId, undoOf, continueBatch, purge,
     createdAt: now, expiresAt: now + env.ttlSec,
@@ -374,8 +408,66 @@ function item(o) {
   const note = [o.note, o.status === 'skip' ? null : o.winNote].filter(Boolean).join(' ');
   if (note) d.note = note;
   if (o.winNote && o.status !== 'skip') d.changedForWindows = true;
+  if (o.rule) d.rule = o.rule;
   return d;
 }
+
+/**
+ * The auto-sort rules (core/folders.js) -> {rootId, moves, notes}. A browser plan changes one added folder: the one with the
+ * most files to move; `sort_next_folder` counts the files of the others.
+ */
+function sortMoves(env, req) {
+  let rules = req.rules;
+  if (rules == null) {
+    rules = env.rules().filter((r) => (req.ruleIds == null ? r.enabled : req.ruleIds.includes(r.id)));
+  } else if (!validRules(rules)) {
+    const why = Array.isArray(rules) ? rules.map((r) => ruleProblem(r)).find(Boolean) : null;
+    throw bad(why || 'rules must be a list of at most 50 rules with different ids');
+  }
+  const roots = new Map(env.db.all("SELECT id, name FROM roots WHERE kind = 'handle' AND state <> 'removed'").map((r) => [r.id, `/${r.name}`]));
+  const use = [], found = [], projects = {};
+  let gone = 0, unread = 0, across = 0;
+  for (const r of rules) {
+    const src = ruleSource(r);
+    if (!roots.has(src.rootId) || !roots.has(r.dest.rootId)) { gone++; continue; }
+    if (src.rootId !== r.dest.rootId) { across++; continue; }
+    const list = env.projects(src.rootId);
+    if (!list) { unread++; continue; }                 // not scanned yet: Sift does not know which folders are code projects
+    projects[src.rootId] = list;
+    use.push(r);
+    found.push(env.db.all(...planRule(r, joinBase(roots.get(src.rootId), src.rel), env.now(), env.shared)));
+  }
+  const got = pickMoves(use, found, Object.fromEntries(roots), projects, env.maxOps);
+  const by = new Map();
+  for (const m of got.moves) by.set(m.rootId, (by.get(m.rootId) || 0) + 1);
+  const best = [...by].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  const moves = best ? got.moves.filter((m) => m.rootId === best[0]) : [];
+  return { rootId: best ? best[0] : null, moves, notes: [['sort_more', got.more], ['sort_next_folder', got.moves.length - moves.length],
+    ['sort_other_folder', across], ['sort_folder_gone', gone], ['sort_not_ready', unread]] };
+}
+
+/** A new folder's free name, or whether the folder an undo would remove is still there and empty. */
+async function resolveFolder(handle, o, limit, rootId) {
+  try {
+    if (o.kind === 'removeFolder') {
+      const dir = await maybeDir(handle, o.src);
+      if (!dir) { o.status = 'skip'; o.reason = 'missing'; } else if (!(await isEmptyDir(dir))) { o.status = 'skip'; o.reason = 'not empty'; }
+      return;
+    }
+    if (!(await maybeDir(handle, o.folder))) { o.status = 'skip'; o.reason = 'the folder it was in is gone'; return; }
+    const name = freeFolderName(o.want, await listKeysAt(handle, o.folder));
+    const dst = joinRel(o.folder, name);
+    if (dst.length > limit - FOLDER_SPARE) { o.status = 'skip'; o.reason = R_TOO_LONG; return; }
+    o.dst = dst;
+    if (name !== o.want) o.status = 'renamed';
+  } catch (e) {
+    if (e && e.code === ERR.PERMISSION) throw new SiftError(ERR.PERMISSION, 'Reconnect the folder first.', { reason: 'needs_permission', rootId });
+    o.status = 'skip'; o.reason = R_UNREADABLE;
+  }
+}
+
+const folderRefused = (o, rootId) => (o.reason === R_TOO_LONG ? bad('The path of this folder would be too long for Windows.', { reason: 'path_too_long' })
+  : new SiftError(ERR.NOT_FOUND, 'That folder isn\u2019t there now.', { rootId }));
 
 /**
  * The destination root of a move with dest {path:'/<root name>/<rel>'}. Root names are unique in the browser (§5.1),
@@ -426,7 +518,7 @@ async function resolveDestinations(handle, ops, op, windows = null) {
     return folders.get(folder);
   };
   for (const o of [...ops].sort((a, b) => a.seq - b.seq)) {
-    if (o.status === 'skip' || o.kind === 'trash') continue;
+    if (o.status === 'skip' || o.kind === 'trash' || FOLDER_KINDS.includes(o.kind)) continue;
     const [srcFolder, srcName] = splitRel(o.fromTemp ? o.origSrc : o.src);
     if (windows) {
       const folder = await folderFor(o.folder);
@@ -471,7 +563,7 @@ async function resolveDestinations(handle, ops, op, windows = null) {
 async function markOutside(handle, ops, filter) {
   const fed = new Set();
   for (const o of ops) {
-    if (o.status === 'skip' || o.kind === 'trash' || !o.dst) continue;
+    if (o.status === 'skip' || o.kind === 'trash' || FOLDER_KINDS.includes(o.kind) || !o.dst) continue;
     const [folder] = splitRel(o.dst);
     if (!fed.has(folder)) { fed.add(folder); await feedFolders(handle, filter, folder); }
     o.outsideRoot = filter.classify(o.dst, false)[0] === 'skip';
