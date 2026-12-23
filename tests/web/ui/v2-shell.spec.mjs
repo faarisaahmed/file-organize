@@ -306,7 +306,7 @@ test('context menu per capability: Mac has every item, a browser snapshot only O
   await first.click({ button: 'right' });
   const menu = page.locator('.ctx-menu');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.menu-item:visible')).toHaveText([/^Open/, /Quick Look/, /Show in Finder/, /Tag…/, /Rename…/, /Move…/, /Move to Trash/,
+  await expect(menu.locator('.menu-item:visible')).toHaveText([/^Open(?! with)/, /^Open with$/, /Quick Look/, /Show in Finder/, /Tag…/, /Rename…/, /Move…/, /Move to Trash/,
     /Copy path/, /Show everything in/, /Find similar names/]);
   await expect(menu.locator('.menu-item').first()).toBeFocused();
   await menu.getByRole('menuitem', { name: /Tag…/ }).click();
