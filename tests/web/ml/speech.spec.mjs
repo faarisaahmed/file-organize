@@ -430,7 +430,10 @@ test.describe('speech helpers installed before Moonshine', () => {
   test.afterAll(async () => { if (context) await context.close(); if (env) await env.close(); });
 
   /** Put model files where the downloader of the earlier version left them. */
-  const seed = (id, names) => page.evaluate(async ([base, files]) => {
+  const seed = async (id, names) => { await copyModel(id, names); await quiet(); };
+  /** Chromium may still send a second request for a file just copied (seen 1 to 50 ms later, before Sift started): let it arrive before counting. */
+  const quiet = async () => { for (let n = -1; n !== env.srv.log.length;) { n = env.srv.log.length; await new Promise((ok) => { setTimeout(ok, 1000); }); } };
+  const copyModel = (id, names) => page.evaluate(async ([base, files]) => {
     const cache = await caches.open('sift-models-v1');
     for (const name of files) {
       const url = new URL(name, base).href;
