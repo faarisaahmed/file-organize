@@ -4,6 +4,9 @@
 // updates ("N new matches"), and the empty states: keep typing, nothing found, search failed.
 // Keys (list scope): ↓ ↑ move (a row of tiles in the grid, ← → one tile), Enter open, ⌘↵ reveal, S star, G list/grid.
 // ⌘A and ← → are the listbox's own keydown.
+// While a folder is open (result.folder) views/folders.js puts its subfolders into #results-lead, which scrolls with the
+// list; it answers 'sift:enter-folders' (detail {from: 'top'|'files'}) when the arrow keys get there. Rows and tiles can
+// be dragged onto folders and tags (views/folders/_drag.js).
 
 import { controller } from './preview/_search.js';
 import { plainWords, tokenize, stripScope, composeQ } from './preview/_query.js';
@@ -155,7 +158,8 @@ export function mount(ctx) {
   const list = h('div', {
     class: 'res-list', id: 'results-list', role: 'listbox', tabindex: '0', 'aria-label': 'Results', 'aria-multiselectable': 'true',
   }, spacer, layer, footer);
-  const scroller = h('div', { class: 'res-scroll' }, list);
+  const lead = h('div', { class: 'res-lead', id: 'results-lead' });
+  const scroller = h('div', { class: 'res-scroll' }, lead, list);
   const skeleton = h('div', { class: 'res-skel', 'aria-hidden': 'true', hidden: true });
   const empty = h('div', { class: 'res-empty empty', hidden: true });
   const error = h('div', { class: 'res-error empty', hidden: true });
@@ -197,6 +201,10 @@ export function mount(ctx) {
   /** The result on screen: none while the error is shown (the store still holds the one from before it). */
   const current = () => (failed ? null : store.get('result'));
   const hits = () => { const r = current(); return r ? r.hits : []; };
+  /** How far the list has scrolled past the subfolders above it. */
+  const listTop = () => Math.max(0, scroller.scrollTop - lead.offsetHeight);
+  const enterFolders = (from) => !lead.dispatchEvent(new CustomEvent('sift:enter-folders', { cancelable: true, detail: { from } }));
+  const canDrag = Boolean(globalThis.matchMedia && globalThis.matchMedia('(pointer: fine)').matches);
   const layout = () => store.get('layout') || 'list';
   const isGrid = () => layout() === 'grid';
   const visible = () => Boolean(String(store.get('q') || '').trim() || store.get('result'));
@@ -209,7 +217,11 @@ export function mount(ctx) {
   // ------------------------------------------------------------------ rows and tiles
   function metaLine(hit) {
     const parts = [];
+    const res = current();
+    const here = Boolean(res && res.folder && !res.folder.deep);        // every file is in the open folder: its size says more
+    if (here && fmt.bytes) parts.push(h('span', { class: 'hit-size' }, fmt.bytes(hit.size)));
     for (const f of rowFacts(hit, fmt)) {
+      if (here && f.kind === 'folder') continue;
       if (f.kind === 'folder') {
         const fb = h('button', { type: 'button', class: 'hit-folder', tabindex: '-1', title: `Show everything in ${f.text}`, 'data-folder': f.text }, f.text);
         fb.addEventListener('click', (ev) => { ev.stopPropagation(); ctl.addFilter(`in:"${f.text.replace(/"/g, '')}"`, `In ${f.text}`); });
@@ -304,7 +316,7 @@ export function mount(ctx) {
   function build(hit, i, terms) {
     const el = h('div', {
       class: isGrid() ? 'tile' : ['hit-row', !hit.reason && 'two'], role: 'option', id: `hit-${hit.id}`, 'data-id': String(hit.id), 'data-index': String(i),
-      'aria-label': accessibleName(hit), 'aria-selected': 'false',
+      'aria-label': accessibleName(hit), 'aria-selected': 'false', draggable: canDrag ? 'true' : null,
     }, isGrid() ? buildTile(hit, terms) : buildRow(hit, terms));
     el.__hit = hit;
     el.__layout = layout();
@@ -356,7 +368,7 @@ export function mount(ctx) {
     const res = current();
     measure();
     spacer.style.height = totalHeight(list_.length) + 'px';
-    const top = scroller.scrollTop;
+    const top = listTop();
     const viewH = scroller.clientHeight || 600;
     const [a, b] = windowRange(top, viewH, list_.length, layout(), grid.cols, grid.pitch);
     const [va, vb] = isGrid() ? windowRange(top, viewH, list_.length, 'grid', grid.cols, grid.pitch, 0) : [0, 0];
@@ -405,8 +417,8 @@ export function mount(ctx) {
     if (ctl.loadingMore) footer.appendChild(h('div', { class: 'res-loading muted' }, 'Loading more…'));
     else if (moreFailed && res.hits.length < res.total) {
       footer.appendChild(h('div', { class: 'res-loading muted' }, "Couldn't load more. ", h('button', { type: 'button', class: 'link', onclick: () => ctl.loadMore() }, 'Try again')));
-    } else if (res.hits.length >= ctl.timing.maxRows && res.total > res.hits.length) {
-      footer.appendChild(h('div', { class: 'res-cap muted' }, `${fmt.count(res.total)} matches. Add a word or a filter to narrow down.`));
+    } else if (res.hits.length >= ctl.maxRows && res.total > res.hits.length) {
+      footer.appendChild(h('div', { class: 'res-cap muted' }, `${fmt.count(res.total)} ${res.folder ? 'files' : 'matches'}. Add a word or a filter to narrow down.`));
     }
   }
 
@@ -439,7 +451,7 @@ export function mount(ctx) {
     const words = Boolean(res && res.terms && res.terms.length);
     const s = store.get('sort') || 'relevance';
     const def = SORTS.find((x) => x.id === s) || SORTS[0];
-    return { words, id: def.words && !words ? 'newest' : def.id };
+    return { words, id: def.words && !words ? (res && res.folder ? 'name' : 'newest') : def.id };
   }
 
   function countText(res) {
@@ -521,7 +533,7 @@ export function mount(ctx) {
 
   function renderEmpty(res) {
     dom.clear(empty);
-    const none = Boolean(res && res.total === 0);
+    const none = Boolean(res && res.total === 0 && !res.folder);       // an empty folder says so itself (views/folders.js)
     empty.hidden = !none;
     scroller.hidden = none || Boolean(failed);
     const typing = none && (namesOnly(res) || res.typing === true);
@@ -709,7 +721,7 @@ export function mount(ctx) {
   }
 
   function scrollIntoView(i) {
-    const top = isGrid() ? GRID_PAD_Y + Math.floor(i / grid.cols) * grid.pitch : LIST_PAD + i * PITCH;
+    const top = lead.offsetHeight + (isGrid() ? GRID_PAD_Y + Math.floor(i / grid.cols) * grid.pitch : LIST_PAD + i * PITCH);
     const pad = isGrid() ? GRID_PAD_Y : LIST_PAD;
     const hgt = isGrid() ? grid.tileH : ROW_H;
     const st = scroller.scrollTop; const vh = scroller.clientHeight;
@@ -771,6 +783,7 @@ export function mount(ctx) {
     }
   });
   if (root) root.addEventListener('sift:enter-list', (ev) => {
+    if (!(ev.detail && ev.detail.files) && enterFolders('top')) { ev.preventDefault(); return; }
     if (!hits().length) return;
     ev.preventDefault();
     list.focus({ preventScroll: true });
@@ -780,7 +793,7 @@ export function mount(ctx) {
     const st = scroller.scrollTop;
     renderWindow();
     const res = store.get('result');
-    if (res && st + scroller.clientHeight > totalHeight(res.hits.length) - PITCH * 4) ctl.loadMore();
+    if (res && listTop() + scroller.clientHeight > totalHeight(res.hits.length) - PITCH * 4) ctl.loadMore();
     if (st === 0 && lastScroll > 0 && store.get('newMatches')) ctl.applyNewMatches();
     lastScroll = st;
   }, { passive: true });
@@ -816,7 +829,7 @@ export function mount(ctx) {
   const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (visible()) reflow(); }, 40); };
   globalThis.addEventListener('resize', onResize);
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
-  if (ro) ro.observe(scroller);
+  if (ro) { ro.observe(scroller); ro.observe(lead); }
 
   const offs = [
     store.on('result', render), store.on('q', render), store.on('layout', () => { clearRows(); render(); if (active >= 0) { scrollIntoView(active); renderWindow(); } }),
@@ -864,6 +877,7 @@ export function mount(ctx) {
       if (ev && ownsArrows(ev.target)) return false;
       const step = isGrid() ? grid.cols : 1;
       const inp = document.getElementById('search-input');
+      if (active < step && enterFolders('files')) return true;
       if (active < step && inp) { inp.focus(); return true; }
       setActive(active - step);
       return true;

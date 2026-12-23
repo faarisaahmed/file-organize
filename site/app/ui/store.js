@@ -3,13 +3,15 @@
 // on(k, fn) -> unsubscribe.
 //
 // v2 keys: sidebar ('shown'|'hidden', the effective sidebar state, set by views/sidebar.js), palette (bool, the
-// search suggestion palette is open, W2-SEARCH), quicklook (FileId|null, W2-PREVIEW), firstRun (object|null,
-// W2-FIRSTRUN). `home` is set by ui/homedata.js. `popover` is {kind, anchor?, args?} with kind one of POPOVER_KINDS.
+// search suggestion palette is open, W2-SEARCH), quicklook (FileId|null, W2-PREVIEW), skips (rootId -> SkipSummary of the last scan, W4-SKIPS-UI), firstRun (object|null,
+// W2-FIRSTRUN), folder ({rootId, rel, name, query, deep, listing: FolderListing|null} | null, the folder the search is in:
+// set by the search controller, views/preview/_search.js). `home` is set by ui/homedata.js. `popover` is {kind, anchor?, args?} with kind one of POPOVER_KINDS.
 
 export const STORE_KEYS = Object.freeze([
   'q', 'pills', 'text', 'result', 'facets', 'newMatches', 'home', 'selection', 'previewId', 'layout', 'sort', 'back',
   'forward', 'sheet', 'sheetArgs', 'popover', 'toasts', 'info', 'queue', 'roots', 'models', 'notices', 'storage',
-  'settings', 'batch', 'update', 'libraryTick', 'backend', 'sidebar', 'palette', 'quicklook', 'firstRun',
+  'settings', 'batch', 'update', 'libraryTick', 'backend', 'sidebar', 'palette', 'quicklook', 'firstRun', 'skips',
+  'folder',
 ]);
 
 /** popover.kind values in use: v1 kinds plus 'context' (right-click menu), 'filterbar' (filter bar menus) and
@@ -22,7 +24,7 @@ function initial() {
     previewId: null, layout: 'list', sort: 'relevance', back: [], forward: [], sheet: null, sheetArgs: {},
     popover: null, toasts: [], info: null, queue: null, roots: [], models: [], notices: [], storage: null,
     settings: {}, batch: null, update: null, libraryTick: { n: 0, ids: null }, backend: 'ok',
-    sidebar: 'hidden', palette: false, quicklook: null, firstRun: null,
+    sidebar: 'hidden', palette: false, quicklook: null, firstRun: null, skips: {}, folder: null,
   };
 }
 

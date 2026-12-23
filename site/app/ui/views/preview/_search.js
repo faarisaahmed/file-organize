@@ -17,6 +17,11 @@
 // fresh search checks them. A submitted search that takes long (the meaning model still loads) shows the rows of the
 // plain search meanwhile. An answer never replaces that of a newer search.
 //
+// Folders (W4-FOLDERS-UI): a folder on screen is the query of its `in:` filter and nothing else, with store.folder set
+// ({rootId, rel, name, query, deep, listing}; openFolder below). Its files come from engine.folderFiles instead of a search:
+// the files directly in it, or with `deep` everything below. Words typed next to the filter search inside the folder; taking
+// them back shows the folder again, and store.folder goes when the filter goes. History entries carry the folder.
+//
 // result.typing (v2): true while the text is still being typed or has fewer than 3 characters. Views show "Keep
 // typing", never "Nothing contains", for such a result.
 
@@ -35,6 +40,10 @@ const SAVE_MS = 300;                  // changes to the current entry (layout, p
 const RECENT_MAX = 20;
 const KEPT_MAX = 12;                  // answers to typed searches that are kept (in memory only)
 const PEEK_MS = 200;                  // a submitted search that takes longer than this shows plain rows meanwhile
+const FOLDER_PAGE = 100;              // files of a folder per request
+const FOLDER_ROWS = 20000;            // and at most on screen: a folder is looked through to its end, not narrowed down
+const FOLDER_REFRESH = 1000;          // the first rows are read again when files change
+const FOLDER_REFRESH_MS = 1500;
 const RECENT_SETTLE_MS = 1500;        // a query that settled without Enter counts as a search after this long
 const GRID_GROUPS = new Set(['photos', 'videos']);
 const GRID_IS = new Set(['photo', 'screenshot', 'screen-recording']);
@@ -49,12 +58,20 @@ export function controller(ctx) {
 
 const isId = (v) => Number.isInteger(v) && v > 0;
 
+/** {rootId, rel, name, query, deep} from untrusted storage or a caller, or null. */
+export function cleanFolder(x) {
+  if (!x || typeof x !== 'object' || !isId(x.rootId) || typeof x.rel !== 'string' || typeof x.query !== 'string' || !/^in:\S/.test(x.query)) return null;
+  return { rootId: x.rootId, rel: x.rel.slice(0, 4096), name: String(x.name || '').slice(0, 300), query: x.query.slice(0, 4200), deep: x.deep === true };
+}
+const samePlace = (a, b) => Boolean(a && b) && a.rootId === b.rootId && a.rel === b.rel && Boolean(a.deep) === Boolean(b.deep);
+
 /** A history entry from untrusted storage (history.state, sessionStorage), or null. */
 export function cleanEntry(x) {
   if (!x || typeof x !== 'object' || typeof x.q !== 'string') return null;
   return {
     n: Number.isInteger(x.n) && x.n >= 0 ? x.n : 0, q: x.q.slice(0, 2000), sort: savedSort(x.sort),
     layout: x.layout === 'grid' ? 'grid' : 'list', previewId: isId(x.previewId) ? x.previewId : null, ...(x.all && !x.q.trim() ? { all: true } : {}),
+    ...(cleanFolder(x.folder) ? { folder: cleanFolder(x.folder) } : {}),
   };
 }
 
@@ -96,6 +113,9 @@ function createController(ctx) {
   let tripMs = 0;                     // how long typed searches take lately, there and back
   let shown = null;                   // {raw, res, mode}: the answer on screen as it came
   const kept = new Map();             // keptKey -> answer of a typed search, the oldest first
+  let opening = 0;                    // number of the newest openFolder: anything else the user asks for ends it
+  let folderLayout = 'grid';          // list or grid for folders, as last chosen in one
+  let folderTimer = null;
 
   function emit(type, data) { for (const fn of listeners) { try { fn(type, data); } catch (e) { console.warn(e); } } }
 
@@ -104,6 +124,66 @@ function createController(ctx) {
   function clearTimers() {
     clearTimeout(typingTimer); clearTimeout(settleTimer);
     typingTimer = null; settleTimer = null;
+    opening += 1;
+  }
+
+  // ---------------------------------------------------------------- folders
+  /** The open folder when `q` asks for it and nothing more, else null. */
+  const folderOn = (q = store.get('q')) => { const f = store.get('folder'); return f && normQuery(q) === normQuery(f.query) ? f : null; };
+  const holdsFolder = (q, f) => ` ${normQuery(q)} `.includes(` ${normQuery(f.query)} `);
+  store.on('q', (q) => { const f = store.get('folder'); if (f && !holdsFolder(q, f)) store.set({ folder: null }); });
+  const folderPill = (f) => provisionalPill(f.query, `In ${f.name}`);
+  const entryFolder = () => { const f = cleanFolder(store.get('folder')); return f ? { folder: f } : {}; };
+
+  /** One page of the open folder in the shape of a search result (result.folder tells the views). */
+  async function askFolder(f, q, { offset, limit }) {
+    const s = sortFor();
+    const p = await engine.folderFiles(f.rootId, f.rel, { sort: s === 'relevance' ? 'name' : s, offset, limit, ...(f.deep ? { deep: true } : {}) });
+    return { q, total: p.total, tier: 'ranked', hits: p.hits, offset, limit, chips: [], scope: null, warnings: [], terms: [], corrected: null,
+      didYouMean: null, pending: { text: 0, ocr: 0, speech: 0, video: 0 }, missing: [], tookMs: 0, folder: { rootId: f.rootId, rel: f.rel, deep: Boolean(f.deep) } };
+  }
+  const isGone = (e) => Boolean(e) && (e.code === ERR.NOT_FOUND || e.code === ERR.BAD_REQUEST);
+
+  /** Read the open folder's subfolders again. A folder that is gone gives way to the one it was in. */
+  async function readListing() {
+    const f = store.get('folder');
+    if (!f) return;
+    let listing = null; let gone = false;
+    try { listing = await engine.browseFolder(f.rootId, f.rel); gone = listing.exists === false && !listing.total; } catch (e) {
+      if (!isGone(e)) return;
+      gone = true;
+    }
+    const now = store.get('folder');
+    if (!samePlace(now, f)) return;
+    if (!gone) { store.set({ folder: { ...now, listing } }); return; }
+    if (f.rel && folderOn()) api.openFolder({ rootId: f.rootId, rel: f.rel.split('/').slice(0, -1).join('/') }, { push: false }).catch(() => api.goHome());
+    else if (folderOn()) api.goHome();
+  }
+
+  /** Files or folders changed while a folder is open: its rows and subfolders follow in place, as in a file manager. */
+  async function refreshFolder() {
+    const f = folderOn();
+    const res = store.get('result');
+    if (!f || !res || !res.folder) return;
+    readListing();
+    const depth = Math.min(FOLDER_REFRESH, Math.max(FOLDER_PAGE, res.hits.length));
+    let fresh = null;
+    try {
+      for (let offset = 0; offset < depth; offset += 200) {
+        const p = await askFolder(f, res.q, { offset, limit: Math.min(200, depth - offset) });
+        fresh = fresh ? { ...fresh, total: p.total, hits: [...fresh.hits, ...p.hits] } : p;
+        if (p.hits.length < Math.min(200, depth - offset)) break;
+      }
+    } catch { return; }                                      // the rows on screen stay; the listing says what is wrong
+    const now = store.get('result');
+    if (!samePlace(folderOn(), f) || !now || !samePlace(now.folder, f)) return;
+    const ids = new Set(fresh.hits.map((x) => x.id));
+    const more = fresh.hits.length >= fresh.total ? [] : now.hits.slice(depth).filter((x) => !ids.has(x.id));
+    const hits = [...fresh.hits, ...more].slice(0, fresh.total);
+    const left = new Set(hits.map((x) => x.id));
+    const gone = new Set(now.hits.filter((x) => !left.has(x.id)).map((x) => x.id));
+    store.set({ result: { ...now, hits, total: fresh.total, __derived: true } });
+    if (gone.size) dropFromSelection(gone);
   }
 
   // ---------------------------------------------------------------- timing and kept answers
@@ -137,7 +217,7 @@ function createController(ctx) {
   }
 
   function applyLayout(result) {
-    store.set({ layout: layoutOverride || autoLayout(result) });
+    store.set({ layout: layoutOverride || (result && result.folder ? folderLayout : autoLayout(result)) });
   }
 
   // ---------------------------------------------------------------- history (V2-PLAN §4.2)
@@ -191,7 +271,7 @@ function createController(ctx) {
     const e = cur();
     // Recents is always newest first; the next search goes back to the user's own order
     if (e.all && !entry.all) store.set({ sort: savedSort((store.get('settings') || {})['ui.sort']) });
-    const next = { sort: sortFor(), layout: 'list', previewId: null, ...entry };
+    const next = { sort: sortFor(), layout: 'list', previewId: null, ...entry, ...entryFolder() };
     if ((typed || field) && e.typed && isSameTyping(e.q, next.q)) {
       nav.list[nav.i] = { n: e.n, ...next, typed };
       publishNav();
@@ -326,7 +406,7 @@ function createController(ctx) {
    */
   function previewFor(res, mode, prefer) {
     const hits = (res && res.hits) || [];
-    if (!hits.length || !normQuery(store.get('q'))) return prefer != null && hits.some((x) => x.id === prefer) ? prefer : undefined;
+    if (!hits.length || !normQuery(store.get('q')) || res.folder) return prefer != null && hits.some((x) => x.id === prefer) ? prefer : undefined;
     const has = (id) => id != null && hits.some((x) => x.id === id);
     if (has(prefer)) return prefer;
     if (!isWide()) return undefined;
@@ -396,6 +476,14 @@ function createController(ctx) {
     let peek = null;
     onTheWay++;
     try {
+      const folder = folderOn(q);
+      if (folder) {
+        const res = await askFolder(folder, q, { offset: 0, limit: FOLDER_PAGE });
+        if (mine < shownRun || !samePlace(folderOn(), folder)) return null;
+        shownRun = mine;
+        applyResult(res, mode, opts.previewId);
+        return res;
+      }
       const o = { sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) };
       // 'ha' that only settled still matches the start of names; on Enter it is a word, and names only when no file has it
       const short = mode === 'submit' && isShortText(plainTextOf());
@@ -409,7 +497,7 @@ function createController(ctx) {
       }
       let res = await engine.search(q, { ...o, mode: short && opts.typed ? 'typing' : mode });
       if (short && !opts.typed && res.total === 0) res = await engine.search(q, { ...o, mode: 'typing' });
-      if (mine < shownRun) return null;                      // a newer search was faster
+      if (mine < shownRun || folderOn()) return null;        // a newer search was faster, or a folder is open now
       shownRun = mine;
       if (mode === 'typing') {
         const ms = performance.now() - t0;
@@ -486,7 +574,11 @@ function createController(ctx) {
     autoId = null;
     layoutOverride = entry.layout && (entry.q || entry.all) ? entry.layout : null;
     store.set({ popover: null, palette: false, quicklook: null });
-    store.set({ pills: [], text: entry.q, q: entry.q, sort: entry.sort || sortFor(), selection: new Set(), previewId: null });
+    const f = entry.folder && normQuery(entry.q).startsWith(normQuery(entry.folder.query)) ? entry.folder : null;
+    const text = f ? normQuery(entry.q).slice(normQuery(f.query).length).trim() : entry.q;
+    store.set({ folder: f ? { ...f, listing: null } : null, pills: f ? [folderPill(f)] : [], text, q: f ? composeQ([folderPill(f)], text) : entry.q,
+      sort: entry.sort || sortFor(), selection: new Set(), previewId: null });
+    if (f) readListing();
     if (!entry.q.trim() && !entry.all) {
       showHome();
       if (entry.previewId != null && isWide()) store.set({ previewId: entry.previewId });
@@ -524,7 +616,7 @@ function createController(ctx) {
       store.set({ text, q });
       const wait = typingWait();
       const go = () => { typingTimer = null; run('typing'); };
-      const old = kept.get(keptKey(q));
+      const old = folderOn(q) ? null : kept.get(keptKey(q));
       typingTimer = !old ? setTimeout(go, wait) : setTimeout(() => {
         typingTimer = setTimeout(go, wait);
         applyResult(old, 'typing');
@@ -558,6 +650,38 @@ function createController(ctx) {
       if (next.trim()) markSavedSeen(next, opts.savedId);
       return submit({ push: opts.push });
     },
+
+    /**
+     * Show a folder: its subfolders and its files. Rejects when the engine cannot list it. The listing comes first (it has
+     * the folder's query), so the page before stays until there is something to show.
+     */
+    async openFolder({ rootId, rel = '', deep = false }, opts = {}) {
+      const mine = ++opening;
+      const listing = await engine.browseFolder(rootId, rel);
+      if (mine !== opening) return null;
+      clearTimers();
+      noCorrect = false;
+      dismissed = null;
+      autoId = null;
+      if (opts.push !== false) nav.list[nav.i] = { ...cur(), typed: false };
+      const f = { rootId: listing.rootId, rel: listing.rel, name: listing.name, query: listing.query, deep: Boolean(deep), listing };
+      layoutOverride = null;
+      store.set({ popover: null, folder: f, pills: [folderPill(f)], text: '', q: f.query, selection: new Set(), previewId: null });
+      const p = submit({ push: opts.push });
+      if (cur().folder && !samePlace(cur().folder, f) && normQuery(cur().q) === normQuery(f.query)) patchEntry(entryFolder());
+      return p;
+    },
+    /** The open folder with only its own files, or with everything below it. */
+    setFolderDeep(deep) {
+      const f = folderOn();
+      if (!f || Boolean(f.deep) === Boolean(deep)) return null;
+      store.set({ folder: { ...f, deep: Boolean(deep) }, selection: new Set(), previewId: null });
+      patchEntry(entryFolder());
+      return run('submit');
+    },
+    refreshFolder,
+    /** The most rows the list on screen can grow to. */
+    get maxRows() { const r = store.get('result'); return r && r.folder ? FOLDER_ROWS : T.maxRows; },
 
     /** Append a filter as a pill and re-run (chip click, More filters, folder click). */
     addFilter(raw, label) {
@@ -605,6 +729,7 @@ function createController(ctx) {
     toggleLayout() {
       const next = store.get('layout') === 'grid' ? 'list' : 'grid';
       layoutOverride = next;
+      if (folderOn()) folderLayout = next;
       store.set({ layout: next });
       if (showsCurrent()) patchEntry({ layout: next });
     },
@@ -683,13 +808,14 @@ function createController(ctx) {
       const res = store.get('result');
       if (!res || loadingMore) return null;
       const have = res.hits.length;
-      const cap = Math.min(res.total, T.maxRows);
+      const folder = res.folder ? folderOn() : null;
+      const cap = Math.min(res.total, folder ? FOLDER_ROWS : T.maxRows);
       if (have >= cap) return null;
       loadingMore = true;
       emit('loading', true);
       try {
-        const limit = Math.min(T.pageSize, T.maxRows - have);
-        const more = await engine.search(res.q, { mode: modeOf(res), sort: sortFor(), offset: have, limit, channel: 'page', ...(noCorrect ? { noCorrect: true } : {}) });
+        const limit = folder ? FOLDER_PAGE : Math.min(T.pageSize, T.maxRows - have);
+        const more = folder ? await askFolder(folder, res.q, { offset: have, limit }) : await engine.search(res.q, { mode: modeOf(res), sort: sortFor(), offset: have, limit, channel: 'page', ...(noCorrect ? { noCorrect: true } : {}) });
         const cur = store.get('result');
         if (cur !== res) return null;                       // a newer result replaced it meanwhile
         const seen = new Set(cur.hits.map((x) => x.id));
@@ -721,6 +847,14 @@ function createController(ctx) {
       kept.clear();
       const res = store.get('result');
       if (!res) return;
+      if (res.folder) {
+        if (!folderTimer) {
+          const wait = Math.max(0, lastLiveAt + FOLDER_REFRESH_MS - Date.now());
+          folderTimer = setTimeout(() => { folderTimer = null; lastLiveAt = Date.now(); refreshFolder(); }, wait);
+        }
+        return;
+      }
+      if (store.get('folder')) readListing();
       if (base.touched) {
         if (Array.isArray(ids)) for (const id of ids) base.touched.add(id);
         else base.touched = null;
