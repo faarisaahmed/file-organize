@@ -2,7 +2,8 @@
 // <video> with poster = frame at the first hit and Sift's own player bar (ticks at the matches); a strip of up to 8 hit moments (frameUrl(id, t), 128 × 72); a timeline
 // mixing what was said and what was on screen. The element is always mounted: canPlayType() is wrong about QuickTime
 // in Chrome, so the "can't play" note (with the frame as a still) appears only on the element's error event. Long
-// browser videos without on-screen text get "Read on-screen text (≈ N min)". Seeks to a match start 2 s before it.
+// browser videos without on-screen text get "Read on-screen text (≈ N min)". Playing a match starts 2 s before it; the
+// still film of a match on screen stands at the match itself, so the words that were found are in the picture.
 // In Quick Look (api.large) only the player is shown, sized by api.fit(width, height).
 
 import { segmentRows, cantPlay, timeline, seek, firstHitT, hitTimes, player, PRE_ROLL } from './_media.js';
@@ -31,6 +32,13 @@ export function videoTextMinutes(durationSec, lim = {}) {
   const samples = Math.min(d, lim.videoMaxSamples || 1800);
   const ocr = Math.min(samples, lim.videoMaxOcr || 600);
   return Math.max(1, Math.round((samples * 0.1 + ocr * 1.5) / 60));
+}
+
+/** Where the film waits: at a match on screen, 2 s before one that is said. null: at the start. */
+export function cueTime(t, rows) {
+  if (t == null) return null;
+  const onScreen = (rows || []).some((r) => r.kind === 'ocr' && r.hit && Math.abs((r.t ?? 0) - t) < 0.5);
+  return Math.max(0, onScreen ? t : t - PRE_ROLL);
 }
 
 export async function render(api) {
@@ -148,7 +156,7 @@ export async function render(api) {
     }
   }
 
-  if (video && t0 != null) seek(video, Math.max(0, t0 - PRE_ROLL), false);
+  if (video && t0 != null) seek(video, cueTime(t0, rows), false);
 
   return {
     el: h('div', { class: 'pv-kind-video' }, parts),

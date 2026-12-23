@@ -173,6 +173,15 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .mini-code { font-family: var(--mono); }
 .mini-doc { padding: 10px var(--s3) 0; font-size: 8.5px; line-height: 1.6; }
 .mini-doc .mini-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a slide: whole, in the middle of the tile */
+.mini-slide {
+  top: 50%; left: 50%; right: auto; bottom: auto; width: min(84%, calc((var(--media-h, 132px) - 28px) * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; justify-content: center; padding: var(--s2) 14px; border-radius: var(--r-xs); font-size: 8.5px; line-height: 1.5;
+}
+.mini-slide.fade-in { animation-name: mini-slide-in; }
+@keyframes mini-slide-in { from { opacity: 0; } to { opacity: 1; } }
+.mini-slide .mini-line { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mini-slide .mini-line:first-child { color: var(--text); font-size: 11px; font-weight: var(--fw-semibold); line-height: 1.3; }
 .mini-doc .mini-line:first-child { color: var(--text); font-weight: var(--fw-semibold); }
 .tk-c { color: var(--syn-comment); } .tk-s { color: var(--syn-string); } .tk-n { color: var(--syn-number); } .tk-k { color: var(--syn-keyword); }
 .badge.tile-badge { position: absolute; right: var(--s2); bottom: var(--s2); background: var(--material-solid); box-shadow: var(--shadow-1); color: color-mix(in srgb, var(--k) 65%, var(--text)); font-family: var(--mono); }

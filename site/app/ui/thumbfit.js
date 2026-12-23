@@ -14,7 +14,8 @@
 //     true when the picture's outer ring is one plain, unsaturated colour (paper, a window or page background,
 //     a card on a plain table): a document-like picture. Photos have varied or coloured edges.
 //   isPage(hit) -> boolean                    documents whose thumbnail is a page render: shown as a page, not a photo
-//   miniMode(hit) -> 'code' | 'doc' | null    files whose tile shows the start of their text
+//   miniMode(hit) -> 'code' | 'doc' | 'slide' | null    files whose tile shows the start of their text
+//   firstSlide(text) -> string                the text of the first slide that has any, without its "# Slide 1" line
 //   miniLines(text) -> string[]               the first lines of a file for that tile
 //   miniTokens(line) -> [{text, cls}]         a light tint (comments, strings, numbers, keywords) for code lines
 import { isScreenshotName } from '../engine/core/categories.js';
@@ -77,10 +78,24 @@ const MINI_DOC = new Set(['text', 'document', 'ebook', 'email']);
 export const MINI_LINES = 10;
 export const MINI_CHARS = 600;
 
-/** How a file without a picture previews in the grid: its first lines as 'code' (mono) or 'doc', or null (kind tile). */
+/** How a file without a picture previews in the grid: its first lines as 'code' (mono) or 'doc', its first 'slide', or null (kind tile). */
 export function miniMode(hit) {
   if (!hit) return null;
-  return MINI_CODE.has(hit.kind) ? 'code' : MINI_DOC.has(hit.kind) ? 'doc' : null;
+  return MINI_CODE.has(hit.kind) ? 'code' : MINI_DOC.has(hit.kind) ? 'doc' : hit.kind === 'presentation' ? 'slide' : null;
+}
+
+/** The line that starts a slide in the text of a presentation ("# Slide 3", "# Slide 3: Plan"). */
+export const SLIDE_LINE = /^# (Slide \d+(?:: .*)?)$/;
+
+/** The text of the first slide that has any, without its "# Slide 1" line; a text without such lines is one slide. */
+export function firstSlide(text) {
+  let own = [];
+  for (const line of String(text || '').split('\n')) {
+    if (!SLIDE_LINE.test(line)) own.push(line);
+    else if (own.some((l) => l.trim())) break;
+    else own = [];
+  }
+  return own.join('\n').trim();
 }
 
 /** The first `lines` lines of `text` (at most `chars` characters): no leading blank lines, tabs as two spaces. */

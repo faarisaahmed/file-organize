@@ -1468,6 +1468,9 @@ def gen_fuse_cases(conn, db) -> list:
                    for n, i in enumerate(non[:12] + lex[3:6] + lex[:1])]
     photos = ids_of("SELECT id FROM files WHERE kind = 'image' AND status IN ('ok', 'offline') ORDER BY id LIMIT 20")
     looks = [{"id": i, "score": round(0.31 - n * 0.004, 6)} for n, i in enumerate(photos)]
+    dogs = [{"id": i, "score": round(0.3 - n * 0.004, 6)} for n, i in enumerate(
+        ids_of("SELECT f.id FROM files f JOIN doc_text d ON d.file_id = f.id WHERE f.kind = 'image' AND d.labels LIKE '%dog%' "
+               "AND f.status = 'ok' ORDER BY f.id DESC LIMIT 6"))]
     ocr_items = text_items("SELECT f.id, d.ocr AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.ocr <> '' "
                            "ORDER BY f.id DESC LIMIT 6", 6, "ocr")
     title_items = text_items("SELECT f.id, d.title AS t FROM files f JOIN doc_text d ON d.file_id = f.id WHERE d.title <> '' "
@@ -1493,6 +1496,7 @@ def gen_fuse_cases(conn, db) -> list:
         ("harbour on a zebraquux", {"limit": 50}, {"lists": [L(looks), M(ocr_items)]}),
         ("the ferry with a zebraquux", {"limit": 50}, {"lists": [M(ocr_items), L(looks)]}),
         ("on the quokkaflux", {}, {"lists": [L(looks[:3])]}),
+        ("dog on a zebraquux", {}, {"lists": [L(dogs)]}),      # the label "dog" gives way to the whole description
         ("inv", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
         ("pa", {"mode": "typing"}, {"lists": [M(meaning_inv)]}),
         ("invoice", {}, {"lists": [M(missing_item + meaning_inv[:3])]}),

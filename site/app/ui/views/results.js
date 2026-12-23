@@ -16,7 +16,7 @@ import {
 } from './preview/_common.js';
 import { centreMark, onlyName } from './preview/_inspector.js';
 import { badgeOf, langName, tintOf } from '../kinds.js';
-import { miniMode, miniLines, miniTokens, MINI_CHARS } from '../thumbfit.js';
+import { miniMode, miniLines, miniTokens, firstSlide, MINI_CHARS } from '../thumbfit.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds, waitingOnModel } from '../waiting.js';
 import { FILE_MANAGER } from '../words.js';
@@ -243,7 +243,7 @@ export function mount(ctx) {
     const snip = h('span', { class: 'hit-snippet' });
     if (r.kind === 'code') snip.appendChild(codeLine(engine, hit, terms));
     else {
-      dom.setMarkedHtml(snip, r.snippetHtml || '');
+      dom.setMarkedHtml(snip, fmt.reasonHtml(r));
       if (r.kind === 'filename') onlyName(snip, hit.name); else centreMark(snip, 28);      // one line: the match stays in sight
     }
     let more = null;
@@ -334,7 +334,7 @@ export function mount(ctx) {
     if (!mode) return;
     el.__mini = true;
     fileText(engine, hit.id, MINI_CHARS).then((text) => {
-      const lines = miniLines(text);
+      const lines = miniLines(mode === 'slide' ? firstSlide(text) : text);
       const box = el.querySelector('.thumb-l');
       if (!lines.length || !box || !el.isConnected) return;
       dom.clear(box);
@@ -503,6 +503,12 @@ export function mount(ctx) {
     ctl.setQuery(composeQ(store.get('pills'), next));
   }
 
+  /** A photo that looks like the whole search is a find, not a miss: say that first. */
+  function closestTitle(res) {
+    const looks = (res.hits || []).length > 0 && res.hits[0].reason && res.hits[0].reason.kind === 'looks';
+    return looks ? 'Photos that look like it, and files with some of the words:' : 'No file has all these words. Closest matches:';
+  }
+
   /** "No file has all these words. Closest matches:" and a chip per word that could go. */
   function renderClosest(res) {
     dom.clear(closest);
@@ -513,7 +519,7 @@ export function mount(ctx) {
     const typed = plainWords(store.get('text'));
     const telling = typed.filter((w) => used.has(w.toLowerCase()));
     const words = (missing.length ? missing : telling.length ? telling : typed).slice(0, 4);
-    closest.append(h('span', { class: 'res-closest-title' }, 'No file has all these words. Closest matches:'),
+    closest.append(h('span', { class: 'res-closest-title' }, closestTitle(res)),
       h('span', { class: 'res-closest-words' }, words.map((w) =>
         h('button', { type: 'button', class: 'chip', 'data-suggest': 'remove-word', 'data-word': w, onclick: () => dropWord(w) }, icon('x'), `Remove ${w}`))));
   }

@@ -4,10 +4,10 @@ import { cpToUtf16 } from '../engine/core/cp.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICONS_URL = new URL('./icons.svg', import.meta.url).href;
-/** Every symbol in ui/icons.svg (docs/V2-PLAN.md §3.3): the 51 v2 glyphs plus the v1 name 'wave' (= waveform). */
+/** Every symbol in ui/icons.svg (docs/V2-PLAN.md §3.3): the v2 glyphs plus the v1 name 'wave' (= waveform). */
 export const ICON_NAMES = Object.freeze(['search', 'filter', 'sliders', 'home', 'clock', 'photo', 'video', 'audio',
   'waveform', 'wave', 'doc', 'pdf', 'code', 'archive', 'email', 'sheet', 'slides', 'star', 'star-fill', 'tag', 'folder',
-  'folder-plus', 'stack', 'bookmark', 'sparkle', 'eye', 'text', 'pencil', 'volume', 'volume-off', 'fullscreen', 'trash', 'reveal', 'open', 'copy', 'undo', 'lock',
+  'folder-plus', 'stack', 'bookmark', 'sparkle', 'eye', 'text', 'title', 'pencil', 'volume', 'volume-off', 'fullscreen', 'trash', 'reveal', 'open', 'copy', 'undo', 'lock',
   'gear', 'sidebar', 'plus', 'x', 'check', 'chevron-left', 'chevron-right', 'chevron-down', 'chevron-up', 'more',
   'list', 'grid', 'play', 'pause', 'warning', 'offline', 'info', 'download', 'arrow-right',
   'desktop', 'documents', 'downloads', 'pictures', 'movies', 'music', 'drive']);

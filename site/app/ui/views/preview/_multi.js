@@ -3,7 +3,7 @@
 // actions. Details come from getFile() for up to MAX_READ files; a larger selection is summed over those.
 
 import { hitOf, summarise, splitTags } from './_inspector.js';
-import { thumbBox, act, toast } from './_common.js';
+import { thumbBox, fillThumb, act, toast } from './_common.js';
 import { BIN } from '../../words.js';
 
 const MAX_READ = 200;
@@ -19,6 +19,7 @@ export async function renderMulti(ctx, ids, { onTags } = {}) {
   const partialRead = ids.length > files.length;
   const stack = h('div', { class: 'pv-stack', 'aria-hidden': 'true' }, files.slice(0, 3).reverse().map((f, i, a) =>
     h('div', { class: `pv-stack-item at-${a.length - 1 - i}` }, thumbBox(engine, f, 512, 'thumb thumb-l'))));
+  requestAnimationFrame(() => { for (const b of stack.querySelectorAll('.thumb')) fillThumb(engine, b); });      // in the page by then
   const el = h('div', { class: 'pv-multi' }, stack,
     h('h2', { class: 'pv-title', id: 'pv-multi-title' }, s.title),
     h('p', { class: 'pv-multi-sum' }, `${partialRead ? 'More than ' : ''}${s.size}`, h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), s.kinds));

@@ -58,12 +58,24 @@ export async function run(t) {
     await page.waitForTimeout(1500);
     await t.shoot('multi-selection');
   });
+  await t.step('multi-photos', async () => {
+    await t.closeAll();
+    await t.search('type:photos');
+    const rows = page.locator('#results-list [role=option]');
+    await rows.nth(3).waitFor({ timeout: 15000 });
+    await rows.nth(0).click();
+    await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
+    await rows.nth(2).click({ modifiers: ['ControlOrMeta'] });
+    await ready('#view-preview .pv-stack img');
+    await t.shoot('multi-photos');
+  });
 
   for (const [name, q, rel, sel] of [
     ['quicklook-photo', 'wifi password', 'photos/IMG_4821.jpg', '.pv-box'],
     ['quicklook-pdf', 'security deposit', 'docs/Lease agreement - Draft 2.pdf', '.pv-box'],
     ['quicklook-code', 'parse invoice', 'code/parse_invoice.py', '.pv-code'],
     ['quicklook-audio', 'spare key', 'audio/Kitchen memo.m4a', '.pv-tick'],
+    ['quicklook-deck', 'type:presentation', 'docs/deck.pptx', '.pv-slide'],
     ['quicklook-video', 'disk quota', 'video/Screen Recording 2024-06-02.mov', 'video'],
   ]) {
     await t.step(name, async () => {

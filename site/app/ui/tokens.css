@@ -43,7 +43,7 @@
                     linear-gradient(180deg, #F2F2F5, #E9E9EE);
   --bg-sidebar: rgba(240,240,244,.66);          /* with --blur; fallback --bg-sidebar-solid */
   --bg-sidebar-solid: #EFEFF2;
-  --material: rgba(255,255,255,.80);            /* menus, popovers, palette, capsule, Quick Look chrome */
+  --material: rgba(255,255,255,.92);            /* menus, popovers, palette, capsule, Quick Look chrome */
   --material-solid: #FFFFFF;
   --blur: blur(28px) saturate(180%);
   --bg: #FFFFFF;                                /* content */
@@ -102,7 +102,7 @@
                       linear-gradient(180deg, #1B1B1E, #141416);
     --bg-sidebar: rgba(40,40,44,.62);
     --bg-sidebar-solid: #252527;
-    --material: rgba(44,44,48,.80);
+    --material: rgba(44,44,48,.90);
     --material-solid: #2A2A2D;
     --bg: #1C1C1E;
     --bg-pane: #202023;           /* raised above --bg, never below */

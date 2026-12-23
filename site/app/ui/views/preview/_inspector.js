@@ -142,7 +142,7 @@ export function wordRanges(line, words) {
 export function whyItem(ui, m, onPick, name = '') {
   const { h, dom, fmt } = ui;
   const snip = h('span', { class: 'pv-why-snip' });
-  dom.setMarkedHtml(snip, m.snippetHtml || '');
+  dom.setMarkedHtml(snip, fmt.reasonHtml(m));
   if (m.kind === 'filename') onlyName(snip, name); else centreMark(snip);
   return h('button', { type: 'button', class: ['pv-why-item', !snip.textContent.trim() && 'bare'], 'data-kind': m.kind, onclick: onPick },
     reasonIcon(m.kind, { class: 'pv-why-icon' }), h('span', { class: 'pv-why-label' }, fmt.reasonLead(m)), snip);

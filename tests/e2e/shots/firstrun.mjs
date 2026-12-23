@@ -65,6 +65,8 @@ export async function whileIndexing(t) {
 export async function run(t) {
   const { page } = t;
   await t.step('all-set', async () => {
+    // searches of the sets before this one count too, and the card leaves after five
+    await page.evaluate(async () => { localStorage.setItem('sift.searches', '0'); await globalThis.__sift.engine.setSettings({ 'search.recent': [] }); });
     await goHome(page);
     await page.locator('.home-first[data-phase="done"]').waitFor({ timeout: 15000 });
     await page.waitForTimeout(3000);
