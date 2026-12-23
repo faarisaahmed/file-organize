@@ -87,7 +87,7 @@ test('filters read from the text: types, tags, folders, languages, dates, marks,
 
 test('actions: only what the engine can do, found by their other names too', () => {
   expect(actionList({}).map((a) => a.id)).toEqual(['add-folder', 'duplicates', 'activity', 'settings', 'shortcuts', 'sidebar']);
-  expect(actionList({ renameFiles: true, organize: true }).map((a) => a.id)).toEqual(expect.arrayContaining(['names', 'undo']));
+  expect(actionList({ renameFiles: true, organize: true }).map((a) => a.id)).toEqual(expect.arrayContaining(['names', 'auto-sort', 'undo']));
   const all = actionList({ renameFiles: true, organize: true });
   expect(matchActions(all, 'rename').map((a) => a.id)).toEqual(['names']);
   expect(matchActions(all, 'pref').map((a) => a.id)).toEqual(['settings']);

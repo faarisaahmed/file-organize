@@ -424,13 +424,16 @@ export function mount(ctx) {
 
   function clearRows() { for (const el of rendered.values()) el.remove(); rendered.clear(); }
 
+  /** A folder whose files are on the way: views/folders.js shows its subfolders and says that it is loading. */
+  const folderWaits = () => { const f = store.get('folder'); return Boolean(f && f.listing && ctl.folderOpen()); };
+
   /** Placeholder rows while the first result of a query takes longer than 150 ms. */
   function renderSkeleton(on) {
     if (!on) { clearTimeout(skelTimer); skelTimer = null; skeleton.hidden = true; return; }
     if (skelTimer || !skeleton.hidden) return;
     skelTimer = setTimeout(() => {
       skelTimer = null;
-      if (store.get('result') || !visible() || !error.hidden) return;
+      if (store.get('result') || !visible() || !error.hidden || folderWaits()) return;
       if (!skeleton.firstChild) {
         for (let i = 0; i < 8; i++) {
           skeleton.appendChild(h('div', { class: 'skel-row' }, h('span', { class: 'skeleton skel-thumb' }),
@@ -631,7 +634,7 @@ export function mount(ctx) {
       }
     }
     res = current();
-    renderSkeleton(!res && !failed);
+    renderSkeleton(!res && !failed && !folderWaits());
     renderHead(res);
     renderNotice(res);
     renderClosest(res);
@@ -836,6 +839,7 @@ export function mount(ctx) {
     store.on('result', render), store.on('q', render), store.on('layout', () => { clearRows(); render(); if (active >= 0) { scrollIntoView(active); renderWindow(); } }),
     store.on('selection', () => renderWindow()), store.on('newMatches', renderNewPill), store.on('facets', () => { const r = current(); if (r && r.total === 0) renderEmpty(r); }),
     store.on('sort', () => renderHead(current())),
+    store.on('folder', () => { if (folderWaits()) renderSkeleton(false); }),
     store.on('queue', (q) => {
       // a model download finishing (or a stage starting again) changes which rows wait on a helper
       const key = Object.keys(waitingOnModel(q)).sort().join(',');

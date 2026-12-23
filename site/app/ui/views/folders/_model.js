@@ -10,6 +10,8 @@ export const dirOf = (rel) => { const i = String(rel || '').lastIndexOf('/'); re
 export const lastOf = (rel) => String(rel || '').slice(String(rel || '').lastIndexOf('/') + 1);
 export const nodeKey = (rootId, rel) => `${rootId}:${rel || ''}`;
 export const samePlace = (a, b) => Boolean(a && b) && a.rootId === b.rootId && (a.rel || '') === (b.rel || '');
+/** The same folder in the same mode ("This folder" or "All inside"): only then do rows belong to what is open. */
+export const sameView = (a, b) => samePlace(a, b) && Boolean(a.deep) === Boolean(b.deep);
 
 /** Roots that can be browsed, in the order the user added them. */
 export const shownRoots = (roots) => (roots || []).filter((r) => r && r.state !== 'removed');

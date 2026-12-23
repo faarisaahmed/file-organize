@@ -137,6 +137,46 @@ test('all files inside, sorting, back and forward', async () => {
   assert.equal(store.get('folder'), null);
 });
 
+test('a folder whose files take long: the rows before it go, a late answer of another mode is dropped, changes are not missed', async () => {
+  const { store, ctl, names, engine } = setup();
+  const ask = engine.folderFiles.bind(engine);
+  let slow = 0;
+  engine.folderFiles = async (...a) => { const ms = slow; const p = await ask(...a); if (ms) await nap(ms); return p; };
+  const seen = [];
+  store.on('result', (r) => seen.push(r && r.folder ? `${r.folder.rel}${r.folder.deep ? '/**' : ''}` : r));
+  await ctl.openFolder({ rootId: 1, rel: 'Desktop' });
+  await ctl.openFolder({ rootId: 1, rel: 'Pictures' });
+  assert.deepEqual(seen, ['Desktop', 'Pictures'], 'a fast engine: one page gives way to the next');
+  slow = 400;
+  const deep = ctl.setFolderDeep(true);
+  assert.equal(await ctl.loadMore(), null, 'no further rows of the page before');
+  await until(() => store.get('result') === null);
+  assert.equal(store.get('layout'), 'grid');
+  await deep;
+  assert.deepEqual(seen.slice(2), [null, 'Pictures/**']);
+  assert.equal(names().length, 2);
+  // sorting the open folder keeps its rows on screen until the new order is there
+  await ctl.setSort('largest');
+  assert.ok(!seen.slice(4).includes(null));
+  // "All inside" of another folder, and back before it answers
+  await ctl.openFolder({ rootId: 1, rel: 'Documents' });
+  const late = ctl.setFolderDeep(true);
+  slow = 0;
+  await ctl.setFolderDeep(false);
+  assert.equal(await late, null);
+  assert.equal(store.get('result').folder.deep, false);
+  assert.equal(store.get('result').total, 4);
+  // a file that goes while the first rows are on the way
+  slow = 300;
+  const opened = ctl.openFolder({ rootId: 1, rel: 'Desktop' });
+  await until(() => store.get('result') === null);
+  engine.state.files = engine.state.files.filter((f) => f.id !== 20);
+  ctl.libraryChanged();
+  await opened;
+  await until(() => store.get('result').total === 1);
+  ctl.goHome();
+});
+
 test('a saved search of a folder opens the folder; one that is gone stays a search', async () => {
   const { store, ctl, count } = setup();
   await ctl.setQuery('in:/Users/u/Code');

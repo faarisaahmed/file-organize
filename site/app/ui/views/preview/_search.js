@@ -30,7 +30,7 @@ import {
   composeQ, absorb, removePill, replacePill, provisionalPill, setScope, plainWords, isShortText, isSameTyping, normQuery,
   addRecent,
 } from './_query.js';
-import { folderFromQuery } from '../folders/_model.js';
+import { folderFromQuery, samePlace, sameView } from '../folders/_model.js';
 
 const DEFAULTS = { debounceMs: 120, settleMs: 600, liveRefreshMs: 5000, pageSize: 50, maxRows: 1000, facetsWaitMs: 300, gridShare: 0.8 };
 const BACK_MAX = 50;
@@ -45,6 +45,7 @@ const FOLDER_PAGE = 100;              // files of a folder per request
 const FOLDER_ROWS = 20000;            // and at most on screen: a folder is looked through to its end, not narrowed down
 const FOLDER_REFRESH = 1000;          // the first rows are read again when files change
 const FOLDER_REFRESH_MS = 1500;
+const FOLDER_WAIT_MS = 150;           // a folder whose files take longer gives up the rows of the page before (result null)
 const RECENT_SETTLE_MS = 1500;        // a query that settled without Enter counts as a search after this long
 const GRID_GROUPS = new Set(['photos', 'videos']);
 const GRID_IS = new Set(['photo', 'screenshot', 'screen-recording']);
@@ -64,7 +65,6 @@ export function cleanFolder(x) {
   if (!x || typeof x !== 'object' || !isId(x.rootId) || typeof x.rel !== 'string' || typeof x.query !== 'string' || !/^in:\S/.test(x.query)) return null;
   return { rootId: x.rootId, rel: x.rel.slice(0, 4096), name: String(x.name || '').slice(0, 300), query: x.query.slice(0, 4200), deep: x.deep === true };
 }
-const samePlace = (a, b) => Boolean(a && b) && a.rootId === b.rootId && a.rel === b.rel && Boolean(a.deep) === Boolean(b.deep);
 
 /** A history entry from untrusted storage (history.state, sessionStorage), or null. */
 export function cleanEntry(x) {
@@ -117,6 +117,7 @@ function createController(ctx) {
   let opening = 0;                    // number of the newest openFolder: anything else the user asks for ends it
   let folderLayout = 'grid';          // list or grid for folders, as last chosen in one
   let folderTimer = null;
+  let folderMissed = false;           // files changed while the first rows of the open folder were on the way
 
   function emit(type, data) { for (const fn of listeners) { try { fn(type, data); } catch (e) { console.warn(e); } } }
 
@@ -155,7 +156,7 @@ function createController(ctx) {
       gone = true;
     }
     const now = store.get('folder');
-    if (!samePlace(now, f)) return;
+    if (!samePlace(now, f)) return;                          // one level is the same with and without `deep`
     if (!gone) { store.set({ folder: { ...now, listing } }); return; }
     if (f.rel && folderOn()) api.openFolder({ rootId: f.rootId, rel: f.rel.split('/').slice(0, -1).join('/') }, { push: false }).catch(() => api.goHome());
     else if (folderOn()) api.goHome();
@@ -165,8 +166,9 @@ function createController(ctx) {
   async function refreshFolder() {
     const f = folderOn();
     const res = store.get('result');
-    if (!f || !res || !res.folder) return;
+    if (!f) return;
     readListing();
+    if (!res || !sameView(res.folder, f)) { folderMissed = true; return; }      // its first rows are on the way: look again then
     const depth = Math.min(FOLDER_REFRESH, Math.max(FOLDER_PAGE, res.hits.length));
     let fresh = null;
     try {
@@ -177,7 +179,7 @@ function createController(ctx) {
       }
     } catch { return; }                                      // the rows on screen stay; the listing says what is wrong
     const now = store.get('result');
-    if (!samePlace(folderOn(), f) || !now || !samePlace(now.folder, f)) return;
+    if (!sameView(folderOn(), f) || !now || !sameView(now.folder, f)) return;
     const ids = new Set(fresh.hits.map((x) => x.id));
     const more = fresh.hits.length >= fresh.total ? [] : now.hits.slice(depth).filter((x) => !ids.has(x.id));
     // rows that say the same stay the same objects: the list does not build them again under the pointer or a drag
@@ -479,14 +481,19 @@ function createController(ctx) {
     const key = keptKey(q);
     const t0 = performance.now();
     let peek = null;
+    let waiting = null;
     onTheWay++;
     try {
       const folder = folderOn(q);
       if (folder) {
+        const mineStill = () => mine >= shownRun && sameView(folderOn(), folder);
+        const shows = () => { const r = store.get('result'); return Boolean(r) && sameView(r.folder, folder); };
+        if (!shows()) waiting = setTimeout(() => { if (mine === runs && mineStill() && !shows()) { store.set({ result: null }); applyLayout({ folder }); } }, FOLDER_WAIT_MS);
         const res = await askFolder(folder, q, { offset: 0, limit: FOLDER_PAGE });
-        if (mine < shownRun || !samePlace(folderOn(), folder)) return null;
+        if (!mineStill()) return null;
         shownRun = mine;
         applyResult(res, mode, opts.previewId);
+        if (folderMissed) { folderMissed = false; refreshFolder(); }
         return res;
       }
       const o = { sort: sortFor(), offset: 0, limit: T.pageSize, channel: 'main', ...(noCorrect ? { noCorrect: true } : {}) };
@@ -520,6 +527,7 @@ function createController(ctx) {
       return null;
     } finally {
       onTheWay--;
+      clearTimeout(waiting);
       clearTimeout(peek);
       peek = null;
     }
@@ -689,7 +697,7 @@ function createController(ctx) {
       store.set({ popover: null, folder: f, pills, text, q: composeQ(pills, text), selection: new Set(), previewId: null });
       markSavedSeen(f.query, opts.savedId);
       const p = submit({ push: opts.push });
-      if (cur().folder && !samePlace(cur().folder, f) && normQuery(cur().q) === normQuery(f.query)) patchEntry(entryFolder());
+      if (cur().folder && !sameView(cur().folder, f) && normQuery(cur().q) === normQuery(f.query)) patchEntry(entryFolder());
       return p;
     },
     /** The open folder with only its own files, or with everything below it. */
@@ -832,6 +840,7 @@ function createController(ctx) {
       if (!res || loadingMore) return null;
       const have = res.hits.length;
       const folder = res.folder ? folderOn() : null;
+      if (res.folder && !sameView(res.folder, folder)) return null;      // another folder is open: its rows are on the way
       const cap = Math.min(res.total, folder ? FOLDER_ROWS : T.maxRows);
       if (have >= cap) return null;
       loadingMore = true;
@@ -869,7 +878,7 @@ function createController(ctx) {
     libraryChanged(ids) {
       kept.clear();
       const res = store.get('result');
-      if (!res) return;
+      if (!res) { if (folderOn()) folderMissed = true; return; }
       if (res.folder) {
         if (!folderTimer) {
           const wait = Math.max(0, lastLiveAt + FOLDER_REFRESH_MS - Date.now());

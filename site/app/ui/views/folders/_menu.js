@@ -26,13 +26,20 @@ async function skipFolder(ctx, place) {
   pushToast(store, `Sift leaves out “${lastOf(place.rel)}” from now on. The files stay where they are.`, { label: 'Undo', run: () => set(old) });
 }
 
-/** place: {rootId, rel, name}. here: the folder is the one on screen (its own "Open" is left out). */
-export function folderMenu(ctx, place, anchor, { here = false, alignRight = false } = {}) {
+/**
+ * place: {rootId, rel, name}. here: the folder is the one on screen (its own "Open" is left out). modes: also offer "This
+ * folder" and "All inside" (place.deep says which is on), for a path bar without room for that control.
+ */
+export function folderMenu(ctx, place, anchor, { here = false, modes = false, alignRight = false } = {}) {
   const { engine, store, actions } = ctx;
   const caps = engine.capabilities || {};
   const root = (store.get('roots') || []).find((r) => r.id === place.rootId) || {};
   const top = !place.rel;
+  const mode = (deep) => () => controller(ctx).setFolderDeep(deep);
   return menu(anchor, [
+    { label: 'Files in this folder', checked: !place.deep, hidden: !modes, run: mode(false) },
+    { label: 'All files inside', checked: Boolean(place.deep), hidden: !modes, run: mode(true) },
+    ...(modes ? ['sep'] : []),
     { label: 'Open', icon: 'folder', hidden: here, run: () => openPlace(ctx, place) },
     { label: 'Show all files inside', icon: 'stack', hidden: here, run: () => openPlace(ctx, { ...place, deep: true }) },
     { label: 'New folder…', icon: 'folder-plus', hidden: !canOrganize(ctx), key: here ? 'N' : '', run: () => askNewFolder(ctx, place, anchor) },

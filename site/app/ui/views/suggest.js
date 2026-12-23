@@ -153,6 +153,7 @@ export function actionList(caps = {}, { recent = 0, installable = false } = {}) 
     { id: 'add-folder', label: 'Add folder', icon: 'folder-plus', words: 'new choose open scan' },
     { id: 'duplicates', label: 'Find duplicates', icon: 'copy', words: 'same copies clean dedupe' },
     { id: 'names', label: 'Suggest names for unclear files', icon: 'sparkle', cap: 'renameFiles', words: 'rename readable title' },
+    { id: 'auto-sort', label: 'Auto-sort files into folders', icon: 'folder', cap: 'organize', words: 'rules tidy organize clean move autosort' },
     { id: 'undo', label: 'Undo last change', icon: 'undo', cap: 'organize', key: `${mod}Z`, words: 'revert back' },
     { id: 'activity', label: 'Activity', icon: 'clock', words: 'progress status reading errors' },
     { id: 'settings', label: 'Settings', icon: 'gear', key: `${mod},`, words: 'preferences options privacy' },
@@ -314,6 +315,7 @@ export function mount(ctx) {
       store.set({ selection: new Set(ids) });
       act(ctx, 'rename', ids);
     },
+    'auto-sort': () => act(ctx, 'openSheet', 'rules', {}),
     undo: () => act(ctx, 'undoLast'),
     activity: () => act(ctx, 'openSheet', 'activity'),
     settings: () => act(ctx, 'openSheet', 'settings'),

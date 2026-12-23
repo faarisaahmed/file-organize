@@ -10,7 +10,7 @@
 import { controller } from './preview/_search.js';
 import { menu, thumbBox, fillThumb } from './preview/_common.js';
 import { bind, errorText, pushToast, quiet } from './toasts.js';
-import { crumbsOf, dirOf, foldCrumbs, folderSub, rootNote, samePlace } from './folders/_model.js';
+import { crumbsOf, dirOf, foldCrumbs, folderSub, rootNote, samePlace, sameView } from './folders/_model.js';
 import { askNewFolder, bindNewFolder, folderMenu, openPlace, whenMade } from './folders/_menu.js';
 import { dragSource, dropTargets } from './folders/_drag.js';
 import { bindRules } from './folders/_rules.js';
@@ -56,7 +56,7 @@ export function mount(ctx) {
   hereBtn.addEventListener('click', () => ctl.setFolderDeep(false));
   allBtn.addEventListener('click', () => ctl.setFolderDeep(true));
   newBtn.addEventListener('click', () => { const f = store.get('folder'); if (f) askNewFolder(ctx, f, newBtn); });
-  moreBtn.addEventListener('click', () => { const f = store.get('folder'); if (f) folderMenu(ctx, f, moreBtn, { here: true, alignRight: true }); });
+  moreBtn.addEventListener('click', () => { const f = store.get('folder'); if (f) folderMenu(ctx, f, moreBtn, { here: true, modes: !seg.hidden && !seg.offsetWidth, alignRight: true }); });
 
   const visit = (place) => openPlace(ctx, place, { keep: !browsing() });
   function goUp() {
@@ -181,8 +181,9 @@ export function mount(ctx) {
     if (io) io.disconnect();
     dom.clear(lead);
     const res = store.get('result');
-    const page = res && res.folder ? res : null;
-    if (!l || !page) return;
+    if (!l || (res && !res.folder)) return;                 // the page before stays until there is something to show
+    // only rows of this folder in this mode say how many files it has, or that it has none
+    const page = res && sameView(res.folder, f) ? res : null;
     const folders = f.deep ? [] : l.folders.map((x) => ({ ...x, rootId: f.rootId }));
     if (folders.length) {
       if (wantFocus !== null) limit = Math.max(limit, folders.findIndex((x) => x.rel === wantFocus) + 1);      // it may be far down
@@ -200,13 +201,28 @@ export function mount(ctx) {
       at.tabIndex = 0;
       if (wantFocus !== null && focusTile(wantFocus)) wantFocus = null;
       else if (had != null) at.focus({ preventScroll: true });
-      if (page.total) lead.append(h('h2', { class: 'side-label fv-label is-files' }, fmt.plural(page.total, 'file')));
+      const none = page ? !page.total : !res && !f.deep && l.files === 0;       // the listing knows that there is nothing to wait for
+      if (!page && !none) { if (!res) lead.append(loading(f)); }
+      else if (!none) lead.append(h('h2', { class: 'side-label fv-label is-files' }, fmt.plural(page.total, 'file')));
       else if (l.total) {
         const all = h('button', { type: 'button', class: 'link' }, `Show ${l.total === 1 ? 'the 1 file' : `all ${fmt.count(l.total)} files`} inside`);
-        all.addEventListener('click', () => ctl.setFolderDeep(true));
+        all.addEventListener('click', () => {
+          ctl.setFolderDeep(true);                          // takes this button away: the focus goes to what switches back
+          if (document.activeElement === document.body) (allBtn.offsetWidth ? allBtn : moreBtn).focus({ preventScroll: true });
+        });
         lead.append(h('p', { class: 'fv-none' }, 'No files directly in this folder. ', all));
       }
-    } else if (!page.total) lead.append(emptyFolder(f));
+    } else if (!page) { if (!res) lead.append(loading(f)); }
+    else if (!page.total) lead.append(emptyFolder(f));
+  }
+
+  /** In the place of files that take a while (the controller gives up the rows of the page before then). */
+  function loading(f) {
+    const n = f.deep ? f.listing.total : f.listing.files;   // counted with the folders
+    const grid = store.get('layout') === 'grid';
+    return h('div', { class: 'fv-wait' },
+      h('p', { class: 'fv-wait-text', role: 'status' }, h('span', { class: 'fb-spin', 'aria-hidden': 'true' }), n > 1 ? `Loading ${fmt.count(n)} files…` : 'Loading files…'),
+      h('div', { class: ['fv-wait-files', grid && 'is-grid'], 'aria-hidden': 'true' }, Array.from({ length: grid ? 12 : 6 }, () => h('span', { class: 'skeleton' }))));
   }
 
   function emptyFolder(f) {
@@ -306,6 +322,7 @@ export function mount(ctx) {
     store.on('folder', () => { renderBar(); renderLead(); }),
     store.on('q', () => { renderBar(); renderLead(); }),
     store.on('result', (v, old) => { if (!v || !old || v.folder !== old.folder || v.total !== old.total) { renderBar(); renderLead(); } }),
+    store.on('layout', () => { if (lead.querySelector('.fv-wait')) renderLead(); }),
     store.on('roots', () => { renderBar(); if (lead.querySelector('.fv-empty')) renderLead(); }),
     store.on('queue', () => { const f = store.get('folder'); if (f) renderNote(rootOf(f)); }),
     keys.register('Mod+ArrowUp', (ev) => {

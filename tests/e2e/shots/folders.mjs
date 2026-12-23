@@ -29,6 +29,28 @@ export async function run(t) {
     await page.evaluate(() => globalThis.__sift.store.set({ layout: 'list' })); await settle(); await t.shoot('folder-list', { themes: ['light'] });
     await open(withFolders, true); await settle(); await t.shoot('folder-deep', { themes: ['light'] });
   });
+  await t.step('loading', async () => {
+    // a library so large that the files of a folder take a while
+    await quiet(); await open(withFolders); await settle();
+    await page.evaluate(() => { const e = globalThis.__sift.engine; const ask = e.folderFiles; globalThis.__ask = ask; e.folderFiles = async (...a) => { await new Promise((r) => { globalThis.__go = [...(globalThis.__go || []), r]; }); return ask.apply(e, a); }; });
+    const go = () => page.evaluate(() => { globalThis.__sift.engine.folderFiles = globalThis.__ask; for (const f of globalThis.__go || []) f(); });
+    try {
+      await page.locator('.fb-deep .seg-btn').nth(1).click();
+      await page.locator('.fv-wait').waitFor({ timeout: 5000 });
+      await t.shoot('folder-loading-all');
+      await page.locator('.fb-deep .seg-btn').nth(0).click();
+      await page.locator('.fv-wait').waitFor({ timeout: 5000 });
+      await page.locator('.fv-tile').first().waitFor({ timeout: 5000 });
+      await t.shoot('folder-loading', { themes: ['light'] });
+    } finally { await go(); }
+  });
+  await t.step('actions', async () => {
+    await quiet();
+    await page.fill('#search-input', '>');
+    await page.waitForTimeout(400);
+    await t.shoot('actions', { themes: ['light'] });
+    await page.keyboard.press('Escape');
+  });
   await t.step('keys and menus', async () => {
     await open('');
     await page.locator('#search-input').focus();
@@ -121,12 +143,32 @@ export async function run(t) {
     await settle();
     await t.shoot('folder-search', { themes: ['light'] });
   });
+  await t.step('small window with the preview open', async () => {
+    await quiet();
+    await t.setViewport(1010, 700);
+    await open(withFiles); await settle();
+    await page.evaluate(() => globalThis.__sift.store.set({ previewId: globalThis.__sift.store.get('result').hits[0].id }));
+    await page.waitForTimeout(500); await settle();
+    await t.shoot('folder-small-preview');
+    await open(withFolders);
+    await settle();
+    await page.evaluate(() => { const r = globalThis.__sift.store.get('result'); if (r.hits[0]) globalThis.__sift.store.set({ previewId: r.hits[0].id }); });
+    await page.waitForTimeout(500);
+    await page.locator('.fb-more').click();
+    await page.waitForTimeout(300);
+    await t.shoot('folder-small-menu', { themes: ['light'] });
+    await page.keyboard.press('Escape');
+  });
   await t.step('narrow', async () => {
     await quiet();
     await t.setViewport(390, 844);
     await open(withFolders);
     await settle();
     await t.shoot('folder-phone');
+    await page.locator('.fb-more').click();
+    await page.waitForTimeout(300);
+    await t.shoot('folder-phone-menu', { themes: ['light'] });
+    await page.keyboard.press('Escape');
     await page.locator('#sidebar-toggle').click();
     await page.waitForTimeout(600);
     await t.shoot('folder-phone-tree', { themes: ['light'] });

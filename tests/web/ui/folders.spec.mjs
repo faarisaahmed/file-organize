@@ -389,6 +389,108 @@ test('states of an added folder: scanning, permission, not connected; leaving a 
   expect(app.errors).toEqual([]);
 });
 
+/** Every folderFiles of the page takes `ms`; __said collects what the space above the files said meanwhile. */
+const slowFiles = (page, ms) => page.evaluate((n) => {
+  const ask = __siftFake.folderFiles.bind(__siftFake);
+  globalThis.__slow = n;
+  __siftFake.folderFiles = async (...a) => { const p = await ask(...a); await new Promise((r) => setTimeout(r, __slow)); return p; };
+  globalThis.__said = [];
+  const lead = document.getElementById('results-lead');
+  new MutationObserver(() => { __said.push(lead.textContent); }).observe(lead, { childList: true, subtree: true, characterData: true });
+}, ms);
+const said = (page) => page.evaluate(() => __said.splice(0).join('\n'));
+
+test('files that take a while: a loading state, never "This folder is empty" nor the count of the folder before', async ({ page }) => {
+  const app = await boot(page);
+  const wait = page.locator('#results-lead .fv-wait');
+  const rows = page.locator('#results-list .tile');
+  const bar = page.locator('#view-folders');
+  await treeRow(page, 'Pictures').click();
+  await expect(tile(page, '2026')).toBeVisible();
+  await expect(page.locator('#results-lead .fv-none')).toBeVisible();
+  await slowFiles(page, 900);
+  // a folder with only folders in it, then everything inside
+  await page.getByRole('button', { name: 'Show all 2 files inside' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(bar.getByRole('button', { name: 'All inside' })).toBeFocused();              // the button is gone, the way back is here
+  await expect(wait).toContainText('Loading 2 files…');
+  await expect(page.locator('.res-skel')).toBeHidden();
+  await expect(rows).toHaveCount(2);
+  await expect(wait).toHaveCount(0);
+  expect(await said(page)).not.toContain('This folder is empty');
+  // back to the folder itself: its folders are there at once, and that it has no files is known without waiting
+  await bar.getByRole('button', { name: 'This folder', exact: true }).click();
+  await expect(tile(page, '2026')).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('#results-lead .fv-none')).toBeVisible();
+  expect(await said(page)).not.toContain('Loading');
+  // from there to a folder with files and no folders
+  await treeRow(page, 'Movies').click();
+  await expect(wait).toContainText('Loading 2 files…');
+  await expect(rows).toHaveCount(2);
+  expect(await said(page)).not.toContain('This folder is empty');
+  // the number of files is never that of the folder before (Movies has 2, Documents 4)
+  await treeRow(page, 'Documents').click();
+  await expect(tile(page, 'Invoices')).toBeVisible();
+  await expect(wait).toContainText('Loading 4 files…');
+  await expect(page.locator('#results-lead .is-files')).toHaveCount(0);
+  await expect(page.locator('#results-lead .is-files')).toHaveText('4 files');
+  await expect(rows).toHaveCount(4);
+  // the slow answer of a mode that was left does not come through
+  await page.evaluate(() => { __slow = 1200; });
+  await bar.getByRole('button', { name: 'All inside' }).click();
+  await expect(wait).toBeVisible();
+  await page.evaluate(() => { __slow = 0; });
+  await bar.getByRole('button', { name: 'This folder', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await page.waitForTimeout(1300);
+  await expect(rows).toHaveCount(1);
+  // an empty folder still says so, once that is known
+  await page.evaluate(() => { __slow = 500; __siftFake.state.dirs = ['Documents/Void']; });
+  await page.evaluate(async () => { const m = await import(new URL('ui/views/preview/_search.js', document.baseURI).href); m.controller({ store: __sift.store, engine: __sift.engine }).openFolder({ rootId: 1, rel: 'Documents/Void' }); });
+  await expect(wait).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This folder is empty' })).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test('a phone: the path bar has no room for "This folder" and "All inside", so its menu offers both', async ({ page }) => {
+  const app = await boot(page, {}, { width: 390, height: 844 });
+  await page.evaluate(async () => { const m = await import(new URL('ui/views/preview/_search.js', document.baseURI).href); await m.controller({ store: __sift.store, engine: __sift.engine }).openFolder({ rootId: 1, rel: 'Documents' }); });
+  const rows = page.locator('#results-list .tile');
+  const more = page.getByRole('button', { name: 'More for this folder' });
+  const item = (name) => page.getByRole('menuitemradio', { name });
+  await expect(tile(page, 'Invoices')).toBeVisible();
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('#view-folders .fb-deep')).toBeHidden();
+  await more.click();
+  await expect(item('Files in this folder')).toHaveAttribute('aria-checked', 'true');
+  await expect(item('All files inside')).toHaveAttribute('aria-checked', 'false');
+  await item('All files inside').click();
+  await expect(rows).toHaveCount(9);
+  await expect(page.locator('.fv-tile')).toHaveCount(0);
+  await more.click();
+  await expect(item('All files inside')).toHaveAttribute('aria-checked', 'true');
+  await item('Files in this folder').click();
+  await expect(tile(page, 'Invoices')).toBeVisible();
+  await expect(rows).toHaveCount(4);
+  // with room for the control the menu does not repeat it
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await expect(page.locator('#view-folders .fb-deep')).toBeVisible();
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'New folder…' })).toBeVisible();
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+test('auto-sort is an action of the search field too', async ({ page }) => {
+  const app = await boot(page);
+  await page.fill('#search-input', '>auto');
+  await expect(page.locator('#view-suggest [role=option]')).toHaveText(['Auto-sort files into folders']);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.rules-sheet')).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
 test('far down among many folders: a new folder and the one just left are shown and focused', async ({ page }) => {
   const app = await boot(page);
   await page.evaluate(() => {
