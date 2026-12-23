@@ -66,7 +66,8 @@ export async function startStaticServer({ root, prefix = '/file-organize/', port
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     const done = (status) => {
-      log.push({ method: req.method, url: u.pathname + u.search, status, range: req.headers.range });
+      log.push({ method: req.method, url: u.pathname + u.search, status, range: req.headers.range,
+        at: Date.now(), referer: req.headers.referer, dest: req.headers['sec-fetch-dest'], download: req.headers['x-sift-model-download'] });
       if (!quiet) console.log(`${status} ${req.method} ${u.pathname}${u.search}`);
     };
     res.on('finish', () => { bytesSent += res.bodyBytes || 0; });

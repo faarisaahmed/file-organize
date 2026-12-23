@@ -465,6 +465,7 @@ test.describe('speech helpers installed before Moonshine', () => {
     test.setTimeout(5 * 60000);
     await seed(MODEL, filesOf(MODEL).map((f) => f.name));
     const from = env.srv.log.length;
+    const seeded = Date.now();
     await start();
     await expect.poll(async () => ((await models())[MODEL] || {}).state, { timeout: 60000 }).toBe('ready');
     await add('Before', 'New Recording 7.webm', 'audio/voice note.webm');
@@ -475,6 +476,9 @@ test.describe('speech helpers installed before Moonshine', () => {
     expect(m[MODEL]).toMatchObject({ state: 'ready', role: 'legacy', downloadBytes: 0 });
     expect(m['moonshine-base']).toMatchObject({ state: 'absent', role: 'primary' });       // offered, not fetched on its own
     expect(m['silero-vad']).toMatchObject({ state: 'absent', role: 'primary' });
+    // who asked, when it was not this test: the time after the copies were in place, the page or worker, the header
+    const extra = env.srv.log.slice(from).filter((r) => r.url.includes('/app/models/')).map((r) => ({ ...r, at: r.at - seeded }));
+    if (extra.length) console.log(`model requests after the copies: ${JSON.stringify(extra)}`);
     expect(sent(from)).toEqual([]);
     expect(await page.evaluate((ids) => window.__p07.events.filter((e) => e.type === 'models' && ids.includes(e.data.id) && e.data.state === 'downloading').length, SPEECH)).toBe(0);
     expect(log.requests.external()).toEqual([]);
