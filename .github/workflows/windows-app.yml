@@ -6,7 +6,6 @@
 #   e2e        the real engine from source: every fixture is found by its content; previews, rename and Recycle Bin with undo
 #   build      the program and its installer (artifact Sift-Setup-x64; nothing is published)
 #   measure    search speed on an invented library of 25,000 files; text in pictures against Windows' own reader
-#   window     how fast the window of an earlier run's installer appears and answers
 #   installed  on fresh PCs: installs it, runs e2e against the installed program, uses the real window (pictures in the artifact), uninstalls
 #
 # Pushes to `windows-app` start it; by hand: gh workflow run windows-app.yml --ref windows-app [-f fixtures_run=<run id>] [-f only=unit|e2e|installer]
@@ -25,12 +24,8 @@ on:
       only:
         description: "Run only this part"
         type: choice
-        options: [all, unit, e2e, installer, measure, window]
+        options: [all, unit, e2e, installer, measure]
         default: all
-      setup_run:
-        description: "For window: the run (its id) whose installer is used"
-        type: string
-        default: ""
       tests:
         description: "Unit tests to run (paths, separated by spaces)"
         type: string
@@ -49,7 +44,7 @@ env:
 
 jobs:
   fixtures:
-    if: inputs.fixtures_run == '' && inputs.only != 'unit' && inputs.only != 'window'
+    if: inputs.fixtures_run == '' && inputs.only != 'unit'
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -70,7 +65,7 @@ jobs:
 
   unit:
     needs: fixtures
-    if: "!cancelled() && inputs.only != 'e2e' && inputs.only != 'installer' && inputs.only != 'measure' && inputs.only != 'window' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    if: "!cancelled() && inputs.only != 'e2e' && inputs.only != 'installer' && inputs.only != 'measure' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -106,7 +101,7 @@ jobs:
 
   e2e:
     needs: fixtures
-    if: "!cancelled() && inputs.only != 'unit' && inputs.only != 'installer' && inputs.only != 'measure' && inputs.only != 'window' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    if: "!cancelled() && inputs.only != 'unit' && inputs.only != 'installer' && inputs.only != 'measure' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -158,33 +153,8 @@ jobs:
           python tools/bench_search.py build "$RUNNER_TEMP/index.sqlite3" --files 25000
           python tools/bench_search.py time "$RUNNER_TEMP/index.sqlite3" --ports py --rounds 5
 
-  window:
-    if: inputs.only == 'window' && inputs.setup_run != ''
-    runs-on: windows-2025
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/windows-setup
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: Sift-Setup-x64
-          path: setup
-          run-id: ${{ inputs.setup_run }}
-          github-token: ${{ github.token }}
-      - name: Does the window answer?
-        shell: bash
-        run: |
-          MSYS_NO_PATHCONV=1 setup/Sift-Setup-*.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-          python tests/win/pulse.py "$LOCALAPPDATA/Programs/Sift/Sift.exe" test-results
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-app-window
-          path: test-results/
-          retention-days: 14
-
   build:
-    if: inputs.only != 'unit' && inputs.only != 'e2e' && inputs.only != 'measure' && inputs.only != 'window'
+    if: inputs.only != 'unit' && inputs.only != 'e2e' && inputs.only != 'measure'
     runs-on: windows-2025
     timeout-minutes: 40
     steps:

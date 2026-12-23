@@ -20,7 +20,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tests" / "py"))
+sys.path[:0] = [str(ROOT / "tests" / "py"), str(ROOT / "tests" / "win")]
+from pulse import Pulse, page_shown  # noqa: E402
+
 pytestmark = pytest.mark.skipif(sys.platform != "win32" or not (os.environ.get("GITHUB_ACTIONS") or os.environ.get("SIFT_WIN_INSTALL")),
                                 reason="installs a program: GitHub's Windows machines, or SIFT_WIN_INSTALL=1")
 if sys.platform == "win32":
@@ -164,17 +166,15 @@ def test_window_like_a_person():
     _theme(1)
     t0 = time.monotonic()
     p = _open()
+    pulse = Pulse(p.pid, t0)
+    pulse.start()
     try:
+        while not page_shown(p.pid):                                    # what a person sees, on the very first start
+            assert time.monotonic() - t0 < 30, "no welcome page to see"
+            time.sleep(0.2)
+        print("the welcome page is there after", round(time.monotonic() - t0, 1), "s")
         print("window:", gui("window", p.pid, seconds=90), round(time.monotonic() - t0, 1), "s")
-        gui("probe", p.pid, seconds=90, check=False)
-        for i in range(12):                                             # a first start on a new PC: what does it show meanwhile?
-            if "there:" in gui("wait", p.pid, "^Start$", 15, check=False):
-                break
-            shot(f"0-starting-{i:02d}", p.pid)
-            print("still starting", round(time.monotonic() - t0, 1), "s", flush=True)
-        else:
-            raise AssertionError("the welcome page did not come")
-        print("start to usable:", round(time.monotonic() - t0, 1), "s (with the time of the test's own tools)")
+        gui("wait", p.pid, "^Start$", 30)
         shot("1-welcome", p.pid)
         gui("press", p.pid, "^Start$")
         time.sleep(3)
@@ -216,7 +216,10 @@ def test_window_like_a_person():
         assert second.wait(30) == 0
         ps(f"(Get-Process -Id {p.pid}).CloseMainWindow()")             # the X in the corner; nothing is being read any more
         assert p.wait(40) == 0
+        print("slow answers of the window:", pulse.slow(), "of", len(pulse.beats))
+        assert not pulse.slow(limit=2.0) and len(pulse.beats) > 50
     finally:
+        pulse.done = True
         shot("9-end")
         online.done = True
         if p.poll() is None:
