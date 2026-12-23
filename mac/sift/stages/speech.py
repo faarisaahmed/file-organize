@@ -1,6 +1,6 @@
 """The `speech` stage (docs/SPEC.md §7.1, §7.4, §7.5; owner P04): speech-to-text of audio and video audio tracks.
 
-Applies to audio, and to video with `audio_track` = 1 or NULL and `subtitles` = 0 (embedded/sidecar subtitles
+Applies to audio (not MIDI), and to video with `audio_track` = 1 or NULL and `subtitles` = 0 (embedded/sidecar subtitles
 already fill the transcript, P03's meta stage), with duration <= limits.speechMaxSecMac (3 h; unknown counts as
 short) unless enqueued by `prioritize(..., {include:['speech']})` (args {'forced': True}). Blocked until the
 `whisper-base` model is ready (needs_model) and ffmpeg is present (needs_ffmpeg).
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from sift.core import midi
 from sift.media import stagekit as K
 from sift.stages.base import FileRow, Stage, StageResult, media_timeout
 
@@ -39,7 +40,8 @@ class SpeechStage(Stage):
         if not K.eligible(f):
             return False
         if f.kind == "audio":
-            pass
+            if midi.is_midi(f):             # notes, not sound: there is nothing to listen to
+                return False
         elif f.kind == "video":
             if f.audio_track == 0 or int(f.subtitles or 0):
                 return False

@@ -1,6 +1,7 @@
 """Media and container metadata for the meta stage (docs/SPEC.md §7.1; owner P03).
 
     image_meta(path)          Pillow + pillow-heif, header only (no pixel decode): size, EXIF date/camera/GPS, XMP/IPTC
+    midi_meta(path)           sift.core.midi: length, title and the searchable words of a MIDI file
     audio_meta(path)          mutagen tags + duration (ffprobe for tag-less WAV/AIFF when available)
     video_meta(path)          ffprobe through sift.ffmpeg: duration, size, tracks, creation time, GPS, subtitle streams
     embedded_subtitles(path)  first text subtitle track as cues, through sift.ffmpeg (-f srt)
@@ -271,6 +272,17 @@ def audio_meta(path: str) -> dict[str, Any]:
         except Exception:
             pass
     return out
+
+
+def midi_meta(path: str) -> dict[str, Any]:
+    """{duration_s, title, text}; {} when the file is no readable MIDI file. At most midi.MAX_BYTES are read."""
+    from sift.core import midi
+    data = fsutil.read_head(path, midi.MAX_BYTES + 1)
+    info = midi.parse(data)
+    if info is None:
+        return {}
+    ms = info["durationMs"]
+    return {"duration_s": ms / 1000 if ms else None, "title": info["title"], "text": midi.meta_text(info)}
 
 
 def audio_cover(path: str, limit: int = 20 << 20) -> Optional[bytes]:
@@ -558,6 +570,6 @@ def meta_text(meta: dict) -> str:
     return "\n".join(parts)
 
 
-__all__ = ["image_meta", "audio_meta", "audio_cover", "video_meta", "embedded_subtitles", "sidecar_subtitles",
+__all__ = ["image_meta", "midi_meta", "audio_meta", "audio_cover", "video_meta", "embedded_subtitles", "sidecar_subtitles",
            "parse_subtitles", "svg_meta", "font_meta", "bundle_meta", "meta_text", "exif_time", "iso_time", "camera_name",
            "register_heif"]

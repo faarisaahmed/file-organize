@@ -58,7 +58,7 @@ export function metaToResult(r) {
 }
 
 export const stage = {
-  name: 'meta', lane: 'io', version: 1, priority: 1,
+  name: 'meta', lane: 'io', version: 2, priority: 1,
   requires: [], needsModel: null,
   applies(file) { return Number(file.sensitivity || 0) === 0 && (file.status || 'ok') === 'ok'; },
   priorityFor(file) { return this.priority; },

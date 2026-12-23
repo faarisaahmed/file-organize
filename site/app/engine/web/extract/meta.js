@@ -3,6 +3,7 @@
 //   image   width, height (as displayed), taken_at (EXIF DateTimeOriginal, local wall-clock time unless an offset tag
 //           exists), gps (flag only: coordinates are never stored), camera, embedded_title (ImageDescription/XPTitle)
 //   svg     width/height from the root element, <title>/<desc>
+//   midi    duration, embedded_title; meta text (track names, lyrics, instruments, tempo, key ...: core/midi.js)
 //   audio   duration, audio_tags (artist/album present), embedded_title; meta text (artist, album, genre, ...)
 //   video   duration, width, height, audio_track, taken_at (container creation time); the first text subtitle track
 //           (mp4 tx3g/mov_text via mp4box, Matroska S_TEXT via an EBML walker) -> cues -> transcript + subtitles=1;
@@ -12,6 +13,7 @@
 //   const m = createMeta(shared, formats)   formats = createFormats(shared) (registry.js) for detection
 //   await m.meta(file, info) -> {kind, mime, lang, ext, fields:{files whitelist, snake_case}, metaText, cues, error}
 // Never throws: damaged media keep their detection result (stays findable by name/date/tags), error = code.
+import * as midi from '../../core/midi.js';
 import { imageHeader } from './image.js';
 import { metaTextOf, normCues, cleanTitle } from './registry.js';
 
@@ -256,6 +258,13 @@ export function createMeta(shared, formats) {
         const r = await imageMeta(file);
         put(fields, { width: r.width, height: r.height, taken_at: r.taken_at, gps: r.gps, camera: r.camera, embedded_title: title(r.title) });
         m = r.meta || {};
+      } else if (det.mime === midi.MIME) {
+        const info = midi.parse(new Uint8Array(await file.slice(0, midi.MAX_BYTES + 1).arrayBuffer()));
+        if (info) {
+          put(fields, { duration: info.durationMs ? info.durationMs / 1000 : null, audio_tags: 0, embedded_title: info.title });
+          res.metaText = midi.metaText(info);
+        }
+        return res;
       } else if (det.kind === 'audio') {
         const r = await audioMetaOf(file, det.mime);
         const am = r.meta || {};

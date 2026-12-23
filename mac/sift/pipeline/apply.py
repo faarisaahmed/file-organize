@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 from sift import constants, log, paths
-from sift.core import exclusions
+from sift.core import exclusions, midi
 from sift.db import repo
 from sift.errors import E_CORRUPT, E_DATALESS, E_INTERNAL
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
@@ -574,7 +574,7 @@ def prioritize(conn, ids: list[int], include: Optional[list[str]], env: Env) -> 
             if f is None or f.sensitivity or f.status != "ok":
                 continue
             row = conn.execute("SELECT state FROM tasks WHERE file_id = ? AND stage = ?", (fid, s)).fetchone()
-            if row is not None and row["state"] in (DONE, RUNNING):
+            if row is not None and row["state"] in (DONE, RUNNING) or s == "speech" and midi.is_midi(f):
                 continue
             enqueue(conn, fid, {s: 0}, env, args={s: {"forced": True}},
                     reset=row is not None and row["state"] in (FAILED, SKIPPED), f=f)
@@ -623,14 +623,37 @@ def reblock_model(conn, env: Env, model_id: str, now: float) -> int:
 
 def requeue_versions(conn, env: Env, now: float) -> int:
     """Stage version bump: done rows produced by an older version are re-queued at P7 (one pass per start).
-    Names-only files are left alone: they are never claimed, and a content-private file keeps its marker row."""
+    Names-only files are left alone: they are never claimed, and a content-private file keeps its marker row.
+    A version that changed the result for some types of file only (constants.json `stageChanges`) reads just those again."""
     prio = int(constants.get("priorities.polish", 7))
     n = 0
     for name, st in env.stages.items():
+        _settle_changes(conn, name, int(st.version))
         n += conn.execute("UPDATE tasks SET state = 0, priority = ?, attempts = 0, not_before = 0, updated_at = ? "
                           "WHERE stage = ? AND state = 2 AND version < ? AND file_id IN (SELECT id FROM files WHERE sensitivity = 0)",
                           (prio, now, name, int(st.version))).rowcount
     return n + backfill_embed(conn, env, now)
+
+
+def _settle_changes(conn, stage: str, version: int) -> None:
+    """`stageChanges.<stage>.<version>` = {mimes, exts, drop}: that version differs from the one before only for files of
+    these types. They keep their old number (so they are read again) and lose the task rows of the `drop` stages, which no
+    longer apply to them; every other done row is as good as new and gets the new number. Twin: writer.js requeueVersions."""
+    for v in range(2, version + 1):
+        c = constants.get(f"stageChanges.{stage}.{v}")
+        if not c:
+            continue
+        mimes, exts = list(c.get("mimes") or []), list(c.get("exts") or [])
+        these = (f"SELECT id FROM files WHERE mime IN ({', '.join('?' * len(mimes))}) "
+                 f"OR (mime IS NULL AND ext IN ({', '.join('?' * len(exts))}))")
+        old = "stage = ? AND state = 2 AND version = ?"
+        conn.execute(f"UPDATE tasks SET version = ? WHERE {old} AND file_id NOT IN ({these})",
+                     (v, stage, v - 1, *mimes, *exts))
+        for r in conn.execute(f"SELECT file_id FROM tasks WHERE {old} AND file_id IN ({these})",
+                              (stage, v - 1, *mimes, *exts)).fetchall():
+            for s in c.get("drop") or []:
+                conn.execute("DELETE FROM tasks WHERE file_id = ? AND stage = ?", (r["file_id"], s))
+            _clear_file_error(conn, r["file_id"])
 
 
 def backfill_embed(conn, env: Env, now: float) -> int:

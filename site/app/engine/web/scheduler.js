@@ -47,6 +47,7 @@
 //   - at most AGAIN_BATCH rows are queued at a time, and they start only when no other lane (but embed) has run anything
 //     for AGAIN_IDLE_MS: new files and recordings go first, and a photo waits for the model slot in `done`, not in the queue.
 import { ERR, SiftError, emptyQueueStatus } from '../contract.js';
+import { isMidi } from '../core/midi.js';
 import { T, errorOf } from './writer.js';
 import { primaryModelOf } from './ml/models.js';
 
@@ -886,6 +887,7 @@ export function createScheduler(o) {
           const row = d.get('SELECT state, args FROM tasks WHERE file_id = ? AND stage = ?', [id, stage]);
           if (row && isAgain(row)) continue;                // it has its text already: args {reread} must stay
           if (row && (row.state === T.DONE || row.state === T.RUNNING)) continue;
+          if (stage === 'speech' && isMidi(d.get('SELECT mime, ext FROM files WHERE id = ?', [id]) || {})) continue;
           // §7.1: `include` ignores duration limits; the stage sees args.force
           repo.enqueue(d, id, { [stage]: 0 }, { [stage]: { force: true } }, { reset: Boolean(row && row.state !== T.QUEUED && row.state !== T.BLOCKED) });
         }

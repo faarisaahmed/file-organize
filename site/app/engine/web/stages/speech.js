@@ -1,6 +1,6 @@
 // Browser stage 'speech': speech to text with Moonshine base over Silero VAD segments (docs/SPEC.md §6.7, §7.1, §7.4,
 // §7.5; docs/V2-PLAN.md §5.3, §7.6). Owner: P09; v2: W3-SPEECH.
-// Applies to audio, and to video with audio_track 1 or NULL and no subtitles (embedded subtitles already fill the
+// Applies to audio (not MIDI), and to video with audio_track 1 or NULL and no subtitles (embedded subtitles already fill the
 // transcript), with duration <= limits.speechMaxSecWeb (2 h; unknown counts as short) unless enqueued by
 // prioritize(ids, {include:['speech']}) (args.force). Blocked as 'needs_model:moonshine-base' until a
 // speech model is ready; whisper-base (other languages) and an installed whisper-tiny.en also do (MlClient). Audio <= limits.webAudioMaxSec is decoded by Web
@@ -8,6 +8,7 @@
 // opus/vorbis/webm (E_CODEC). Output: doc.transcript (one segment per line) + segments.transcript
 // {char_start, char_end, t_start, t_end} ("Said at 2:05"). Silence and files without audio finish done, empty.
 // Budget: timeouts.mediaBaseSec + duration x timeouts.mediaPerSecWeb.
+import { isMidi } from '../../core/midi.js';
 import { K, mediaTimeoutMs } from '../ml/limits.js';
 import { speechToDoc } from '../ml/docs.js';
 import { eligible, forced, infoOf } from '../ml/stagekit.js';
@@ -25,7 +26,7 @@ export const stage = {
     if (!eligible(file)) return false;
     if (file.kind === 'video') {
       if (file.audio_track === 0 || Number(file.subtitles || 0)) return false;
-    } else if (file.kind !== 'audio') return false;
+    } else if (file.kind !== 'audio' || isMidi(file)) return false;      // MIDI is notes, not sound
     return file.duration == null || Number(file.duration) <= K.limits.speechMaxSecWeb;
   },
   priorityFor(file) { return this.priority; },

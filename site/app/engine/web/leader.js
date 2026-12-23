@@ -720,14 +720,7 @@ export function startLeader({ port }) {
 
   /** §7.2: done rows of a bumped stage version re-queue at P7 (once per start). */
   function versionReruns() {
-    const v = services.K.stageVersions || {};
-    ctx.db.tx(() => {
-      for (const [stage, ver] of Object.entries(v)) {
-        // done rows, and rows a stub skipped as 'not ready' (stages/embed.js until W2-MEANING), run again
-        ctx.db.run("UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0, error = NULL WHERE stage = ? " +
-          "AND (state = 2 OR (state = 4 AND error = 'not ready')) AND version < ?", [stage, Number(ver)]);
-      }
-    });
+    ctx.db.tx(() => { ctx.repo.requeueVersions(ctx.db); });
   }
 
   let qhBusy = false;
