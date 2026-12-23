@@ -42,10 +42,11 @@ def ps(code: str, timeout: float = 60) -> str:
 
 
 def gui(action: str, pid: int, text: str = "", seconds: int = 40, check: bool = True) -> str:
+    t0 = time.monotonic()
     r = subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT / "tests/win/gui.ps1"), action, str(pid), text, str(seconds)], capture_output=True,
                        text=True, timeout=seconds + 60)
     out = (r.stdout + r.stderr).strip()
-    print(f"[{action} {text}] {out[:600]}")
+    print(f"[{action} {text}] {time.monotonic() - t0:.1f} s: {out[:1500 if action == 'probe' else 600]}")
     assert r.returncode == 0 or not check, out
     return out
 
@@ -165,6 +166,7 @@ def test_window_like_a_person():
     p = _open()
     try:
         print("window:", gui("window", p.pid, seconds=90), round(time.monotonic() - t0, 1), "s")
+        gui("probe", p.pid, seconds=90, check=False)
         for i in range(12):                                             # a first start on a new PC: what does it show meanwhile?
             if "there:" in gui("wait", p.pid, "^Start$", 15, check=False):
                 break
