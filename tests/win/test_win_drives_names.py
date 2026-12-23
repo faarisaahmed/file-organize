@@ -147,8 +147,15 @@ def drive(tmp_path):
     print("device:", dev)
 
     def again() -> None:
-        _diskpart(tmp_path, f'select vdisk file="{vhd}"', "attach vdisk", "select partition 1", f"assign letter={letter} noerr")
-        end = time.monotonic() + 20
+        end = time.monotonic() + 60
+        while True:                                                                   # Windows takes a moment to let go of the disk's file
+            try:
+                _diskpart(tmp_path, f'select vdisk file="{vhd}"', "attach vdisk")
+                break
+            except AssertionError:
+                if time.monotonic() > end:
+                    raise
+                time.sleep(1)
         while not os.path.isdir(f"{letter}:\\") and time.monotonic() < end:
             time.sleep(0.2)
     yield letter, dev, again
