@@ -116,6 +116,67 @@ test('createFolder: journaled, a free name on collisions, undo and redo', async 
   expect(W.fs.read('Docs/new/mine.txt')).toBe('mine');
 });
 
+test('changes asked for at the same moment: one starts, the others are refused and leave nothing', async () => {
+  await setup({ files: { 'a.txt': 'a', 'b.txt': 'b' } });
+  const org = W.organizer();
+  const dirs = () => [...W.fs.node('Docs').children.values()].filter((n) => n.type === 'dir' && n.name !== '_Sift Trash').map((n) => n.name).sort();
+  const outcome = async (calls) => {
+    const rs = await Promise.allSettled(calls);
+    for (const r of rs) if (r.status === 'rejected') expect(r.reason).toMatchObject({ code: 'E_CONFLICT', details: { reason: 'batch_running' } });
+    const ok = rs.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+    expect(ok.length).toBe(1);
+    if (ok[0]._done) await ok[0]._done;
+    return ok[0];
+  };
+  const batches = async () => (await org.listBatches()).length;
+  const make = () => org.createFolder(W.rootId, '', 'X');
+  const first = await outcome([make(), make(), make()]);                   // a double click
+  expect([first.rel, dirs(), await batches()]).toEqual(['X', ['X'], 1]);
+  expect((await make()).rel).toBe('X (2)');                                // free again afterwards
+  // the same preview confirmed twice
+  const p = await org.plan({ op: 'move', ids: [W.ids('a.txt')], dest: { rootId: W.rootId, rel: 'X' } });
+  await outcome([org.apply(p.planId, p.planHash), org.apply(p.planId, p.planHash)]);
+  expect([files(), await batches()]).toEqual([['X/a.txt', 'b.txt'], 3]);
+  await expect(org.apply(p.planId, p.planHash)).rejects.toMatchObject({ code: 'E_PLAN_STALE' });
+  // callers that wait together for a finished batch to be wrapped up do not all go on together
+  const p1 = await org.plan({ op: 'newFolder', dest: { rootId: W.rootId }, name: 'Y' });
+  const p2 = await org.plan({ op: 'newFolder', dest: { rootId: W.rootId }, name: 'Z' });
+  const p3 = await org.plan({ op: 'newFolder', dest: { rootId: W.rootId }, name: 'W' });
+  const { emit } = W.ctx;
+  let waiting = null;
+  W.ctx.emit = (type, data) => {
+    emit(type, data);
+    if (type !== 'batch' || data.state === 'applying' || waiting) return;
+    expect(org.applying).toBe(data.batchId);
+    waiting = outcome([org.apply(p2.planId, p2.planHash), org.apply(p3.planId, p3.planHash)]);
+  };
+  await (await org.apply(p1.planId, p1.planHash))._done;
+  await waiting;
+  expect(dirs().filter((d) => d === 'Z' || d === 'W').length).toBe(1);
+});
+
+test('a change that is refused before it starts leaves the next one free', async () => {
+  await setup({ files: { 'a.txt': 'a' } });
+  const org = W.organizer();
+  W.fs.perm.readwrite = 'prompt';
+  await expect(org.createFolder(W.rootId, '', 'x')).rejects.toMatchObject({ code: 'E_PERMISSION' });
+  await expect(org.emptySiftTrash(W.rootId)).rejects.toMatchObject({ code: 'E_PERMISSION' });
+  expect(org.applying).toBe(null);
+  W.fs.perm.readwrite = 'granted';
+  expect((await org.createFolder(W.rootId, '', 'x')).rel).toBe('x');
+});
+
+test('undo of a delete never starts while the Sift Trash is being emptied', async () => {
+  await setup({ files: { 'a.txt': 'a' } });
+  const org = W.organizer();
+  const { batchId } = await planApply(org, { op: 'trash', ids: [W.ids('a.txt')] });
+  const p = await org.plan({ op: 'undo', batchId });
+  const emptied = org.emptySiftTrash(W.rootId);
+  await expect(org.apply(p.planId, p.planHash)).rejects.toMatchObject({ code: 'E_CONFLICT', details: { reason: 'batch_running' } });
+  expect((await emptied).removed).toBe(1);
+  expect(org.applying).toBe(null);
+});
+
 test('undo never removes a folder that holds something', async () => {
   await setup({ files: { 'a.txt': 'a' } });
   const org = W.organizer();
@@ -224,6 +285,14 @@ test('suggestDestinations: where similar files are, never in a code project or t
   expect(out[0]).toMatchObject({ rootId: W.rootId, name: 'Taxes', files: 6, count: 6, why: 'tag', reason: '6 files tagged \u201cTaxes\u201d here' });
   await planApply(W.organizer(), { op: 'move', ids: [id], dest: { rootId: out[0].rootId, rel: out[0].rel } });
   expect(W.fs.exists('Docs/In/Taxes/new.pdf')).toBe(true);
+  // the folder was deleted outside Sift and the index does not know yet: a move would make it again
+  const next = W.ids('Downloads/other.pdf');
+  await W.writer.submit((d) => W.repo.tagFiles(d, [next], ['Taxes']));
+  expect((await W.call('suggestDestinations', [next])).map((d) => d.rel)).toContain('In/Taxes');
+  await W.fs.dir('Docs/In').removeEntry('Taxes', { recursive: true });
+  expect((await W.call('suggestDestinations', [next])).map((d) => d.rel)).not.toContain('In/Taxes');
+  W.fs.perm.read = 'prompt';                                              // Sift may not look: what the index knows
+  expect((await W.call('suggestDestinations', [next])).map((d) => d.rel)).toContain('In/Taxes');
   expect(await W.call('suggestDestinations', [])).toEqual([]);
   expect(await W.call('suggestDestinations', [999])).toEqual([]);
   await expect(W.call('suggestDestinations', ['1'])).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });

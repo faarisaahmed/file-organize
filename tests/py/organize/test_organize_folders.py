@@ -13,6 +13,7 @@ from org_helpers import listing, tree_hashes
 from sift import settings as settings_mod
 from sift.core import folders
 from sift.errors import SiftError
+from sift.organize import executor as ex_mod
 from sift.rpc import folders as rpc_folders
 from sift.server import dispatch
 
@@ -167,6 +168,48 @@ def test_undo_right_when_a_batch_says_it_is_done(env, monkeypatch):
     assert env.org.plan({"op": "undo", "batchId": bid})["totals"]["count"] == 1
     env.apply(nxt)
     assert listing(env.root) == ["b2.txt", "x/a.txt"]
+
+
+def test_changes_asked_for_at_the_same_moment(env, monkeypatch):
+    """A double click: one change starts, the others are refused and leave nothing behind."""
+    real, gate = ex_mod.Executor._run_op, threading.Event()
+
+    def held(self, o):
+        gate.wait(10)
+        return real(self, o)
+
+    monkeypatch.setattr(ex_mod.Executor, "_run_op", held)
+
+    def together(*calls):
+        start, ok, refused = threading.Barrier(len(calls)), [], []
+
+        def one(fn):
+            start.wait(10)
+            try:
+                ok.append(fn())
+            except SiftError as e:
+                refused.append(e)
+                if len(refused) == len(calls) - 1:
+                    gate.set()
+
+        gate.clear()
+        ts = [threading.Thread(target=one, args=(fn,)) for fn in calls]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(20)
+        assert len(ok) == 1 and len(refused) == len(calls) - 1
+        return ok[0], refused
+
+    make = lambda: call(env, "createFolder", 1, "", "X")  # noqa: E731
+    r, refused = together(make, make, make)
+    assert r["name"] == "X" and [n for n in os.listdir(env.root)] == ["X"] and len(env.org.batches()) == 1
+    assert all(e.code == "E_CONFLICT" and e.details["reason"] == "batch_running" for e in refused)
+    p = env.plan({"op": "newFolder", "dest": {"rootId": 1, "rel": ""}, "name": "Y"})
+    bid, refused = together(*[lambda: env.org.apply(p["planId"], p["planHash"])] * 2)          # the same preview twice
+    env.org.wait(bid)
+    assert refused[0].code in ("E_CONFLICT", "E_PLAN_STALE")
+    assert sorted(os.listdir(env.root)) == ["X", "Y"] and len(env.org.batches()) == 2
 
 
 def test_new_folder_refusals(env, tmp_path):

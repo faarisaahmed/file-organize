@@ -64,6 +64,11 @@ export function createOrganizer(ctx, opts = {}) {
     await Promise.race([tail.catch(() => {}), new Promise((r) => { t = setTimeout(r, WRAP_UP_MS); })]);
     clearTimeout(t);
   }
+  /** Take the busy marker, or refuse. Synchronous: callers that waited together must not all pass. */
+  function claim(message, id = null) {
+    if (applying) throw new SiftError(ERR.CONFLICT, message, { reason: 'batch_running', ...(applying === STARTING ? {} : { batchId: applying }) });
+    applying = id || STARTING;
+  }
   let timer = null;
   let closed = false;
   let ticking = null;
@@ -296,20 +301,22 @@ export function createOrganizer(ctx, opts = {}) {
       prunePlans();
       const p = plans.get(planId);
       if (!p || p.expiresAt < now() || p.planHash !== hash) throw new SiftError(ERR.PLAN_STALE, 'The preview is out of date. Please review it again.', { planId });
-      await wrappedUp();
-      if (applying) throw new SiftError(ERR.CONFLICT, 'Sift is still changing other files. Try again when it is done.', { reason: 'batch_running', batchId: applying });
       if (!p.ops.some((o) => o.status !== 'skip')) throw new SiftError(ERR.BAD_REQUEST, 'Nothing to change in this preview.');
-      const h = await roots.handle(p.rootId);
-      if (!(await granted(h, 'readwrite'))) {
-        throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId: p.rootId });
-      }
-      // the busy marker is the batch id from the start when it is known (a finish continues its batch); a new batch's
-      // id exists only once startBatch has journaled it, so until then every batch counts as busy (busyWith)
-      applying = p.continueBatch || STARTING;
-      // scans of this root wait while the batch runs (a mid-batch walk would mark moved files missing); one rescan
-      // runs after it (fs.hold)
-      const release = ctx.fs && typeof ctx.fs.hold === 'function' ? ctx.fs.hold(p.rootId) : () => {};
+      await wrappedUp();
+      // claimed with no await after the check: two calls at once (a double click) never both start. The marker is the
+      // batch id from the start when it is known (a finish continues its batch); a new batch's id exists only once
+      // startBatch has journaled it, so until then every batch counts as busy (busyWith)
+      claim('Sift is still changing other files. Try again when it is done.', p.continueBatch);
+      let release = () => {};
       try {
+        if (plans.get(planId) !== p) throw new SiftError(ERR.PLAN_STALE, 'The preview is out of date. Please review it again.', { planId });
+        const h = await roots.handle(p.rootId);
+        if (!(await granted(h, 'readwrite'))) {
+          throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId: p.rootId });
+        }
+        // scans of this root wait while the batch runs (a mid-batch walk would mark moved files missing); one rescan
+        // runs after it (fs.hold)
+        if (ctx.fs && typeof ctx.fs.hold === 'function') release = ctx.fs.hold(p.rootId);
         if (ctx.fs && ctx.fs.idle) await Promise.race([ctx.fs.idle(), new Promise((r) => setTimeout(r, 5000))]);
         const { batchId, done } = await startBatch(env(), p);
         plans.delete(planId);
@@ -389,39 +396,41 @@ export function createOrganizer(ctx, opts = {}) {
       const root = roots.row(rootId);
       if (root.kind !== 'handle') throw new SiftError(ERR.UNSUPPORTED, 'Dropped snapshots have no Sift Trash.');
       await wrappedUp();
-      if (applying) throw new SiftError(ERR.CONFLICT, 'Sift is still changing files. Try again when it is done.', { reason: 'batch_running' });
-      const h = await roots.handle(rootId);
-      if (!(await granted(h, 'readwrite'))) {
-        throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId });
-      }
-      // §11.7: only `_Sift Trash/<batch>` folders Sift made: a batch-id name AND a batch this journal or the root's
-      // journal files know. A folder the user made or dropped in there is left alone.
-      const onDisk = await journalFileIds(h).catch(() => new Set());
-      const folders = await trashFolders(h, { known: (id) => Boolean(journal.batchRow(id)) || onDisk.has(id) });
-      const removed = await removeTrashFolders(h, [...folders.keys()]);
-      let files = 0;
-      let bytes = 0;
-      for (const id of removed) {
-        const s = folders.get(id);
-        files += s.files; bytes += s.bytes;
-        const b = journal.batchRow(id);
-        if (b) {
-          journal.setCountsFlag(id, 'purged', true);
-          const keep = journal.ops(id).some((o) => o.state === 'done' && o.kind !== 'trash');
-          if (keep) { try { await writeJson(h, journalRel(id), journal.exportDoc(id, root.name)); } catch { /* best effort */ } }
-          else await removeJournalFile(h, id).catch(() => {});
-        } else await removeJournalFile(h, id).catch(() => {});
-      }
-      if (removed.length) {
-        await ctx.writer.submit((d) => {
-          for (const id of removed) {
-            const ids = d.all("SELECT id FROM files WHERE root_id = ? AND status = 'trashed' AND rel_path LIKE ? ESCAPE '\\'",
-              [rootId, `${likeEscape(TRASH_DIR)}/${likeEscape(id)}/%`]).map((r) => r.id);
-            if (ids.length) ctx.repo.deleteFiles(d, ids);
-          }
-        }, { urgent: true });
-      }
-      return { removed: files, bytes };
+      claim('Sift is still changing files. Try again when it is done.');          // no undo may start while its files are deleted
+      try {
+        const h = await roots.handle(rootId);
+        if (!(await granted(h, 'readwrite'))) {
+          throw new SiftError(ERR.PERMISSION, 'Sift needs permission to change files in this folder.', { reason: 'readwrite_denied', rootId });
+        }
+        // §11.7: only `_Sift Trash/<batch>` folders Sift made: a batch-id name AND a batch this journal or the root's
+        // journal files know. A folder the user made or dropped in there is left alone.
+        const onDisk = await journalFileIds(h).catch(() => new Set());
+        const folders = await trashFolders(h, { known: (id) => Boolean(journal.batchRow(id)) || onDisk.has(id) });
+        const removed = await removeTrashFolders(h, [...folders.keys()]);
+        let files = 0;
+        let bytes = 0;
+        for (const id of removed) {
+          const s = folders.get(id);
+          files += s.files; bytes += s.bytes;
+          const b = journal.batchRow(id);
+          if (b) {
+            journal.setCountsFlag(id, 'purged', true);
+            const keep = journal.ops(id).some((o) => o.state === 'done' && o.kind !== 'trash');
+            if (keep) { try { await writeJson(h, journalRel(id), journal.exportDoc(id, root.name)); } catch { /* best effort */ } }
+            else await removeJournalFile(h, id).catch(() => {});
+          } else await removeJournalFile(h, id).catch(() => {});
+        }
+        if (removed.length) {
+          await ctx.writer.submit((d) => {
+            for (const id of removed) {
+              const ids = d.all("SELECT id FROM files WHERE root_id = ? AND status = 'trashed' AND rel_path LIKE ? ESCAPE '\\'",
+                [rootId, `${likeEscape(TRASH_DIR)}/${likeEscape(id)}/%`]).map((r) => r.id);
+              if (ids.length) ctx.repo.deleteFiles(d, ids);
+            }
+          }, { urgent: true });
+        }
+        return { removed: files, bytes };
+      } finally { applying = null; }
     },
   };
 }

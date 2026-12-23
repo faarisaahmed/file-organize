@@ -33,15 +33,28 @@ function num(o, key, dflt, lo, hi) {
   return Math.min(v, hi);
 }
 
+const mayRead = async (h) => Boolean(h) && (typeof h.queryPermission !== 'function' || (await h.queryPermission({ mode: 'read' })) === 'granted');
+
 /** The folders on the disk now, and whether this folder is there: null when Sift may not look. */
 async function onDisk(ctx, root, rel) {
   if (root.kind !== 'handle') return { exists: null, names: null };
   try {
     const h = await ctx.fs.getRootHandle(root.id);
-    if (!h || (typeof h.queryPermission === 'function' && (await h.queryPermission({ mode: 'read' })) !== 'granted')) return { exists: null, names: null };
+    if (!(await mayRead(h))) return { exists: null, names: null };
     if (!(await maybeDir(h, rel))) return { exists: false, names: null };
     return { exists: true, names: (await ctx.fs.listDir(root.id, rel)).map((f) => f.name) };
   } catch { return { exists: null, names: null }; }
+}
+
+/** Only the folders that are still on the disk: a move would make a deleted one again. All of them when Sift may not look. */
+async function stillThere(ctx, root, list) {
+  if (!list.length) return list;
+  try {
+    const h = await ctx.fs.getRootHandle(root.id);
+    if (!(await mayRead(h))) return list;
+    const there = await Promise.all(list.map((d) => maybeDir(h, d.rel).then(Boolean, () => true)));
+    return list.filter((_, i) => there[i]);
+  } catch { return list; }
 }
 
 export const handlers = {
@@ -100,8 +113,8 @@ export const handlers = {
     const projects = (ctx.fs.projects(root.id) || []).map((p) => p.root);
     const keys = new Set(projects.map(nameKey));
     const inside = files.some((f) => inProject(relOf(f.folder, base) || '', keys));
-    return rankDestinations(feat, found, seen.length ? db.all(...planTotals(seen)) : [],
-      { bases: { [root.id]: base }, projects: { [root.id]: projects }, from: [...new Set(files.map((f) => f.folder))], inProject: inside }, limit)
-      .map((d) => ({ ...d, name: d.rel.slice(d.rel.lastIndexOf('/') + 1) || root.name }));
+    const out = rankDestinations(feat, found, seen.length ? db.all(...planTotals(seen)) : [],
+      { bases: { [root.id]: base }, projects: { [root.id]: projects }, from: [...new Set(files.map((f) => f.folder))], inProject: inside }, limit);
+    return (await stillThere(ctx, root, out)).map((d) => ({ ...d, name: d.rel.slice(d.rel.lastIndexOf('/') + 1) || root.name }));
   },
 };
