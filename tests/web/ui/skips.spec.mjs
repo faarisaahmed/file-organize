@@ -274,7 +274,7 @@ test('Project filter: the projects of the library, counted for the search, one p
   await expect.poll(() => q(page)).toBe('in:"Sample files/Code/kestrel"');
   await expect(bar.locator('[data-fb-active="project"]')).toContainText('Project: kestrel');
   await expect(bar.locator('[data-fb-active="folder"]')).toHaveCount(0);
-  await expect(page.locator('.hit')).toHaveCount(2);
+  await expect(page.locator('#results-list [role=option]')).toHaveCount(2);
 
   // with words: only projects that have them, with how many
   await page.locator('.qpill .qpill-x').click();

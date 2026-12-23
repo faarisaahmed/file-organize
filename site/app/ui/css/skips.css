@@ -52,14 +52,15 @@
 .skips-git { padding: 0 var(--s4); border-radius: var(--r-l); background: var(--bg-sunk); }
 .skips-git .setting-row { padding: 10px 0; }
 .skips-git .setting-name { font-size: var(--fs-small); font-weight: var(--fw-medium); }
-.skips-tabs { display: flex; }
-.skips-tabs > button { flex: 1; }
+.seg.skips-tabs { display: flex; height: 30px; }
+.seg.skips-tabs > .seg-btn { flex: 1; font-size: var(--fs-small); }
 .skips-body > .skips-panel { margin-top: var(--s3); }
 .skips-reasons { display: flex; flex-wrap: wrap; gap: var(--s15); margin-bottom: var(--s2); }
 .skips-hint { color: var(--text-2); font-size: var(--fs-meta); }
 
 /* one line about a folder in Settings */
-.root-skips { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); padding: 0 var(--s4) var(--s3) calc(32px + var(--s3) + var(--s4)); color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.root-skips { padding: 0 var(--s4) var(--s3) calc(32px + var(--s3) + var(--s4)); color: var(--text-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.root-skips > .link-btn { margin-left: var(--s15); }
 
 /* ---------------------------------------------------------------- Project ▾ */
 .menu.fb-menu.pm { min-width: 260px; }
@@ -77,7 +78,7 @@
   .skips-row.is-check > .skips-count, .skips-row.is-loose > .skips-count { grid-column: 3; }
   .skips-project { grid-template-columns: 28px minmax(0, 1fr) 14px; }
   .skips-project > .skips-go { grid-column: 3; grid-row: 1 / span 2; }
-  .skips-tabs > button { padding: 0 var(--s1); }
+  .seg.skips-tabs > .seg-btn { padding: 0 var(--s1); }
   .root-skips { padding-left: var(--s4); }
 }
-@media (pointer: coarse) { .skips-row .btn-sm { height: 32px; } .skips-tabs { height: 36px; } }
+@media (pointer: coarse) { .skips-row .btn-sm { height: 32px; } .seg.skips-tabs { height: 36px; } }

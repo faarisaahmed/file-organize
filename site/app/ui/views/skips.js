@@ -7,7 +7,7 @@
 //   - the watcher: keeps store `skips` (rootId -> SkipSummary) up to date after scans, says once per folder what was skipped,
 //     and opens the confirmation when a folder the user just added turns out to be large;
 //   - the words about all this (questionOf, questionStateText, questionBanner, skipText) for banners, settings, activity.
-import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, toggle } from './toasts.js';
+import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, dropToast, errorText, quiet, runQuery, toggle } from './toasts.js';
 import { projectQuery, projectsOf, kindText } from './skips/_projects.js';
 import { THE_BIN } from '../words.js';
 import { isWindows } from '../keys.js';
@@ -135,6 +135,7 @@ function watch(ctx) {
   const root = (id) => (store.get('roots') || []).find((r) => r.id === id) || null;
   /** Run fn once no sheet is open. */
   const waiting = new Set();
+  let told = null;                              // the message on screen: the review takes its place
   const whenClear = (fn) => { if (store.get('sheet')) waiting.add(fn); else fn(); };
   const keep = (id, s) => store.set({ skips: { ...store.get('skips'), [id]: s } });
 
@@ -159,7 +160,7 @@ function watch(ctx) {
       if (!useful() || !s.skipped.files) return;
       const seen = store.get('sheet') === 'skips' && Number((store.get('sheetArgs') || {}).rootId) === id;
       lsAdd(key);
-      if (!seen) whenClear(() => pushToast(store, `${skipText(s.skipped, s)}.`, { label: 'Review', run: () => store.set({ popover: null, sheet: 'skips', sheetArgs: { rootId: id } }) }, 15000));
+      if (!seen) whenClear(() => { told = pushToast(store, `${skipText(s.skipped, s)}.`, { label: 'Review', run: () => store.set({ popover: null, sheet: 'skips', sheetArgs: { rootId: id } }) }, 15000); });
     } catch (e) { if (!quiet(e)) console.warn('skips', e); }
   }
   /** Open the confirmation by itself only for a folder that was just added, and never on top of something else. */
@@ -191,6 +192,7 @@ function watch(ctx) {
     if (gone.some((id) => skips[id])) store.set({ skips: Object.fromEntries(Object.entries(skips).filter(([id]) => !gone.includes(Number(id)))) });
   };
   const offs = [store.on('roots', onRoots), store.on('sheet', (v) => {
+    if (v === 'skips' && told) { dropToast(store, told); told = null; }
     if (v || !waiting.size) return;
     // after everything else that reacts to the sheet closing; a sheet that opens in its place keeps the wait
     setTimeout(() => {
@@ -364,7 +366,7 @@ export function mount(ctx) {
           pick(tabs[(i + d + tabs.length) % tabs.length][0]);
           const el = box.querySelector(`[data-focus-key="tab:${tab}"]`);
           if (el) el.focus({ preventScroll: true });
-        } }, tabs.map(([k, label]) => h('button', { type: 'button', role: 'tab', id: `skips-tab-${k}`, 'aria-controls': 'skips-panel', 'aria-selected': String(k === tab), tabindex: k === tab ? '0' : '-1', 'data-focus-key': `tab:${k}`, onclick: () => pick(k) }, label))));
+        } }, tabs.map(([k, label]) => h('button', { type: 'button', role: 'tab', class: 'seg-btn', id: `skips-tab-${k}`, 'aria-controls': 'skips-panel', 'aria-selected': String(k === tab), tabindex: k === tab ? '0' : '-1', 'data-focus-key': `tab:${k}`, onclick: () => pick(k) }, label))));
       }
       const panel = h('section', { class: 'skips-panel', id: 'skips-panel', role: tabs.length > 1 ? 'tabpanel' : null, 'aria-labelledby': tabs.length > 1 ? `skips-tab-${tab}` : null });
       put(box, panel);
@@ -384,7 +386,7 @@ export function mount(ctx) {
           const name = x.rel || r.name;
           const mine = x.reason === 'excluded' && !x.direct ? (cfg.exclude || []).filter((g) => g === x.rel || g === `${x.rel}/**`) : [];
           const why = x.pattern ? `“${x.pattern}” in ${x.source}` : (REASON_TEXT[x.reason] || [x.reason])[0];
-          return h('li', { class: 'skips-row', 'data-rel': x.rel }, tile(x.direct ? 'doc' : 'folder', x.reason === 'excluded' ? 'k-pdf' : 'k-code'),
+          return h('li', { class: 'skips-row', 'data-rel': x.rel }, tile(x.direct ? 'doc' : 'folder', 'k-code'),
             h('span', { class: 'skips-name' }, pathName(name), x.direct ? badge('single files') : null, h('span', { class: 'skips-why' }, why)),
             h('span', { class: 'skips-count' }, x.files == null ? '' : plural(x.files, 'file')),
             x.include ? button(key, 'Include', name, add('include', [x.include]), drop('include', [x.include]))

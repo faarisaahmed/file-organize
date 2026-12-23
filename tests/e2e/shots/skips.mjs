@@ -108,6 +108,7 @@ export async function run(t) {
   });
 
   await t.step('phone', async () => {
+    await page.evaluate(() => globalThis.__sift.store.set({ toasts: [] }));
     await t.setViewport(390, 780);
     await setRoot(page, LARGE);
     await show(page, 'skips', { rootId: 1 });
