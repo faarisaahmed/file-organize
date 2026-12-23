@@ -431,7 +431,7 @@ def parse_listing(raw: bytes) -> Iterator[tuple]:
 
 
 def _shown(name: str, attrs: int, at_drive_root: bool) -> bool:
-    if attrs & A_HIDDEN and attrs & (A_SYSTEM | A_DIR):
+    if attrs & A_HIDDEN and attrs & (A_SYSTEM | A_DIR) and name != ".git":        # git hides its folder; the scan has to know it is there
         return False
     return not (at_drive_root and attrs & A_DIR and name.casefold() in ROOT_SKIP)
 

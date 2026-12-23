@@ -28,6 +28,8 @@ MAC_ONLY = {
     "test_downloader.py::test_redirect_to_hf_cdn_is_followed": MODE,
     "test_security.py::test_50_file_permissions": MODE,
     "test_identity_scan.py::test_walk_user_exclude_and_unlistable": MODE,
+    "test_codefolders_scan.py::test_what_cannot_be_counted_is_not_zero": MODE,
+    "test_codefolders_scan.py::test_globs_keep_the_spaces_of_folder_names": "Windows has no folder names that end with a space",
     "test_paths_startup.py::test_clear_tmp_empties_without_following_symlinks": MODE,
     "test_paths_startup.py::test_models_dir_is_backup_excluded": "Time Machine",
     "test_paths_startup.py::test_engine_start_clears_tmp_and_marks_models": "Time Machine",

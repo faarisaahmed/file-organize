@@ -9,6 +9,7 @@ app's own opt-in path, otherwise those rows are skipped and say so. The summary 
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import shutil
@@ -185,6 +186,32 @@ def test_a_new_file_is_found_by_itself(run):
             return
         time.sleep(0.5)
     raise AssertionError("the watcher did not see the new file")
+
+
+def test_a_project_follows_its_gitignore(run):
+    """A code project appears, made elsewhere as git does it; later its .gitignore changes."""
+    app, lib = run["app"], run["lib"]
+    made = lib.parent / "made-elsewhere"
+    for rel, text in ((".git/HEAD", "ref: refs/heads/main\n"), (".git/config", "[core]\n\tignorecase = true\n"), (".gitignore", "/Output/\r\n*.tmp\r\n"),
+                      ("package.json", '{"name": "x"}'), ("src/kept.js", "// the zeppelin walnut stays\n"), ("output/made.txt", "a zeppelin walnut nobody wrote"),
+                      ("src/a.tmp", "zeppelin walnut"), ("node_modules/x/index.js", "// zeppelin walnut"), ("notes/plan.txt", "the zeppelin walnut plan")):
+        (made / rel).parent.mkdir(parents=True, exist_ok=True)
+        (made / rel).write_bytes(text.encode())
+    ctypes.WinDLL("kernel32").SetFileAttributesW(str(made / ".git"), 2)          # hidden, as git for Windows makes it
+    (made / "shortcut.lnk").write_bytes(b"zeppelin walnut")
+    os.rename(made, lib / "project")
+
+    def found(want: set) -> None:
+        end, got = time.monotonic() + 60, None
+        while time.monotonic() < end:
+            got = {h["name"] for h in app.search('in:project "zeppelin walnut"')["hits"]}
+            if got == want:
+                return
+            time.sleep(0.5)
+        raise AssertionError(got)
+    found({"kept.js", "plan.txt"})
+    (lib / "project" / ".gitignore").write_bytes(b"/output/\r\n/notes/\r\n*.tmp\r\n")
+    found({"kept.js"})
 
 
 def test_nothing_went_online(run):

@@ -17,6 +17,7 @@ from __future__ import annotations
 import errno
 import os
 import stat
+import sys
 import threading
 from collections import Counter
 from dataclasses import dataclass, field
@@ -84,6 +85,8 @@ def effective_settings(root_path: str, settings: Optional[dict]) -> dict:
     s.setdefault("gitignoreOff", [])
     s["respectGitignore"] = s.get("respectGitignore", True) is not False
     s["atHome"] = at_home(root_path)
+    if sys.platform == "win32":
+        s["windows"] = True                                 # AppData, shortcuts, thumbs.db (sift.core.exclusions)
     return s
 
 

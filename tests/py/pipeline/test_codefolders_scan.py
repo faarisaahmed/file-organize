@@ -22,6 +22,11 @@ from sift.pipeline.watch import DirtyDirWatcher
 REPO = Path(__file__).resolve().parents[3]
 
 
+def at(p) -> str:
+    """A path as the engine has it (on Windows /C:/..., docs/WINDOWS-APP.md)."""
+    return os.path.realpath(str(p))
+
+
 def rels(st) -> set:
     return {r["rel_path"] for r in q(st, "SELECT rel_path FROM files WHERE status = 'ok'")}
 
@@ -177,7 +182,7 @@ def test_include_respect_gitignore_and_tags_come_back(pstate, lib):
     pstate.writer.run(lambda c: c.execute("UPDATE files SET favorite = 1 WHERE id = ?", (fid,)))
     assert settle(include=[]) == KEPT                       # skipped again: the row goes, its star is kept aside
     pend = json.loads(q1(pstate, "SELECT value FROM settings WHERE key = 'import.pending'")["value"])
-    assert [(p["path"], p["favorite"]) for p in pend] == [(str(lib / "web/data/0.csv"), True)]
+    assert [(p["path"], p["favorite"]) for p in pend] == [(at(lib) + "/web/data/0.csv", True)]
     off = settle(respectGitignore=False)
     assert {"web/debug.log", "web/scratch.txt", "web/data/1.csv"} <= off
     assert not any(x.startswith(("web/node_modules", "web/dist", "py/env311")) for x in off)
@@ -265,7 +270,7 @@ def test_watcher_follows_the_roots_rules(pstate, lib):
 
     def dirty(rel, is_dir=False, type_="modified"):
         got.clear()
-        w._event(r["id"], str(lib), str(lib / rel), is_dir, type_)
+        w._event(r["id"], at(lib), f"{at(lib)}/{rel}", is_dir, type_)
         w.flush_now()
         return got.get(r["id"], set())
     assert dirty("web/src/app.js") == {"web/src"}
@@ -470,6 +475,7 @@ def test_absorbed_folder_without_gitignore_does_not_change_its_siblings(pstate, 
 
 def test_counting_never_opens_system_or_excluded_folders(pstate, lib, monkeypatch):
     monkeypatch.setenv("HOME", str(lib))
+    monkeypatch.setenv("USERPROFILE", str(lib))                               # the same on Windows
     write(lib / "Library" / "Application Support" / "AddressBook" / "a.db", "x")
     write(lib / ".Trash" / "old.txt", "x")
     write(lib / ".git" / "HEAD", "ref: refs/heads/main\n")                    # dotfiles: everything else is ignored
@@ -643,7 +649,7 @@ def test_branch_and_exclude_file_changes_are_seen(pstate, lib):
 
     def edit(rel, text):
         write(lib / rel, text)
-        w._event(r["id"], str(lib), str(lib / rel), False, "modified")
+        w._event(r["id"], at(lib), f"{at(lib)}/{rel}", False, "modified")
         w.flush_now()
         return roots.run_pending()
 
@@ -845,10 +851,10 @@ def test_moving_a_file_into_an_ignored_folder_is_known_beforehand(pstate, lib):
     rows = org.roots()
 
     def ok(rel):
-        return is_indexed_dest(str(lib / rel), rows, True, org.scan_skips) is not None
+        return is_indexed_dest(f"{at(lib)}/{rel}", rows, True, org.scan_skips) is not None
     assert ok("web/src/new.js") and ok("House/build/new.txt")
     assert not ok("web/data/new.csv") and not ok("web/dist/new.js") and not ok("web/new.log")
-    assert is_indexed_dest(str(lib / "web/data/new.csv"), rows, True) is not None       # what the names alone say
+    assert is_indexed_dest(at(lib) + "/web/data/new.csv", rows, True) is not None       # what the names alone say
 
 
 def test_old_rows_the_rules_drop_do_not_hide_the_question(pstate, lib, monkeypatch):

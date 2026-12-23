@@ -103,7 +103,8 @@ def isabs(p: str) -> bool:
     return bool(_DRIVE.match(p)) or p.startswith("/UNC/") or (ntpath.isabs(p) and bool(re.match(r"^(?:[A-Za-z]:[\\/]|\\\\|//)", p)))
 
 
-def abspath(p: str) -> str:
+def abspath(p: Any) -> str:
+    p = p if isinstance(p, str) else str(p)
     if p.startswith("/") and not is_native(p):
         return posixpath.normpath(p)
     return ntpath.abspath(p)

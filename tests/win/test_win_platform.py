@@ -41,7 +41,7 @@ def test_the_shared_modules_find_every_part_of_os_they_use():
             if not hasattr(at, name.removeprefix("path.")):
                 missing.setdefault(name, []).append(rel)
     print("not on Windows:", missing)
-    assert set(missing) <= {"getpgid", "killpg", "getuid", "geteuid", "getpgrp", "setsid", "sched_yield"}, missing
+    assert set(missing) <= {"set_blocking", "setxattr", "getuid"}, missing          # asked with hasattr, or only on a Mac
 
 
 def test_stat_and_scandir_agree(tmp_path):
@@ -133,8 +133,10 @@ def test_hidden_system_files_are_left_out(tmp_path):
         ctypes.WinDLL("kernel32").SetFileAttributesW(str(tmp_path / n), a)
     (tmp_path / "AppData").mkdir()
     ctypes.WinDLL("kernel32").SetFileAttributesW(str(tmp_path / "AppData"), 2)
+    (tmp_path / ".git").mkdir()                                     # git hides it, and the scan has to see it (.gitignore, branch)
+    ctypes.WinDLL("kernel32").SetFileAttributesW(str(tmp_path / ".git"), 2)
     with wos.scandir(I(tmp_path)) as it:
-        assert {e.name for e in it} == {"hidden.txt", "plain.txt"}
+        assert {e.name for e in it} == {"hidden.txt", "plain.txt", ".git"}
 
 
 def test_rename_never_replaces(tmp_path):

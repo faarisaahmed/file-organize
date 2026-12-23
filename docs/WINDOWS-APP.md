@@ -29,7 +29,8 @@ A native Windows program with the same interface, search and privacy promise as 
 - **Antivirus.** PyInstaller programs are sometimes flagged by mistake. A folder build (not one file) lowers the risk.
 - **WebView2 is Edge.** It has its own background requests; Sift starts it with those switched off and a rule that only
   `127.0.0.1` resolves.
-- **Merges.** `code-folders` changes `pipeline/{scan,roots,reconcile,watch}.py`; edits there stay at a few lines.
+- **Merges.** A new use of `os` in the Mac engine can lack a Windows part and fail only when the line runs.
+  `tests/win/test_win_platform.py` looks at every `os.…` the engine uses.
 
 ## 3. The sandbox, honestly
 
@@ -53,7 +54,7 @@ and on both test systems all five are "on".
 | Step | State on GitHub's Windows Server 2022 and 2025 |
 |---|---|
 | Server, index, watching folders | works |
-| Search in documents, code, text in photos and scans | works |
+| Search in documents, code, text in photos and scans; code folders follow their `.gitignore` | works |
 | Window: light, dark, small screens, one instance, keys, menu | works |
 | Icon next to the clock when the window is closed while files are being read; dragging files in; the folder dialog | built, not tested by a machine or a person |
 | Rename, move, Recycle Bin, undo | works |
