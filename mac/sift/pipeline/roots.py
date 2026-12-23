@@ -343,6 +343,11 @@ class RootsService:
                 "respectGitignore": _settings_of(row)["respectGitignore"], **s,
                 "canCount": can or not s["skipped"]["uncounted"]}
 
+    def project_list(self, root_id: int) -> Optional[list[dict]]:
+        """The code projects of the last full walk (contract CodeProject); None before the first one."""
+        rep = self._report(int(root_id))[0]
+        return rep["summary"]["projects"] if rep else None
+
     def preview(self, root_id: Any) -> dict:
         """scanPreview: the breakdown by top-level folder shown before a very large folder is indexed."""
         row = self._row(root_id)

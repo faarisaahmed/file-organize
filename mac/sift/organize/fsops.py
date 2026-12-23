@@ -90,6 +90,21 @@ def rmdir_if_empty(path: str) -> bool:
         return False
 
 
+def folder_problem(path: str, want: dict) -> Optional[str]:
+    """Why the folder a newFolder op made (want: its post, {inode}) can't be removed again, or None. Never one with something
+    in it, never another folder of that name."""
+    st = lstat(path)
+    if st is None:
+        return "missing"
+    if not stat.S_ISDIR(st.st_mode) or want.get("inode") is None or st.st_ino != int(want["inode"]):
+        return "changed since"
+    try:
+        with os.scandir(path) as it:
+            return "not empty" if next(it, None) is not None else None
+    except OSError:
+        return "not readable"
+
+
 # --------------------------------------------------------------------------- identity
 
 def lstat(path: str) -> Optional[os.stat_result]:

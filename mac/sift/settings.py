@@ -14,6 +14,7 @@ import threading
 from typing import Any, Callable
 
 from sift import paths
+from sift.core import folders
 from sift.errors import E_BAD_REQUEST, SiftError
 
 
@@ -57,9 +58,10 @@ DEFAULTS: dict[str, Any] = {
     "saved.seenAt": {},                          # saved search id (string) -> epoch s the user last opened it
     "ui.sidebar": "auto",
     "ui.sidebarCollapsed": [],                   # sidebar section ids the user folded
+    "organize.rules": [],                        # auto-sort rules (core/folders.py); they name folders by id: never exported
 }
-# local history, not user choices: never written into exportUserData documents
-NEVER_EXPORT = ("search.recent", "saved.seenAt")
+# local history and what only means something on this device: never written into exportUserData documents
+NEVER_EXPORT = ("search.recent", "saved.seenAt", "organize.rules")
 RECENT_MAX = 20
 BOOT_KEYS = ("ui.window", "log.level")
 INTERNAL_KEYS = ("import.pending", "schema.fts_tokenizer_version", "session.clean")
@@ -106,6 +108,7 @@ VALIDATORS: dict[str, Callable[[Any], bool]] = {
     "saved.seenAt": _seen_at,
     "ui.sidebar": lambda v: v in ("auto", "shown", "hidden"),
     "ui.sidebarCollapsed": lambda v: _str_list(v, 50, 64),
+    "organize.rules": lambda v: folders.valid_rules(v),
 }
 assert set(VALIDATORS) == set(DEFAULTS)
 
