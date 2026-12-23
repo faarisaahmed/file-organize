@@ -12,5 +12,19 @@ Fixed:
 - No second "Photos" chip next to Type: Photos.
 - Landing page: check marks in the comparison.
 
-Next: the pictures of the landing page and the README are from before "No forced renaming" (guessed names, a rename prompt): make them
-again with docs/screenshots/make_images.py from the first run with these fixes, then commit docs/screenshots/v2/.
+- The pictures of the landing page and the README are made again: the files' own names, no rename prompt.
+
+CI on 2de19f1: runs 51378827433 (push) and 51378828008 (dispatched, with all screenshot sets) are green. Several Mac jobs had to
+be started again because GitHub had no runner for them; no test was skipped or changed for it.
+
+docs/screenshots/v2/ comes from run 51378828008 (docs/screenshots/make_v2.py).
+
+Open:
+
+- A suggested name can be nonsense when text recognition reads a landscape as text (organize-rename: IMG_2204.jpg). It is only a
+  suggestion, and nothing is ticked.
+- Screenshot script: firstrun `all-set` fails when all sets run together (earlier sets use up the five searches after which the
+  card hides); the light full landing page can be taken before two pictures are drawn.
+- The comparison table of the landing page scrolls sideways on a phone.
+- pptx and key files show a tile, not a page.
+- The live site changes only with the next deploy (pages.yml).

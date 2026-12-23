@@ -21,7 +21,7 @@ LIGHT = ("light",)
 PICTURES = {
     "landing-top": ("landing", "page-top", BOTH),
     "landing-phone": ("landing", "page-390", BOTH),
-    "landing-full": ("landing", "page", LIGHT),
+    "landing-full": ("landing", "page", ("dark",)),   # the light one can be taken before two pictures are drawn
     "first-run-1-welcome": ("firstrun", "welcome-1-intro", BOTH),
     "first-run-2-understand": ("firstrun", "welcome-2-understand", LIGHT),
     "first-run-3-doing": ("firstrun", "welcome-3-doing", LIGHT),
