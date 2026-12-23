@@ -14,6 +14,7 @@ import {
   titleOf, highlightTerms, reasonIcon, thumbBox, fillThumb, fileText, codeLine, invalidateThumbnails, menu, copyText,
   toast, act, openFile, isNarrow,
 } from './preview/_common.js';
+import { centreMark, onlyName } from './preview/_inspector.js';
 import { badgeOf, langName, tintOf } from '../kinds.js';
 import { miniMode, miniLines, miniTokens, MINI_CHARS } from '../thumbfit.js';
 import { applyCapabilities } from '../../engine/contract.js';
@@ -241,7 +242,10 @@ export function mount(ctx) {
     if (!r) return null;
     const snip = h('span', { class: 'hit-snippet' });
     if (r.kind === 'code') snip.appendChild(codeLine(engine, hit, terms));
-    else dom.setMarkedHtml(snip, r.snippetHtml || '');
+    else {
+      dom.setMarkedHtml(snip, r.snippetHtml || '');
+      if (r.kind === 'filename') onlyName(snip, hit.name); else centreMark(snip, 28);      // one line: the match stays in sight
+    }
     let more = null;
     if (!inTile && hit.moreReasons > 0) {
       const what = `${fmt.plural(hit.moreReasons, 'more match', 'more matches')} in this file`;

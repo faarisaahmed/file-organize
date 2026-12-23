@@ -1,11 +1,11 @@
 // Preview: video (docs/SPEC.md §3.6, docs/V2-PLAN.md §3.5.8). Owner: W2-PREVIEW.
-// <video> with poster = frame at the first hit; a strip of up to 8 hit moments (frameUrl(id, t), 128 × 72); a timeline
+// <video> with poster = frame at the first hit and Sift's own player bar (ticks at the matches); a strip of up to 8 hit moments (frameUrl(id, t), 128 × 72); a timeline
 // mixing what was said and what was on screen. The element is always mounted: canPlayType() is wrong about QuickTime
 // in Chrome, so the "can't play" note (with the frame as a still) appears only on the element's error event. Long
 // browser videos without on-screen text get "Read on-screen text (≈ N min)". Seeks to a match start 2 s before it.
 // In Quick Look (api.large) only the player is shown, sized by api.fit(width, height).
 
-import { segmentRows, cantPlay, timeline, seek, firstHitT, PRE_ROLL } from './_media.js';
+import { segmentRows, cantPlay, timeline, seek, firstHitT, hitTimes, player, PRE_ROLL } from './_media.js';
 import { constants } from './_common.js';
 
 const MAX_MOMENTS = 8;
@@ -54,6 +54,7 @@ export async function render(api) {
 
   const t0 = firstHitT(api.matches, rows, file.reason);
   let video = null;
+  let ctl = null;
   const box = h('div', { class: 'pv-media pv-video' });
   const frame = async (t) => {
     if (!caps.frameExtraction) return null;
@@ -71,12 +72,14 @@ export async function render(api) {
     box.prepend(im);
   }
   if (url) {
-    video = h('video', { controls: true, preload: 'metadata', class: 'pv-player', playsinline: true, 'aria-label': file.name });
+    video = h('video', { preload: 'metadata', class: 'pv-player', playsinline: true, 'aria-label': file.name });
     if (file.width && file.height) { video.width = file.width; video.height = file.height; }
     video.addEventListener('error', () => {
       if (!video) return;
       const gone = video;
       video = null;
+      ctl.destroy();
+      ctl.el.remove();
       gone.replaceWith(cantPlay(api, 'file'));
       box.classList.add('cant');
       still();
@@ -86,7 +89,10 @@ export async function render(api) {
       video.width = video.videoWidth; video.height = video.videoHeight;
       if (api.fit) api.fit(video.videoWidth, video.videoHeight);
     });
-    box.appendChild(video);
+    ctl = player(api, video, { duration: file.duration, ticks: hitTimes(api.matches, rows), video: true });
+    video.addEventListener('click', () => { if (!video.controls) ctl.toggle(); });
+    for (const t of ['play', 'pause', 'ended']) video.addEventListener(t, () => box.classList.toggle('is-playing', Boolean(video) && !video.paused && !video.ended));
+    box.append(video, ctl.el);
     video.src = url;
     frame(t0 ?? Math.min(1, (file.duration || 0) / 2)).then((p) => { if (p && video && video.paused) video.poster = p; });
   } else {
@@ -147,6 +153,7 @@ export async function render(api) {
   return {
     el: h('div', { class: 'pv-kind-video' }, parts),
     media: () => video,
+    destroy() { if (ctl) ctl.destroy(); },
     step: (dir) => (tl ? tl.step(dir) : false),
     jump(m) {
       if (!m || m.t == null) return false;

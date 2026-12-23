@@ -166,6 +166,9 @@ thead th span { font-weight: 400; color: var(--text-2); font-size: .84rem; }
 thead th .sr { font-size: 1px; }
 tbody th { font-weight: 500; }
 tbody td { color: var(--text-2); }
+tbody td { position: relative; }
+td .check { display: inline-block; vertical-align: -.2em; color: #1B7A36; }
+@media (prefers-color-scheme: dark) { td .check { color: #6BDB8B; } }
 
 .mac details { max-width: 46rem; margin: 2rem auto 0; background: var(--bg-band); border-radius: 18px; }
 summary { cursor: pointer; padding: 1rem 1.4rem; font-weight: 500; color: var(--accent); }

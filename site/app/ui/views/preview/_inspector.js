@@ -111,7 +111,20 @@ export function centreMark(el, before = 42) {
   let cut = s.slice(-before);
   const sp = cut.indexOf(' ');
   if (sp >= 0 && sp < before - 8) cut = cut.slice(sp + 1);
-  first.data = `… ${cut.replace(/^…\s*/, '')}`;
+  first.data = `…${cut.replace(/^…\s*/, '')}`;
+  return el;
+}
+
+/** The name column holds the file name and then its parts again ("Invoice.java Invoice java"): keep only the name. */
+export function onlyName(el, name) {
+  if (!name || !el.textContent.startsWith(name)) return el;
+  let left = name.length;
+  for (const n of [...el.childNodes]) {
+    const len = n.textContent.length;
+    if (left <= 0) n.remove();
+    else if (len > left && n.nodeType === 3) n.data = n.data.slice(0, left);
+    left -= len;
+  }
   return el;
 }
 
@@ -126,11 +139,11 @@ export function wordRanges(line, words) {
 }
 
 /** One row of "Why it matched". */
-export function whyItem(ui, m, onPick) {
+export function whyItem(ui, m, onPick, name = '') {
   const { h, dom, fmt } = ui;
   const snip = h('span', { class: 'pv-why-snip' });
   dom.setMarkedHtml(snip, m.snippetHtml || '');
-  centreMark(snip);
+  if (m.kind === 'filename') onlyName(snip, name); else centreMark(snip);
   return h('button', { type: 'button', class: ['pv-why-item', !snip.textContent.trim() && 'bare'], 'data-kind': m.kind, onclick: onPick },
     reasonIcon(m.kind, { class: 'pv-why-icon' }), h('span', { class: 'pv-why-label' }, fmt.reasonLabel(m)), snip);
 }

@@ -81,7 +81,7 @@ export function mount(ctx) {
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
     button('tag', 'Tag', 'tag', 'Tag (T)', (ev) => actions.tag(selected(), ev.currentTarget)),
     starBtn,
-    button('rename', 'Rename', 'text', 'Rename (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
+    button('rename', 'Rename', 'pencil', 'Rename (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
     button('move', 'Move', 'folder', 'Move to a folder (M)', () => actions.move(selected()), { cap: 'moveFiles' }),
     button('trash', caps().siftTrash && !caps().systemTrash ? 'Trash' : BIN, 'trash', `${trashTitle} (${delKey})`, (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true }),
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),

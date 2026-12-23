@@ -83,7 +83,7 @@ export function menuItems(ids, caps = {}, file = null, mac = true) {
     { act: 'reveal', label: `Show in ${FILE_MANAGER}`, icon: 'reveal', cap: 'revealInFileManager', key: many ? '' : mac ? '⌘↩' : 'Ctrl+Enter' },
     { sep: true },
     { act: 'tag', label: 'Tag…', icon: 'tag', key: 'T' },
-    { act: 'rename', label: 'Rename…', icon: 'sparkle', cap: 'renameFiles', key: 'R' },
+    { act: 'rename', label: 'Rename…', icon: 'pencil', cap: 'renameFiles', key: 'R' },
     { act: 'move', label: 'Move…', icon: 'folder', cap: 'moveFiles', key: 'M' },
     { act: 'trash', label: caps.siftTrash && !caps.systemTrash ? 'Move to Sift Trash' : `Move to ${BIN}`, icon: 'trash', cap: 'organize', danger: true, key: mac ? '⌘⌫' : 'Del' },
     { sep: true },

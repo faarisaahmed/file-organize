@@ -192,7 +192,7 @@ export function mount(ctx) {
     const list = h('ol', { class: 'pv-why', 'aria-label': 'Why it matched' });
     const ui = { h, dom, fmt };
     matches.forEach((m, i) => {
-      const b = whyItem(ui, m, () => jumpTo(i));
+      const b = whyItem(ui, m, () => jumpTo(i), file && file.name);
       matchEls.push(b);
       list.appendChild(h('li', { hidden: i >= WHY_SHOWN }, b));
     });

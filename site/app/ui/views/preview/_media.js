@@ -122,12 +122,34 @@ export function firstHitT(matches, rows, reason) {
   return null;
 }
 
+/** Sound on/off and full screen, for a video without the browser's controls. */
+function videoButtons({ h, icon }, video) {
+  const mute = h('button', { type: 'button', class: 'icon-btn pv-mute' });
+  const sound = () => {
+    const label = video.muted ? 'Turn sound on' : 'Turn sound off';
+    mute.replaceChildren(icon(video.muted ? 'volume-off' : 'volume'));
+    mute.title = label; mute.setAttribute('aria-label', label);
+  };
+  mute.addEventListener('click', () => { video.muted = !video.muted; });
+  video.addEventListener('volumechange', sound);
+  sound();
+  const own = () => { video.controls = document.fullscreenElement === video; };
+  video.addEventListener('fullscreenchange', own);
+  const enter = () => {
+    if (video.requestFullscreen) { const p = video.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } else video.webkitEnterFullscreen();
+  };
+  const can = (document.fullscreenEnabled && video.requestFullscreen) || video.webkitEnterFullscreen;
+  const full = can ? h('button', { type: 'button', class: 'icon-btn pv-full', title: 'Full screen', 'aria-label': 'Full screen', onclick: enter }, icon('fullscreen')) : null;
+  return h('div', { class: 'pv-ctl-more' }, mute, full);
+}
+
 /**
- * The custom audio player (§3.5.8): a 36 px play button, a 4 px scrubber with a tick at every match, the time. The
+ * The custom audio and video player (§3.5.8): a 36 px play button, a 4 px scrubber with a tick at every match, the time. The
  * native element stays in the page, hidden, as the source. The scrubber is a slider: ←/→ 5 s, Home/End; J/K/L come
  * from the preview's shortcuts.
  * @param {HTMLMediaElement} media @param {{duration?:number, ticks?:number[]}} opts duration = the index's value, used
  *   until (or when) the element does not know a finite one
+ * For video, opts.video adds sound on/off and full screen (there the browser's own controls take over).
  * @returns {{el:HTMLElement, sync():void, destroy():void}}
  */
 export function player(api, media, opts = {}) {
@@ -142,7 +164,7 @@ export function player(api, media, opts = {}) {
   const now = h('span', { class: 'pv-now' }, '0:00');
   const end = h('span', { class: 'pv-end' }, fmt.duration(total()));
   const el = h('div', { class: 'pv-ctl', role: 'group', 'aria-label': 'Player' }, play,
-    h('div', { class: 'pv-ctl-main' }, scrub, h('div', { class: 'pv-times' }, now, end)));
+    h('div', { class: 'pv-ctl-main' }, scrub, h('div', { class: 'pv-times' }, now, end)), opts.video ? videoButtons(api, media) : null);
   let ticks = (opts.ticks || []).slice();
   let ticksFor = -1;
   let drag = null;
@@ -209,7 +231,7 @@ export function player(api, media, opts = {}) {
   for (const t of ['timeupdate', 'seeked', 'durationchange', 'loadedmetadata']) media.addEventListener(t, sync);
   sync();
   return {
-    el, sync,
+    el, sync, toggle,
     setTicks(list) { ticks = (list || []).slice(); ticksFor = -1; sync(); },
     destroy() { if (raf) cancelAnimationFrame(raf); raf = 0; },
   };

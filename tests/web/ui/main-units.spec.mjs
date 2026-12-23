@@ -256,6 +256,10 @@ test.describe('chip row (§3.3)', () => {
     const f = { ...facets, kinds: [], dates: [], folders: [], langs: [], tags: [{ value: 'home', label: 'home', count: 5, raw: 'tag:"home"' }] };
     expect(buildChips(f, {}).map((x) => x.label)).toEqual(['Tagged home']);
   });
+  test('a category named like a type is not offered: "Photos 9" next to Type: Photos', () => {
+    const f = { ...facets, dates: [], folders: [], langs: [], tags: [], cats: [{ value: 'photo', label: 'Photos', count: 9, raw: 'is:photo' }, { value: 'screenshot', label: 'Screenshots', count: 3, raw: 'is:screenshot' }] };
+    expect(buildChips(f, { pills: [{ raw: 'type:photos' }] }).map((x) => x.raw)).toEqual(['type:documents', 'type:code', 'is:screenshot']);
+  });
 });
 
 test.describe('layout, status, home, preview routing', () => {

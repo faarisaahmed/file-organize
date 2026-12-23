@@ -83,6 +83,9 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 .hit-snippet { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: var(--fs-small); }
 .code-line { font-family: var(--mono); font-size: var(--fs-meta); }
 .code-no { margin-right: var(--s2); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.hit-l3 .hit-rlabel:has(+ .hit-snippet .code-no) { display: none; }      /* the number says where, the icon says what */
+.hit-l3 .code-no { font-family: var(--font); font-weight: var(--fw-medium); color: var(--text-2); }
+.hit-l3 .code-no::before { content: "Line "; }
 .hit-l3 .hit-more { height: 16px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .hit-l3 .hit-more:hover { background: var(--bg-active); color: var(--text); }
 

@@ -54,7 +54,8 @@ export function buildChips(facets, opts = {}) {
     const hasCode = (facets.kinds || []).some((k) => k.value === 'code');
     if (lang && hasCode) out.push({ raw: lang.raw, label: lang.label, count: lang.count });
     const tag = (facets.tags || []).filter(ok).sort((a, b) => b.count - a.count)[0];
-    const cat = (facets.cats || []).filter(ok).sort((a, b) => b.count - a.count)[0];
+    const taken = new Set((facets.kinds || []).map((k) => k.label));                    // no second "Photos" next to the type
+    const cat = (facets.cats || []).filter((c) => ok(c) && !taken.has(c.label)).sort((a, b) => b.count - a.count)[0];
     if (tag && (!cat || tag.count >= cat.count)) out.push({ raw: tag.raw, label: `Tagged ${tag.label}`, count: tag.count });
     else if (cat) out.push({ raw: cat.raw, label: cat.label, count: cat.count });
   }

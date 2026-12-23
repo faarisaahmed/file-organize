@@ -90,8 +90,21 @@ test('.mov: the video element is mounted whatever canPlayType says, and gives wa
   await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThan(0);
   const first = await page.evaluate(async () => (await __siftFake.matches(11, 'staging'))[0].t);
   await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeCloseTo(Math.max(0, first - 2), 0);
+  // Sift's own player, not the browser's: ticks at the matches, sound, a click on the picture plays and pauses
+  expect(await video.evaluate((v) => v.controls)).toBe(false);
+  const bar = page.locator('#view-preview .pv-video .pv-ctl');
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('.pv-tick').first()).toBeAttached();
+  await bar.locator('.pv-mute').click();
+  expect(await video.evaluate((v) => v.muted)).toBe(true);
+  await expect(bar.locator('.pv-mute')).toHaveAttribute('aria-label', 'Turn sound on');
+  await video.click();
+  await expect(bar.locator('.pv-play')).toHaveAttribute('aria-label', 'Pause');
+  await video.click();
+  await expect(bar.locator('.pv-play')).toHaveAttribute('aria-label', 'Play');
   await video.evaluate((v) => v.dispatchEvent(new Event('error')));
   await expect(video).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
   await expect(page.locator('#view-preview .pv-cantplay')).toContainText("can't play here");
   await expect(page.locator('#view-preview .pv-seg').first()).toBeVisible();
   expect(app.errors).toEqual([]);

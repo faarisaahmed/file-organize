@@ -496,7 +496,7 @@ export function mount(ctx) {
       ]);
       const withText = async (list, col, make) => (await Promise.all(list.filter((x) => x.status === 'ok').map(async (hit) => make(hit, await caption(hit, col))))).filter(Boolean);
       const [a, b] = await Promise.all([
-        withText(shots, 'ocr', (hit, c) => { const line = captionLine(c.text); return line ? { id: hit.id, hit, title: line, sub: fmt.relDate(hit.date) } : null; }),
+        withText(shots, 'ocr', (hit, c) => { const line = captionLine(c.text); return line ? { id: hit.id, hit, title: line, sub: hit.name } : null; }),
         withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: maskSecret(line), sub: hit.name, t: c.t } : null; }),
       ]);
       story = { shots: a, said: b };
@@ -527,7 +527,7 @@ export function mount(ctx) {
   }
 
   function itemMenu(anchor, label, rename, del) {
-    menu(anchor, [{ label: 'Rename…', icon: 'text', run: rename }, 'sep', { label: 'Delete…', icon: 'trash', danger: true, run: del }], { label, alignRight: true });
+    menu(anchor, [{ label: 'Rename…', icon: 'pencil', run: rename }, 'sep', { label: 'Delete…', icon: 'trash', danger: true, run: del }], { label, alignRight: true });
   }
   /** The sidebar owns the delete confirmation for tags and saved searches (views/sidebar.js, popover 'sidebar'). */
   function confirmDelete(anchor, args) {

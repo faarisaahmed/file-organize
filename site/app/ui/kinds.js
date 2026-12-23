@@ -133,7 +133,7 @@ export function kindTile(hit, size = 44) {
   const el = h('span', { class: ['kind-tile', 'cont', `k-${tint}`, sc, badge && badge.kind === 'ext' && n >= 32 && 'has-ext'],
     'aria-hidden': 'true', 'data-kind': (hit && hit.kind) || null, 'data-label': label });
   if (sc === 'sxl') { el.style.width = `${n}px`; el.style.height = `${n}px`; }
-  if (badge && badge.kind === 'lang' && n >= 16) el.appendChild(h('span', { class: 'kt-lang' }, badge.text));
+  if (badge && badge.kind === 'lang' && n >= 24) el.appendChild(h('span', { class: 'kt-lang' }, badge.text));
   else el.appendChild(icon(iconOf(hit)));
   if (badge && badge.kind === 'ext' && n >= 32) el.appendChild(h('span', { class: 'kt-ext' }, badge.text));
   return el;

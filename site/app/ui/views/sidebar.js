@@ -431,7 +431,7 @@ export function mount(ctx) {
     } else {
       popEl = h('div', { class: 'menu sb-menu', role: 'menu', 'aria-label': isTag ? `Tag ${a.name}` : `Saved search ${a.name}`, tabindex: '-1' },
         h('button', { type: 'button', role: 'menuitem', class: 'menu-item', 'data-act': 'rename', tabindex: '-1', onclick: () => { store.set({ popover: null }); startRename(a); } },
-          dom.icon('text'), h('span', null, 'Rename…')),
+          dom.icon('pencil'), h('span', null, 'Rename…')),
         h('div', { class: 'menu-sep', role: 'separator' }),
         h('button', { type: 'button', role: 'menuitem', class: 'menu-item danger', 'data-act': 'delete', tabindex: '-1', onclick: () => {
           store.set({ popover: { ...p, args: { ...a, step: 'confirm' } } });
