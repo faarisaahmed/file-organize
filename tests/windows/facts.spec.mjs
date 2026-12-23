@@ -101,10 +101,14 @@ test('after the page side of "delete everything" and a reload the app is isolate
     await page.addInitScript(() => {
       const log = (x) => { const a = JSON.parse(localStorage.getItem('probe') || '[]'); a.push(`${Math.round(performance.now())} ${x}`); localStorage.setItem('probe', JSON.stringify(a)); };
       const sw = navigator.serviceWorker;
-      log(`LOAD ${performance.getEntriesByType('navigation')[0].type} isolated=${crossOriginIsolated} controller=${sw.controller && sw.controller.state} guard=${sessionStorage.getItem('sift.coiReload')}`);
+      log(`LOAD ${performance.getEntriesByType('navigation')[0].type} isolated=${crossOriginIsolated} controller=${sw.controller && sw.controller.state} guard=${sessionStorage.getItem('sift.coiReload')} state=${JSON.stringify(history.state)}`);
       sw.addEventListener('controllerchange', () => log(`controllerchange ${sw.controller && sw.controller.state}`));
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === 'sift.coiReload') log(`guard := ${v} isolated=${crossOriginIsolated} controller=${sw.controller && sw.controller.state}`); };
+      const del = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function (k) { del.call(this, k); if (k === 'sift.coiReload') log(`guard removed, now ${this.getItem(k)}`); };
+      const rep = history.replaceState;
+      history.replaceState = function (st, ...a) { rep.call(this, st, ...a); log(`state := ${JSON.stringify(st)}`); };
       const reg = ServiceWorkerContainer.prototype.register;
       ServiceWorkerContainer.prototype.register = async function (...a) { const r = await reg.apply(this, a); log(`registered ${[r.installing, r.waiting, r.active].map((w) => w && w.state)}`); return r; };
       addEventListener('pagehide', () => log('pagehide'));
@@ -113,15 +117,16 @@ test('after the page side of "delete everything" and a reload the app is isolate
     for (const how of ['reload', 'location.reload']) {
       await page.goto(srv.appUrl);
       const first = await ready();
+      await page.evaluate(() => localStorage.setItem('probe', '[]'));
       await page.evaluate(async () => { const { wipePageSide } = await import(new URL('./engine/web/storage.js', location.href).href); await wipePageSide({ scope: new URL('./', location.href).href }); });
       const wiped = await look();
-      await page.evaluate(() => localStorage.setItem('probe', '[]'));
       if (how === 'reload') await page.reload(); else { await page.evaluate(() => { location.reload(); }); await page.waitForTimeout(500); }
       const soon = await look();
       const again = await ready();
       out[how] = { first, wiped, soon, again, end: await look(), log: await page.evaluate(() => JSON.parse(localStorage.getItem('probe'))) };
     }
     console.log(`FACT isolation (${FULL}): ${JSON.stringify(out, null, 1)}`);
+    console.log(`SHORT isolation (${FULL}): ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.log])), null, 1)}`);
     for (const how of Object.keys(out)) expect(out[how].again, how).toBe(true);
   } finally { await context.close(); await srv.close(); }
 });
