@@ -290,7 +290,7 @@ export const RPC_METHODS = Object.freeze([
 ]);
 
 /** Kind 'page' methods: implemented in the page by each engine, never sent over RPC. */
-export const PAGE_METHODS = Object.freeze(['on', 'close', 'releaseUrl', 'mediaUrl', 'thumbnailUrl', 'frameUrl', 'pageUrl']);
+export const PAGE_METHODS = Object.freeze(['on', 'close', 'releaseUrl', 'mediaUrl', 'mediaBytes', 'thumbnailUrl', 'frameUrl', 'pageUrl']);
 
 /** Answered with E_UNSUPPORTED by the engine itself, without a request. */
 export const MAC_UNSUPPORTED = Object.freeze(['emptySiftTrash']);

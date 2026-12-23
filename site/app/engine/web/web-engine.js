@@ -348,6 +348,15 @@ export class WebEngine {
     } catch { return null; }
   }
 
+  /** The first `max` bytes of the original (Uint8Array), or null when it is not available. The page's policy (connect-src) lets no
+   * script read a blob: URL, so this goes past mediaUrl(). */
+  async mediaBytes(id, max) {
+    try {
+      const o = await this._call('_original', [id]);
+      return o && o.file && !o.sensitivity ? new Uint8Array(await o.file.slice(0, max).arrayBuffer()) : null;
+    } catch { return null; }
+  }
+
   async thumbnailUrl(id, opts = {}) {
     try { return await this._blobUrl(await this._call('_render', [id, thumbVariant(opts && opts.size)])); } catch { return null; }
   }

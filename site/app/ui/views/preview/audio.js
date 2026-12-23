@@ -2,10 +2,12 @@
 // A custom player over a hidden <audio> cued 2 s before the first hit, with a tick at every match, then the transcript
 // as a timeline (one row per segment of getText(id, {col:'transcript', q})). The element is always mounted; when it
 // reports an error the player gives way to "This file can't play here. [Open in your player]" and the transcript stays.
+// MIDI files have a player of their own (midi.js).
 
 import { segmentRows, cantPlay, timeline, seek, firstHitT, hitTimes, player, PRE_ROLL } from './_media.js';
 import { act } from './_common.js';
 import { cpLength } from '../../../engine/core/cp.js';
+import { isMidi } from '../../../engine/core/midi.js';
 
 /** Plain-language state of a missing transcript (§3.9 "Model needed"). null when nothing to say. */
 export function transcriptState(file, caps) {
@@ -18,6 +20,7 @@ export function transcriptState(file, caps) {
 }
 
 export async function render(api) {
+  if (isMidi(api.file)) return (await import('./midi.js')).render(api);
   const { h, engine, file, caps } = api;
   const parts = [];
   let audio = null;
