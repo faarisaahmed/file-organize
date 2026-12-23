@@ -165,8 +165,8 @@ def test_photo_labels_hold_back_weak_answers():
 
 def test_photo_model_is_the_browsers():
     import json
-    get = lambda f: {m["id"]: m for m in json.loads((ROOT / "site/app/shared" / f).read_text("utf-8"))["models"]}["tinyclip-39m"]  # noqa: E731
-    win, web = get("models-win.json"), get("models-web.json")
+    get = lambda f: {m["id"]: m for m in json.loads((ROOT / f).read_text("utf-8"))["models"]}["tinyclip-39m"]  # noqa: E731
+    win, web = get("mac/sift/win/models-win.json"), get("site/app/shared/models-web.json")
     pins = {f["sha256"]: f["bytes"] for f in web["files"]}
     for f in win["files"]:
         assert pins[f["sha256"]] == f["bytes"] and f["url"].startswith(web["base"])
@@ -175,5 +175,5 @@ def test_photo_model_is_the_browsers():
 def test_photo_model_is_one_file():
     """The model service hands out the file itself for a model of one file, a folder otherwise; sift.win.clip expects the file."""
     import json
-    m = json.loads((ROOT / "site/app/shared/models-win.json").read_text("utf-8"))["models"]
+    m = json.loads((ROOT / "mac/sift/win/models-win.json").read_text("utf-8"))["models"]
     assert [len(x["files"]) for x in m if x["id"] == "tinyclip-39m"] == [1]

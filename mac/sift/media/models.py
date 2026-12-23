@@ -55,7 +55,7 @@ def load_manifest(path: Optional[Path] = None) -> dict:
     if doc.get("schema") != 1 or not isinstance(doc.get("models"), list):
         raise ValueError("models-mac.json: unexpected schema")
     if path is None and sys.platform == "win32":            # photo search, which Apple's own classifier covers on a Mac
-        with open(paths.shared_dir() / "models-win.json", encoding="utf-8") as fh:
+        with open(paths.REPO_ROOT / "mac/sift/win/models-win.json", encoding="utf-8") as fh:
             doc["models"] += json.load(fh)["models"]
     return doc
 
