@@ -641,6 +641,7 @@ export function mount(ctx) {
     if (c.nativeFolderDialog || c.directoryPicker) addFrom(engine.pickFolders());      // inside the click (user activation)
     else dirInput.click();
   }
+  const openRoot = (r, q) => (typeof engine.browseFolder === 'function' ? ctl.openFolder({ rootId: r.id }).catch(() => run(q)) : run(q));
   function renderFolders() {
     const roots = (store.get('roots') || []).filter((r) => r && r.state !== 'removed');
     const c = caps();
@@ -651,7 +652,7 @@ export function mount(ctx) {
         const trouble = r.state === 'needs_permission' || r.state === 'needs_attention';
         const q = `in:"${shownPath(r.path || r.name).replace(/"/g, '')}"`;
         return h('div', { role: 'listitem' }, h('button', { type: 'button', class: ['hfolder', `is-${r.state}`], 'data-root': String(r.id), title: shownPath(r.path || r.name),
-          onclick: () => (questionOf(r) ? store.set({ sheet: 'skips', sheetArgs: { rootId: r.id } }) : trouble ? act(ctx, 'openSheet', 'settings', { section: 'sources' }) : run(q)) },
+          onclick: () => (questionOf(r) ? store.set({ sheet: 'skips', sheetArgs: { rootId: r.id } }) : trouble ? act(ctx, 'openSheet', 'settings', { section: 'sources' }) : openRoot(r, q)) },
         icon('folder'), h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, r.name), h('span', { class: 'hfolder-sub' }, (questionOf(r) && 'Waiting for your OK') || state[r.state] || fmt.plural(r.fileCount || 0, 'file')))));
       }), canAdd ? h('div', { role: 'listitem' }, h('button', { type: 'button', class: 'hfolder is-add', onclick: addFolder }, icon('folder-plus'),
         h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, 'Add folder'), h('span', { class: 'hfolder-sub' }, 'or drop one anywhere')))) : null));

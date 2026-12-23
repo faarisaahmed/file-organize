@@ -192,11 +192,13 @@ test('organize preview: batch rename with editable rows → apply → Undo toast
   expect(app.errors).toEqual([]);
 });
 
-test('move on the Mac uses pickDestination; in the browser a folder tree inside the root', async ({ page, browser }) => {
+test('move: a folder tree inside the root; on the Mac also the folder dialog of the system', async ({ page, browser }) => {
   await open(page, srv, { kind: 'mac' });
   await page.evaluate(() => __p12.actions.move([4, 15]));
   await expect(page.locator('.organize-sheet')).toBeVisible();
-  expect((await calls(page, 'pickDestination')).length).toBe(1);
+  await page.locator('.organize-sheet').getByRole('button', { name: 'Other folder…' }).click();
+  await expect.poll(async () => (await calls(page, 'pickDestination')).length).toBe(1);
+  await expect(page.locator('.organize-sheet').getByRole('button', { name: 'Move 2 files' })).toBeVisible();
   expect((await planReqs(page))[0]).toMatchObject({ op: 'move', ids: [4, 15], dest: { path: '/Users/u/Documents/Sorted' } });
   await expect(page.locator('.organize-sheet').getByRole('button', { name: 'Move 2 files' })).toBeVisible();
 
@@ -205,6 +207,7 @@ test('move on the Mac uses pickDestination; in the browser a folder tree inside 
   await p2.evaluate(() => __p12.actions.move([4, 15]));
   const sheet = p2.locator('.organize-sheet');
   await expect(sheet.getByRole('tree')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Other folder…' })).toHaveCount(0);
   await sheet.getByRole('treeitem', { name: /Archive/ }).first().click();
   await sheet.getByRole('checkbox', { name: /subfolders by date/ }).check();
   await sheet.getByRole('button', { name: 'Preview move' }).click();

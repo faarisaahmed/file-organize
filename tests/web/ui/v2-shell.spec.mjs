@@ -62,7 +62,7 @@ test('sidebar: sections, counts from Home, and no counts when the engine has non
   for (const k of ['home', 'recents', 'type:photos', 'type:videos', 'type:audio', 'type:documents', 'type:code', 'is:favorite']) {
     await expect(row(page, k)).toBeVisible();
   }
-  await expect(nav.locator('.sb-label')).toHaveText(['Library', 'Collections', 'Tags', 'Saved searches']);
+  await expect(nav.locator('.sb-label')).toHaveText(['Library', 'Folders', 'Collections', 'Tags', 'Saved searches']);
   // v1 Home: no kinds → library rows without counts; automatic collection from the shelves; tags from listTags()
   await expect(row(page, 'type:photos').locator('.sb-count')).toHaveCount(0);
   await expect(row(page, 'is:screenshot')).toContainText('Screenshots');

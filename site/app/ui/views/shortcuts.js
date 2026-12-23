@@ -18,6 +18,7 @@ export const TABLE = [
     [[['F']], 'More filters'],
     [[['G']], 'List or grid'],
     [[['Mod', 'S']], 'Save this search'],
+    [[['Mod', '↑']], 'Go to the enclosing folder'],
   ]],
   ['Files', [
     [[['Enter']], 'Open'],
@@ -34,6 +35,7 @@ export const TABLE = [
     [[['T']], 'Tag'],
     [[['R']], 'Rename'],
     [[['M']], 'Move'],
+    [[['N']], 'New folder in the open folder'],
     [[['Mod', '⌫']], 'Move to Trash (asks first)'],
     [[['Mod', 'Z']], 'Undo the last change'],
   ]],

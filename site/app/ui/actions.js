@@ -4,9 +4,9 @@
 // openSheet. The selection, tagging and organize views render the popovers and sheets; this module decides what to
 // open and computes plans. Only undoBatch (the toast's Undo and Redo) changes files by itself.
 import { getCtx, whenCtx, pushToast, dropToast, errorText, quiet, plural } from './views/toasts.js';
-import { applyAndTrack, reportDone } from './views/organize.js';
+import { applyAndTrack, keptFolder, reportDone } from './views/organize.js';
 
-const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers', 'skips'];
+const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers', 'skips', 'rules'];
 const TOAST_MS = 10000;          // constants.json ui.toastMs
 const SLOW_MS = 500;             // an undo that takes longer than this says what it is doing
 
@@ -110,8 +110,8 @@ export async function rename(fileIds, anchorEl) {
 }
 
 /**
- * Move: Mac → native folder dialog (pickDestination) → plan → preview. Browser → the Organize sheet opens on its
- * folder-tree step (listFolders of the files' root); the plan follows from there.
+ * Move: the Organize sheet opens on its folder step (suggestions, folder tree, "New folder"; on the Mac also the system's
+ * folder dialog); the plan follows from there. An engine without folder browsing on the Mac goes straight to the dialog.
  */
 export async function move(fileIds) {
   return guarded(async (ctx) => {
@@ -119,7 +119,7 @@ export async function move(fileIds) {
     if (!list.length) return;
     const caps = ctx.engine.capabilities || {};
     if (!caps.moveFiles) throw Object.assign(new Error('move'), { code: 'E_UNSUPPORTED' });
-    if (caps.nativeFolderDialog) {
+    if (caps.nativeFolderDialog && typeof ctx.engine.browseFolder !== 'function') {
       const dest = await ctx.engine.pickDestination();
       if (!dest || !dest.path) return;
       const req = { op: 'move', ids: list, dest: { path: dest.path }, template: null };
@@ -174,7 +174,7 @@ export async function undoBatch(batchId, { redo = false } = {}) {
         const n = plan.totals ? plan.totals.count : 0;
         if (!n) {
           settle();
-          pushToast(ctx.store, 'Nothing was put back: the files changed since then.');
+          pushToast(ctx.store, keptFolder(plan) || 'Nothing was put back: the files changed since then.');
           return undefined;
         }
         if (!timer) timer = setTimeout(() => { busy = pushToast(ctx.store, `${redo ? 'Changing' : 'Putting back'} ${plural(n, 'file')}…`, undefined, 600000); }, SLOW_MS);

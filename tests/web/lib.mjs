@@ -164,7 +164,7 @@ const DEFAULT_SETTINGS = {
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': false,
   'home.examplesDismissed': false, 'reading.ocrLanguages': ['en-US'], 'reading.pauseOnBattery': false,
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': false,
-  'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
+  'organize.rules': [], 'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
 };
 const SETTING_CHECKS = {
   'ui.sort': (v) => ['relevance', 'newest', 'largest', 'name'].includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
@@ -499,6 +499,45 @@ export class FakeEngine {
       if (rest.length > 1 && !rest[0].startsWith('.')) names.add(rest[0]);
     }
     return [...names].sort((a, b) => a.localeCompare(b)).map((name) => ({ name, rel: prefix + name }));
+  }
+
+  // Folders: the app's own decisions over this list of files (site/app/engine/demo-folders.js, loaded on first use: the
+  // page serves this file as /app/__sift_test__/lib.mjs, Node reads it from tests/web/)
+  async _folders() {
+    if (!this._fold) this._fold = import(new URL(globalThis.document ? '../engine/demo-folders.js' : '../../site/app/engine/demo-folders.js', import.meta.url).href);
+    return this._fold;
+  }
+  _dirs() { return (this.state.dirs ||= []); }
+  async browseFolder(rootId, rel = '') {
+    await this._enter('browseFolder', [rootId, rel]);
+    return (await this._folders()).browse(this.state.files, this._root(rootId), rel, this._dirs());
+  }
+  async folderFiles(rootId, rel = '', opts = {}) {
+    await this._enter('folderFiles', [rootId, rel, opts]);
+    return (await this._folders()).page(this.state.files, this._root(rootId), rel, opts, (f) => this._hit(f, null, 0));
+  }
+  async suggestDestinations(ids, opts = {}) {
+    await this._enter('suggestDestinations', [ids, opts]);
+    return (await this._folders()).suggest(this.state.files, this.state.roots, ids, opts);
+  }
+  async createFolder(rootId, rel, name) {
+    await this._enter('createFolder', [rootId, rel, name]);
+    const plan = await this._planNewFolder({ dest: { rootId, rel }, name });
+    const { batchId } = await this.applyPlan(plan.planId, plan.planHash);
+    const made = plan.items[0].dst;
+    while (!this._dirs().includes(made)) await new Promise((done) => setTimeout(done, 5));
+    return { batchId, rootId, rel: made, name: made.slice(made.lastIndexOf('/') + 1) };
+  }
+  async _planNewFolder(req) {
+    const { rootId, rel = '' } = req.dest || {};
+    const want = String(req.name || '').trim();
+    if (!want) throw this._err(ERRS.BAD_REQUEST, 'Please give the folder a name.');
+    const v = (await this._folders()).browse(this.state.files, this._root(rootId), rel, this._dirs());
+    const taken = new Set(v.folders.map((f) => fold(f.name)));
+    let name = want;
+    for (let n = 2; taken.has(fold(name)); n++) name = `${want} (${n})`;
+    const dst = rel ? `${rel}/${name}` : name;
+    return this._storePlan('newFolder', [{ seq: 1, id: null, kind: 'newFolder', src: dst, dst, displaySrc: want, displayDst: dst, status: name === want ? 'ok' : 'renamed' }], 0, 0, `New folder \u201c${name}\u201d`);
   }
 
   async pickDestination() { await this._enter('pickDestination', []); return { path: '/Users/u/Documents/Sorted' }; }
@@ -931,8 +970,10 @@ export class FakeEngine {
   async planOrganize(req = {}) {
     await this._enter('planOrganize', [req]);
     const op = req.op || 'rename';
-    if (!['rename', 'move', 'trash', 'dedupe', 'undo'].includes(op)) throw this._err(ERRS.BAD_REQUEST, 'bad op', { op });
+    if (!['rename', 'move', 'trash', 'dedupe', 'undo', 'newFolder', 'sort'].includes(op)) throw this._err(ERRS.BAD_REQUEST, 'bad op', { op });
     if (op === 'undo') return this._planUndo(req);
+    if (op === 'newFolder') return this._planNewFolder(req);
+    const sorted = op === 'sort' ? (await this._folders()).sortMoves(this.state.files, this.state.roots, req, this.state.settings['organize.rules'], this.opts.now) : [];
     let ids;
     let names = req.names || {};
     const fromItems = op === 'rename' && Array.isArray(req.items);
@@ -941,14 +982,15 @@ export class FakeEngine {
       names = Object.fromEntries(req.items.map((i) => [Number(i.id), String(i.newName ?? '')]));
     } else if (op === 'dedupe') {
       ids = this._dedupeTrash(req);
-    } else ids = (req.ids || []).map(Number);
+    } else ids = op === 'sort' ? sorted.map((m) => m.id) : (req.ids || []).map(Number);
     const items = [];
     let seq = 0, bytes = 0, skipped = 0;
     const skip = (it, reason) => { items.push({ ...it, dst: null, displayDst: null, status: 'skip', reason }); skipped += 1; };
     for (const id of ids) {
       const f = this._get(id);
       seq += 1;
-      const base = { seq, id, kind: op === 'dedupe' ? 'trash' : op, src: f.path, displaySrc: f.relPath };
+      const auto = sorted.find((m) => m.id === id);
+      const base = { seq, id, kind: op === 'dedupe' ? 'trash' : auto ? 'move' : op, src: f.path, displaySrc: f.relPath, ...(auto ? { rule: auto.rule } : {}) };
       if (f.status !== 'ok') { skip(base, 'missing'); continue; }
       let dst = null, status = 'ok';
       if (op === 'rename') {
@@ -961,18 +1003,21 @@ export class FakeEngine {
           status = 'renamed';
         }
         dst = f.folder + '/' + name;
-      } else if (op === 'move') {
-        const d = req.dest;
+      } else if (op === 'move' || auto) {
+        const d = auto || req.dest;
+        const template = auto ? auto.template : req.template;
+        // the added folder's own path: what is left of the file's path without its place in it
+        const top = f.path.endsWith(`/${f.relPath}`) ? f.path.slice(0, -f.relPath.length - 1) : f.folder.split('/').slice(0, 2).join('/');
         let dir;
         if (d && typeof d === 'object' && d.path) dir = d.path;
-        else if (d && typeof d === 'object') dir = f.folder.split('/').slice(0, 2).join('/') + (d.rel ? '/' + d.rel : '');
+        else if (d && typeof d === 'object') dir = top + (d.rel ? '/' + d.rel : '');
         else {
           const dest = d || (this.kind === 'mac' ? '/Users/u/Documents/Sorted' : 'Sorted');
           dir = dest.startsWith('/') ? dest : f.folder.split('/').slice(0, 2).join('/') + '/' + dest;
         }
-        if (req.template) {
+        if (template) {
           const dt = new Date(f.date * 1000);
-          dir += '/' + String(req.template).replace('{yyyy}', String(dt.getUTCFullYear())).replace('{mm}', String(dt.getUTCMonth() + 1).padStart(2, '0'));
+          dir += '/' + String(template).replace('{yyyy}', String(dt.getUTCFullYear())).replace('{mm}', String(dt.getUTCMonth() + 1).padStart(2, '0'));
         }
         dst = dir + '/' + f.name;
       }
@@ -1024,6 +1069,10 @@ export class FakeEngine {
     const b = this.state.batches.find((x) => x.id === req.batchId);
     if (!b) throw this._err(ERRS.NOT_FOUND, 'no such batch', { batchId: req.batchId });
     const n = b.counts.done || 1;
+    if (b.dir) return this._storePlan('undo', [{ seq: 1, id: null, kind: 'removeFolder', src: b.dir, dst: null, displaySrc: b.dir, displayDst: null, status: 'ok' }], 0, 0, `Undo: ${b.title}`);
+    if (b.moved) {
+      return this._storePlan('undo', b.moved.map((m, i) => ({ seq: i + 1, id: m.id, kind: 'move', src: m.to, dst: m.from, displaySrc: m.to.split('/').pop(), displayDst: m.fromRel, status: 'ok' })), 0, 0, `Undo: ${b.title}`);
+    }
     const items = Array.from({ length: n }, (_, i) => ({ seq: i + 1, id: 100 + i, kind: 'move', src: `/x/new-${i}`, dst: `/x/old-${i}`,
       displaySrc: `new-${i}`, displayDst: `old-${i}`, status: 'ok' }));
     if (n > 1) Object.assign(items[n - 1], { status: 'skip', reason: 'changed since', note: 'changed since, will not be undone', dst: null, displayDst: null });
@@ -1045,7 +1094,9 @@ export class FakeEngine {
       if (done < ok.length) {
         const it = ok[done++];
         const f = this.state.files.find((x) => x.id === it.id);
-        if (f && it.dst) { f.path = it.dst; f.name = it.dst.split('/').pop(); }
+        if (f && it.dst) this._place(f, it.dst, plan.op === 'move' || plan.op === 'sort' ? batch : null);
+        if (it.kind === 'newFolder') { this._dirs().push(it.dst); batch.dir = it.dst; }
+        if (it.kind === 'removeFolder') this.state.dirs = this._dirs().filter((d) => d !== it.src);
         if (f && it.kind === 'trash') this.state.files = this.state.files.filter((x) => x !== f);
         batch.counts.done = done;
         this.emit('batch', { batchId, state: 'applying', done, total: ok.length, failed: 0 });
@@ -1054,11 +1105,23 @@ export class FakeEngine {
         batch.state = 'done';
         batch.canUndo = true;
         this.emit('batch', { batchId, state: 'done', done, total: ok.length, failed: 0 });
-        this._library(ok.map((i) => i.id).filter(Boolean));
+        if (ok.some((i) => i.kind === 'newFolder' || i.kind === 'removeFolder')) this.emit('library', { added: 0, changed: 0, removed: 0, folders: true });
+        else this._library(ok.map((i) => i.id).filter(Boolean));
       }
     };
     setTimeout(step, 20);
     return { batchId };
+  }
+
+  /** Put a file at a full path; one inside the added folder keeps its place there (folder, relPath) right. */
+  _place(f, dst, batch) {
+    const top = f.path.endsWith(`/${f.relPath}`) ? f.path.slice(0, -f.relPath.length) : null;
+    if (batch) (batch.moved ||= []).push({ id: f.id, from: f.path, fromRel: f.relPath, to: dst });
+    f.path = dst;
+    f.name = dst.split('/').pop();
+    if (!top || !dst.startsWith(top)) return;
+    f.relPath = dst.slice(top.length);
+    f.folder = dst.slice(0, dst.lastIndexOf('/'));
   }
 
   async listBatches(opts = {}) { await this._enter('listBatches', [opts]); return clone(this.state.batches.slice(0, (opts && opts.limit) || 50)); }

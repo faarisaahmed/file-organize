@@ -235,8 +235,8 @@ test('file menu items: Show in Finder, Show everything in the folder, Find simil
   await expect.poll(async () => (await calls(page, 'reveal')).map((c) => c.args[0])).toEqual([4]);
   await row(page, 4).click({ button: 'right' });
   await menu(page).getByRole('menuitem', { name: 'Show everything in Invoices' }).click();
-  await expect.poll(() => get(page, 'q')).toContain('in:');
-  await expect.poll(async () => (await calls(page, 'search')).some((c) => /in:"?Invoices"?/.test(JSON.stringify(c.args).replace(/\\/g, '')))).toBe(true);
+  await expect.poll(() => get(page, 'q')).toBe('in:/Users/u/Documents/Invoices');
+  await expect.poll(async () => (await calls(page, 'folderFiles')).at(-1).args).toMatchObject([1, 'Documents/Invoices', { deep: true }]);
   await search(page, 'invoice');
   await row(page, 4).click({ button: 'right' });
   await menu(page).getByRole('menuitem', { name: 'Find similar names' }).click();

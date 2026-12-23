@@ -16,12 +16,12 @@
 
   /* selected, current, on */
   :is(.hit-row.selected, .sg-row.active, .tag-opt.is-active, .qpill.selected, .chip.on, .menu-item:focus, .btn.primary:not(:disabled),
-    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .badge.accent, .sb-row[aria-current="page"], .folder-btn[aria-selected="true"],
+    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .badge.accent, .sb-row[aria-current="page"], .ft-row:is([aria-current="page"], [aria-selected="true"]), .is-drop, .fp-chip[aria-pressed="true"], .rule-chip[aria-pressed="true"],
     .settings-tab[aria-selected="true"], .seg > :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on)) {
     forced-color-adjust: none; background: Highlight; color: HighlightText;
   }
   :is(.hit-row.selected, .sg-row.active, .tag-opt.is-active, .qpill.selected, .chip.on, .menu-item:focus, .btn.primary:not(:disabled),
-    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .sb-row[aria-current="page"], .folder-btn[aria-selected="true"],
+    .pv-why-item.current, .pv-seg.current, .pv-sheetrow.current, .sb-row[aria-current="page"], .ft-row:is([aria-current="page"], [aria-selected="true"]), .is-drop, .fp-chip[aria-pressed="true"], .rule-chip[aria-pressed="true"],
     .settings-tab[aria-selected="true"], .seg > :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on))
     :is(*, *::before):not(mark):not(img) { color: HighlightText; }
   :is(.tile.selected .tile-media, .tile[data-context] .tile-media, .hit-row[data-context], .hcard[data-context] .hc-media) { outline: 3px solid Highlight; }

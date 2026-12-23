@@ -30,6 +30,7 @@ import {
   composeQ, absorb, removePill, replacePill, provisionalPill, setScope, plainWords, isShortText, isSameTyping, normQuery,
   addRecent,
 } from './_query.js';
+import { folderFromQuery } from '../folders/_model.js';
 
 const DEFAULTS = { debounceMs: 120, settleMs: 600, liveRefreshMs: 5000, pageSize: 50, maxRows: 1000, facetsWaitMs: 300, gridShare: 0.8 };
 const BACK_MAX = 50;
@@ -629,6 +630,9 @@ function createController(ctx) {
 
     /** Replace the whole query (shelves, examples, saved searches, did-you-mean, back stack). */
     setQuery(q, opts = {}) {
+      // the full path of a folder and nothing else is that folder (a saved search, a card on Home)
+      const place = opts.push !== false && !opts.plain && typeof engine.browseFolder === 'function' ? folderFromQuery(q, store.get('roots')) : null;
+      if (place) return api.openFolder(place, { query: q, savedId: opts.savedId }).catch(() => api.setQuery(q, { ...opts, plain: true }));
       clearTimers();
       noCorrect = Boolean(opts.noCorrect);
       const next = String(q || '');
@@ -654,11 +658,16 @@ function createController(ctx) {
     /**
      * Show a folder: its subfolders and its files. Rejects when the engine cannot list it. The listing comes first (it has
      * the folder's query), so the page before stays until there is something to show.
+     * opts: keep = the words and the other filters stay (another folder of the crumbs during a search), query = the
+     * search text this folder must be, push = false for no history entry.
      */
     async openFolder({ rootId, rel = '', deep = false }, opts = {}) {
       const mine = ++opening;
       const listing = await engine.browseFolder(rootId, rel);
       if (mine !== opening) return null;
+      if ((listing.exists === false && !listing.total) || (opts.query && normQuery(opts.query).replace(/"/g, '') !== normQuery(listing.query).replace(/"/g, ''))) {
+        throw Object.assign(new Error('That folder isn\u2019t there now.'), { code: ERR.NOT_FOUND });
+      }
       clearTimers();
       noCorrect = false;
       dismissed = null;
@@ -666,7 +675,12 @@ function createController(ctx) {
       if (opts.push !== false) nav.list[nav.i] = { ...cur(), typed: false };
       const f = { rootId: listing.rootId, rel: listing.rel, name: listing.name, query: listing.query, deep: Boolean(deep), listing };
       layoutOverride = null;
-      store.set({ popover: null, folder: f, pills: [folderPill(f)], text: '', q: f.query, selection: new Set(), previewId: null });
+      const old = store.get('folder');
+      const other = opts.keep && old ? (store.get('pills') || []).filter((p) => normQuery(p.raw || '') !== normQuery(old.query)) : [];
+      const pills = [folderPill(f), ...other];
+      const text = opts.keep ? store.get('text') || '' : '';
+      store.set({ popover: null, folder: f, pills, text, q: composeQ(pills, text), selection: new Set(), previewId: null });
+      markSavedSeen(f.query, opts.savedId);
       const p = submit({ push: opts.push });
       if (cur().folder && !samePlace(cur().folder, f) && normQuery(cur().q) === normQuery(f.query)) patchEntry(entryFolder());
       return p;
@@ -680,6 +694,8 @@ function createController(ctx) {
       return run('submit');
     },
     refreshFolder,
+    /** The open folder itself is on screen, not a search inside it. */
+    folderOpen: () => Boolean(folderOn()),
     /** The most rows the list on screen can grow to. */
     get maxRows() { const r = store.get('result'); return r && r.folder ? FOLDER_ROWS : T.maxRows; },
 

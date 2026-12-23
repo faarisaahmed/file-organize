@@ -15,8 +15,8 @@ export const STORE_KEYS = Object.freeze([
 ]);
 
 /** popover.kind values in use: v1 kinds plus 'context' (right-click menu), 'filterbar' (filter bar menus) and
- *  'sidebar' (the sidebar's tag/saved-search menu). Documentation and tests; set() does not validate kinds. */
-export const POPOVER_KINDS = Object.freeze(['pill', 'more', 'tag', 'trash', 'save', 'rename', 'context', 'filterbar', 'sidebar']);
+ *  'sidebar' (the sidebar's tag/saved-search menu), 'newfolder' (views/folders/_menu.js). Documentation and tests; set() does not validate kinds. */
+export const POPOVER_KINDS = Object.freeze(['pill', 'more', 'tag', 'trash', 'save', 'rename', 'context', 'filterbar', 'sidebar', 'newfolder']);
 
 function initial() {
   return {

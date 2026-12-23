@@ -4,9 +4,12 @@
 //
 // sheetArgs (§3.14 organize {plan}, extended): {plan, req?}. req is the planOrganize request the plan came from, so the
 // sheet can re-plan (edited names, the date-subfolder checkbox, PLAN_STALE). Two pre-plan steps use plan:null:
-// {move:{ids}} (browser folder tree, listFolders) and {dedupe:{}} ("Keep one of each…").
+// {move:{ids}} (where to: suggested folders and the folder tree, views/folders/_pick.js) and {dedupe:{}} ("Keep one of
+// each…"). Plans of the auto-sort rules (op 'sort') name the rule under each file.
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
 import { controller } from './preview/_search.js';
+import { folderPicker } from './folders/_pick.js';
+import { dirOf, placeWords } from './folders/_model.js';
 import { kindTile } from '../kinds.js';
 import { BIN, shownPath } from '../words.js';
 
@@ -30,6 +33,8 @@ export function primaryLabel(plan, caps) {
   switch (plan.op) {
     case 'rename': return `Rename ${plural(n, 'file')}`;
     case 'move': return `Move ${plural(n, 'file')}`;
+    case 'sort': return `Sort ${plural(n, 'file')}`;
+    case 'newFolder': return 'Make the folder';
     case 'trash': return `Move ${plural(n, 'file')} to ${trashShort(caps)}`;
     case 'dedupe': return `Move ${plural(n, 'duplicate')} to ${trashShort(caps)}`;
     case 'undo': return `Undo ${plural(n, 'change')}`;
@@ -39,7 +44,7 @@ export function primaryLabel(plan, caps) {
 
 function progressWord(op, caps) {
   const bin = trashShort(caps);
-  return { rename: 'Renaming', move: 'Moving', trash: `Moving to ${bin}`, dedupe: `Moving duplicates to ${bin}`, undo: 'Putting back' }[op] || 'Applying';
+  return { rename: 'Renaming', move: 'Moving', sort: 'Sorting', newFolder: 'Making the folder', trash: `Moving to ${bin}`, dedupe: `Moving duplicates to ${bin}`, undo: 'Putting back' }[op] || 'Applying';
 }
 
 /** What the undo of an undo did, by what its items do: "Renamed 2 files again". */
@@ -52,9 +57,26 @@ function redoneMessage(plan, n, caps) {
   return `Changed ${plural(n, 'file')} again`;
 }
 
+/** What a change of folders only did: made one, or took it away again (undo). null when files changed too. */
+function folderMessage(plan, n) {
+  const done = (plan.items || []).filter((i) => i.status !== 'skip');
+  if (!n || !done.length || !done.every((i) => i.kind === 'newFolder' || i.kind === 'removeFolder')) return null;
+  const name = base(done[0].dst || done[0].src);
+  if (done[0].kind === 'newFolder') return done.length === 1 ? `Made the folder “${name}”` : `Made ${plural(done.length, 'folder')}`;
+  return done.length === 1 ? `Removed the folder “${name}”` : `Removed ${plural(done.length, 'folder')}`;
+}
+
+/** Why the undo of "New folder" does nothing, or null. */
+export function keptFolder(plan) {
+  const kept = (plan.items || []).find((i) => i.kind === 'removeFolder' && i.status === 'skip');
+  return kept ? `Kept the folder “${base(kept.src)}”: there are files in it now.` : null;
+}
+
 /** Toast text after a batch finished. `redo`: the plan was the undo of an undo. */
 export function doneMessage(plan, b, caps, { redo = false } = {}) {
   const n = b.done != null ? b.done : (plan.totals ? plan.totals.count : 0);
+  const made = folderMessage(plan, n);
+  if (made) return made;
   let msg;
   switch (plan.op) {
     case 'rename': {
@@ -67,6 +89,7 @@ export function doneMessage(plan, b, caps, { redo = false } = {}) {
       msg = `Moved ${plural(n, 'file')}${first ? ` to ${parent(first.dst)}` : ''}`;
       break;
     }
+    case 'sort': msg = `Sorted ${plural(n, 'file')}`; break;
     case 'trash': case 'dedupe': msg = `Moved ${plural(n, 'file')} to ${trashWord(caps)}`; break;
     case 'undo': msg = redo ? redoneMessage(plan, n, caps) : `Put back ${plural(n, 'file')}`; break;
     default: msg = `Done: ${plural(n, 'file')}`;
@@ -174,6 +197,11 @@ function rowMeta(h, item) {
 }
 /** A row of a move, Trash, dedupe or undo plan: what, and where it goes. */
 function itemRow(h, icon, item, plan, caps, hit) {
+  if (item.kind === 'newFolder' || item.kind === 'removeFolder') {
+    return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip'], 'data-seq': String(item.seq) }, h('span', { class: 'plan-folder', 'aria-hidden': 'true' }, icon(item.kind === 'newFolder' ? 'folder-plus' : 'folder')),
+      h('div', { class: 'plan-text' }, h('bdi', { class: 'plan-src' }, shownPath(item.displayDst || item.displaySrc || item.src)),
+        h('span', { class: 'plan-dst' }, item.kind === 'newFolder' ? 'New folder' : 'Empty folder, goes away again'), rowMeta(h, item)));
+  }
   const trashy = item.kind === 'trash' || plan.op === 'trash' || plan.op === 'dedupe';
   const to = trashy ? trashWord(caps) : item.displayDst && shownPath(item.displayDst);
   return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip', item.status === 'renamed' && 'is-renamed'], 'data-seq': String(item.seq) },
@@ -181,6 +209,7 @@ function itemRow(h, icon, item, plan, caps, hit) {
     h('div', { class: 'plan-text' },
       h('bdi', { class: 'plan-src', title: shownPath(item.src) }, shownPath(item.displaySrc || item.src)),
       to && item.status !== 'skip' ? h('span', { class: ['plan-dst', trashy && 'is-trash'] }, icon(trashy ? 'trash' : 'arrow-right'), h('span', { class: 'sr-only' }, 'to '), h('bdi', null, to)) : null,
+      item.rule && item.status !== 'skip' ? h('span', { class: 'plan-note plan-rule' }, item.rule) : null,
       rowMeta(h, item)));
 }
 function suffixOf(dst) { const m = / \((\d+)\)(\.[^./]*)?$/.exec(base(dst)); return m ? `(${m[1]}) added` : 'number added'; }
@@ -256,71 +285,51 @@ export function mount(ctx) {
           h('button', { type: 'button', class: ['btn', danger ? 'danger' : 'primary'], disabled: disabled || busy, 'data-primary': '', onclick: onPrimary }, primaryText)));
     };
 
-    // -- step: browser move destination (folder tree of the files' root)
+    // -- step: where to move the files (suggestions, folder tree, new folder; the Mac's own dialog for anywhere else)
+    let picker = null;
     const renderMove = async () => {
-      frame.setTitle(`Move ${plural(args.move.ids.length, 'file')}`);
+      const ids = args.move.ids;
+      frame.setTitle(`Move ${plural(ids.length, 'file')}`);
       dom.clear(frame.body);
-      const hits = ((store.get('result') && store.get('result').hits) || []);
-      const roots = new Set();
-      for (const id of args.move.ids) { const hit = hits.find((x) => x.id === id); if (hit) roots.add(hit.rootId); }
-      let rootId = roots.size === 1 ? [...roots][0] : null;
-      if (roots.size > 1) {
+      const known = new Map((((store.get('result') || {}).hits) || []).map((x) => [x.id, x]));
+      const native = Boolean(caps().nativeFolderDialog);
+      let places = ids.map((id) => known.get(id)).filter(Boolean);
+      if (!places.length) {
+        try { places = [await engine.getFile(ids[0])]; } catch (e) { put(frame.body, status); setStatus(errorText(e), 'error'); return; }
+      }
+      if (!alive || !args.move) return;
+      places = [...new Map(places.map((x) => [`${x.rootId}:${dirOf(x.relPath)}`, { rootId: x.rootId, rel: dirOf(x.relPath) }])).values()];
+      const rootIds = [...new Set(places.map((x) => x.rootId))];
+      if (!native && rootIds.length > 1) {
         put(frame.body, h('p', { class: 'empty-note' }, 'In the browser, files can only move inside one folder you added. Select files from one folder.'));
         footer('Choose a folder', null, { disabled: true });
         return;
       }
-      if (rootId == null) {
-        try { rootId = (await engine.getFile(args.move.ids[0])).rootId; } catch (e) { setStatus(errorText(e), 'error'); return; }
-      }
-      const rootInfo = (store.get('roots') || []).find((r) => r.id === rootId);
-      let chosen = '';
       const pathEl = h('p', { class: 'move-dest' });
-      const showDest = () => { pathEl.textContent = `To: ${rootInfo ? rootInfo.name : 'folder'}${chosen ? ' / ' + chosen.split('/').join(' / ') : ''}`; };
-      const tree = h('ul', { class: 'folder-tree', role: 'tree', 'aria-label': 'Folders' });
-      const select = (rel, btn) => {
-        chosen = rel;
-        for (const b of tree.querySelectorAll('.folder-btn[aria-selected="true"]')) b.setAttribute('aria-selected', 'false');
-        if (btn) btn.setAttribute('aria-selected', 'true');
-        showDest();
-      };
-      const branch = async (rel, ul, depth) => {
-        let list = [];
-        try { list = await engine.listFolders(rootId, rel); } catch (e) { setStatus(errorText(e), 'error'); }
-        if (!alive) return;
-        if (!list.length && depth > 0) return;
-        for (const f of list) {
-          const kids = h('ul', { role: 'group', class: 'folder-kids', hidden: true });
-          let loaded = false;
-          const tw = h('button', { type: 'button', class: 'twisty', 'aria-label': `Show folders in ${f.name}`, 'aria-expanded': 'false' }, dom.icon('chevron-right'));
-          tw.addEventListener('click', async () => {
-            const open = tw.getAttribute('aria-expanded') !== 'true';
-            tw.setAttribute('aria-expanded', String(open));
-            kids.hidden = !open;
-            if (open && !loaded) { loaded = true; await branch(f.rel, kids, depth + 1); if (!kids.children.length) tw.classList.add('is-leaf'); }
-          });
-          const btn = h('button', { type: 'button', class: 'folder-btn', role: 'treeitem', 'aria-selected': 'false' }, dom.icon('folder'), h('span', null, f.name));
-          btn.addEventListener('click', () => select(f.rel, btn));
-          put(ul, h('li', null, h('div', { class: 'folder-line' }, tw, btn), kids));
-        }
-      };
-      const topBtn = h('button', { type: 'button', class: 'folder-btn', role: 'treeitem', 'aria-selected': 'true' }, dom.icon('folder'), h('span', null, rootInfo ? rootInfo.name : 'Top folder'));
-      topBtn.addEventListener('click', () => select('', topBtn));
-      put(tree, h('li', null, h('div', { class: 'folder-line' }, h('span', { class: 'twisty is-leaf' }), topBtn)));
-      const sub = h('ul', { role: 'group', class: 'folder-kids' });
-      put(tree, sub);
       const dated = h('input', { type: 'checkbox', id: uid('dated') });
-      put(frame.body,
-        h('p', { class: 'sheet-lede' }, 'Pick a folder inside the same folder you added.'),
-        h('div', { class: 'tree-box' }, tree), pathEl,
-        h('label', { class: 'check-row', for: dated.id }, dated, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))), status);
-      showDest();
-      footer('Preview move', () => {
-        const nextReq = { op: 'move', ids: args.move.ids, dest: { rootId, rel: chosen }, template: dated.checked ? '{yyyy}/{mm}' : null };
+      const plan_ = (dest) => {
+        const nextReq = { op: 'move', ids, dest, template: dated.checked ? '{yyyy}/{mm}' : null };
         template = nextReq.template;
         args.move = null;
-        replan(nextReq, 'Planning the move…');
+        replan(nextReq, 'Planning the move…').then((ok) => { if (ok) focusPrimary(); });
+      };
+      const show = (p) => {
+        pathEl.textContent = p ? `To: ${placeWords(p, store.get('roots')) || 'folder'}` : 'Choose where the files go.';
+        const b = frame.foot.querySelector('[data-primary]');
+        if (b) b.disabled = !p;
+      };
+      if (picker) picker.destroy();
+      picker = folderPicker(ctx, { ids, places, rootIds: native ? null : rootIds, onChange: show });
+      const other = native ? h('button', { type: 'button', class: 'btn sm move-other' }, 'Other folder…') : null;
+      if (other) other.addEventListener('click', async () => {
+        try { const d = await engine.pickDestination(); if (d && d.path && alive && args.move) plan_({ path: d.path }); } catch (e) { if (alive && !quiet(e)) setStatus(errorText(e), 'error'); }
       });
-      await branch('', sub, 0);
+      const foot = picker.el.querySelector('.fp-foot');
+      if (other) { if (foot) foot.append(other); else picker.el.append(other); }
+      put(frame.body, picker.el, h('div', { class: 'move-options' }, pathEl,
+        h('label', { class: 'check-row', for: dated.id }, dated, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}')))), status);
+      footer('Preview move', () => { const p = picker.value(); if (p) plan_({ rootId: p.rootId, rel: p.rel }); }, { disabled: true });
+      show(null);
     };
 
     // -- step: dedupe strategy ("Keep one of each…")
@@ -491,7 +500,7 @@ export function mount(ctx) {
           const cb = h('input', { type: 'checkbox', id: uid('dated') });
           cb.checked = Boolean(template);
           cb.addEventListener('change', () => { template = cb.checked ? '{yyyy}/{mm}' : null; replan({ ...req, template }); });
-          const destText = req.dest && req.dest.path ? shownPath(req.dest.path) : null;
+          const destText = req.dest && (req.dest.path ? shownPath(req.dest.path) : placeWords(req.dest, store.get('roots')));
           dated = h('div', { class: 'move-options' },
             destText ? h('p', { class: 'move-dest' }, 'To: ', h('bdi', null, destText)) : null,
             h('label', { class: 'check-row', for: cb.id }, cb, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))));
@@ -562,7 +571,7 @@ export function mount(ctx) {
     } else {
       if (!frame.body.querySelector('.name-input')) focusPrimary();
     }
-    return { frame, cleanup: () => { alive = false; clearTimeout(dirtyTimer); } };
+    return { frame, cleanup: () => { alive = false; clearTimeout(dirtyTimer); if (picker) picker.destroy(); } };
   });
 
   // ---------------------------------------------------------------- recovery dialog (§3.7, §11.8)

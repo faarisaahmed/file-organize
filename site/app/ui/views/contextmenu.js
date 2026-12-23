@@ -8,6 +8,7 @@ import { applyCapabilities } from '../../engine/contract.js';
 import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
 import { controller } from './preview/_search.js';
+import { dirOf } from './folders/_model.js';
 import { quickLookName } from '../keys.js';
 import { BIN, FILE_MANAGER, shownPath } from '../words.js';
 
@@ -179,7 +180,13 @@ export function mount(ctx) {
       case 'move': actions.move(ids); break;
       case 'trash': actions.trash(ids, anchor); break;
       case 'copypath': await copyPaths(ids, file); break;
-      case 'folder': { const f = folderQuery(file && file.folder); if (f) controller(ctx).setQuery(f.q); break; }
+      case 'folder': {
+        const f = folderQuery(file && file.folder);
+        if (!f) break;
+        if (typeof engine.browseFolder !== 'function' || typeof file.relPath !== 'string') { controller(ctx).setQuery(f.q); break; }
+        controller(ctx).openFolder({ rootId: file.rootId, rel: dirOf(file.relPath), deep: true }).catch(() => controller(ctx).setQuery(f.q));
+        break;
+      }
       case 'similar': { const q = similarQuery(file && file.name); if (q) controller(ctx).setQuery(q); break; }
       default: break;
     }

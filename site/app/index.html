@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="./ui/css/quicklook.css">
 <link rel="stylesheet" href="./ui/css/dropzone.css">
 <link rel="stylesheet" href="./ui/css/contextmenu.css">
+<link rel="stylesheet" href="./ui/css/folders.css">
 <!-- Windows high contrast; last, so it wins -->
 <link rel="stylesheet" href="./ui/css/contrast.css">
 <script type="module" src="./app.js"></script>
@@ -70,6 +71,7 @@
     <div class="app-body">
       <main class="app-main">
         <div id="view-home" class="view view-home"></div>
+        <div id="view-folders" class="view view-folders" data-key-scope="list" hidden></div>
         <div id="view-results" class="view view-results" data-key-scope="list"></div>
       </main>
       <aside id="view-preview" class="view view-preview app-inspector" data-key-scope="list" aria-label="Preview"></aside>

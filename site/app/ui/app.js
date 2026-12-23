@@ -24,6 +24,7 @@ import * as activity from './views/activity.js';
 import * as settings from './views/settings.js';
 import * as helpers from './views/helpers.js';
 import * as skips from './views/skips.js';
+import * as folders from './views/folders.js';
 import * as banners from './views/banners.js';
 import * as toasts from './views/toasts.js';
 import * as shortcuts from './views/shortcuts.js';
@@ -35,7 +36,7 @@ import * as contextmenu from './views/contextmenu.js';
 import * as homedata from './homedata.js';
 
 /** Fixed mount order (v1 views, then the v2 views of §7.8). */
-export const VIEWS = Object.freeze({ topbar, chips, home, results, preview, selection, tagging, organize, welcome,
+export const VIEWS = Object.freeze({ topbar, chips, home, results, folders, preview, selection, tagging, organize, welcome,
   activity, settings, helpers, skips, banners, toasts, shortcuts, sidebar, suggest, quicklook, dropzone, contextmenu });
 export const NARROW_PX = 1000;          // §3.1: under 1,000 px the preview is a slide-over and the sidebar a drawer
 

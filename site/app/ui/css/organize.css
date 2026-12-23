@@ -50,22 +50,11 @@
 .apply-progress { display: grid; gap: var(--s3); padding: var(--s6) 0; }
 .apply-label { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 
-/* ---------------------------------------------------------------- move: options and the folder tree */
+/* ---------------------------------------------------------------- move: options (the folder picker is in css/folders.css) */
 .move-options { display: grid; gap: var(--s2); }
 .move-dest { color: var(--text-2); font-size: var(--fs-meta); overflow-wrap: anywhere; }
-.tree-box { max-height: 300px; padding: var(--s15); overflow: auto; border-radius: var(--r-l); background: var(--bg-sunk); }
-.folder-tree, .folder-kids { margin: 0; padding: 0; list-style: none; }
-.folder-kids { padding-left: var(--s4); }
-.folder-line { display: flex; align-items: center; gap: 2px; }
-.twisty { display: inline-grid; place-items: center; flex: none; width: 20px; height: 28px; color: var(--text-2); }
-.twisty .icon { width: 11px; height: 11px; transition: transform var(--dur-1) var(--ease-out); }
-.twisty[aria-expanded="true"] .icon { transform: rotate(90deg); }
-.twisty.is-leaf { visibility: hidden; }
-.folder-btn { display: flex; align-items: center; gap: var(--s2); flex: 1; min-width: 0; height: 28px; padding: 0 var(--s2); border-radius: var(--r-s); font-size: var(--fs-small); text-align: left; }
-.folder-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.folder-btn .icon { color: var(--text-2); }
-.folder-btn:hover { background: var(--bg-hover); }
-.folder-btn[aria-selected="true"], .folder-btn[aria-selected="true"] .icon { background: var(--accent-fill); color: var(--on-accent); }
+.plan-folder { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-s); background: var(--accent-weak); color: var(--accent); }
+.plan-rule { display: block; }
 
 /* ---------------------------------------------------------------- dedupe: which copy to keep */
 .choices { border-radius: var(--r-l); background: var(--bg-sunk); overflow: hidden; }
@@ -81,6 +70,4 @@
 
 @media (pointer: coarse) {
   .plan-new .name-input { height: 40px; }
-  .folder-btn, .twisty { height: 40px; }
-  .twisty { width: 32px; }
 }

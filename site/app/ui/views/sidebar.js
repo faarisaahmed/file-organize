@@ -1,6 +1,7 @@
 // View 'sidebar' (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL).
 // Header (app mark, "Sift", hide button) · Home, Recents · Library (Photos, Videos, Audio, Documents, Code with a
-// languages disclosure) · Collections (Starred + the automatic collections that exist) · Tags (top 8, Show all) ·
+// languages disclosure) · Folders (the added folders as a tree, views/folders/_tree.js; not with an engine that cannot
+// list folders) · Collections (Starred + the automatic collections that exist) · Tags (top 8, Show all) ·
 // Saved searches (count, "N new") · footer: Add folder and the privacy line. Every row runs its query through the
 // search controller and the row whose query equals q is marked aria-current="page". Tags and saved searches have a
 // ⋯ / right-click menu with Rename… (inline field) and Delete… (confirm), fixing dead end D3.
@@ -14,6 +15,10 @@ import { controller } from './preview/_search.js';
 import { sourcesFromInput } from './welcome.js';
 import { refreshHome } from '../homedata.js';
 import { THIS_COMPUTER } from '../words.js';
+import { folderTree } from './folders/_tree.js';
+import { folderMenu, openPlace } from './folders/_menu.js';
+import { dropTargets } from './folders/_drag.js';
+import { nodeKey, rootNote, shownRoots } from './folders/_model.js';
 
 export const KEYS = [{ combo: 'Mod+Alt+S', scope: 'global', label: 'Show or hide the sidebar' }];
 
@@ -201,9 +206,28 @@ export function mount(ctx) {
   }
   function focusCurrent() {
     requestAnimationFrame(() => {
-      const el = root.querySelector('.sb-row[aria-current="page"]') || root.querySelector('.sb-row');
+      const el = root.querySelector('.sb-row[aria-current="page"], .ft-row[aria-current="page"]') || root.querySelector('.sb-row');
       if (el) el.focus({ preventScroll: true });
     });
+  }
+
+  // ---------------------------------------------------------------- folders
+  // One tree for the life of the sidebar: render() puts it back into its section, with what is open and focused.
+  let tree = null;
+  const rootGlyph = (r) => {
+    const n = rootNote(r);
+    return n && { tone: n.tone, title: n.text, icon: n.tone === 'busy' ? null : r.state === 'offline' ? 'offline' : 'warning' };
+  };
+  let treeTimer = null;
+  let treeStarted = false;
+  function startTree() {
+    if (!tree || treeStarted || collapsed().has('folders') || !shownRoots(store.get('roots')).length) return;
+    treeStarted = true;
+    setTimeout(() => { const f = store.get('folder'); (f ? tree.reveal(f.rootId, f.rel) : tree.openFirst()).catch(() => {}); }, 0);
+  }
+  if (typeof engine.browseFolder === 'function') {
+    tree = folderTree(ctx, { label: 'Folders', className: 'sb-tree', roots: () => store.get('roots'), current: () => store.get('folder'), glyph: rootGlyph,
+      onPick: (n) => { openPlace(ctx, { rootId: n.rootId, rel: n.rel }); closeDrawer(); }, onMenu: (n, el) => folderMenu(ctx, n, el) });
   }
 
   // ---------------------------------------------------------------- render
@@ -271,6 +295,7 @@ export function mount(ctx) {
     if (renaming) { pendingRender = true; return; }
     pendingRender = false;
     const focusUid = root.contains(document.activeElement) && document.activeElement.dataset ? (document.activeElement.dataset.uid || null) : null;
+    const inTree = Boolean(tree) && tree.el.contains(document.activeElement);
     const top = scroll.scrollTop;
     const m = model(store.get('home'), tagList);
     curUid = currentUid(m);
@@ -299,6 +324,14 @@ export function mount(ctx) {
     }
     scroll.appendChild(section('library', 'Library', libItems));
 
+    if (tree && shownRoots(store.get('roots')).length) {
+      const sec = section('folders', 'Folders', [], { after: tree.el });
+      sec.querySelector('.sb-list').removeAttribute('role');       // the tree is not an item of a list
+      scroll.appendChild(sec);
+      tree.paint();
+      startTree();
+    }
+
     scroll.appendChild(section('collections', 'Collections', m.collections.map((c) => row(c, { icon: c.icon, count: c.count }))));
 
     if (m.tags.length) {
@@ -324,13 +357,14 @@ export function mount(ctx) {
     if (focusUid) {
       const el = scroll.querySelector(`.sb-row[data-uid="${CSS.escape(focusUid)}"]`);
       if (el) el.focus({ preventScroll: true });
-    }
+    } else if (inTree) tree.focus();
   }
 
   /** The one row to mark current: the last clicked row if it still matches q, else the first match in order. */
   function currentUid(m) {
     const k = currentKey(store.get('q'), store.get('result'));
     if (k === 'home' || k === 'recents') return k;
+    if (tree && store.get('folder') && ctl.folderOpen()) return null;        // its row in the tree is the current one
     const all = [...m.library, ...m.langs, ...m.collections, ...m.tags, ...m.saved].filter((it) => it.key === k);
     if (!all.length) return null;
     const p = all.find((it) => it.uid === picked);
@@ -564,8 +598,21 @@ export function mount(ctx) {
       if (v === 'hidden' && width() < NARROW_PX && root.contains(document.activeElement) && toggleBtn) toggleBtn.focus({ preventScroll: true });
     }),
     store.on('popover', syncPop),
-    store.on('roots', () => render()),
+    store.on('roots', () => { if (tree) tree.syncRoots(); render(); }),
+    store.on('folder', (v, old) => {
+      if (!tree) return;
+      tree.paint();
+      if (v && !(old && nodeKey(v.rootId, v.rel) === nodeKey(old.rootId, old.rel)) && treeStarted) tree.reveal(v.rootId, v.rel).catch(() => {});
+    }),
+    // files or folders changed: the open levels follow, at most every second and a half
+    store.on('libraryTick', () => { if (tree && treeStarted && !treeTimer) treeTimer = setTimeout(() => { treeTimer = null; tree.refresh().catch(() => {}); }, 1500); }),
   ];
+  if (tree) {
+    offs.push(dropTargets(ctx, tree.el, (t) => {
+      const n = tree.nodeAt(t);
+      return n && { el: tree.rowOf(n.key), rootId: n.rootId, rel: n.rel, name: n.name, spring: () => tree.setOpen(n, true) };
+    }));
+  }
   applyState();
   render();
   if (store.get('home')) { lastHome = store.get('home'); refreshTags(); }
@@ -576,6 +623,8 @@ export function mount(ctx) {
     root.removeEventListener('keydown', onTrap);
     if (toggleBtn) toggleBtn.removeEventListener('click', onToolbar);
     if (scrim) scrim.removeEventListener('click', onScrim);
+    clearTimeout(treeTimer);
+    if (tree) tree.destroy();
     closePop(); popHost.remove(); dom.clear(root);
   };
 }

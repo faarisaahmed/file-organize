@@ -6,7 +6,7 @@
 // ⌘A and ← → are the listbox's own keydown.
 // While a folder is open (result.folder) views/folders.js puts its subfolders into #results-lead, which scrolls with the
 // list; it answers 'sift:enter-folders' (detail {from: 'top'|'files'}) when the arrow keys get there. Rows and tiles can
-// be dragged onto folders and tags (views/folders/_drag.js).
+// be dragged onto folders (views/folders/_drag.js).
 
 import { controller } from './preview/_search.js';
 import { plainWords, tokenize, stripScope, composeQ } from './preview/_query.js';
