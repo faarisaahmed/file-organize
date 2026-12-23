@@ -71,30 +71,51 @@ def page_shown(pid: int):
     return im if blue > 1500 else None
 
 
+def probe(pid: int) -> str:
+    r = subprocess.run(["pwsh", "-NoProfile", "-File", str(HERE / "gui.ps1"), "probe", str(pid), "", "90"], capture_output=True, text=True, timeout=400)
+    return r.stdout[-1500:] + r.stderr[-300:]
+
+
 def main() -> int:
     exe, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    for turn in ("first", "second"):
+    sys.path.insert(0, str(HERE.parent / "e2e"))
+    from test_win_installed import Online
+    for turn in ("alone", "asked at once", "sampled", "sampled and asked at once"):
+        online = Online() if "sampled" in turn else None
+        if online:
+            online.start()
+            time.sleep(6)
         t0 = time.monotonic()
         p = subprocess.Popen([exe])
         pulse = Pulse(p.pid, t0)
         pulse.start()
+        early: list = []
+        asker = None
         seen_window = shown = None
-        while time.monotonic() - t0 < 90 and shown is None:
+        while time.monotonic() - t0 < 200 and shown is None:
             if seen_window is None and window_of(p.pid):
                 seen_window = round(time.monotonic() - t0, 1)
+                if "asked" in turn:
+                    asker = threading.Thread(target=lambda: early.append((round(time.monotonic() - t0, 1), probe(p.pid), round(time.monotonic() - t0, 1))))
+                    asker.start()
             im = page_shown(p.pid)
             if im:
                 shown = round(time.monotonic() - t0, 1)
-                im.save(out / f"pulse-{turn}.png")
+                im.save(out / f"pulse-{turn.replace(' ', '-')}.png")
             time.sleep(0.2)
-        time.sleep(8)
-        print(f"{turn} start: window after {seen_window} s, page after {shown} s, slow answers {pulse.slow()} of {len(pulse.beats)}", flush=True)
-        at = time.monotonic() - t0
-        r = subprocess.run(["pwsh", "-NoProfile", "-File", str(HERE / "gui.ps1"), "probe", str(p.pid), "", "90"], capture_output=True, text=True, timeout=300)
-        print(r.stdout[-1500:], r.stderr[-300:])
-        print(f"{turn} start, during UI Automation ({time.monotonic() - t0 - at:.0f} s): slow answers {pulse.slow(at)} of {len([b for b in pulse.beats if b[0] >= at])}", flush=True)
+        if asker:
+            asker.join()
+            print("early questions:", *early[0])
+        time.sleep(3)
+        at = time.monotonic()
+        text = probe(p.pid)
+        print(f"[{turn}] window after {seen_window} s, page after {shown} s, slow answers {pulse.slow()} of {len(pulse.beats)}; asked later: "
+              f"{time.monotonic() - at:.1f} s", flush=True)
+        print(text)
         pulse.done = True
+        if online:
+            online.done = True
         subprocess.run([exe, "--quit"], timeout=60)
         p.wait(30)
     return 0
