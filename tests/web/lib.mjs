@@ -559,7 +559,13 @@ export class FakeEngine {
       case 'lang': ok = (f.lang || '') === v || (v === 'py' && f.lang === 'python') || (v === 'ts' && f.lang === 'typescript'); break;
       case 'tag': ok = f.tags.some((t) => fold(t) === v); break;
       case 'label': ok = f.labels.some((l) => fold(l.label) === v); break;
-      case 'in': ok = fold(f.relPath).includes(v.replace(/^~\//, '')); break;
+      case 'in': {
+        if (v.startsWith('/')) {                            // the full path of a folder, as in browseFolder's query
+          const r = this.state.roots.find((x) => x.id === f.rootId) || {};
+          ok = fold(`${r.path || `/${r.name}`}/${f.relPath}`).startsWith(`${v}/`);
+        } else ok = fold(f.relPath).includes(v.replace(/^~\//, ''));
+        break;
+      }
       case 'is': ok = (v === 'fav' || v === 'favorite' || v === 'starred') ? f.favorite : v === 'screenshot' ? f.categories.includes('screenshot')
         : v === 'missing' ? f.status === 'missing' : v === 'offline' ? f.status === 'offline' : v === 'unnamed' ? f.junkName
           : v === 'duplicate' ? Boolean(f.dupOf || this.state.files.some((x) => x.dupOf === f.id)) : v === 'failed' ? Boolean(f.error) : false; break;

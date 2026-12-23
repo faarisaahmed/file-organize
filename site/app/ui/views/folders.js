@@ -63,7 +63,7 @@ export function mount(ctx) {
     const f = store.get('folder');
     if (!f || !f.rel) return false;
     const from = f.rel;
-    visit({ rootId: f.rootId, rel: dirOf(f.rel) }).then(() => { const at = document.activeElement; if (at === document.body || bar.contains(at) || lead.contains(at)) focusTile(from); });
+    visit({ rootId: f.rootId, rel: dirOf(f.rel) }).then(() => { const at = document.activeElement; if (at === document.body || bar.contains(at) || lead.contains(at) || at.closest('#results-list')) showTile(from); });
     return true;
   }
 
@@ -176,7 +176,7 @@ export function mount(ctx) {
     const f = browsing();
     const l = f && f.listing;
     const key = f ? `${f.rootId}:${f.rel}:${f.deep}` : '';
-    if (key !== shownFor) { shownFor = key; limit = TILES_FIRST; focusRel = null; }
+    if (key !== shownFor) { shownFor = key; limit = TILES_FIRST; focusRel = null; wantFocus = null; }
     const had = lead.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.rel : null;
     if (io) io.disconnect();
     dom.clear(lead);
@@ -185,6 +185,7 @@ export function mount(ctx) {
     if (!l || !page) return;
     const folders = f.deep ? [] : l.folders.map((x) => ({ ...x, rootId: f.rootId }));
     if (folders.length) {
+      if (wantFocus !== null) limit = Math.max(limit, folders.findIndex((x) => x.rel === wantFocus) + 1);      // it may be far down
       const grid = h('div', { class: 'fv-grid', role: 'group', 'aria-label': fmt.plural(folders.length, 'folder') });
       folders.slice(0, limit).forEach((x, i) => grid.appendChild(tile(x, i)));
       lead.append(h('h2', { class: 'side-label fv-label' }, fmt.plural(folders.length, 'folder')), grid);
@@ -219,6 +220,13 @@ export function mount(ctx) {
       make ? h('div', { class: 'empty-actions' }, make) : null);
   }
 
+  /** Focus the tile of a folder in this one, drawing the tiles up to it first when it is further down. */
+  function showTile(rel) {
+    if (!browsing() || focusTile(rel)) return;
+    wantFocus = rel;
+    renderLead();
+    wantFocus = null;
+  }
   function focusTile(rel) {
     const t = tiles().find((x) => x.dataset.rel === rel);
     if (!t) return false;

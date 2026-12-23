@@ -11,7 +11,8 @@
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
 #   mac-e2e        tests/e2e/test_mac_e2e.py + test_mac_meaning.py (installs the pinned meaning model through the app's own
-#                  download) + test_offline.py on macos-15 (real headless Mac engine), then test_mac_window.py (the real
+#                  download) + test_offline.py on macos-15 (real headless Mac engine), then test_mac_folders.py (the folder
+#                  views in Chromium on that engine) and test_mac_window.py (the real
 #                  window, light and dark; uploads its screenshots as `mac-window`)
 #   screenshots    workflow_dispatch only: the tests/e2e/screenshots.mjs runner (docs/V2-PLAN.md §10) with the `sets`
 #                  input (default `all` = every non-legacy tests/e2e/shots/<set>.mjs; `legacy` = the v1 audit sets) in
@@ -454,6 +455,10 @@ jobs:
           cache-dependency-path: |
             requirements.lock.txt
             requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
       - name: Install pinned dependencies and ffmpeg
         run: |
           python -m venv .venv
@@ -473,6 +478,15 @@ jobs:
           SIFT_REQUIRE_MODELS: "1"
           SIFT_TEST_POTION: ${{ runner.temp }}/potion
         run: .venv/bin/python -m pytest tests/py/pipeline/test_embed_stage.py -k "potion or published_table" -q -p no:cacheprovider
+      - name: Folders through the page (drop, new folder, auto-sort, undo) in Chromium
+        if: ${{ !cancelled() }}
+        env:
+          SIFT_PAGE_TEST: "1"
+        run: |
+          npm ci --no-audit --no-fund
+          node tools/vendor.mjs
+          npx playwright install chromium
+          .venv/bin/python -m pytest tests/e2e/test_mac_folders.py -q -p no:cacheprovider
       - name: The real window (vibrancy, smallest size), as the image is and with "Reduce transparency" off
         # GitHub's Mac images turn "Reduce transparency" on, and macOS then draws no window material
         if: ${{ !cancelled() }}

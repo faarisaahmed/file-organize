@@ -7,7 +7,8 @@ import { count as fmtCount, plural } from '../../format.js';
 import { crumbsOf, dirOf, nodeKey, shownRoots } from './_model.js';
 
 const LEVEL_ROWS = 100;
-const MORE = '+';
+const MORE = '//+';                    // ends of the keys of rows that are not folders: no folder path has these
+const RETRY = '//!';
 const TYPE_MS = 700;
 
 /**
@@ -52,7 +53,7 @@ export function folderTree(ctx, opts) {
       try { l = await engine.browseFolder(n.rootId, n.rel); n.failed = false; } catch { n.failed = true; }
       n.reading = null;
       if (dead || nodes.get(n.key) !== n) return;
-      if (!l) { if (!n.kids) n.kids = []; return; }
+      if (!l) return;                     // a level that was never read stays unread: it says so, and opening it again tries again
       n.total = l.total;
       n.kids = l.folders.map((f) => {
         const key = nodeKey(n.rootId, f.rel);
@@ -89,7 +90,7 @@ export function folderTree(ctx, opts) {
     const way = crumbsOf(rootId, rel, '').slice(0, -1);
     for (const c of way) {
       const n = nodes.get(nodeKey(c.rootId, c.rel));
-      if (!n) return false;
+      if (!n) { render(); return false; }      // one above could not be read, and says so
       if (!n.kids) await load(n);
       if (dead) return false;
       n.open = true;
@@ -107,7 +108,7 @@ export function folderTree(ctx, opts) {
   /** Read every open level again (files or folders changed). */
   async function refresh() {
     syncRoots();
-    for (const n of [...nodes.values()]) if (n.open && n.kids && nodes.get(n.key) === n) { await load(n); if (dead) return; }
+    for (const n of [...nodes.values()]) if (n.open && (n.kids || n.failed) && nodes.get(n.key) === n) { await load(n); if (dead) return; }
     render();
   }
 
@@ -121,7 +122,7 @@ export function folderTree(ctx, opts) {
         if (!n) return;
         out.push({ n, pos: i + 1, size: keys.length });
         if (!n.open) return;
-        if (n.kids) walk(n.kids, n); else out.push({ wait: n });
+        if (n.kids) walk(n.kids, n); else out.push(n.failed && !n.reading ? { failed: n } : { wait: n });
       });
       if (keys.length > limit) out.push({ more: parent, left: keys.length - limit });
     };
@@ -158,7 +159,11 @@ export function folderTree(ctx, opts) {
     for (const v of rows) {
       if (v.n) el.appendChild(rowEl(v));
       else if (v.wait) { const w = h('div', { class: 'ft-row is-wait', role: 'treeitem', 'aria-level': String(v.wait.level + 1), 'aria-disabled': 'true' }, 'Loading…'); w.style.setProperty('--level', String(v.wait.level)); el.appendChild(w); }
-      else {
+      else if (v.failed) {
+        const r = h('div', { class: 'ft-row is-more is-failed', role: 'treeitem', tabindex: '-1', 'aria-level': String(v.failed.level + 1), 'data-key': v.failed.key + RETRY, title: 'Sift could not read this folder' }, 'Couldn’t open. Try again');
+        r.style.setProperty('--level', String(v.failed.level));
+        el.appendChild(r);
+      } else {
         const m = h('div', { class: 'ft-row is-more', role: 'treeitem', tabindex: '-1', 'aria-level': String(v.more.level + 1), 'data-key': v.more.key + MORE }, `Show ${fmtCount(Math.min(v.left, LEVEL_ROWS * 2))} more`);
         m.style.setProperty('--level', String(v.more.level));
         el.appendChild(m);
@@ -193,7 +198,18 @@ export function folderTree(ctx, opts) {
     if (opts.blocked && opts.blocked(n)) return;
     opts.onPick(n);
   }
-  function showMore(key) {
+  /** The row under a level: "Show more", or "Try again" when it could not be read. */
+  async function showMore(key) {
+    if (key.endsWith(RETRY)) {
+      const n = nodes.get(key.slice(0, -RETRY.length));
+      if (!n) return;
+      focusKey = n.key;
+      const p = load(n);
+      render();
+      await p;
+      render();
+      return;
+    }
     const n = nodes.get(key.slice(0, -MORE.length));
     if (!n) return;
     const next = n.kids[n.limit];

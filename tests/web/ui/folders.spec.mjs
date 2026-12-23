@@ -291,6 +291,79 @@ test('auto-sort: make a rule, keep it, preview what it moves, and sort', async (
   expect(app.errors).toEqual([]);
 });
 
+test('auto-sort in the browser: with two added folders, "Look in" stays in the added folder of the destination', async ({ page }) => {
+  const app = await boot(page, { kind: 'web' });
+  await page.evaluate(() => {
+    const s = __siftFake.state;
+    const one = s.files.find((f) => f.id === 13);
+    s.roots.push({ ...s.roots[0], id: 2, name: 'Backup', fileCount: 2 });
+    for (const [id, dir] of [[901, 'Old'], [902, 'New']]) s.files.push({ ...one, id, rootId: 2, name: `${dir}.xlsx`, relPath: `${dir}/${dir}.xlsx`, folder: `/Backup/${dir}`, path: `/Backup/${dir}/${dir}.xlsx` });
+    __siftFake.emit('roots', JSON.parse(JSON.stringify(s.roots)));
+  });
+  await page.evaluate(async () => { (await import(new URL('ui/actions.js', document.baseURI).href)).openSheet('rules', {}); });
+  const sheet = page.locator('.rules-sheet');
+  await sheet.getByRole('button', { name: 'New rule' }).click();
+  await sheet.getByRole('button', { name: 'Archives' }).click();
+  const from = sheet.locator('.rule-frombox');
+  const to = sheet.getByRole('group', { name: 'Move to' });
+  const tops = (box) => box.locator('.ft-row.is-root .ft-name');
+  await sheet.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(tops(from)).toHaveText(['My files', 'Backup']);
+  await to.getByRole('treeitem', { name: /^My files,/ }).click();
+  await expect(tops(from)).toHaveText(['My files']);
+  await from.getByRole('treeitem', { name: /^Downloads/ }).click();
+  await expect(sheet.locator('.rule-from')).toHaveText('My files / Downloads');
+  // the other added folder: the picker follows, and what it had picked is gone
+  await to.getByRole('treeitem', { name: /^Backup,/ }).click();
+  await expect(tops(from)).toHaveText(['Backup']);
+  await expect(sheet.locator('.rule-from')).toHaveText('Everywhere in Backup');
+  await from.getByRole('treeitem', { name: /^Old/ }).click();
+  await to.locator('.ft-row', { hasText: 'Backup' }).locator('.ft-twist').click();
+  await to.getByRole('treeitem', { name: /^New/ }).click();
+  await expect(sheet.locator('.rule-from')).toHaveText('Backup / Old');                 // still the same added folder: kept
+  await sheet.getByRole('button', { name: 'Add rule' }).click();
+  await expect(sheet.locator('.rule')).toHaveCount(1);
+  const rule = (await calls(page, 'setSettings')).map((a) => a[0]['organize.rules']).filter(Boolean).at(-1)[0];
+  expect([rule.from, rule.dest]).toEqual([{ rootId: 2, rel: 'Old' }, { rootId: 2, rel: 'New' }]);
+  // a rule across two added folders from elsewhere cannot be saved again
+  await page.evaluate(async (r) => { (await import(new URL('ui/actions.js', document.baseURI).href)).openSheet('rules', { edit: { ...r, from: { rootId: 1, rel: 'Downloads' } } }); }, rule);
+  await expect(sheet.locator('.sheet-status')).toHaveText('Files can only be sorted within the same added folder.');
+  await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
+  expect(app.errors).toEqual([]);
+});
+
+test('a folder of the tree that cannot be read says so, and is read again when it is opened or asked to', async ({ page }) => {
+  const app = await boot(page);
+  await expect(treeRow(page, 'Code')).toBeVisible();
+  await page.evaluate(() => {
+    const browse = __siftFake.browseFolder.bind(__siftFake);
+    globalThis.__asked = 0;
+    globalThis.__broken = true;
+    __siftFake.browseFolder = async (id, rel) => {
+      if (rel === 'Code') { __asked += 1; if (__broken) throw Object.assign(new Error('busy'), { code: 'E_INTERNAL' }); }
+      return browse(id, rel);
+    };
+  });
+  const twist = treeRow(page, 'Code').locator('.ft-twist');
+  const again = page.locator('#view-sidebar .ft-row.is-failed');
+  await twist.click();
+  await expect(again).toHaveText('Couldn’t open. Try again');
+  await twist.click();
+  await expect(again).toHaveCount(0);
+  await twist.click();
+  await expect(again).toBeVisible();
+  expect(await page.evaluate(() => __asked)).toBe(2);
+  await page.evaluate(() => { __broken = false; });
+  await treeRow(page, 'Code').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(again).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(treeRow(page, 'kestrel')).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await expect(treeRow(page, 'Code')).toBeFocused();
+  expect(app.errors).toEqual([]);
+});
+
 test('states of an added folder: scanning, permission, not connected; leaving a folder out has Undo', async ({ page }) => {
   const app = await boot(page, { kind: 'web' });
   await treeRow(page, 'My files').click();
@@ -313,6 +386,35 @@ test('states of an added folder: scanning, permission, not connected; leaving a 
   expect((await calls(page, 'setRootSettings')).at(-1)).toEqual([1, { exclude: ['Archive/**'] }]);
   await toast(page).getByRole('button', { name: 'Undo' }).click();
   await expect.poll(async () => (await calls(page, 'setRootSettings')).at(-1)).toEqual([1, { exclude: [] }]);
+  expect(app.errors).toEqual([]);
+});
+
+test('far down among many folders: a new folder and the one just left are shown and focused', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => {
+    const one = __siftFake.state.files.find((f) => f.id === 13);
+    for (let i = 0; i < 300; i++) { const n = `f${String(i).padStart(3, '0')}`; __siftFake.state.files.push({ ...one, id: 1000 + i, name: `${n}.xlsx`, relPath: `Big/${n}/${n}.xlsx`, folder: `/Users/u/Big/${n}`, path: `/Users/u/Big/${n}/${n}.xlsx` }); }
+    __siftFake.emit('library', { added: 300, changed: 0, removed: 0 });
+  });
+  await expect(treeRow(page, 'Big')).toBeVisible({ timeout: 6000 });
+  await treeRow(page, 'Big').click();
+  await expect(page.locator('.fv-tile')).toHaveCount(60);
+  await page.locator('#view-folders').getByRole('button', { name: 'New folder' }).click();
+  const field = page.getByRole('textbox', { name: 'Name of the new folder' });
+  await field.fill('zz Letters');
+  await field.press('Enter');
+  await expect(tile(page, 'zz Letters')).toBeFocused();
+  await expect(tile(page, 'zz Letters')).toBeInViewport();
+  // in and up again, by the keyboard: a folder with a file and no folders, 200 rows down
+  const openIn = (rel) => page.evaluate(async (r) => { const m = await import(new URL('ui/views/preview/_search.js', document.baseURI).href); await m.controller({ store: __sift.store, engine: __sift.engine }).openFolder({ rootId: 1, rel: r }); }, rel);
+  await openIn('Big/f250');
+  await expect(crumbs(page)).toHaveText(['u', 'Big', 'f250']);
+  await page.keyboard.press(`${await mod(page)}+ArrowUp`);
+  await expect(tile(page, 'f250')).toBeFocused();
+  await expect(tile(page, 'f250')).toBeInViewport();
+  await openIn('Big/f200');
+  await page.getByRole('button', { name: 'Enclosing folder' }).click();
+  await expect(tile(page, 'f200')).toBeFocused();
   expect(app.errors).toEqual([]);
 });
 

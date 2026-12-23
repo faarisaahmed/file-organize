@@ -185,6 +185,7 @@ function createController(ctx) {
     const gone = new Set(now.hits.filter((x) => !left.has(x.id)).map((x) => x.id));
     store.set({ result: { ...now, hits, total: fresh.total, __derived: true } });
     if (gone.size) dropFromSelection(gone);
+    runFacets({ quiet: true });                              // the filter buttons count the same files as the list
   }
 
   // ---------------------------------------------------------------- timing and kept answers
@@ -521,11 +522,14 @@ function createController(ctx) {
     }
   }
 
-  async function runFacets() {
+  /** @param o {quiet?: true: the counts of this query on screen stay until the new ones are there} */
+  async function runFacets({ quiet = false } = {}) {
     const q = store.get('q');
+    const shownNow = store.get('facets');
+    const stay = quiet && Boolean(shownNow) && shownNow.q === q;
     clearTimeout(facetsTimer);
     let arrived = false;
-    facetsTimer = setTimeout(() => { if (!arrived) store.set({ facets: null }); }, T.facetsWaitMs);
+    if (!stay) facetsTimer = setTimeout(() => { if (!arrived) store.set({ facets: null }); }, T.facetsWaitMs);
     try {
       const f = await engine.facets(q, { channel: 'main' });
       arrived = true;
@@ -537,7 +541,7 @@ function createController(ctx) {
     } catch (e) {
       arrived = true;
       clearTimeout(facetsTimer);
-      if (!isSuperseded(e)) store.set({ facets: null });
+      if (!isSuperseded(e) && !stay) store.set({ facets: null });
     }
   }
 

@@ -162,6 +162,37 @@ test('files that leave the open folder leave the list in place', async () => {
   ctl.goHome();
 });
 
+test('the filter buttons count what is left when files leave the open folder', async () => {
+  const { store, ctl, engine, count } = setup();
+  await ctl.openFolder({ rootId: 1, rel: 'Documents' });
+  await until(() => store.get('facets'));
+  const total = store.get('facets').total;
+  const kind = (v) => (store.get('facets').kinds.find((k) => k.value === v) || { count: 0 }).count;
+  const docs = kind('documents');
+  assert.ok(docs > 1 && total >= docs);
+  const seen = [];
+  const off = store.on('facets', (f) => seen.push(f));
+  const asked = count('facets');
+  engine.state.files.find((f) => f.id === 13).relPath = 'Archive/Budget 2026.xlsx';
+  engine.state.files.find((f) => f.id === 13).folder = '/Users/u/Archive';
+  engine.state.files.find((f) => f.id === 13).path = '/Users/u/Archive/Budget 2026.xlsx';
+  await ctl.refreshFolder();
+  await until(() => seen.length);
+  assert.equal(count('facets'), asked + 1);
+  assert.equal(store.get('facets').total, total - 1);
+  assert.equal(kind('documents'), docs - 1);
+  // a refresh that fails or takes long leaves the counts on screen: no flicker while Sift reads files
+  const ask = engine.facets;
+  engine.facets = async () => { await nap(400); throw Object.assign(new Error('busy'), { code: 'E_INTERNAL' }); };
+  await ctl.refreshFolder();
+  await nap(500);
+  engine.facets = ask;
+  assert.equal(store.get('facets').total, total - 1);
+  assert.ok(seen.every(Boolean));
+  off();
+  ctl.goHome();
+});
+
 test('a folder from history is checked before it is believed', () => {
   assert.equal(cleanFolder(null), null);
   assert.equal(cleanFolder({ rootId: '1', rel: '', query: 'in:/a' }), null);

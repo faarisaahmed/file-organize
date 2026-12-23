@@ -27,6 +27,8 @@ export function bindRules(ctx, host) {
     let picks = [];                    // open folder pickers, to end them with the page they are on
     const roots = () => shownRoots(store.get('roots'));
     const across = Boolean((engine.capabilities || {}).nativeFolderDialog);
+    /** The browser cannot move files from one added folder to another. */
+    const elsewhere = (from, dest) => Boolean(!across && from && dest && from.rootId !== dest.rootId);
     const say = (text, kind) => { status.textContent = text || ''; status.className = ['sheet-status', kind && `is-${kind}`].filter(Boolean).join(' '); };
     const page = () => { for (const p of picks) p.destroy(); picks = []; clear(frame.body); clear(frame.foot); say(''); };
 
@@ -150,7 +152,7 @@ export function bindRules(ctx, host) {
       age.value = String(d.age);
       age.addEventListener('change', () => { d.age = Number(age.value); check(); });
 
-      const dest = folderPicker(ctx, { value: d.dest, onChange: (p) => { d.dest = p; if (d.from && !across && d.from.rootId !== p.rootId) { d.from = null; } showFrom(); check(); } });
+      const dest = folderPicker(ctx, { value: d.dest, onChange: (p) => { d.dest = p; if (elsewhere(d.from, p)) d.from = null; if (fromPick && fromRoot !== rootFor()) openFrom(); showFrom(); check(); } });
       picks.push(dest);
       const destText = h('p', { class: 'move-dest' });
       const seg = h('div', { class: 'seg rule-dated', role: 'group', 'aria-label': 'Subfolders by date' }, DATED.map(([v, label]) => {
@@ -164,18 +166,32 @@ export function bindRules(ctx, host) {
       const fromBtn = h('button', { type: 'button', class: 'btn sm', 'aria-expanded': 'false' }, 'Choose a folder');
       const fromBox = h('div', { class: 'rule-frombox', hidden: true });
       let fromPick = null;
+      let fromRoot = null;               // the added folder the open picker is limited to
+      const rootFor = () => (across || !d.dest ? null : d.dest.rootId);
       const showFrom = () => {
         const root = d.dest && roots().find((r) => r.id === d.dest.rootId);
         fromText.textContent = d.from ? placeWords(d.from, roots()) || 'A folder that is gone' : root ? `Everywhere in ${root.name}` : 'Everywhere in that folder';
         fromBtn.textContent = d.from ? 'Look everywhere' : 'Choose a folder';
       };
-      fromBtn.addEventListener('click', () => {
-        if (d.from || !fromBox.hidden) { d.from = null; fromBox.hidden = true; fromBtn.setAttribute('aria-expanded', 'false'); if (fromPick) { fromPick.destroy(); picks = picks.filter((p) => p !== fromPick); clear(fromBox); fromPick = null; } showFrom(); check(); return; }
-        fromPick = folderPicker(ctx, { allowNew: false, rootIds: across || !d.dest ? null : [d.dest.rootId], onChange: (p) => { d.from = p; showFrom(); check(); } });
+      function closeFrom() {
+        if (fromPick) { fromPick.destroy(); picks = picks.filter((p) => p !== fromPick); }
+        fromPick = null;
+        clear(fromBox);
+        fromBox.hidden = true;
+        fromBtn.setAttribute('aria-expanded', 'false');
+      }
+      function openFrom() {
+        closeFrom();
+        fromRoot = rootFor();
+        fromPick = folderPicker(ctx, { value: d.from, allowNew: false, rootIds: fromRoot === null ? null : [fromRoot], onChange: (p) => { d.from = p; showFrom(); check(); } });
         picks.push(fromPick);
         fromBox.append(fromPick.el);
         fromBox.hidden = false;
         fromBtn.setAttribute('aria-expanded', 'true');
+      }
+      fromBtn.addEventListener('click', () => {
+        if (d.from || !fromBox.hidden) { d.from = null; closeFrom(); showFrom(); check(); return; }
+        openFrom();
       });
 
       const saveBtn = h('button', { type: 'button', class: 'btn primary', 'data-primary': '' }, isNew ? 'Add rule' : 'Save');
@@ -189,6 +205,7 @@ export function bindRules(ctx, host) {
         destText.textContent = d.dest ? `To: ${placeWords(d.dest, roots()) || 'a folder that is gone'}${d.template ? ` / ${d.template === '{yyyy}' ? '2026' : '2026 / 08'}` : ''}` : '';
         name.placeholder = Object.keys(r.match).length ? matchWords(r.match) : 'Name (optional)';
         const missing = !Object.keys(r.match).length ? 'Choose which files: a type, a tag or an age.' : !r.dest ? 'Choose where the files go.'
+          : elsewhere(r.from, r.dest) ? 'Files can only be sorted within the same added folder.'
           : !r.dest.rel && !r.template ? 'Choose a folder inside, or subfolders by date.' : ruleProblem(r) ? `This rule can’t be saved: ${ruleProblem(r)}.` : '';
         saveBtn.disabled = Boolean(missing);
         // what is in a folder below the destination stays there (core/folders.js pickMoves): with the added folder itself that is nearly all
