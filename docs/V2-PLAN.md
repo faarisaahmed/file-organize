@@ -985,10 +985,22 @@ for the build, review and continue rounds alike:
 | TITLES (separate agent, 2026-12-22) | new `engine/web/retitle.js`, new `mac/sift/pipeline/retitle.py`, their new specs, one start-up call each in `engine/web/leader.js` and the Mac engine's start-up | stored titles are worked out again once after an update, so no old title keeps a password |
 | SEARCH-SPEED (separate agent, 2026-12-22, asked for by the user) | core `plan`, `search_flow` (both ports), `engine/web/search.js`, `mac/sift/search/service.py`, `mac/sift/db/connection.py`, `ui/views/preview/_search.js`, the plan and search vectors with `tools/gen_vectors.py`, new `tools/bench_search.py`, own specs; one call in `engine/web/leader.js` | faster search with the SAME results: same files, order, totals, reasons and highlights |
 | WINDOWS (separate agent, 2026-12-22, asked for by the user) | new `.github/workflows/windows.yml`, new `tests/windows/**`, `site/app/manifest.webmanifest`, `ui/keys.js`, core `naming` (both ports) and its vectors, `engine/web/organize/**`; elsewhere in `ui/**` only wording and shortcut labels, when the file is clean | the browser app works and is tested on Windows in Chrome and Edge, and installs as an app |
+| WINDOWS, finished; texts for W3-SHOWCASE (or the next package that edits these files) | `README.md`, `site/index.html` | put the two texts under "Windows texts" below into the README and the landing page; the facts stay as written, the wording may be fitted to the page |
 | W3-ACTIONS | `tests/web/ui/v2-shell.spec.mjs` | the item lists and separator count of "context menu per capability", to the menu of section 3 (the patch in V2-W3-ACTIONS.md); still exact lists |
 | W3-QUERY | `tests/py/api/test_api_search.py` | the invalid `sort` example only (`sideways`, still E_BAD_REQUEST) |
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
 | W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
+
+**Windows texts** (measured on Windows in Chrome and Edge, `docs/progress/V2-WINDOWS.md`):
+
+- README: "Sift runs on Windows in Chrome or Edge, with nothing to install: open https://faarisaahmed.github.io/file-organize/app/ and choose a
+  folder. To give it its own window and a place in the Start menu, open Settings > About and press **Install Sift**." Then as a list: browsers
+  don't open all of Documents, Desktop or Downloads, pick a folder inside them (Pictures, Music, Videos and OneDrive open as they are); OneDrive
+  folders start with file names only, because reading inside them downloads files that are only online, so Sift asks first; when Sift moves or
+  renames a file on Windows, the browser sets its modified date to today and marks it as downloaded from the internet, and undo does not bring
+  the old date back; trashed files go to a `_Sift Trash` folder inside your folder, not to the Recycle Bin.
+- Landing page: "**On Windows too.** Open Sift in Chrome or Edge and choose a folder. Install it from Settings to get its own window and a place
+  in the Start menu. Your files stay on your PC."
 
 - **`client.js` has two editors in one working tree, so take turns: W3-OCR first, W3-SPEECH second.** W3-SPEECH edits it only when
   `git log -- site/app/engine/web/ml/client.js` shows W3-OCR's commit and `git status` shows the file clean. If W3-OCR's build
