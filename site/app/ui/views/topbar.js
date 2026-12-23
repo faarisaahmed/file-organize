@@ -56,8 +56,8 @@ const STAGE_ORDER = ['text', 'ocr', 'speech', 'video', 'labels', 'meta', 'hash']
 const LAST_STAGE = 'embed';            // meaning vectors: the browser's last, light stage; everything is read by then
 const HEAVY = new Set(['ocr', 'speech', 'video', 'labels']);
 const PAUSE_REASONS = {
-  user: 'Paused by you', lowpower: `Paused: ${SAVER}`, battery: 'Paused: battery below 20%',
-  thermal: `Paused: ${TOO_HOT}`, disk: 'Paused: disk nearly full',
+  user: 'Paused by you', get lowpower() { return `Paused: ${SAVER}`; }, battery: 'Paused: battery below 20%',
+  get thermal() { return `Paused: ${TOO_HOT}`; }, disk: 'Paused: disk nearly full',
 };
 
 function left(st) { return st ? (st.queued || 0) + (st.running || 0) : 0; }

@@ -21,7 +21,7 @@ export const KEYS = [
   { combo: 'ArrowDown', scope: 'list', label: 'Next result' },
   { combo: 'ArrowUp', scope: 'list', label: 'Previous result' },
   { combo: 'Enter', scope: 'list', label: 'Open' },
-  { combo: 'Mod+Enter', scope: 'list', label: `Reveal in ${FILE_MANAGER}` },
+  { combo: 'Mod+Enter', scope: 'list', get label() { return `Reveal in ${FILE_MANAGER}`; } },
   { combo: 'S', scope: 'list', label: 'Star' },
   { combo: 'G', scope: 'list', label: 'List / grid' },
 ];

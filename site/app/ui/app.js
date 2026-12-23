@@ -9,6 +9,7 @@ import { store } from './store.js';
 import * as keys from './keys.js';
 import * as dom from './dom.js';
 import * as fmt from './format.js';
+import { useWords } from './words.js';
 import * as actions from './actions.js';
 import * as topbar from './views/topbar.js';
 import * as chips from './views/chips.js';
@@ -148,6 +149,7 @@ export async function start(opts = {}) {
   try { await dom.loadIcons(); } catch (e) { errors.push(e); }
   const engine = await createEngine(opts.cfg);
   applyCapabilities(document.body, engine.capabilities || {});
+  useWords(engine.info);
   store.set({ info: engine.info });
   try {
     const s = await engine.status();

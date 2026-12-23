@@ -28,7 +28,7 @@ export function whenCtx() { return CTX ? Promise.resolve(CTX) : new Promise((r) 
 const ERROR_LABELS = {
   E_ENCRYPTED: 'password-protected', E_CORRUPT: 'damaged', E_UNSUPPORTED_FORMAT: 'not supported',
   E_CODEC: 'codec not supported in this browser', E_TOO_LARGE: 'too large', E_TIMEOUT: 'took too long',
-  E_DATALESS: ONLINE_ONLY, E_IO: "couldn't open",
+  get E_DATALESS() { return ONLINE_ONLY; }, E_IO: "couldn't open",
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const local = {

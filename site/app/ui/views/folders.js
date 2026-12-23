@@ -27,7 +27,7 @@ export const REASON_TEXT = Object.freeze({
   excluded: ['Folders you skip', 'chosen here or in Settings'],
   cache: ['Caches', 'can be made again at any time'],
   vcs: ['Version control data', '.git and similar'],
-  system: ['System folders', `${THE_BIN} and the system’s own files`],
+  get system() { return ['System folders', `${THE_BIN} and the system’s own files`]; },
   'bundle-inner': ['Inside apps and packages', 'shown as one item'],
   junk: ['Leftover files', '.DS_Store, compiled Python and the like'],
 });

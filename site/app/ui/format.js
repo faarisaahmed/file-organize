@@ -137,7 +137,7 @@ const ERROR_LABELS = {
   E_CODEC: 'codec not supported in this browser',
   E_TOO_LARGE: 'too large',
   E_TIMEOUT: 'took too long',
-  E_DATALESS: ONLINE_ONLY,
+  get E_DATALESS() { return ONLINE_ONLY; },
   E_IO: "couldn't open",
   // engine errors that can reach a toast
   E_BAD_REQUEST: 'not a valid request',
@@ -149,7 +149,7 @@ const ERROR_LABELS = {
   E_PLAN_TOO_BIG: 'too many files at once',
   E_UNSUPPORTED: 'not available here',
   E_NOT_IMPLEMENTED: 'not available yet',
-  E_TCC_DENIED: BLOCKED,
+  get E_TCC_DENIED() { return BLOCKED; },
   E_PERMISSION: 'permission needed',
   E_OFFLINE: 'drive not connected',
   E_NO_SPACE: 'disk full',

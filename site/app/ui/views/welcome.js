@@ -14,7 +14,7 @@ import { startDownload as downloadHelpers, cancelModel, stateText } from './help
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, isWebKitBrowser, uid } from './toasts.js';
 import { isWindows } from '../keys.js';
 import { firstRunStages, firstRunCounts, isScanning, queueIdle } from '../homedata.js';
-import { THIS_COMPUTER } from '../words.js';
+import { THIS_COMPUTER, WINDOWS_PROGRAM } from '../words.js';
 
 export const KEYS = [];
 
@@ -241,7 +241,7 @@ export function failedText(failed) {
 /** What to say after folders were added outside the Welcome sheet (Home, the drop overlay). '' = nothing. */
 export function addedText({ added = [], already = [] }) {
   const denied = added.filter((r) => r && r.state === 'needs_permission').map((r) => r.name);
-  if (denied.length) return isWindows ? `Windows didn't allow ${denied.join(', ')}.` : `macOS didn't allow ${denied.join(', ')}. Sift will show how to turn it on.`;
+  if (denied.length) return WINDOWS_PROGRAM ? `Windows didn't allow ${denied.join(', ')}.` : `macOS didn't allow ${denied.join(', ')}. Sift will show how to turn it on.`;
   if (added.length) return `Finding files in ${added.length === 1 ? added[0].name : plural(added.length, 'folder')}… Names are searchable in a few seconds.`;
   return already.length ? alreadyText(already) : '';
 }
@@ -520,7 +520,7 @@ export function mount(ctx) {
     };
 
     const macBody = () => {
-      const folders = (isWindows ? WINDOWS_FOLDERS : MAC_FOLDERS).map((f) => ({ ...f }));
+      const folders = (WINDOWS_PROGRAM ? WINDOWS_FOLDERS : MAC_FOLDERS).map((f) => ({ ...f }));
       for (const f of folders) put(folderGrid, tile(f));
       const addBtn = h('button', { type: 'button', class: 'folder-tile folder-add', 'data-cap': 'nativeFolderDialog' }, dom.icon('plus'), h('span', null, 'Add another folder…'));
       addBtn.addEventListener('click', async () => {
@@ -547,7 +547,7 @@ export function mount(ctx) {
         const problems = [];
         for (const item of queue) {
           if (!alive) return;
-          setStatus([isWindows ? 'Adding ' : 'macOS is asking about ', h('strong', null, item.name), '…']);
+          setStatus([WINDOWS_PROGRAM ? 'Adding ' : 'macOS is asking about ', h('strong', null, item.name), '…']);
           try {
             added.push(await engine.addRoot(item.src));
             markAdded(item.name);
@@ -570,7 +570,7 @@ export function mount(ctx) {
         folderGrid,
         h('div', { class: 'drop-zone is-slim', 'aria-hidden': 'true' }, '…or drop folders here'),
         speechRow,
-        h('p', { class: 'welcome-tip' }, isWindows ? 'Files that are only online in OneDrive are found by name. Sift never downloads them.' : 'macOS asks once for each folder. For the Photos app, export originals (File → Export) to a folder in Pictures.'),
+        h('p', { class: 'welcome-tip' }, WINDOWS_PROGRAM ? 'Files that are only online in OneDrive are found by name. Sift never downloads them.' : 'macOS asks once for each folder. For the Photos app, export originals (File → Export) to a folder in Pictures.'),
         status);
       put(frame.foot, dots(1), h('div', { class: 'sheet-actions' }, start));
     };
