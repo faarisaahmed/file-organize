@@ -7,7 +7,7 @@ import { withStarting, startDownload, onStarting, progressOf, kitSheet, featureO
 import { blockedModelId } from '../waiting.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
 import { BLOCKED, isWindowsApp, SAVER, TOO_HOT } from '../words.js';
-import { questionStateText, questionOf, skipText } from './folders.js';
+import { questionStateText, questionOf, skipText } from './skips.js';
 
 export const KEYS = [];
 
@@ -305,7 +305,7 @@ export function mount(ctx) {
           h('span', { class: 'src-name' }, dom.icon('folder'), h('bdi', null, r.name)),
           h('span', { class: 'src-count' }, r.state === 'offline' ? 'files stay searchable; previews need the drive' : plural(r.fileCount || 0, 'file'),
             questionOf(r) || (r.state !== 'offline' && skipText(r.skipped)) ? [' · ', questionOf(r) ? null : `${skipText(r.skipped).toLowerCase()} `,
-              h('button', { type: 'button', class: 'link-btn', 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'folders', sheetArgs: { rootId: r.id, back: { sheet: 'activity' } } }) }, 'Review')] : null),
+              h('button', { type: 'button', class: 'link-btn', 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'skips', sheetArgs: { rootId: r.id, back: { sheet: 'activity' } } }) }, 'Review')] : null),
           h('span', { class: ['state-chip', `is-${r.state}`] }, warn ? dom.icon('warning') : null, st)));
       }
     };

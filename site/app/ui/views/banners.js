@@ -5,7 +5,7 @@
 // 'organize_interrupted' notice is the recovery dialog of views/organize.js). Also the "new version" toast (§10.6),
 // deferred while a batch is applying.
 import { RPC_METHODS } from '../../engine/contract.js';
-import { questionOf, questionBanner } from './folders.js';
+import { questionOf, questionBanner } from './skips.js';
 import { put, bind, fx, pushToast, errorText, quiet, isWebKitBrowser, downloadBlob, isoDay } from './toasts.js';
 import { isWindowsApp } from '../words.js';
 

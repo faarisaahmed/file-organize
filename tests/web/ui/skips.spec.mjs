@@ -1,4 +1,4 @@
-// The folder sheet (ui/views/folders.js, docs/progress/CODEFOLDERS-UI.md) on the sample-files engine (?demo) with the scan
+// The folder sheet (ui/views/skips.js, docs/progress/CODEFOLDERS-UI.md) on the sample-files engine (?demo) with the scan
 // of a made-up code folder: the large-folder question can be answered (banner, sheet, Settings), what is skipped can be
 // included again and what is kept skipped, projects open a search, counts go on until they are complete. Also writes
 // pictures of it to test-results/folders-shots (the CI job `web` uploads them).
@@ -48,8 +48,8 @@ async function open(page, over = {}, scan = SCAN) {
 const LARGE = { state: 'needs_attention', attention: { reason: 'large_folder', files: 200514 } };
 const calls = (page, m) => page.evaluate((x) => __calls.filter((c) => c[0] === x).map((c) => c.slice(1)), m);
 const banner = (page) => page.locator('.banner:not(#demo-banner)');
-const sheet = (page) => page.locator('.folders-sheet');
-const row = (page, rel) => sheet(page).locator(`.folders-row[data-rel="${rel}"]`);
+const sheet = (page) => page.locator('.skips-sheet');
+const row = (page, rel) => sheet(page).locator(`.skips-row[data-rel="${rel}"]`);
 const SHOTS = 'test-results/folders-shots';
 async function shoot(page, name) {
   mkdirSync(SHOTS, { recursive: true });
@@ -76,7 +76,7 @@ test('a large folder: a calm banner, a sheet with its folders, unticked ones are
   await shoot(page, '2-large');
   await sheet(page).getByRole('checkbox', { name: /old-backup/ }).uncheck();
   await sheet(page).getByRole('checkbox', { name: /client-sites/ }).uncheck();
-  await expect(sheet(page).locator('.folders-total')).toHaveText('58,237 files of 200,514');
+  await expect(sheet(page).locator('.skips-total')).toHaveText('58,237 files of 200,514');
   await expect(sheet(page)).not.toContainText('room for');
   await shoot(page, '3-large-unticked');
   await sheet(page).getByRole('button', { name: 'Index 58,237 files' }).click();
@@ -146,16 +146,16 @@ test('Settings and Activity: the open question in words, Review, the skip line, 
 
 test('what is skipped: reasons, counting until complete, Include / Skip with the given globs, projects open a search', async ({ page }) => {
   const app = await open(page, { skipped: SCAN.summary.skipped, settings: { exclude: ['old-backup/**'], namesOnly: [] } });
-  await page.evaluate(() => __sift.store.set({ sheet: 'folders', sheetArgs: { rootId: 1 } }));
-  await expect(sheet(page).locator('.folders-lede')).toHaveText('Skipped at least 640,000 files in 1,204 folders. 12,650 files can be found. Counting…');
-  await expect(sheet(page).locator('.folders-reason').first()).toHaveText('Installed packagesnode_modules, Pods, .m2 and the likeat least 601,200 files');
+  await page.evaluate(() => __sift.store.set({ sheet: 'skips', sheetArgs: { rootId: 1 } }));
+  await expect(sheet(page).locator('.skips-lede')).toHaveText('Skipped at least 640,000 files in 1,204 folders. 12,650 files can be found. Counting…');
+  await expect(sheet(page).locator('.skips-reason').first()).toHaveText('Installed packagesnode_modules, Pods, .m2 and the likeat least 601,200 files');
   await expect(row(page, 'data')).toContainText('“/data/” in .gitignore');
   await expect(row(page, 'work-app/.git').getByRole('button')).toHaveCount(0);
   await shoot(page, '6-review');
   // focus and place survive the counting
   await row(page, 'data').getByRole('button', { name: 'Include data' }).focus();
   await page.evaluate(() => { const s = __sift.engine.state.scans[1].summary; s.skipped = { files: 640900, folders: 1204, uncounted: 0 }; });
-  await expect(sheet(page).locator('.folders-lede')).toHaveText('Skipped 640,900 files in 1,204 folders. 12,650 files can be found.');
+  await expect(sheet(page).locator('.skips-lede')).toHaveText('Skipped 640,900 files in 1,204 folders. 12,650 files can be found.');
   await expect(row(page, 'data').getByRole('button')).toBeFocused();
   const n = (await calls(page, 'rootSkipSummary')).length;
   await page.waitForTimeout(1500);
@@ -184,8 +184,8 @@ test('what is skipped: reasons, counting until complete, Include / Skip with the
 
 test('counting that cannot go on says "at least" and is not asked again', async ({ page }) => {
   await open(page, {}, { summary: { ...SCAN.summary, canCount: false } });
-  await page.evaluate(() => __sift.store.set({ sheet: 'folders', sheetArgs: { rootId: 1 } }));
-  await expect(sheet(page).locator('.folders-lede')).toHaveText('Skipped at least 640,000 files in 1,204 folders. 12,650 files can be found.');
+  await page.evaluate(() => __sift.store.set({ sheet: 'skips', sheetArgs: { rootId: 1 } }));
+  await expect(sheet(page).locator('.skips-lede')).toHaveText('Skipped at least 640,000 files in 1,204 folders. 12,650 files can be found.');
   await page.waitForTimeout(1200);
   expect(await calls(page, 'rootSkipSummary')).toHaveLength(1);
 });
@@ -199,9 +199,9 @@ test('ignore files that would empty much of the index: the question and both ans
   await expect(banner(page)).toHaveCount(0);
   expect(await calls(page, 'rescan')).toEqual([[1, { acceptMissing: true }]]);
   await page.evaluate((o) => { Object.assign(__sift.engine.state.roots[0], o); __sift.engine.emit('roots', JSON.parse(JSON.stringify(__sift.engine.state.roots))); }, asked);
-  await page.evaluate(() => __sift.store.set({ sheet: 'folders', sheetArgs: { rootId: 1 } }));
-  await sheet(page).locator('.folders-ask').getByRole('button', { name: 'Keep them' }).click();
-  await expect(sheet(page).locator('.folders-ask')).toHaveCount(0);
+  await page.evaluate(() => __sift.store.set({ sheet: 'skips', sheetArgs: { rootId: 1 } }));
+  await sheet(page).locator('.skips-ask').getByRole('button', { name: 'Keep them' }).click();
+  await expect(sheet(page).locator('.skips-ask')).toHaveCount(0);
   expect(await calls(page, 'setRootSettings')).toEqual([[1, { respectGitignore: false }]]);
 });
 
@@ -213,5 +213,5 @@ test('a phone-sized window', async ({ page }) => {
   await sheet(page).getByRole('button', { name: 'See what is skipped' }).click();
   await expect(row(page, 'data')).toBeVisible();
   await shoot(page, '11-phone-review');
-  expect(await page.evaluate(() => { const b = document.querySelector('.folders-sheet .sheet-body'); return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
+  expect(await page.evaluate(() => { const b = document.querySelector('.skips-sheet .sheet-body'); return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
 });

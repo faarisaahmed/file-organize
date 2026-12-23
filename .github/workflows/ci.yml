@@ -286,14 +286,6 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-      - name: Pictures of the folder sheet (tests/web/ui/folders.spec.mjs)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: folders-shots
-          path: test-results/folders-shots
-          if-no-files-found: ignore
-          retention-days: 7
 
   web-e2e:
     needs: [build, fixtures]

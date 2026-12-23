@@ -1030,7 +1030,7 @@ export class DemoEngine {
     return clone(r);
   }
   // Code folders (contract.js SkipSummary / ScanPreview): what this sample library can tell from its files; nothing is ever skipped.
-  // state.scans[rootId] = {summary, preview} stands in for a scan of a real code folder (tests/web/ui/folders.spec.mjs)
+  // state.scans[rootId] = {summary, preview} stands in for a scan of a real code folder (tests/web/ui/skips.spec.mjs)
   async rootSkipSummary(rootId, opts = {}) {
     await this._enter('rootSkipSummary');
     const r = this._root(rootId);

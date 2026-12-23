@@ -6,7 +6,7 @@
 import { getCtx, whenCtx, pushToast, dropToast, errorText, quiet, plural } from './views/toasts.js';
 import { applyAndTrack, reportDone } from './views/organize.js';
 
-const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers', 'folders'];
+const SHEETS = ['welcome', 'activity', 'settings', 'shortcuts', 'organize', 'helpers', 'skips'];
 const TOAST_MS = 10000;          // constants.json ui.toastMs
 const SLOW_MS = 500;             // an undo that takes longer than this says what it is doing
 

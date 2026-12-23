@@ -135,7 +135,7 @@ test('paths of the Windows program are shown the way Windows writes them', async
 test('the words follow the engine, also in tables made when the page loads', async () => {
   const words = await import('../../../site/app/ui/words.js');
   const fmt = await import('../../../site/app/ui/format.js');
-  const { REASON_TEXT } = await import('../../../site/app/ui/views/folders.js');
+  const { REASON_TEXT } = await import('../../../site/app/ui/views/skips.js');
   assert.equal(words.BIN, 'Trash');
   assert.match(REASON_TEXT.system[1], /^the Trash /);
   try {

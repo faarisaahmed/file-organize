@@ -1,0 +1,39 @@
+/* The folder sheet: large-folder question, what is skipped and why, projects (views/skips.js). Tokens only. */
+.skips-sheet .sheet-body { min-height: 240px; }
+.skips-body > * + * { margin-top: var(--s3); }
+.skips-lede { font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+.skips-note { font-size: var(--fs-meta); color: var(--text-2); }
+.skips-note.is-warn { color: var(--warn); }
+.skips-note[hidden] { display: none; }
+.skips-hint { font-size: var(--fs-meta); color: var(--text-2); margin-top: 2px; }
+.skips-section { margin-top: var(--s5) !important; }
+.skips-head { display: flex; align-items: baseline; gap: var(--s4); font-size: var(--fs-meta); }
+.skips-total { flex: 1; font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.skips-list, .skips-reasons { list-style: none; margin: var(--s2) 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.skips-list > li + li, .skips-reasons > li + li { border-top: 1px solid var(--line); }
+.skips-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); min-height: 44px; }
+.skips-row > .btn, .skips-row > .skips-done { justify-self: end; }
+.skips-row.is-check { grid-template-columns: 16px minmax(0, 1fr) auto auto; cursor: pointer; }
+.skips-row.is-check:hover, .skips-project:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.skips-project { width: 100%; grid-template-columns: 16px minmax(0, 1fr) auto auto; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.skips-project .icon { color: var(--text-2); }
+.skips-project:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.skips-name { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--s2); min-width: 0; }
+.skips-name bdi { overflow-wrap: anywhere; }
+.skips-kind { font-size: var(--fs-micro); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; }
+.skips-why { font-size: var(--fs-meta); color: var(--text-2); overflow-wrap: anywhere; }
+.skips-name > .skips-why { flex-basis: 100%; }
+.skips-count { font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.skips-reason { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3); }
+.skips-more { padding: var(--s2) var(--s3); }
+.skips-done { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-meta); color: var(--text-2); }
+.skips-ask { padding: var(--s3) var(--s4); border-radius: var(--r); background: var(--accent-weak); display: grid; gap: var(--s3); }
+.root-skips { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: baseline; padding: 0 var(--s4) var(--s3) calc(32px + var(--s3) + var(--s4)); font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .skips-row { grid-template-columns: minmax(0, 1fr) 72px; row-gap: 2px; align-content: center; }
+  .skips-row > .skips-count { grid-column: 1; grid-row: 2; text-align: left; }
+  .skips-row > .btn, .skips-row > .skips-done { grid-row: 1 / span 2; grid-column: 2; }
+  .skips-row.is-check, .skips-project { grid-template-columns: 16px minmax(0, 1fr); }
+  .skips-row.is-check > .skips-why, .skips-row.is-check > .skips-count, .skips-project > .skips-why, .skips-project > .skips-count { grid-column: 2; grid-row: auto; }
+  .root-skips { padding-left: var(--s4); }
+}

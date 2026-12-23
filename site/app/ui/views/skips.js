@@ -1,5 +1,5 @@
-// View 'folders' (docs/progress/CODEFOLDERS-UI.md): the sheet about one of the user's folders, opened from the banner,
-// Settings and Activity with store.set({sheet:'folders', sheetArgs:{rootId, back?}}). It shows one of two things:
+// View 'skips' (docs/progress/CODEFOLDERS-UI.md): the sheet about one of the user's folders, opened from the banner,
+// Settings and Activity with store.set({sheet:'skips', sheetArgs:{rootId, back?}}). It shows one of two things:
 //   - the question before a very large folder is indexed (Root.attention 'large_folder'): what is in it, by top-level
 //     folder, with a checkbox each; unticking one skips it. Nothing is read before the answer;
 //   - what the last scan skipped and why, with Include / Skip next to each folder, the code projects in it (each opens a
@@ -66,7 +66,7 @@ export function projectQuery(rootName, rel) {
 
 /** The banner for an open question. call(method, ...args) -> function to run. */
 export function questionBanner(r, { store, call }) {
-  const review = () => store.set({ popover: null, sheet: 'folders', sheetArgs: { rootId: r.id } });
+  const review = () => store.set({ popover: null, sheet: 'skips', sheetArgs: { rootId: r.id } });
   const n = (r.attention && r.attention.files) || 0;
   if (questionOf(r) === 'large_folder') {
     return { id: `large:${r.id}`, level: 'info', icon: 'folder', order: 9,
@@ -83,20 +83,20 @@ export function mount(ctx) {
   bind(ctx);
   const { dom, store, engine } = ctx;
   const h = dom.h;
-  const root = dom.slot('folders');
+  const root = dom.slot('skips');
   if (!root) return () => {};
   dom.clear(root);
   const F = fx(ctx.fmt);
 
-  return bindSheet(ctx, 'folders', root, (args) => {
+  return bindSheet(ctx, 'skips', root, (args) => {
     const id = Number(args.rootId);
     const now = () => (store.get('roots') || []).find((r) => r.id === id) || null;
     const first = now();
     if (!first) { setTimeout(() => store.set({ sheet: null }), 0); return null; }
     let alive = true;
     const leave = () => { if (args.back) store.set({ sheet: args.back.sheet, sheetArgs: args.back.args || {} }); else store.set({ sheet: null }); };
-    const frame = sheetFrame(ctx, { name: 'folders', title: first.name, size: 'lg', className: 'folders-sheet', onDismiss: leave });
-    const box = h('div', { class: 'folders-body' });
+    const frame = sheetFrame(ctx, { name: 'skips', title: first.name, size: 'lg', className: 'skips-sheet', onDismiss: leave });
+    const box = h('div', { class: 'skips-body' });
     const status = h('p', { class: 'sheet-status', role: 'status' });
     put(frame.body, box, status);
     const say = (t, kind) => { status.textContent = t || ''; status.className = 'sheet-status' + (kind ? ` is-${kind}` : ''); };
@@ -115,7 +115,7 @@ export function mount(ctx) {
       if (key) { const el = [...box.querySelectorAll('[data-focus-key]')].find((x) => x.dataset.focusKey === key && !x.disabled); (el || frame.box).focus({ preventScroll: true }); }
     };
     const more = (list, all, row, showAll) => [list.map(row),
-      all > list.length ? h('li', { class: 'folders-more' }, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'more', onclick: showAll }, `Show all ${F.count(all)}`)) : null];
+      all > list.length ? h('li', { class: 'skips-more' }, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'more', onclick: showAll }, `Show all ${F.count(all)}`)) : null];
 
     // ----------------------------------------------------------- the question before a large folder is indexed
     const off = new Set();                       // unticked top-level folders
@@ -123,9 +123,9 @@ export function mount(ctx) {
       frame.setTitle(`${first.name} is a large folder`);
       let all = false;
       const total = () => p.files - p.folders.reduce((n, f) => n + (off.has(f.rel) ? f.files : 0), 0);
-      const sum = h('p', { class: 'folders-total', role: 'status' });
+      const sum = h('p', { class: 'skips-total', role: 'status' });
       const go = h('button', { type: 'button', class: 'btn primary', 'data-autofocus': '' });
-      const room = h('p', { class: 'folders-note is-warn' });
+      const room = h('p', { class: 'skips-note is-warn' });
       const say2 = () => {
         const n = total();
         go.textContent = off.size ? `Index ${plural(n, 'file')}` : 'Index everything';
@@ -149,18 +149,18 @@ export function mount(ctx) {
         const row = (f) => {
           const c = h('input', { type: 'checkbox', 'data-focus-key': `t:${f.rel}`, onchange: () => { if (c.checked) off.delete(f.rel); else off.add(f.rel); say2(); } });
           c.checked = !off.has(f.rel);
-          return h('li', null, h('label', { class: 'folders-row is-check' }, c, h('span', { class: 'folders-name' }, h('bdi', null, f.name), f.kind ? h('span', { class: 'folders-kind' }, kindText(f.kind)) : null),
-            h('span', { class: 'folders-why' }, f.skippedFolders ? `${plural(f.skippedFolders, 'folder')} inside skipped` : ''), h('span', { class: 'folders-count' }, plural(f.files, 'file'))));
+          return h('li', null, h('label', { class: 'skips-row is-check' }, c, h('span', { class: 'skips-name' }, h('bdi', null, f.name), f.kind ? h('span', { class: 'skips-kind' }, kindText(f.kind)) : null),
+            h('span', { class: 'skips-why' }, f.skippedFolders ? `${plural(f.skippedFolders, 'folder')} inside skipped` : ''), h('span', { class: 'skips-count' }, plural(f.files, 'file'))));
         };
         const every = (on) => { off.clear(); if (!on) for (const f of p.folders) off.add(f.rel); redraw(draw); };
         const skipped = skipText(p.skipped);
         put(box, h('p', { class: 'sheet-lede' }, 'Nothing in it has been read yet. Untick what you never search for; you can change this later in Settings.'),
           room,
-          h('div', { class: 'folders-head' }, sum, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'all', onclick: () => every(true) }, 'Tick all'),
+          h('div', { class: 'skips-head' }, sum, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'all', onclick: () => every(true) }, 'Tick all'),
             h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'none', onclick: () => every(false) }, 'Untick all')),
-          h('ul', { class: 'folders-list', 'aria-label': `Folders in ${first.name}` }, more(list, p.folders.length, row, () => { all = true; redraw(draw); }),
-            p.looseFiles ? h('li', { class: 'folders-row' }, h('span', { class: 'folders-name muted' }, 'Files directly in this folder'), h('span'), h('span', { class: 'folders-count' }, plural(p.looseFiles, 'file'))) : null),
-          skipped ? h('p', { class: 'folders-note' }, `${skipped} already: packages, build output and what .gitignore lists. `, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'skipped', onclick: () => { mode = 'review'; load(); } }, 'See what is skipped')) : null);
+          h('ul', { class: 'skips-list', 'aria-label': `Folders in ${first.name}` }, more(list, p.folders.length, row, () => { all = true; redraw(draw); }),
+            p.looseFiles ? h('li', { class: 'skips-row' }, h('span', { class: 'skips-name muted' }, 'Files directly in this folder'), h('span'), h('span', { class: 'skips-count' }, plural(p.looseFiles, 'file'))) : null),
+          skipped ? h('p', { class: 'skips-note' }, `${skipped} already: packages, build output and what .gitignore lists. `, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'skipped', onclick: () => { mode = 'review'; load(); } }, 'See what is skipped')) : null);
         say2();
       };
       redraw(draw);
@@ -178,31 +178,31 @@ export function mount(ctx) {
       const cfg = r.settings || {};
       frame.setTitle(`What Sift skips in ${r.name}`);
       const counting = s.skipped.uncounted > 0 && s.canCount !== false;
-      const section = (title, hint, ...kids) => h('section', { class: 'folders-section' }, h('h2', { class: 'section-title' }, title), hint ? h('p', { class: 'folders-hint' }, hint) : null, ...kids);
+      const section = (title, hint, ...kids) => h('section', { class: 'skips-section' }, h('h2', { class: 'section-title' }, title), hint ? h('p', { class: 'skips-hint' }, hint) : null, ...kids);
       const change = async (key, word, patch) => { if (await act('setRootSettings', id, patch)) { done.set(key, word); if (alive) redraw(() => drawReview(s)); } };
-      const button = (key, label, name, patch) => (done.has(key) ? h('span', { class: 'folders-done' }, dom.icon('check'), done.get(key))
+      const button = (key, label, name, patch) => (done.has(key) ? h('span', { class: 'skips-done' }, dom.icon('check'), done.get(key))
         : h('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': key, 'aria-label': `${label} ${name}`, onclick: () => change(key, label === 'Skip' ? 'Skipped' : 'Included', patch()) }, label));
       const lists = (key, all, row) => {
         const list = openLists.has(key) ? all : all.slice(0, 12);
-        return h('ul', { class: 'folders-list' }, more(list, all.length, row, () => { openLists.add(key); redraw(() => drawReview(s)); }));
+        return h('ul', { class: 'skips-list' }, more(list, all.length, row, () => { openLists.add(key); redraw(() => drawReview(s)); }));
       };
 
       const line = skipText(s.skipped);
-      put(box, h('p', { class: 'folders-lede', role: 'status' }, line ? `${line}.` : 'Nothing is skipped here.', ` ${plural(s.included.files, 'file')} can be found.`,
+      put(box, h('p', { class: 'skips-lede', role: 'status' }, line ? `${line}.` : 'Nothing is skipped here.', ` ${plural(s.included.files, 'file')} can be found.`,
         counting ? h('span', { class: 'muted' }, ' Counting…') : null));
       if (questionOf(r) === 'many_ignored') {
         const b = questionBanner(r, { store, call: (...a) => () => act(...a) });
-        put(box, h('div', { class: 'folders-ask', role: 'group' }, h('p', null, b.text.map((t) => (typeof t === 'string' ? t : h('strong', null, t.b)))),
+        put(box, h('div', { class: 'skips-ask', role: 'group' }, h('p', null, b.text.map((t) => (typeof t === 'string' ? t : h('strong', null, t.b)))),
           h('div', { class: 'sheet-actions' }, b.actions.map((a) => h('button', { type: 'button', class: ['btn', a.primary && 'primary'], 'data-focus-key': a.label, onclick: a.run }, a.label)))));
       }
-      put(box, toggle(h, { id: `folders-git-${id}`, label: 'Leave out what .gitignore lists', hint: 'Off: only packages, build output and the folders you skip are left out. A .siftignore file always counts.',
+      put(box, toggle(h, { id: `skips-git-${id}`, label: 'Leave out what .gitignore lists', hint: 'Off: only packages, build output and the folders you skip are left out. A .siftignore file always counts.',
         checked: cfg.respectGitignore !== false, onchange: (on) => act('setRootSettings', id, { respectGitignore: on }) }));
 
       if (s.byReason.length) {
-        put(box, section('Why', null, h('ul', { class: 'folders-reasons' }, s.byReason.map((x) => {
+        put(box, section('Why', null, h('ul', { class: 'skips-reasons' }, s.byReason.map((x) => {
           const [name, hint] = REASON_TEXT[x.reason] || [x.reason, ''];
           const n = x.files || !x.folders ? `${x.uncounted ? 'at least ' : ''}${plural(x.files, 'file')}` : plural(x.folders, 'folder');
-          return h('li', { class: 'folders-reason' }, h('span', { class: 'folders-name' }, name, h('span', { class: 'folders-why' }, hint)), h('span', { class: 'folders-count' }, n));
+          return h('li', { class: 'skips-reason' }, h('span', { class: 'skips-name' }, name, h('span', { class: 'skips-why' }, hint)), h('span', { class: 'skips-count' }, n));
         }))));
       }
       const skippedRow = (x) => {
@@ -210,22 +210,22 @@ export function mount(ctx) {
         const name = x.rel || r.name;
         const mine = x.reason === 'excluded' && !x.direct ? (cfg.exclude || []).filter((g) => g === x.rel || g === `${x.rel}/**`) : [];
         const why = x.pattern ? `“${x.pattern}” in ${x.source}` : (REASON_TEXT[x.reason] || [x.reason])[0];
-        return h('li', { class: 'folders-row', 'data-rel': x.rel }, h('span', { class: 'folders-name' }, h('bdi', null, name), x.direct ? h('span', { class: 'folders-kind' }, 'single files') : null, h('span', { class: 'folders-why' }, why)),
-          h('span', { class: 'folders-count' }, x.files == null ? '' : plural(x.files, 'file')),
+        return h('li', { class: 'skips-row', 'data-rel': x.rel }, h('span', { class: 'skips-name' }, h('bdi', null, name), x.direct ? h('span', { class: 'skips-kind' }, 'single files') : null, h('span', { class: 'skips-why' }, why)),
+          h('span', { class: 'skips-count' }, x.files == null ? '' : plural(x.files, 'file')),
           x.include ? button(key, 'Include', name, () => ({ include: [...new Set([...((now() || r).settings.include || []), x.include])] }))
             : mine.length || done.has(key) ? button(key, 'Include', name, () => ({ exclude: ((now() || r).settings.exclude || []).filter((g) => !mine.includes(g)) })) : h('span'));
       };
       if (s.topSkipped.length) put(box, section('Skipped', 'Something you do search for? Include it.', lists('skipped', s.topSkipped, skippedRow)));
       if (s.topIncluded.length) {
-        put(box, section('Biggest folders you can search', 'Never search in one? Skip it.', lists('kept', s.topIncluded, (x) => h('li', { class: 'folders-row', 'data-rel': x.rel },
-          h('span', { class: 'folders-name' }, h('bdi', null, x.rel)), h('span', { class: 'folders-count' }, plural(x.files, 'file')),
+        put(box, section('Biggest folders you can search', 'Never search in one? Skip it.', lists('kept', s.topIncluded, (x) => h('li', { class: 'skips-row', 'data-rel': x.rel },
+          h('span', { class: 'skips-name' }, h('bdi', null, x.rel)), h('span', { class: 'skips-count' }, plural(x.files, 'file')),
           button(`k:${x.rel}`, 'Skip', x.rel, () => ({ exclude: [...new Set([...((now() || r).settings.exclude || []), x.exclude])] }))))));
       }
       if (s.projects.length) {
-        put(box, section('Projects', 'Open one to search only in it.', lists('projects', s.projects, (p) => h('li', null, h('button', { type: 'button', class: 'folders-row folders-project', 'data-focus-key': `p:${p.root}`,
+        put(box, section('Projects', 'Open one to search only in it.', lists('projects', s.projects, (p) => h('li', null, h('button', { type: 'button', class: 'skips-row skips-project', 'data-focus-key': `p:${p.root}`,
           onclick: () => runQuery(store, `${projectQuery(r.name, p.root)} `) },
-        dom.icon('code'), h('span', { class: 'folders-name' }, h('bdi', null, p.name), p.branch ? h('span', { class: 'folders-kind' }, p.branch) : null, p.root && p.root !== p.name ? h('span', { class: 'folders-why' }, h('bdi', null, p.root)) : null),
-        h('span', { class: 'folders-why' }, kindText(p.kind)), h('span', { class: 'folders-count' }, plural(p.files, 'file')))))));
+        dom.icon('code'), h('span', { class: 'skips-name' }, h('bdi', null, p.name), p.branch ? h('span', { class: 'skips-kind' }, p.branch) : null, p.root && p.root !== p.name ? h('span', { class: 'skips-why' }, h('bdi', null, p.root)) : null),
+        h('span', { class: 'skips-why' }, kindText(p.kind)), h('span', { class: 'skips-count' }, plural(p.files, 'file')))))));
       }
       if (!frame.foot.firstChild || frame.foot.dataset.mode !== 'review') {
         dom.clear(frame.foot);
