@@ -676,6 +676,56 @@
     "ocr_len": 0,
     "ocr_text_head": "",
     "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "mid",
+    "height": null,
+    "kind": "audio",
+    "mime": "audio/midi",
+    "name": "Recording 2.mid",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 32
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
+    "video_ocr_ratio": 0.0
+   },
+   "file": {
+    "audio_tags": null,
+    "audio_track": null,
+    "camera": null,
+    "duration": null,
+    "ext": "mid",
+    "height": null,
+    "kind": "audio",
+    "mime": "audio/mpeg",
+    "name": "really.mid",
+    "taken_at": null,
+    "width": null
+   },
+   "fn": "compute_cats",
+   "labels": [],
+   "out": 0
+  },
+  {
+   "doc": {
+    "has_text_layer": false,
+    "ocr_len": 0,
+    "ocr_text_head": "",
+    "transcript_words": 0,
     "video_ocr_ratio": 0.5
    },
    "file": {

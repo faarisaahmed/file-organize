@@ -144,6 +144,7 @@ function magic(head, ext) {
     if (four === 'RIFF') {
       if (sub === 'WEBP') return { mime: 'image/webp', kind: 'image', ext: '.webp' };
       if (sub === 'WAVE') return { mime: 'audio/wav', kind: 'audio', ext: '.wav' };
+      if (sub === 'RMID') return { mime: 'audio/midi', kind: 'audio', ext: '.rmi' };
       if (sub === 'AVI ') return { mime: 'video/x-msvideo', kind: 'video', ext: '.avi' };
     }
     if (four === 'FORM' && (sub === 'AIFF' || sub === 'AIFC')) return { mime: 'audio/aiff', kind: 'audio', ext: '.aiff' };

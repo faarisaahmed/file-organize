@@ -78,7 +78,9 @@ def compute_cats(file: dict, labels: list, doc: dict, shared: Optional[dict] = N
         head = str(doc.get("ocr_text_head") or "")
         if sum(1 for p in RECEIPT_PATTERNS if p.search(head)) >= 2:
             cats |= 8
-    if kind == "audio":
+    if kind == "audio" and file.get("mime") == "audio/midi":
+        cats |= 32                                          # written music, never a recording
+    elif kind == "audio":
         if words >= 20 or RECORDING_NAME.search(name) or (ext in RECORDING_EXTS and not file.get("audio_tags")):
             cats |= 16
         dur = file.get("duration")
