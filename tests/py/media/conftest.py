@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -76,6 +77,9 @@ def _media_data_dir(tmp_path_factory):
 @pytest.fixture(scope="session")
 def fixtures_tree(tmp_path_factory):
     import make_fixtures
+    if sys.platform == "win32":                    # made on a Mac (its voices and fonts), downloaded by the workflow
+        out = make_fixtures.ROOT / "tests" / "_generated" / "fixtures"
+        return out, json.loads((out / "manifest.json").read_text("utf-8"))
     if shutil.which("ffmpeg") is None and not os.path.exists("/opt/homebrew/bin/ffmpeg"):
         pytest.skip("ffmpeg is needed to build the media fixtures")
     out = tmp_path_factory.mktemp("media-fixtures") / "fx"

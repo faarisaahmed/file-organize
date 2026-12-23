@@ -11,6 +11,7 @@ import os
 import stat
 
 from sift.errors import E_DATALESS, E_IO, SiftError
+from sift.words import say
 
 SF_DATALESS = 0x40000000          # <sys/stat.h>: file is a dataless placeholder (iCloud "Optimise storage")
 
@@ -23,7 +24,7 @@ def check_regular(st: os.stat_result) -> None:
     if not stat.S_ISREG(st.st_mode):
         raise SiftError(E_IO, "not a regular file")
     if is_dataless(st):
-        raise SiftError(E_DATALESS, "file is in iCloud and not downloaded")
+        raise SiftError(E_DATALESS, say("file is in iCloud and not downloaded"))
 
 
 def open_regular(path: str | os.PathLike) -> int:
@@ -35,7 +36,7 @@ def open_regular(path: str | os.PathLike) -> int:
         if stat.S_ISLNK(lst.st_mode):
             raise SiftError(E_IO, "symlinks are never followed")
         if is_dataless(lst):
-            raise SiftError(E_DATALESS, "file is in iCloud and not downloaded")
+            raise SiftError(E_DATALESS, say("file is in iCloud and not downloaded"))
         fd = os.open(path, flags)
     except SiftError:
         raise

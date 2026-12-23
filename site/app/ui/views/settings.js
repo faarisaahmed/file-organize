@@ -13,6 +13,7 @@ import { previewUndo } from './organize.js';
 import { sourcesFromInput, WINDOWS_TIP } from './welcome.js';
 import { isWindows } from '../keys.js';
 import * as install from '../install.js';
+import { isWindowsApp, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
@@ -74,6 +75,7 @@ export function mount(ctx) {
   const offSheet = bindSheet(ctx, 'settings', root, (args) => {
     let caps = liveCaps(ctx);        // replaced when the engine's flags change while the sheet is open
     const isMac = (engine.info && engine.info.engine) === 'mac';
+    const winApp = isWindowsApp(engine.info);
     let section = SECTIONS.some(([k]) => k === args.section) ? args.section : 'sources';
     const frame = kitSheet(ctx, { name: 'settings', title: 'Settings', size: 'lg', className: 'settings-sheet', keepFocus: true });
     let alive = true;
@@ -181,7 +183,7 @@ export function mount(ctx) {
       return h('li', { class: ['root-card', 'card', 'cont', `is-${r.state}`], 'data-root': String(r.id) },
         h('div', { class: 'root-head' }, h('span', { class: 'root-icon kind-tile s32 k-doc', 'aria-hidden': 'true' }, dom.icon('folder')),
           h('div', { class: 'root-main' }, h('p', { class: 'root-name' }, h('bdi', null, r.name), h('span', { class: ['state-chip', `is-${r.state}`, r.kind === 'snapshot' && 'is-snapshot'] }, st)),
-            h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, r.path) : null, r.path ? ' · ' : null, facts.join(' · '))),
+            h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, shownPath(r.path)) : null, r.path ? ' · ' : null, facts.join(' · '))),
           actions),
         skipped ? h('p', { class: 'root-skips' }, h('span', null, skipped), questionOf(r) ? null : review('link-btn')) : null,
         rules);
@@ -379,14 +381,14 @@ export function mount(ctx) {
         const langs = s['reading.ocrLanguages'] || ['en-US'];
         const names = [...new Set(langs.map((c) => LANG_NAMES[c] || c))];
         out.push(group('Text in photos',
-          h('p', { class: 'section-lede' }, `Sift reads text in ${names.join(', ')}.`),
-          card(...OCR_EXTRA.map(([code, name]) => toggle(h, {
+          h('p', { class: 'section-lede' }, winApp ? 'Sift reads text in languages with Latin letters, such as English, German, French, Spanish, Polish and Turkish.' : `Sift reads text in ${names.join(', ')}.`),
+          winApp ? null : card(...OCR_EXTRA.map(([code, name]) => toggle(h, {
             id: `set-ocr-${code}`, label: `Also read ${name}`, hint: 'Reads it first; other languages still work.', checked: langs.includes(code),
             onchange: (on) => setSetting({ 'reading.ocrLanguages': ocrLanguagesWith(settings()['reading.ocrLanguages'] || langs, code, on) }),
           })))));
         out.push(group('Battery', card(toggle(h, {
           id: 'set-battery', label: 'Pause reading photos and recordings on battery',
-          hint: 'Off: Sift reads more slowly on battery and pauses in Low Power Mode, below 20% or when the Mac is hot.',
+          hint: winApp ? 'Off: Sift reads more slowly on battery and pauses while Battery saver is on or below 20%.' : 'Off: Sift reads more slowly on battery and pauses in Low Power Mode, below 20% or when the Mac is hot.',
           checked: s['reading.pauseOnBattery'], onchange: (on) => setSetting({ 'reading.pauseOnBattery': on }),
         }))));
       } else {
@@ -416,7 +418,7 @@ export function mount(ctx) {
           dom.clear(locs);
           const rows = locationRows(rep.locations, isMac);
           if (rows.some((l) => l.bytes == null)) usageText(rows[0].bytes);     // one total on the panel, the newest
-          for (const l of rows) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
+          for (const l of rows) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, shownPath(l.path)), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
           renderTech(tech, rep);
         } catch (e) { if (alive && !quiet(e)) { dom.clear(locs); put(locs, h('li', { class: 'is-error' }, errorText(e))); } }
       })();
@@ -496,7 +498,7 @@ export function mount(ctx) {
         ev.currentTarget.disabled = true;
         try {
           const r = await engine.exportIndex();
-          if (r && r.path) pushToast(store, `Saved the index to ${r.path}`);
+          if (r && r.path) pushToast(store, `Saved the index to ${shownPath(r.path)}`);
           else if (r && r.blobUrl) {
             const a = h('a', { href: r.blobUrl, download: r.name || 'sift-index.sqlite3', class: 'p12-offscreen' });
             put(document.body, a); a.click(); a.remove();
@@ -513,7 +515,7 @@ export function mount(ctx) {
       try {
         if (isMac) {
           const r = await engine.exportUserData({ save: true });
-          pushToast(store, r && r.path ? `Saved to ${r.path}` : 'Exported.');
+          pushToast(store, r && r.path ? `Saved to ${shownPath(r.path)}` : 'Exported.');
         } else {
           const doc = await engine.exportUserData();
           downloadBlob(doc, `Sift tags ${isoDay()}.sift.json`);
@@ -526,7 +528,7 @@ export function mount(ctx) {
     const doWipe = async () => {
       const body = isMac
         ? ['This deletes Sift’s index, thumbnails, logs, tags, saved searches, undo history and downloaded helpers. Your files are not touched. Sift quits when it is done.',
-          'macOS keeps its own Quick Look thumbnail cache, which Sift does not clear.']
+          winApp ? 'To remove the program as well, use Windows Settings, Apps, Installed apps.' : 'macOS keeps its own Quick Look thumbnail cache, which Sift does not clear.']
         : ['This deletes everything Sift stored in this browser: the index, thumbnails, tags, saved searches, undo history and downloaded helpers. Your folders and their _Sift Trash are not touched. Sift reloads when it is done.',
           caps.siftTrash ? h('p', null, 'To delete files waiting in Sift Trash first, use ', h('button', { type: 'button', class: 'link-btn', onclick: () => { frame.box.querySelector('.confirm-layer') && frame.box.querySelector('.confirm-layer').remove(); show('history'); } }, 'History → Empty Sift Trash'), '.') : null];
       const yes = await confirmDialog({ title: 'Delete all Sift data?', body: body.filter(Boolean), typed: 'DELETE', confirmLabel: 'Delete everything' });
@@ -586,8 +588,10 @@ export function mount(ctx) {
     const renderAbout = () => {
       const info = engine.info || {};
       const out = [group(null, h('div', { class: 'about-hero' }, h('img', { class: 'about-mark app-mark cont', src: MARK_URL, alt: '', width: '64', height: '64', draggable: 'false' }),
-        h('div', null, h('p', { class: 'about-name' }, 'Sift'), h('p', { class: 'muted' }, `Version ${info.version || '?'}${info.commit ? ` · ${String(info.commit).slice(0, 12)}` : ''} · ${isMac ? 'Mac app' : 'browser app'}`))))];
-      if (isMac) {
+        h('div', null, h('p', { class: 'about-name' }, 'Sift'), h('p', { class: 'muted' }, `Version ${info.version || '?'}${info.commit ? ` · ${String(info.commit).slice(0, 12)}` : ''} · ${winApp ? 'Windows app' : isMac ? 'Mac app' : 'browser app'}`))))];
+      if (winApp) {
+        out.push(group('Updates', h('p', { class: 'section-lede' }, 'Sift never updates itself. To update, run the installer of a newer version; your folders and tags stay.')));
+      } else if (isMac) {
         const copy = h('button', { type: 'button', class: 'btn btn-sm', onclick: async (ev) => { ev.currentTarget.textContent = (await copyText(INSTALL_CMD)) ? 'Copied' : 'Copy'; } }, 'Copy');
         out.push(group('Updates', h('p', { class: 'section-lede' }, 'Sift never updates itself. To update, run the install command again in Terminal:'),
           h('div', { class: 'cmd-box' }, h('code', null, INSTALL_CMD), copy)));

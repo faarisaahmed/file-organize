@@ -9,6 +9,7 @@ import queue
 import sqlite3
 import threading
 from pathlib import Path
+from urllib.parse import quote
 from typing import Iterator
 
 from sift import paths
@@ -33,6 +34,11 @@ def dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
     return {d[0]: row[i] for i, d in enumerate(cursor.description)}
 
 
+def _uri_path(path: Path | str) -> str:
+    p = Path(path).as_posix()
+    return quote("/" + p if p[1:2] == ":" else p, safe="/:")      # Windows: file:/C:/Users/…; a # or % in a folder is part of its name
+
+
 def apply_pragmas(conn: sqlite3.Connection, profile: str) -> None:
     for p in PROFILES[profile]:
         conn.execute("PRAGMA " + p)
@@ -42,6 +48,8 @@ def _prepare_file(path: Path | str, backup_exclude: bool) -> None:
     p = Path(path)
     if str(p) == ":memory:":
         return
+    if p.is_dir():
+        return                                          # sqlite says what is wrong
     paths.ensure_private_file(p)
     if backup_exclude:
         paths.exclude_from_backup(p)
@@ -58,7 +66,11 @@ def open_writer(path: Path | str) -> sqlite3.Connection:
     sift.db.writer issues BEGIN/COMMIT itself."""
     _prepare_file(path, backup_exclude=True)
     conn = _connect(str(path))
-    apply_pragmas(conn, "memory" if str(path) == ":memory:" else "index")
+    try:
+        apply_pragmas(conn, "memory" if str(path) == ":memory:" else "index")
+    except sqlite3.Error:
+        conn.close()                                    # a damaged file is moved aside, which Windows refuses while it is open
+        raise
     if str(path) != ":memory:":
         for suffix in ("-wal", "-shm"):
             side = Path(str(path) + suffix)
@@ -68,7 +80,7 @@ def open_writer(path: Path | str) -> sqlite3.Connection:
 
 
 def open_reader(path: Path | str) -> sqlite3.Connection:
-    conn = _connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True)
+    conn = _connect(f"file:{_uri_path(path)}?mode=ro", uri=True)
     apply_pragmas(conn, "reader")
     return conn
 

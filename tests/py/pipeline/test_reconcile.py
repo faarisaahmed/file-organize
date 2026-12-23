@@ -2,6 +2,7 @@
 acceptMissing, exclusion changes, partial (FSEvents) passes."""
 from __future__ import annotations
 
+from engine_helper import own
 import os
 import shutil
 import time
@@ -132,7 +133,7 @@ def test_move_between_roots_keeps_id(pstate, tmp_path, lib):
     rescan(roots, r1["id"])           # gone from root 1 -> missing
     rescan(roots, r2["id"])           # appears in root 2 -> paired with the missing row
     row = q1(pstate, "SELECT * FROM files WHERE id = ?", (fid,))
-    assert row["root_id"] == r2["id"] and row["status"] == "ok" and row["path"] == str(other / "travel.txt")
+    assert row["root_id"] == r2["id"] and row["status"] == "ok" and row["path"] == own(other / "travel.txt")
 
 
 def test_offline_volume_and_return(pstate, tmp_path, lib):
@@ -225,7 +226,7 @@ def test_volume_uuid_change(pstate, lib):
     sched, roots = make_pipeline(pstate, stages(), volumes=vols)
     r = add_and_scan(roots, lib)
     assert q1(pstate, "SELECT volume_uuid FROM roots")["volume_uuid"] == "VOL-1"
-    vols.by_prefix[str(lib)] = "VOL-2"
+    vols.by_prefix[own(lib)] = "VOL-2"
     os.unlink(lib / "a.txt")
     write(lib / "other.txt", "different disk")
     rescan(roots, r["id"])

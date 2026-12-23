@@ -83,6 +83,11 @@ def _git_cases():
     return out
 
 
+def _can_exist(rel):
+    """Windows has no names with these characters, and none that end with a space or a dot."""
+    return sys.platform != "win32" or not any(c in '*?<>|":\\' for c in rel) and not any(x.endswith((" ", ".")) for x in rel.split("/"))
+
+
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 @pytest.mark.parametrize("e", _git_cases(), ids=lambda e: e["name"][:40])
 def test_ignore_matches_git(e, tmp_path):
@@ -94,6 +99,7 @@ def test_ignore_matches_git(e, tmp_path):
     # git's wildmatch is byte-wise ('?' would match one byte of 'ä'); Sift matches characters, like ripgrep
     if any(c in f["text"] for f in e["files"] for c in "?["):
         ok = [p for p in ok if p.isascii()]
+    ok = [p for p in ok if _can_exist(p)]
     seen = set()                                    # the test folder may be case-insensitive (APFS)
     ok = [p for p in ok if not (p.casefold() in seen or seen.add(p.casefold()))]
     if not ok:
@@ -354,7 +360,7 @@ def test_scan_filter_matches_the_workspace_oracle(workspace):
     bad = Counter()
     for line in Path(str(workspace) + ".labels.tsv").read_text(encoding="utf-8").splitlines():
         rel, expect, reason, kind = line.split("\t")
-        if kind == "symlink":
+        if kind == "symlink" or not _can_exist(rel):
             continue
         v = _verdict(got, rel)
         if v != expect and (rel, v) not in KNOWN:

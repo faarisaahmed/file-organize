@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "models": [
+  {
+   "id": "tinyclip-39m",
+   "label": "Photo search",
+   "purpose": "Finds photos by what they show (a dog on a beach, a receipt, a whiteboard)",
+   "licence": "MIT",
+   "feature": "photos",
+   "auto": false,
+   "bundle": true,
+   "host": "huggingface.co",
+   "files": [
+    {
+     "name": "model_quantized.onnx",
+     "url": "https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX/resolve/3db5c5bb7947742868eaa7aa12ea4649f9d4f082/onnx/model_quantized.onnx",
+     "sha256": "cd682e9bd91142c5bc74ac53ac5cb5a87e0ee16a95ca33ffc902b8d4a3e1283a",
+     "bytes": 84740686
+    }
+   ]
+  }
+ ]
+}

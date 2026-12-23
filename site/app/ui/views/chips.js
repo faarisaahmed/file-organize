@@ -10,6 +10,7 @@
 import { controller } from './preview/_search.js';
 import { kindWordGroup, quoteValue, composeQ, SCOPES, plainWords } from './preview/_query.js';
 import { place, filetypes } from './preview/_common.js';
+import { shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'F', scope: 'list', label: 'More filters' }];
 
@@ -415,7 +416,7 @@ export function mount(ctx) {
   /** On Home: the folders in Sift (when there are several) and what is directly inside them. */
   async function loadFolders() {
     const roots = (store.get('roots') || []).slice(0, 8);
-    const out = roots.length > 1 ? roots.map((r) => ({ label: r.name, raw: `in:${quoteValue(r.path || '/' + r.name)}` })) : [];
+    const out = roots.length > 1 ? roots.map((r) => ({ label: r.name, raw: `in:${quoteValue(shownPath(r.path || '/' + r.name))}` })) : [];
     const subs = await Promise.all(roots.slice(0, 4).map((r) => Promise.resolve().then(() => engine.listFolders(r.id, '')).then((l) => (l || []).slice(0, 20)
       .map((f) => ({ label: f.name, raw: `in:${quoteValue(`${r.name}/${f.rel || f.name}`)}` }))).catch(() => [])));
     libFolders = [...out, ...subs.flat()].slice(0, 30);

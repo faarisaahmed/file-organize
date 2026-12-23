@@ -8,6 +8,7 @@ with no __init__.py and pytest's "prepend" import mode every conftest.py is impo
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,21 @@ if str(MAC) not in sys.path:
     sys.path.insert(0, str(MAC))
 
 NOW = 1797700000.0
+WINDOWS = sys.platform == "win32"
+NEW_GROUP = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
+
+
+def own(p) -> str:
+    """str(p) the way the engine writes it ('/C:/Users/…' on Windows)."""
+    if WINDOWS:
+        from sift.win import wpath
+        return wpath.internal(str(p))
+    return str(p)
+
+
+def ask_to_end(proc: subprocess.Popen, sig: int = 15) -> None:
+    """SIGTERM; on Windows, where that is a hard kill, Ctrl+Break (the process must be started with NEW_GROUP)."""
+    proc.send_signal(signal.CTRL_BREAK_EVENT if WINDOWS else sig)
 
 
 class Engine:
@@ -27,7 +43,8 @@ class Engine:
         env = dict(os.environ, PYTHONUNBUFFERED="1")
         self.data_dir = data_dir
         self.proc = subprocess.Popen([sys.executable, "-m", "sift", "--headless", "--data-dir", str(data_dir), *extra],
-                                     cwd=str(MAC), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+                                     cwd=str(MAC), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
+                                     creationflags=NEW_GROUP)
         line = self.proc.stdout.readline().strip()
         if not line.startswith("http://127.0.0.1:"):
             err = self.proc.stderr.read() if self.proc.poll() is not None else ""
@@ -40,7 +57,7 @@ class Engine:
 
     def stop(self, sig: int = 15, timeout: float = 15) -> int:
         if self.proc.poll() is None:
-            self.proc.send_signal(sig)
+            ask_to_end(self.proc, sig)
             try:
                 self.proc.wait(timeout)
             except subprocess.TimeoutExpired:

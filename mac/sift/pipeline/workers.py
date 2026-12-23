@@ -22,6 +22,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -103,6 +104,9 @@ def _err(e: BaseException) -> tuple:
 def _net_check() -> str:
     """Loopback connect to the discard port: 'blocked' (EPERM, sandbox enforced) or 'open' (refused/connected).
     Never leaves the machine."""
+    if sys.platform == "win32":                 # a container's packets are dropped without an error: ask what we are
+        from sift.win import probes
+        return probes.net_check()
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(1.0)
     try:
@@ -176,6 +180,9 @@ def _probe_render(tmp: str) -> None:
 
 LANE_PROBES: dict[str, Callable[[str], None]] = {"io": _probe_io, "vision": _probe_vision, "speech": _probe_speech,
                                                  "video": _probe_video, "render": _probe_render}
+if sys.platform == "win32":                     # Windows has other tools (docs/WINDOWS-APP.md)
+    from sift.win import probes as _win_probes
+    LANE_PROBES = _win_probes.lane_probes(LANE_PROBES)
 
 
 def _probe(lane: str, tmp: str) -> dict:
@@ -318,6 +325,11 @@ class LaneWorker:
         return os.path.join(root, f"probe-{self.lane}-{uuid.uuid4().hex[:8]}")
 
     def _spawn(self, sandboxed: bool) -> None:
+        if sys.platform == "win32":             # an AppContainer instead of sandbox-exec
+            from sift.win import launcher
+            self._proc, self._conn = launcher.start(self.lane, self.nice, sandboxed)
+            self.sandboxed, self.tasks = sandboxed, 0
+            return
         ctx = mp.get_context("spawn")
         parent, child = ctx.Pipe()
         with _SPAWN_LOCK:
@@ -341,8 +353,8 @@ class LaneWorker:
             self._conn.send(("probe", self.lane, self._tmp()))
             if not self._conn.poll(PROBE_TIMEOUT_S):
                 return None
-            st, val = self._conn.recv()[:2]
-            return val if st == "ok" else None
+            st, val, *more = self._conn.recv()
+            return val if st == "ok" else {"ok": False, "detail": f"{val} {more[0] if more else ''}".strip()}
         except (EOFError, OSError):
             return None
 
@@ -365,6 +377,13 @@ class LaneWorker:
         if want is True:
             self._decide("on")
             return
+        if res is None and sys.platform == "win32":     # no answer: a slow first start is no reason to go on without it
+            self._kill()
+            self._spawn(True)
+            res = self._probe_child()
+            if res is not None and res.get("ok") and res.get("net") == "blocked":
+                self._decide("on")
+                return
         # the lane's work failed inside the sandbox: does it work without it?
         self._kill()
         self._spawn(False)

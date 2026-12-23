@@ -8,7 +8,9 @@ import time
 
 import pytest
 
+from engine_helper import WINDOWS
 from org_helpers import listing, sha, tree_hashes
+from sift.words import say
 from sift.errors import SiftError
 from sift.organize import executor as ex_mod
 from sift.organize import fsops
@@ -113,7 +115,7 @@ def test_move_with_template_and_undo_removes_created_folders(env):
     assert b["state"] == "done"
     assert listing(env.root) == ["Sorted/2024/03/a.jpg", "Sorted/2024/06/b.jpg"]
     assert env.row(a)["rel_path"] == "Sorted/2024/03/a.jpg" and env.row(a)["folder"] == env.path("Sorted/2024/03")
-    assert oct(os.stat(env.path("Sorted")).st_mode & 0o777) == "0o755"
+    assert oct(os.stat(env.path("Sorted")).st_mode & 0o777) == ("0o777" if WINDOWS else "0o755")
     kinds = [o["kind"] for o in env.ops(b["id"])]
     assert kinds.count("mkdir") == 4 and b["counts"]["total"] == 2
     u, ub = env.run({"op": "undo", "batchId": b["id"]})
@@ -153,7 +155,7 @@ def test_trash_keeps_the_row_and_hides_it(env):
     a = env.add("dir/a.txt", "a")
     env.tag([a], ["home"])
     p, b = env.run({"op": "trash", "ids": [a]})
-    assert p["title"] == "Move 1 file to Trash" and p["items"][0]["dst"] is None
+    assert p["title"] == say("Move 1 file to Trash") and p["items"][0]["dst"] is None
     assert b["state"] == "done" and listing(str(env.trash_dir)) == ["a.txt"]
     r = env.row(a)
     assert r["status"] == "trashed" and r["rel_path"] == f"_Sift Trash/{b['id']}/dir/a.txt"

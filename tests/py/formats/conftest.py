@@ -2,6 +2,7 @@
 each built once per session in a temp dir; a private SIFT_DATA_DIR for render/ffmpeg temp files."""
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -35,6 +36,9 @@ def corpus(tmp_path_factory):
 @pytest.fixture(scope="session")
 def fixtures_tree(tmp_path_factory):
     import make_fixtures
+    if sys.platform == "win32":                    # made on a Mac (its voices and fonts), downloaded by the workflow
+        out = make_fixtures.ROOT / "tests" / "_generated" / "fixtures"
+        return out, json.loads((out / "manifest.json").read_text("utf-8"))
     out = tmp_path_factory.mktemp("fixtures") / "fx"
     manifest = make_fixtures.Builder(out, False, 1).build()
     return out, manifest

@@ -8,6 +8,7 @@
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
 import { controller } from './preview/_search.js';
 import { kindTile } from '../kinds.js';
+import { BIN, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+Z', scope: 'global', label: 'Undo last organize' }];
 
@@ -18,7 +19,7 @@ let lastBatch = null;            // {batchId, op} of the last batch applied in t
 const base = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
 const parent = (p) => { const s = String(p || '').split('/').filter(Boolean); s.pop(); return s.pop() || ''; };
 
-function trashWord(caps) { return caps && caps.siftTrash && !caps.systemTrash ? 'the Sift Trash folder' : 'Trash'; }
+function trashWord(caps) { return caps && caps.siftTrash && !caps.systemTrash ? 'the Sift Trash folder' : BIN; }
 /** The same on a button, where there is less room. */
 const trashShort = (caps) => trashWord(caps).replace(/^the (Sift Trash) folder$/, '$1');
 
@@ -174,11 +175,11 @@ function rowMeta(h, item) {
 /** A row of a move, Trash, dedupe or undo plan: what, and where it goes. */
 function itemRow(h, icon, item, plan, caps, hit) {
   const trashy = item.kind === 'trash' || plan.op === 'trash' || plan.op === 'dedupe';
-  const to = trashy ? trashWord(caps) : item.displayDst;
+  const to = trashy ? trashWord(caps) : item.displayDst && shownPath(item.displayDst);
   return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip', item.status === 'renamed' && 'is-renamed'], 'data-seq': String(item.seq) },
     kindTile(hit, 28),
     h('div', { class: 'plan-text' },
-      h('bdi', { class: 'plan-src', title: item.src || '' }, item.displaySrc || item.src),
+      h('bdi', { class: 'plan-src', title: shownPath(item.src) }, shownPath(item.displaySrc || item.src)),
       to && item.status !== 'skip' ? h('span', { class: ['plan-dst', trashy && 'is-trash'] }, icon(trashy ? 'trash' : 'arrow-right'), h('span', { class: 'sr-only' }, 'to '), h('bdi', null, to)) : null,
       rowMeta(h, item)));
 }
@@ -405,7 +406,7 @@ export function mount(ctx) {
       e.el = h('li', { class: 'plan-row is-edit', 'data-seq': String(e.item.seq) },
         e.cb, kindTile(hits.get(e.item.id) || null, 28),
         h('div', { class: 'plan-names' },
-          h('bdi', { class: 'plan-old', title: e.item.src || '' }, old),
+          h('bdi', { class: 'plan-old', title: shownPath(e.item.src) }, old),
           h('span', { class: 'plan-new' }, dom.icon('arrow-right'), e.input), e.meta));
       e.el.style.setProperty('--i', String(Math.min(i, 12)));
       paint(e);
@@ -490,7 +491,7 @@ export function mount(ctx) {
           const cb = h('input', { type: 'checkbox', id: uid('dated') });
           cb.checked = Boolean(template);
           cb.addEventListener('change', () => { template = cb.checked ? '{yyyy}/{mm}' : null; replan({ ...req, template }); });
-          const destText = req.dest && req.dest.path ? req.dest.path : null;
+          const destText = req.dest && req.dest.path ? shownPath(req.dest.path) : null;
           dated = h('div', { class: 'move-options' },
             destText ? h('p', { class: 'move-dest' }, 'To: ', h('bdi', null, destText)) : null,
             h('label', { class: 'check-row', for: cb.id }, cb, h('span', null, 'Put into subfolders by date ', h('code', null, '{yyyy}/{mm}'))));

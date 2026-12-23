@@ -20,6 +20,7 @@ from __future__ import annotations
 import difflib
 import queue
 import re
+import sys
 import threading
 import time
 import unicodedata
@@ -364,7 +365,7 @@ def video_text(path: str, *, languages: Optional[list[str]] = None, cancelled: O
     w = max(2, int(round(v["width"] * scale)) // 2 * 2)
     h = max(2, int(round(v["height"] * scale)) // 2 * 2)
     frame_bytes = w * h * 3
-    use_hw = bool(o["hwaccel"]) and not keyframes_only and v.get("codec") in VT_CODECS
+    use_hw = bool(o["hwaccel"]) and sys.platform == "darwin" and not keyframes_only and v.get("codec") in VT_CODECS
 
     pre: list[str] = []
     if o["threads"]:

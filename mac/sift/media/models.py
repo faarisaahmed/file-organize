@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import sys
 import threading
 import time
 from pathlib import Path
@@ -53,6 +54,9 @@ def load_manifest(path: Optional[Path] = None) -> dict:
         doc = json.load(fh)
     if doc.get("schema") != 1 or not isinstance(doc.get("models"), list):
         raise ValueError("models-mac.json: unexpected schema")
+    if path is None and sys.platform == "win32":            # photo search, which Apple's own classifier covers on a Mac
+        with open(paths.REPO_ROOT / "mac/sift/win/models-win.json", encoding="utf-8") as fh:
+            doc["models"] += json.load(fh)["models"]
     return doc
 
 
@@ -245,6 +249,9 @@ class ModelsService:
     def _meaning(self, id: Optional[str] = None) -> None:
         """Tell the search service whether the meaning model is there (`id`: only when that is the model that changed)."""
         search = (getattr(self.state, "services", None) or {}).get("search")
+        if sys.platform == "win32":
+            from sift.win import photos
+            photos.model_changed(self, search, id)
         for e in list(self._entries.values()):
             if e.spec.get("feature") != MEANING_FEATURE or (id is not None and e.spec["id"] != id):
                 continue

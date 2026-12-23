@@ -16,6 +16,7 @@ import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
 import { quickLookName } from '../keys.js';
+import { BIN, FILE_MANAGER, shownPath } from '../words.js';
 
 export { moduleFor };
 
@@ -153,7 +154,7 @@ export function mount(ctx) {
       h('span', { class: 'pv-kicon', 'aria-hidden': 'true' }, kindTile(f, 28)),
       h('h2', { class: 'pv-title', id: 'pv-title', title: f.name }, titleOf(f)),
       h('div', { class: 'pv-headtools' }, open,
-        h('button', { type: 'button', class: 'icon-btn pv-reveal', 'data-cap': 'revealInFileManager', hidden: !caps.revealInFileManager, 'aria-label': 'Reveal in Finder', title: 'Reveal in Finder',
+        h('button', { type: 'button', class: 'icon-btn pv-reveal', 'data-cap': 'revealInFileManager', hidden: !caps.revealInFileManager, 'aria-label': `Reveal in ${FILE_MANAGER}`, title: `Reveal in ${FILE_MANAGER}`,
           onclick: () => Promise.resolve(engine.reveal(f.id)).catch((e) => toast(ctx, `Couldn't show it: ${fmt.errorLabel(e.code)}`)) }, icon('reveal')),
         star, more, close));
   }
@@ -166,12 +167,12 @@ export function mount(ctx) {
       { label: 'Rename…', run: () => act(ctx, 'rename', [f.id], anchor), hidden: !caps.renameFiles },
       { label: 'Move…', icon: 'folder', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
       { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },
-      { label: 'Copy path', icon: 'copy', run: async () => { if (await copyText(f.path)) toast(ctx, 'Path copied'); }, hidden: !isMac },
+      { label: 'Copy path', icon: 'copy', run: async () => { if (await copyText(shownPath(f.path))) toast(ctx, 'Path copied'); }, hidden: !isMac },
       hasQ ? 'sep' : null,
       { label: 'Save search', icon: 'bookmark', run: () => act(ctx, 'saveSearch'), hidden: !hasQ },
       { label: 'Copy query', icon: 'copy', run: async () => { if (await copyText(store.get('q'))) toast(ctx, 'Query copied'); }, hidden: !hasQ },
       caps.organize ? 'sep' : null,
-      { label: caps.systemTrash ? 'Move to Trash' : 'Move to Sift Trash folder', icon: 'trash', danger: true, run: () => act(ctx, 'trash', [f.id], anchor), hidden: !caps.organize },
+      { label: caps.systemTrash ? `Move to ${BIN}` : 'Move to Sift Trash folder', icon: 'trash', danger: true, run: () => act(ctx, 'trash', [f.id], anchor), hidden: !caps.organize },
     ].filter(Boolean);
   }
 

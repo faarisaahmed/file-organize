@@ -17,6 +17,7 @@ from __future__ import annotations
 import errno
 import os
 import stat
+import sys
 import threading
 from collections import Counter
 from dataclasses import dataclass, field
@@ -84,6 +85,8 @@ def effective_settings(root_path: str, settings: Optional[dict]) -> dict:
     s.setdefault("gitignoreOff", [])
     s["respectGitignore"] = s.get("respectGitignore", True) is not False
     s["atHome"] = at_home(root_path)
+    if sys.platform == "win32":
+        s["windows"] = True                                 # AppData, shortcuts, thumbs.db (sift.core.exclusions)
     return s
 
 
@@ -108,7 +111,7 @@ RULE_FILE_MAX = 1024 * 1024      # longer ignore files are not read (a real one 
 def repo_above(root_path: str) -> Optional[str]:
     """The git repository the root folder lies in, below its top (the .gitignore files of both count then), or None."""
     d = os.path.dirname(root_path.rstrip("/"))
-    while d and d != "/":
+    while d and d != os.path.dirname(d):                    # up to the top ('/', on Windows also 'C:\\')
         if os.path.lexists(os.path.join(d, ".git")):
             return d
         d = os.path.dirname(d)
@@ -138,7 +141,8 @@ def _git_link(root_path: str, d: str) -> Optional[dict]:
     """d/.git is a file (a worktree or a submodule): where its HEAD, config and exclude file are, as {'.git/HEAD': path
     ...}. None when that is outside the added folder: nothing outside it is opened for a branch name."""
     def inside(base: str, rel: str) -> Optional[str]:
-        p = nfc(os.path.realpath(os.path.join(base, rel.strip())))
+        rel = rel.strip()                                    # absolute as C:/… on Windows, which join() would not take as such
+        p = nfc(os.path.realpath(rel if os.path.isabs(rel) else os.path.join(base, rel)))
         return p if p.startswith(root_path.rstrip("/") + "/") else None
     text = _read_rule_file(f"{d}/.git") or ""
     git = inside(d, text[7:]) if text.startswith("gitdir:") else None

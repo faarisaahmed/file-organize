@@ -6,6 +6,7 @@
 import { withStarting, startDownload, onStarting, progressOf, kitSheet, featureOf, modelSize, downloadLabel, ACTIVE, helperOffers, probeOffers, dismissedOffers, offerCard, liveCaps } from './helpers.js';
 import { blockedModelId } from '../waiting.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, copyText, progressBar } from './toasts.js';
+import { BLOCKED, isWindowsApp, SAVER, TOO_HOT } from '../words.js';
 import { questionStateText, questionOf, skipText } from './folders.js';
 
 export const KEYS = [];
@@ -77,9 +78,9 @@ export function pauseUntil(choice, now = new Date()) {
 
 export function pauseReasonText(q, F) {
   switch (q.pauseReason) {
-    case 'lowpower': return 'Paused while Low Power Mode is on';
+    case 'lowpower': return `Paused while ${SAVER} is on`;
     case 'battery': return 'Paused: battery below 20%';
-    case 'thermal': return 'Paused: the Mac is too hot';
+    case 'thermal': return `Paused: ${TOO_HOT}`;
     case 'disk': return 'Paused: less than 5 GB free';
     default: {
       if (!q.pausedUntil) return 'Paused until you resume';
@@ -94,7 +95,7 @@ export function pauseReasonText(q, F) {
 /** Root state wording (Activity "Sources" and Settings → Sources). */
 export function rootStateText(r, caps) {
   if (r.state === 'scanning') return 'Finding files…';
-  if (r.state === 'needs_permission') return caps.nativeFolderDialog ? 'macOS blocked access' : 'Needs permission';
+  if (r.state === 'needs_permission') return caps.nativeFolderDialog ? BLOCKED : 'Needs permission';
   if (r.state === 'needs_attention') return questionStateText(r) || 'Needs your attention';
   if (r.state === 'offline') return 'Not connected';
   if (r.kind === 'snapshot') {
@@ -286,7 +287,7 @@ export function mount(ctx) {
       }
       if (q.keptPrivate > 0) put(rows, row({ key: 'private', icon: 'lock', tint: 'k-code', label: 'Kept private', count: plural(q.keptPrivate, 'file'), g: glyph('lock'), extra: note('Names only, never read', showBtn('is:private')) }));
       const dataless = (q.failedByReason || {}).E_DATALESS || 0;
-      if (isMac && dataless > 0) put(rows, row({ key: 'icloud', icon: 'offline', tint: 'k-doc', label: 'Only in iCloud', count: plural(dataless, 'file'), g: glyph('cloud'), extra: note('Sift finds them by name') }));
+      if (isMac && dataless > 0) put(rows, row({ key: 'icloud', icon: 'offline', tint: 'k-doc', label: isWindowsApp(engine.info) ? 'Only online' : 'Only in iCloud', count: plural(dataless, 'file'), g: glyph('cloud'), extra: note('Sift finds them by name') }));
       if (keep) {
         const li2 = rows.querySelector(`[data-row="${keep[0]}"]`);
         const b = li2 && (li2.querySelector(`[data-act="${keep[1]}"]`) || li2.querySelector('button'));

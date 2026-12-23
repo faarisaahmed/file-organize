@@ -23,7 +23,7 @@ from sift import constants, log
 from sift.core import naming, smarttitle
 from sift.db import repo
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, E_PLAN_STALE, SiftError
-from sift.organize import recovery
+from sift.organize import planner, recovery
 from sift.organize.executor import Executor
 from sift.organize.journal import Journal, ulid
 from sift.organize.planner import PlanRec, Planner
@@ -379,7 +379,7 @@ class Organizer:
             elif not r["smart_title"]:
                 item["reason"] = "Sift found no readable title yet"
             else:
-                item["suggested"] = naming.suggest_name(r, r["smart_title"], tz)
+                item["suggested"] = naming.suggest_name(r, r["smart_title"], tz, windows=planner.WINDOWS)
                 item["reason"] = _title_source(r, tz) if item["suggested"] else "Sift found no readable title yet"
             out.append(item)
         return out

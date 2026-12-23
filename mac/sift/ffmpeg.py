@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
@@ -23,6 +24,10 @@ from sift.errors import E_CORRUPT, E_TIMEOUT, SiftError
 
 FORBIDDEN = ("-enable_drefs", "-use_absolute_path")
 SAFE_INPUT = ["-protocol_whitelist", "file,pipe"]
+_EXE, _FLAGS = "", 0
+if sys.platform == "win32":                     # the file is handed over open, on stdin (docs/WINDOWS-APP.md §3)
+    SAFE_INPUT = ["-protocol_whitelist", "fd"]
+    _EXE, _FLAGS = ".exe", 0x08000000           # CREATE_NO_WINDOW
 _cache: dict[str, Any] = {}
 
 
@@ -34,13 +39,15 @@ def find(refresh: bool = False) -> tuple[str, str] | None:
     env = os.environ.get("SIFT_FFMPEG")
     if env:
         cands.append(env if os.path.isdir(env) else os.path.dirname(env))
+    if getattr(sys, "frozen", False):           # the Windows installer brings its own
+        cands.append(os.path.join(os.path.dirname(sys.executable), "ffmpeg"))
     w = shutil.which("ffmpeg")
     if w:
         cands.append(os.path.dirname(w))
     cands += ["/opt/homebrew/bin", "/usr/local/bin"]
     found = None
     for d in cands:
-        f, p = os.path.join(d, "ffmpeg"), os.path.join(d, "ffprobe")
+        f, p = os.path.join(d, "ffmpeg" + _EXE), os.path.join(d, "ffprobe" + _EXE)
         if os.path.isfile(f) and os.access(f, os.X_OK) and os.path.isfile(p) and os.access(p, os.X_OK):
             found = (f, p)
             break
@@ -66,13 +73,25 @@ def _check_input(input_path: str) -> str:
     return p
 
 
-def _run(cmd: list[str], timeout: float, stdout: Any) -> subprocess.CompletedProcess:
+def _run(cmd: list[str], timeout: float, stdout: Any, source: str | None = None) -> subprocess.CompletedProcess:
+    """`source`: the user file (Windows only: opened here and given to the tool as its stdin, read as `fd:`)."""
+    if source is not None and sys.platform == "win32":
+        cmd = ["fd:" if a == source else a for a in cmd]
+        src = fsutil.open_regular(source)
+        try:
+            return _start(cmd, timeout, stdout, src)
+        finally:
+            os.close(src)
+    return _start(cmd, timeout, stdout, subprocess.DEVNULL)
+
+
+def _start(cmd: list[str], timeout: float, stdout: Any, stdin: Any) -> subprocess.CompletedProcess:
     fd, errpath = tempfile.mkstemp(prefix="ff-", suffix=".log", dir=str(paths.tmp_dir()))
     try:
         with os.fdopen(fd, "wb") as errf:
             try:
-                cp = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=stdout, stderr=errf, timeout=timeout,
-                                    close_fds=True, shell=False)
+                cp = subprocess.run(cmd, stdin=stdin, stdout=stdout, stderr=errf, timeout=timeout,
+                                    close_fds=True, shell=False, creationflags=_FLAGS)
             except subprocess.TimeoutExpired:
                 raise SiftError(E_TIMEOUT, "ffmpeg took too long") from None
         with open(errpath, "rb") as fh:
@@ -103,7 +122,7 @@ def run(args: list[str], *, input_path: str, timeout: float, stdout: Any = subpr
     inp = _check_input(input_path)
     cmd = [found[0], "-nostdin", "-hide_banner", "-loglevel", "error", *pre, *SAFE_INPUT,
            *(["-safe", "1"] if concat else []), "-i", inp, *args]
-    return _run(cmd, timeout, stdout)
+    return _run(cmd, timeout, stdout, inp)
 
 
 def probe(path: str, timeout: float = 30.0) -> dict:
@@ -114,7 +133,7 @@ def probe(path: str, timeout: float = 30.0) -> dict:
     inp = _check_input(path)
     cmd = [found[1], "-v", "error", *SAFE_INPUT, "-safe", "1", "-print_format", "json", "-show_format",
            "-show_streams", inp]
-    cp = _run(cmd, timeout, subprocess.PIPE)
+    cp = _run(cmd, timeout, subprocess.PIPE, inp)
     if cp.returncode != 0:
         raise SiftError(E_CORRUPT, "ffprobe could not read the file")
     try:

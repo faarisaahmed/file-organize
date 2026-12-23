@@ -88,7 +88,7 @@ def test_other_skips_are_still_plain_skips(env_db):
 def test_empty_labels_list_clears_stale_vision_labels(env_db):
     from sift.stages.labels import STAGE as LABELS
     db = env_db
-    env = A.Env(stages={"meta": F.FakeMeta(), "labels": LABELS})
+    env = A.Env(stages={"meta": F.FakeMeta(), "labels": LABELS}, model_ready=lambda _id: True)
     fid = _file(db, "dog.jpg", kind="image", ext="jpg")
     repo.set_labels(db, fid, [{"label": "dog", "confidence": 0.9}], "vision")
     repo.dismiss_label(db, fid, "receipt")                         # user bookkeeping (source 'rule', dismissed)
@@ -105,7 +105,7 @@ def test_empty_labels_list_clears_stale_vision_labels(env_db):
 def test_new_labels_replace_old_ones(env_db):
     from sift.stages.labels import STAGE as LABELS
     db = env_db
-    env = A.Env(stages={"meta": F.FakeMeta(), "labels": LABELS})
+    env = A.Env(stages={"meta": F.FakeMeta(), "labels": LABELS}, model_ready=lambda _id: True)
     fid = _file(db, "pet.jpg", kind="image", ext="jpg")
     repo.set_labels(db, fid, [{"label": "dog", "confidence": 0.9}], "vision")
     _run(db, env, fid, "meta", StageResult(producer="m"))

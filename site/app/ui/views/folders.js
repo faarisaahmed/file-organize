@@ -6,6 +6,7 @@
 //     search in that project), and, when ignore files would empty much of the index, that question ('many_ignored').
 // The words about a folder's questions and its skipped files live here too: banners.js, settings.js and activity.js use them.
 import { put, bind, sheetFrame, bindSheet, fx, plural, pushToast, errorText, quiet, runQuery, toggle } from './toasts.js';
+import { THE_BIN } from '../words.js';
 
 export const KEYS = [];
 
@@ -26,7 +27,7 @@ export const REASON_TEXT = Object.freeze({
   excluded: ['Folders you skip', 'chosen here or in Settings'],
   cache: ['Caches', 'can be made again at any time'],
   vcs: ['Version control data', '.git and similar'],
-  system: ['System folders', 'the Trash and the system’s own files'],
+  get system() { return ['System folders', `${THE_BIN} and the system’s own files`]; },
   'bundle-inner': ['Inside apps and packages', 'shown as one item'],
   junk: ['Leftover files', '.DS_Store, compiled Python and the like'],
 });

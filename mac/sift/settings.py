@@ -10,6 +10,7 @@ import locale
 import math
 import os
 import re
+import sys
 import threading
 from typing import Any, Callable
 
@@ -26,7 +27,11 @@ def _default_ocr_languages() -> list[str]:
         if langs:
             first = str(langs[0])
     except Exception:
-        lang = (locale.getlocale()[0] or os.environ.get("LANG") or "").split(".")[0]
+        if sys.platform == "win32":
+            from sift.win import places
+            lang = places.language() or ""
+        else:
+            lang = (locale.getlocale()[0] or os.environ.get("LANG") or "").split(".")[0]
         first = lang.replace("_", "-") if lang else None
     out = []
     if first and first not in ("en-US", "C", "POSIX"):

@@ -4,6 +4,7 @@ rows, dataless -> 409; /thumb /frame /page through scheduler.render, including t
 PDFs rendered outside the server process."""
 from __future__ import annotations
 
+from engine_helper import own
 import asyncio
 import os
 import threading
@@ -129,7 +130,7 @@ def test_folder_swapped_for_symlink_between_check_and_open_is_404(api, client, l
     (outdir / "x.jpg").write_bytes(b"outside secret")
     assert client.get(f"/media/{fid}").content == b"inside bytes"      # served normally before the swap
 
-    expected = os.path.realpath(root / "sub" / "x.jpg")
+    expected = own(os.path.realpath(root / "sub" / "x.jpg"))
     real_open = fsutil.open_regular
     opened = []
 

@@ -3,6 +3,7 @@ the auto-sort rules, through the RPC layer and the real organize path (preview, 
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import time
 
@@ -99,7 +100,7 @@ def test_create_folder_and_undo(env):
     before = tree_hashes(env.root)
     r = call(env, "createFolder", 1, "Docs", "  Trips: 2026 ")
     assert (r["rel"], r["name"]) == ("Docs/Trips 2026", "Trips 2026")
-    assert os.path.isdir(env.path("Docs/Trips 2026")) and os.stat(env.path("Docs/Trips 2026")).st_mode & 0o777 == 0o755
+    assert os.path.isdir(env.path("Docs/Trips 2026")) and (sys.platform == "win32" or os.stat(env.path("Docs/Trips 2026")).st_mode & 0o777 == 0o755)
     assert {"added": 0, "changed": 0, "removed": 0, "folders": True} in env.state.bus.of("library")
     b = env.org.batches()[0]
     assert (b["op"], b["title"], b["canUndo"], b["counts"]["done"]) == ("newFolder", "New folder \u201cTrips 2026\u201d", True, 1)

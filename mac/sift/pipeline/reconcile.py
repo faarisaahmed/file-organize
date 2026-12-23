@@ -504,7 +504,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
             if root_gone(c):
                 return
             for op in chunk:
-                _op_guard(c, lambda op=op: _apply_op(c, op, rid, rpath, aenv, now, stats))
+                if not _op_guard(c, lambda op=op: _apply_op(c, op, rid, rpath, aenv, now, stats)):
+                    _op_guard(c, lambda op=op: _apply_failed(c, op, rid, rpath, now, stats))
         env.write(job)
 
     if displaced:
@@ -629,6 +630,17 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         _upd_stat(c, fid, e, {"quick_hash": op[3]})
         A.content_changed(c, fid, aenv)
         stats.changed += 1
+    stats.note(fid)
+
+
+def _apply_failed(c: Any, op: tuple, rid: int, rpath: str, now: float, stats: Stats) -> None:
+    """The row operation failed: the file stays in the list, by name and with an error."""
+    if op[0] == "insert":
+        fid = A.add_failed_file(c, _new_record(rid, rpath, op[1], now), now)
+        stats.added += 1
+    else:
+        fid = op[1]
+        A.note_failed(c, fid, now)
     stats.note(fid)
 
 

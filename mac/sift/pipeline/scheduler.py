@@ -512,7 +512,7 @@ class Scheduler:
         if W.is_stopped(result) or (self._stopping and err.get("code") == E_CANCELLED):
             return result                       # orderly stop: requeued without attempts+1
         fut = self.state.writer.submit(lambda c: A.apply_result(c, claim, result, self.env))
-        fut.add_done_callback(self._applied)
+        fut.add_done_callback(lambda f: self._applied(f, claim))
         now = time.monotonic()
         lane.done_at.append(now)
         lane.stage_done_at.setdefault(st.name, deque(maxlen=20000)).append(now)
@@ -520,11 +520,14 @@ class Scheduler:
         self.notifier.queue()
         return result
 
-    def _applied(self, fut: Any) -> None:
+    def _applied(self, fut: Any, claim: Optional[dict] = None) -> None:
         self._invalidate()                      # committed now: stats read before this point are stale
         exc = fut.exception()
         if exc is not None:
             _LOG.error("applying a stage result failed: %s", log.exc_summary(exc))
+            if claim is not None and not self._stopping:        # the file says so, instead of looking busy until the next start
+                bad = StageResult(error={"code": E_INTERNAL, "message": "the result could not be stored", "retry": False})
+                self.state.writer.submit(lambda c: A.apply_result(c, claim, bad, self.env)).add_done_callback(self._applied)
 
     # ================================================================== tick
     def _tick_loop(self) -> None:

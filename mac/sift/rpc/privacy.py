@@ -20,6 +20,7 @@ import os
 import shutil
 import sqlite3
 import stat
+import sys
 import threading
 import time
 from pathlib import Path
@@ -71,6 +72,8 @@ def _size(p: Path) -> int:
 def _display(p: Path) -> str:
     home = str(Path.home())
     s = str(p)
+    if sys.platform == "win32":
+        return s                                                 # C:\\Users\\… can be pasted into Explorer
     return "~" + s[len(home):] if s == home or s.startswith(home + "/") else s
 
 

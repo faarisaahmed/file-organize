@@ -14,12 +14,13 @@ Priority: 2 for screenshots (cats bit 1), PNGs and PDF pages; 4 for camera photo
 """
 from __future__ import annotations
 
+import sys
 from typing import Any, Optional
 
 from sift.media import stagekit as K
 from sift.stages.base import FileRow, Stage, StageResult
 
-PRODUCER = "apple-vision-ocr"
+PRODUCER = "apple-vision-ocr" if sys.platform != "win32" else "ppocr-v5"
 RENDER_DPI_MAX = 300
 RENDER_LONG_SIDE = 2200
 
@@ -69,6 +70,8 @@ class OcrStage(Stage):
             else:
                 groups = [(None, _ocr_image(f.abspath or f.path, langs))]
         except _Unreadable as e:
+            if sys.platform == "win32" and e.code == "E_CORRUPT":       # the labels stage reports it on a Mac; here it may wait for its model
+                return K.error(e.code, "damaged image", False, PRODUCER)
             return StageResult(skip=e.code, producer=PRODUCER)
         except Exception as e:  # noqa: BLE001 - mapped to stage error codes
             return K.from_exception(e, ctx, PRODUCER)

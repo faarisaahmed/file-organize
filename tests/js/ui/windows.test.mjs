@@ -124,3 +124,27 @@ test('look: Segoe UI before Helvetica, and the high contrast sheet comes last', 
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.equal(/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), false);
 });
+
+test('paths of the Windows program are shown the way Windows writes them', async () => {
+  const { shownPath } = await import('../../../site/app/ui/words.js');
+  for (const [p, want] of [['/C:/Users/me/a b.txt', 'C:\\Users\\me\\a b.txt'], ['/D:', 'D:\\'], ['/UNC/server/share/x', '\\\\server\\share\\x'],
+    ['C:\\Users\\me', 'C:\\Users\\me'], ['Documents/x', 'Documents/x'], ['', ''], [null, '']]) assert.equal(shownPath(p, true), want);
+  assert.equal(shownPath('/C:/x', false), '/C:/x');
+});
+
+test('the words follow the engine, also in tables made when the page loads', async () => {
+  const words = await import('../../../site/app/ui/words.js');
+  const fmt = await import('../../../site/app/ui/format.js');
+  const { REASON_TEXT } = await import('../../../site/app/ui/views/folders.js');
+  assert.equal(words.BIN, 'Trash');
+  assert.match(REASON_TEXT.system[1], /^the Trash /);
+  try {
+    words.useWords({ engine: 'mac', platform: 'windows' });
+    assert.equal(words.FILE_MANAGER, 'Explorer');
+    assert.match(REASON_TEXT.system[1], /^the Recycle Bin /);
+    assert.equal(fmt.errorLabel('E_TCC_DENIED'), 'Windows blocked access');
+    assert.equal(words.shownPath('/C:/x'), 'C:\\x');
+  } finally { words.useWords({ engine: 'mac', platform: 'mac' }); }
+  assert.equal(words.FILE_MANAGER, 'Finder');
+  assert.equal(words.shownPath('/C:/x'), '/C:/x');
+});

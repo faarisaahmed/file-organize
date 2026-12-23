@@ -2,6 +2,7 @@
 PDF pages in args.pages), labels (labels.json mapping), video (setting / forced), speech (model, limits)."""
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from sift import constants
 from sift.stages import discover
 from sift.stages.base import DOC_WHITELIST, StageResult
 
-FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
+FONT = "/System/Library/Fonts/Supplemental/Arial.ttf" if os.path.exists("/System") else "C:/Windows/Fonts/arial.ttf"
 
 
 @pytest.fixture(scope="module")

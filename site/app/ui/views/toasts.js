@@ -5,6 +5,7 @@
 // ui/views/ may only hold the fixed view list): the mounted ctx, modal sheet and popover frames with focus
 // handling, formatting with fallbacks, error wording and a few DOM helpers. Nothing here touches the DOM at import
 // time (the module is also imported by node --test).
+import { BLOCKED, ONLINE_ONLY } from '../words.js';
 
 export const KEYS = [];
 
@@ -27,7 +28,7 @@ export function whenCtx() { return CTX ? Promise.resolve(CTX) : new Promise((r) 
 const ERROR_LABELS = {
   E_ENCRYPTED: 'password-protected', E_CORRUPT: 'damaged', E_UNSUPPORTED_FORMAT: 'not supported',
   E_CODEC: 'codec not supported in this browser', E_TOO_LARGE: 'too large', E_TIMEOUT: 'took too long',
-  E_DATALESS: 'in iCloud, not downloaded', E_IO: "couldn't open",
+  get E_DATALESS() { return ONLINE_ONLY; }, E_IO: "couldn't open",
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const local = {
@@ -94,7 +95,7 @@ export function errorText(e) {
     case 'E_FILE_CHANGED': return 'A file changed since the preview, so Sift left it alone.';
     case 'E_PLAN_TOO_BIG': return 'That is more than 5,000 files at once. Select fewer files.';
     case 'E_UNSUPPORTED': return "This isn't available in this version of Sift.";
-    case 'E_TCC_DENIED': return 'macOS blocked access to this folder.';
+    case 'E_TCC_DENIED': return `${BLOCKED} to this folder.`;
     case 'E_PERMISSION': return 'The browser did not allow access to the folder.';
     case 'E_OFFLINE': return 'The drive with these files is not connected.';
     case 'E_NO_SPACE': return 'The disk is full.';

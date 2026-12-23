@@ -93,7 +93,8 @@ class AppState:
 def _bind(port: int) -> socket.socket:
     """Bind first, then hand the socket to uvicorn: the port is ours from this moment (no race)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # Windows' SO_REUSEADDR would let another program take over the port; its opposite is SO_EXCLUSIVEADDRUSE
+    s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
     try:
         s.bind(("127.0.0.1", port))
     except OSError:
@@ -269,7 +270,10 @@ def _startup(state: AppState, port: int) -> None:
 
     net.set_recorder(net_record)
     tz = os.environ.get("TZ")
-    if not tz:
+    if not tz and sys.platform == "win32":
+        from sift.win import places
+        tz = places.timezone()
+    elif not tz:
         try:
             link = os.readlink("/etc/localtime")
             tz = link.split("zoneinfo/", 1)[1] if "zoneinfo/" in link else None
@@ -355,11 +359,11 @@ def _shutdown(state: AppState, reason: str) -> None:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    ap = argparse.ArgumentParser(prog="sift", description="Sift: private file search for your Mac.")
+    ap = argparse.ArgumentParser(prog="sift", description="Sift: private file search for your computer.")
     ap.add_argument("--headless", action="store_true", help="serve only; print the bootstrap URL on stdout")
     ap.add_argument("--browser", action="store_true", help="open the default browser instead of a window")
     ap.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: random)")
-    ap.add_argument("--data-dir", default=None, help="data directory (default: ~/Library/Application Support/Sift)")
+    ap.add_argument("--data-dir", default=None, help="data directory (default: ~/Library/Application Support/Sift, on Windows %%LOCALAPPDATA%%\\Sift)")
     return ap.parse_args(argv)
 
 
@@ -390,7 +394,10 @@ def main(argv: list[str] | None = None) -> int:
             from sift.shell import window
             window.open_browser(state.bootstrap_url())
 
-    single_instance.listen(on_show)
+    if sys.platform == "win32":                    # the installer asks a running Sift to quit
+        single_instance.listen(on_show, on_quit=lambda: (state.request_quit or state.stop_event.set)())
+    else:
+        single_instance.listen(on_show)
     if args.headless or args.browser:
         from sift.shell import signals
         signals.install(lambda: state.stop_event.set())

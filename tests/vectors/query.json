@@ -4032,6 +4032,258 @@
    "out": {
     "chips": [
      {
+      "key": "in",
+      "label": "In Documents",
+      "natural": false,
+      "negated": false,
+      "raw": "in:C:\\Users\\u\\Documents",
+      "span": [
+       0,
+       23
+      ],
+      "value": "C:\\Users\\u\\Documents"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/C:/Users/u/Documents",
+     "/C:/Users/u/Documents/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:C:\\Users\\u\\Documents"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Work",
+      "natural": false,
+      "negated": false,
+      "raw": "in:d:/Work",
+      "span": [
+       0,
+       10
+      ],
+      "value": "d:/Work"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/D:/Work",
+     "/D:/Work/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:d:/Work"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In My Files",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"C:\\My Files\\\"",
+      "span": [
+       0,
+       17
+      ],
+      "value": "C:\\My Files\\"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/C:/My Files",
+     "/C:/My Files/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"C:\\My Files\\\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In e:",
+      "natural": false,
+      "negated": false,
+      "raw": "in:e:",
+      "span": [
+       0,
+       5
+      ],
+      "value": "e:"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/E:",
+     "/E:/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:e:"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Team files",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"\\\\server\\share\\Team files\\\"",
+      "span": [
+       0,
+       31
+      ],
+      "value": "\\\\server\\share\\Team files\\"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/server/share/Team files",
+     "/UNC/server/share/Team files/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"\\\\server\\share\\Team files\\\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In photos",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\\\\NAS\\photos",
+      "span": [
+       0,
+       15
+      ],
+      "value": "\\\\NAS\\photos"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/NAS/photos",
+     "/UNC/NAS/photos/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\\\\NAS\\photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In nas",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\\\\nas",
+      "span": [
+       0,
+       8
+      ],
+      "value": "\\\\nas"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/nas",
+     "/UNC/nas/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\\\\nas"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
       "key": "date",
       "label": "2023-05",
       "natural": false,

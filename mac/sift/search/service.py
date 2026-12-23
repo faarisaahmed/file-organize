@@ -41,6 +41,7 @@ from sift.core import search_flow as _sf
 from sift.core import shared as _shared
 from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, E_SUPERSEDED, SiftError
 from sift.stages import embed as _stage
+from sift.words import say
 
 _LOG = log.get("search")
 PENDING_TTL_S = 2.0
@@ -410,6 +411,7 @@ class SearchService:
         self._pending: Optional[tuple[float, list[dict]]] = None
         self.interrupts = 0
         self.meaning: Optional[MeaningIndex] = None
+        self.photos: Any = None                         # Windows: sift.win.photos (candidates, changed)
         self._warmed = False
 
     # ------------------------------------------------------------------ meaning search
@@ -431,7 +433,22 @@ class SearchService:
             self.meaning.start() if ready else self.meaning.stop()
 
     def _extra(self, q: str, sopts: dict, now: float) -> Optional[dict]:
-        """`extra` for run_search: the meaning candidates, or None. Never fails a search."""
+        """`extra` for run_search: the meaning and photo candidates, or None. Never fails a search."""
+        lists = [x for x in (self._meaning_list(q, sopts, now), self._photo_list(q, sopts, now)) if x]
+        return {"lists": lists} if lists else None
+
+    def _photo_list(self, q: str, sopts: dict, now: float) -> Optional[dict]:
+        if self.photos is None or sopts["mode"] == "typing" or sopts["sort"] != "relevance":
+            return None
+        try:
+            mq = meaning_query(q, now, self.shared, self.home)
+            items = self.photos.candidates(*mq) if mq else []
+        except Exception as e:  # noqa: BLE001
+            _LOG.warning("photo search failed: %s", log.exc_summary(e))
+            return None
+        return {"kind": "looks", "items": items} if items else None
+
+    def _meaning_list(self, q: str, sopts: dict, now: float) -> Optional[dict]:
         if (self.meaning is None or sopts["mode"] == "typing" or sopts["sort"] != "relevance"
                 or not self._settings().get("search.meaning", True)):
             return None
@@ -441,7 +458,7 @@ class SearchService:
         except Exception as e:  # noqa: BLE001
             _LOG.warning("meaning search failed: %s", log.exc_summary(e))
             return None
-        return {"lists": [{"kind": "meaning", "items": items}]} if items else None
+        return {"kind": "meaning", "items": items} if items else None
 
     # ------------------------------------------------------------------ supersession
     def _begin(self, key: tuple[str, str]) -> int:
@@ -607,7 +624,7 @@ def _unavailable(f: dict) -> Optional[str]:
     if status == "missing":
         return "This file was moved or deleted."
     if status == "trashed":
-        return "This file is in the Trash."
+        return say("This file is in the Trash.")
     if status == "offline" or f.get("root_state") == "offline":
         vol = f.get("volume_name")
         return f"Connect {vol} to open this file." if vol else "The disk with this file is not connected."

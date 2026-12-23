@@ -1,0 +1,18 @@
+# What the Windows program needs besides requirements.txt (without its pyobjc lines). Python 3.10, x64, wheels only.
+# Hashes: requirements-win.lock.txt, written by tools/lock_requirements_win.py.
+pythonnet==3.0.5
+clr_loader==0.2.7.post0
+cffi==2.0.0
+pycparser==2.23
+tzlocal==5.4.5
+tzdata==2026.6
+colorama==0.4.6
+pyreadline3==3.6.1
+# build only (tools/win_build.py)
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+pefile==2024.8.26
+pywin32-ctypes==0.2.3
+packaging==26.4
+setuptools==84.2.1

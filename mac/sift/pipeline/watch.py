@@ -11,6 +11,7 @@ that decides what is skipped (`RULE_NAMES`, .git/info/exclude) or a new branch (
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import time
 import unicodedata
@@ -108,7 +109,10 @@ class DirtyDirWatcher:
 
     def _ensure_observer(self) -> None:
         if self._observer is None:
-            from watchdog.observers import Observer  # type: ignore
+            if sys.platform == "win32":
+                from sift.win.watcher import Observer
+            else:
+                from watchdog.observers import Observer  # type: ignore
             self._observer = Observer()
             self._observer.daemon = True
             self._observer.start()
@@ -159,9 +163,19 @@ class DirtyDirWatcher:
         if old is not None:
             self._unschedule(old[1])
 
+    def _alive(self, w: object) -> bool:
+        alive = getattr(self._observer, "alive", None)     # Windows' ends with its drive; FSEvents does not tell
+        return alive is None or bool(alive(w))
+
     def watching(self) -> list[int]:
         with self._lock:
-            return sorted(self._watches)
+            return sorted(rid for rid, (_, w) in self._watches.items() if self._alive(w))
+
+    def lost(self, root_id: int) -> bool:
+        """The folder was watched and the system has stopped telling about it."""
+        with self._lock:
+            old = self._watches.get(root_id)
+        return old is not None and not self._alive(old[1])
 
     def mark(self, root_id: int, rel_dir: str, subtree: bool = False, root: Optional[str] = None) -> None:
         dirs = {rel_dir}

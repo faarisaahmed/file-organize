@@ -12,6 +12,7 @@ Finder-like " <n>" suffix). Selecting it in production is impossible: `register(
 from __future__ import annotations
 
 import os
+import sys
 import threading
 from typing import Optional
 
@@ -43,6 +44,9 @@ class NativeTrash:
 
     def dirs(self, path: str) -> list[str]:
         """~/.Trash for the boot volume; /Volumes/<vol>/.Trashes/<uid> for other volumes (top level only)."""
+        if sys.platform == "win32":
+            from sift.win import recycle
+            return recycle.dirs(path)
         out = [os.path.expanduser("~/.Trash")]
         mp = fsops.mount_point(path)
         if mp not in ("/", ""):

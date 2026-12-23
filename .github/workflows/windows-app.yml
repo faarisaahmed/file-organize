@@ -1,0 +1,205 @@
+# The Windows program (docs/WINDOWS-APP.md). Owner: WINDOWS-APP.
+#
+#   fixtures   the fixture library, made on a Mac (its `say` voice), or taken from an earlier run (`fixtures_run`)
+#   unit       the Python test suite on Windows (Mac-only tests are skipped and listed), then tests/win: files, permissions, Recycle Bin,
+#              what a sandboxed reader can and cannot do
+#   e2e        the real engine from source: every fixture is found by its content; previews, rename and Recycle Bin with undo
+#   build      the program and its installer (artifact Sift-Setup-x64; nothing is published)
+#   measure    search speed on an invented library of 25,000 files; text in pictures against Windows' own reader
+#   installed  on fresh PCs: installs it, runs e2e against the installed program, uses the real window (pictures in the artifact), uninstalls
+#
+# Pushes to `windows-app` start it; by hand: gh workflow run windows-app.yml --ref windows-app [-f fixtures_run=<run id>] [-f only=unit|e2e|installer]
+# Actions are pinned by commit SHA (docs/SPEC.md §13.5), Python packages by hash. Nothing here publishes anything.
+name: Windows app
+
+on:
+  push:
+    branches: [windows-app]
+  workflow_dispatch:
+    inputs:
+      fixtures_run:
+        description: "Take the fixtures from this earlier run (its id) instead of making them on a Mac"
+        type: string
+        default: ""
+      only:
+        description: "Run only this part"
+        type: choice
+        options: [all, unit, e2e, installer, measure]
+        default: all
+      tests:
+        description: "Unit tests to run (paths, separated by spaces)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-app-${{ github.run_id }}
+
+env:
+  FORCE_COLOR: "0"
+  PYTHONUTF8: "1"
+
+jobs:
+  fixtures:
+    if: inputs.fixtures_run == '' && inputs.only != 'unit'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+      - run: |
+          python -m pip install --require-hashes --only-binary :all: --no-binary proxy_tools -r requirements.lock.txt
+          python tools/make_fixtures.py --out tests/_generated/fixtures
+          tar -czf fixtures.tgz -C tests/_generated fixtures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures
+          path: fixtures.tgz
+          retention-days: 3
+
+  unit:
+    needs: fixtures
+    if: "!cancelled() && inputs.only != 'e2e' && inputs.only != 'installer' && inputs.only != 'measure' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      SIFT_SANDBOX_GRANT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          run-id: ${{ inputs.fixtures_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Unpack the fixtures (the manifest gets a new date, or the test would make them again)
+        run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
+      - name: Python tests
+        shell: bash
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          args=(tests/py -m "not slow")
+          if [ -n "$TESTS" ]; then read -ra args <<< "$TESTS"; fi
+          python -m pytest "${args[@]}" -q -rs --timeout 180 -p no:cacheprovider 2>&1 | tee unit.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Windows tests
+        if: always()
+        shell: bash
+        run: python -m pytest tests/win -v -s --timeout 180 -p no:cacheprovider 2>&1 | tee win.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-unit
+          path: "*.txt"
+          retention-days: 7
+
+  e2e:
+    needs: fixtures
+    if: "!cancelled() && inputs.only != 'unit' && inputs.only != 'installer' && inputs.only != 'measure' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      SIFT_SANDBOX_GRANT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          run-id: ${{ inputs.fixtures_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Unpack the fixtures (the manifest gets a new date, or the test would make them again)
+        run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
+      - name: End to end (with the helpers for speech, meaning and photos, downloaded the way a user's click does)
+        shell: bash
+        env:
+          SIFT_WIN_SPEECH: "1"
+        run: python -m pytest tests/e2e/test_win_e2e.py -v -rs --timeout 1200 -p no:cacheprovider 2>&1 | tee e2e.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-e2e
+          path: |
+            e2e.txt
+            test-results/
+          retention-days: 7
+
+  measure:
+    needs: fixtures
+    if: "!cancelled() && inputs.only == 'measure' && inputs.fixtures_run != ''"
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          run-id: ${{ inputs.fixtures_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Unpack the fixtures (the manifest gets a new date, or the test would make them again)
+        run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
+      - name: Text in pictures
+        run: python tests/win/ocr_compare.py
+      - name: Search speed
+        shell: bash
+        run: |
+          python tools/bench_search.py build "$RUNNER_TEMP/index.sqlite3" --files 25000
+          python tools/bench_search.py time "$RUNNER_TEMP/index.sqlite3" --ports py --rounds 5
+
+  build:
+    if: inputs.only != 'unit' && inputs.only != 'e2e' && inputs.only != 'measure'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - name: The program and its installer
+        run: python tools/win_build.py app check installer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Sift-Setup-x64
+          path: build/win/Sift-Setup-*.exe
+          compression-level: 0
+          retention-days: 14
+
+  installed:
+    needs: [fixtures, build]
+    if: "!cancelled() && needs.build.result == 'success' && (needs.fixtures.result == 'success' || inputs.fixtures_run != '')"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows-setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          run-id: ${{ inputs.fixtures_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: python -c "import os, tarfile; tarfile.open('fixtures.tgz').extractall('tests/_generated'); os.utime('tests/_generated/fixtures/manifest.json')"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Sift-Setup-x64
+          path: setup
+      - name: Install, use, uninstall
+        shell: bash
+        run: python -m pytest tests/e2e/test_win_installed.py -v -s -rs --timeout 1500 -p no:cacheprovider 2>&1 | tee installed.txt; exit "${PIPESTATUS[0]}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-installed-${{ matrix.os }}
+          path: |
+            installed.txt
+            test-results/
+          retention-days: 14

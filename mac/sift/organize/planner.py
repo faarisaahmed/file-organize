@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import stat
 import unicodedata
 from dataclasses import dataclass, field
@@ -27,20 +28,25 @@ from typing import Any, Callable, Optional
 
 from sift.core import exclusions, folders, naming
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, E_PLAN_TOO_BIG, SiftError
-from sift.organize import fsops
+from sift.organize import fsops, winnames
+from sift.words import say
+
+WINDOWS = sys.platform == "win32"         # new names are ones Windows takes (winnames.py)
 
 FILE_KINDS = ("rename", "move", "trash", "restore")
 FOLDER_KINDS = ("newFolder", "removeFolder")
 OPS = ("rename", "move", "trash", "dedupe", "undo", "newFolder", "sort")
 TEMPLATES = (None, "", "{yyyy}/{mm}", "{yyyy}")
-CLOUD_MARKERS = ("/Library/Mobile Documents/", "/Library/CloudStorage/")
+CLOUD_MARKERS = (("/Library/Mobile Documents/", "/Library/CloudStorage/") if sys.platform != "win32" else
+                 ("/OneDrive/", "/OneDrive - ", "/Dropbox/", "/Google Drive/", "/iCloudDrive/"))
 MSG = {
-    "in_cloud": "Some files are in iCloud Drive or another cloud folder; moving them may download them.",
+    "in_cloud": say("Some files are in iCloud Drive or another cloud folder; moving them may download them."),
     "outside_root": "These files will leave Sift's search until you add that folder; their tags are kept and come "
                     "back when you do.",
     "large": "This changes more than 1,000 files.",
     "names_only": "Some of these files are private (Sift keeps only their names).",
-    "no_trash": "Some files are on a drive without a Trash, so they will be skipped.",
+    "no_trash": say("Some files are on a drive without a Trash, so they will be skipped."),
+    "windows_names": "Some names were changed because Windows does not allow them. Each one says why.",
     "sort_more": "More files match than Sift can move at once. Run the rules again after this.",
     "sort_folder_gone": "Some rules were left out: one of their folders is not there.",
     "sort_not_ready": "Some rules were left out: Sift has not finished looking through their folders.",
@@ -71,6 +77,7 @@ class Op:
     journal_seq: Optional[int] = None      # finish plans: the seq of the existing journal op
     code: Optional[str] = None             # machine reason for warnings ('no_trash')
     rule: Optional[str] = None             # sort plans: the id of the rule that chose this file
+    win_note: str = ""                     # why the name is not the one that was asked for (Windows)
 
     @property
     def runs(self) -> bool:
@@ -85,8 +92,11 @@ class Op:
              "displaySrc": self.display_src, "displayDst": self.display_dst, "status": self.status}
         if self.reason:
             d["reason"] = self.reason
-        if self.note:
-            d["note"] = self.note
+        win = self.win_note if self.runs else ""
+        if self.note or win:
+            d["note"] = " ".join(x for x in (self.note, win) if x)
+        if win:
+            d["changedForWindows"] = True
         if self.rule:
             d["rule"] = self.rule
         return d
@@ -330,12 +340,15 @@ class Planner:
             seen.add(fid)
             o = self._base_op("rename", fid, rows)
             if o.runs:
-                new = naming.sanitize(x.get("newName") if isinstance(x.get("newName"), str) else "")
+                typed = x["newName"] if isinstance(x.get("newName"), str) else ""
+                new = naming.sanitize(typed, WINDOWS)
                 o.folder = os.path.dirname(o.src)
                 if not new:
                     self._skip(o, "empty name")
                 else:
                     o.want = new
+                    if WINDOWS and new != naming.sanitize(typed):
+                        o.win_note = winnames.note(typed.strip())
             ops.append(o)
         return ops
 
@@ -351,7 +364,7 @@ class Planner:
     def _move_op(self, fid: int, rows: dict[int, dict], dest: str, tpl: Optional[str]) -> Op:
         o = self._base_op("move", fid, rows)
         if o.runs:
-            sub = naming.expand_template(tpl, rows[fid], self.env.tz()) if tpl else ""
+            sub = naming.expand_template(tpl, rows[fid], self.env.tz(), WINDOWS) if tpl else ""
             o.folder = os.path.join(dest, sub) if sub else dest
             o.want = rows[fid]["name"]
             if sub and _link_under(dest, sub.split("/")):
@@ -362,7 +375,7 @@ class Planner:
         dest = req.get("dest")
         if not isinstance(dest, dict) or "path" in dest:
             raise SiftError(E_BAD_REQUEST, "newFolder needs dest: {rootId, rel}")
-        name = folders.clean_folder_name(req.get("name"))
+        name = folders.clean_folder_name(req.get("name"), WINDOWS)
         if not name:
             raise SiftError(E_BAD_REQUEST, "Please give the folder a name.")
         parent = self._dest(dest)
@@ -371,7 +384,8 @@ class Planner:
         rel = folders.clean_rel(dest.get("rel")) or ""
         if naming.name_key(rel).split("/")[0] == "_sift trash":
             raise SiftError(E_BAD_REQUEST, "Folders can't be made in _Sift Trash.")
-        return [Op(seq=0, kind="newFolder", file_id=None, src=os.path.join(parent, name), folder=parent, want=name)]
+        return [Op(seq=0, kind="newFolder", file_id=None, src=os.path.join(parent, name), folder=parent, want=name,
+                   win_note=winnames.note(req["name"].strip()) if WINDOWS and name != folders.clean_folder_name(req["name"]) else "")]
 
     def _sort(self, req: dict) -> list[Op]:
         """The auto-sort rules (core/folders.py): each file goes where the first rule about it says."""
@@ -561,7 +575,7 @@ class Planner:
             o.names_only = bool(r and r.get("sensitivity"))
             st = fsops.lstat(o.src)
             if st is None and j["kind"] == "trash":
-                self._skip(o, "no longer in the Trash")
+                self._skip(o, say("no longer in the Trash"))
                 if r is not None and r["status"] == "trashed" and r["path"] == j["result_path"]:
                     self.purge_ids.append(int(r["id"]))
             elif not fsops.same_identity(st, post, check_mtime=True):
@@ -604,7 +618,7 @@ class Planner:
             return
         from sift import fsutil
         if fsutil.is_dataless(st):
-            self._skip(o, "in iCloud, not downloaded")
+            self._skip(o, say("in iCloud, not downloaded"))
             return
         pre = fsops.ident(st, self.env.volume_uuid(o.src))
         try:
@@ -628,10 +642,15 @@ class Planner:
                 if not o.runs:
                     continue
             if o.kind == "trash":
+                if WINDOWS and winnames.ends_badly(o.src):
+                    self._skip(o, winnames.R_BIN)
+                    continue
                 if not self.env.trash.supported(o.src):
-                    self._skip(o, "no Trash on this drive")
+                    self._skip(o, say("no Trash on this drive"))
                     o.code = "no_trash"
                 continue
+            if WINDOWS and o.kind in ("rename", "move") and not o.pre.get("undoOf") and not keep_seqs:
+                winnames.fit(o)
             folder, want = o.folder or "", o.want or ""
             if fsops.device_of(o.src) != fsops.device_of(folder):
                 self._skip(o, R_DIFFERENT_DRIVE)
@@ -703,7 +722,7 @@ class Planner:
             raise SiftError(E_PLAN_TOO_BIG, f"Sift can change at most {self.max_ops:,} files at once",
                             {"count": len(ops), "max": self.max_ops})
         for o in ops:
-            o.display_src = display(o.src, self.roots) if o.kind not in ("restore",) else "Trash"
+            o.display_src = display(o.src, self.roots) if o.kind not in ("restore",) else say("Trash")
             if o.kind in ("trash", "removeFolder"):
                 o.display_dst = None
             else:
@@ -725,6 +744,7 @@ class Planner:
         warn("large", len(run) if len(run) > 1000 else 0)
         warn("names_only", sum(1 for o in run if o.names_only))
         warn("no_trash", sum(1 for o in files if o.code == "no_trash"))
+        warn("windows_names", sum(1 for o in run if o.win_note))
         for code, count in self.notes:
             warn(code, count)
         if title is None:
@@ -743,9 +763,9 @@ def make_title(op: str, n: int, undo_batch: Optional[dict] = None) -> str:
     if op == "move":
         return f"Move {files}"
     if op == "trash":
-        return f"Move {files} to Trash"
+        return say(f"Move {files} to Trash")
     if op == "dedupe":
-        return f"Move {n:,} duplicate" + ("" if n == 1 else "s") + " to Trash"
+        return say(f"Move {n:,} duplicate" + ("" if n == 1 else "s") + " to Trash")
     if op == "undo":
         t = undo_batch["title"] if undo_batch else "the last change"
         return f"Undo \u201c{t}\u201d"

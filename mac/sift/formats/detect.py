@@ -33,6 +33,7 @@ from sift.core import filetypes as _ft
 from sift.core import lang as _lang
 from sift.core import shared as _shared
 from sift.errors import E_DATALESS, SiftError
+from sift.words import say
 
 HEAD_BYTES = 16384
 TEXTUAL_KINDS = ("code", "data", "text")
@@ -562,7 +563,7 @@ def detect(path: str, head: Optional[bytes] = None, st: Optional[os.stat_result]
         d.source, d.notes = "special", ["not a regular file"]
         return d
     if fsutil.is_dataless(st):
-        raise SiftError(E_DATALESS, "file is in iCloud and not downloaded")
+        raise SiftError(E_DATALESS, say("file is in iCloud and not downloaded"))
 
     if head is None:
         try:

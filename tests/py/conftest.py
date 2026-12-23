@@ -22,8 +22,11 @@ if _HERE not in sys.path:
 # Test modules import these by name from `engine_helper` (never `from conftest import ...`: see engine_helper.py).
 from engine_helper import MAC, NOW, ROOT, Engine  # noqa: E402,F401
 
-os.environ["TZ"] = "Europe/Lisbon"
-time.tzset()
+if sys.platform == "win32":                         # CI sets the PC's time zone; what differs in the tests is in win_tests.py
+    from win_tests import pytest_collection_modifyitems  # noqa: F401
+else:
+    os.environ["TZ"] = "Europe/Lisbon"
+    time.tzset()
 
 
 def pytest_configure(config):

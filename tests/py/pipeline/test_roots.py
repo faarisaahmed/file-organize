@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 
+from engine_helper import own
 import pytest
 
 import pipeline_fakes as F
@@ -60,13 +61,14 @@ def test_add_root_expands_the_current_users_home(pstate, tmp_path, monkeypatch):
     (home / "Desktop").mkdir(parents=True)
     write(home / "Desktop" / "note.txt", "on the desktop")
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
     sched, roots = make_pipeline(pstate, stages())
     r = roots.add({"source": "path", "path": "~/Desktop"})          # what the Welcome sheet sends
-    assert r["path"] == os.path.realpath(home / "Desktop") and os.path.isabs(r["path"])
+    assert r["path"] == own(os.path.realpath(home / "Desktop")) and r["path"].startswith("/")
     roots.run_pending()
     assert roots.list()[0]["fileCount"] == 1
     r2 = roots.add({"source": "path", "path": "~"})                 # the home folder itself absorbs Desktop
-    assert r2["path"] == os.path.realpath(home)
+    assert r2["path"] == own(os.path.realpath(home))
     for bad in ("~root/Desktop", "~nobody", "~x"):                  # another user's home: never
         with pytest.raises(SiftError) as ei:
             roots.add({"source": "path", "path": bad})
@@ -111,12 +113,12 @@ def test_parent_absorbs_children_ids_kept(pstate, tmp_path):
     after = {r["path"]: r for r in q(pstate, "SELECT * FROM files")}
     for path, fid in before.items():
         assert after[path]["id"] == fid and after[path]["root_id"] == p["id"]
-    assert after[str(parent / "kids" / "deep" / "b.txt")]["rel_path"] == "kids/deep/b.txt"
-    assert str(parent / "top.txt") in after
+    assert after[own(parent / "kids" / "deep" / "b.txt")]["rel_path"] == "kids/deep/b.txt"
+    assert own(parent / "top.txt") in after
     # child settings carried over, re-rooted
     assert roots.list()[0]["settings"]["exclude"] == ["kids/**/tmp"]
     # extracted text survived the move
-    bid = after[str(parent / "kids" / "deep" / "b.txt")]["id"]
+    bid = after[own(parent / "kids" / "deep" / "b.txt")]["id"]
     assert q1(pstate, "SELECT content FROM doc_text WHERE rowid = ?", (bid,))["content"] == "child b"
     assert o["id"] not in [r["id"] for r in roots.list()]
 
@@ -170,7 +172,7 @@ def test_dropped_paths(pstate, lib):
     sched, roots = make_pipeline(pstate, stages())
     write(lib / "file.txt", "x")
     pstate.take_dropped = lambda: [str(lib), str(lib / "file.txt"), "relative", 5]
-    assert roots.dropped() == [{"source": "path", "path": str(lib)}]
+    assert roots.dropped() == [{"source": "path", "path": own(lib)}]
 
 
 def test_rpc_handlers(pstate, lib):
