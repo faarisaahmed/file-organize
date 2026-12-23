@@ -39,6 +39,9 @@ Brief: docs/V2-PLAN.md §4.1 (B2-B4), §11.4 W3-SHOWCASE, §12.
 - 51212565774 (9b9e635, the last commit with code): unit-py, mac-e2e, lint, unit-js, build, network-audit (with the CSP audit), web
   and web-e2e are green. Its screenshots job got no Mac; 51220078025 stands in for it. In 51213013938 (same commit) `web` is red
   on `speech.spec.mjs:754` only, a spec that fails now and then (W3-SPEECH).
+- 51223500992 (9ebb3e5, this package's last change to the site): lint, unit-js, unit-py, build, network-audit, web (one flaky: `speech.spec.mjs:754`) and
+  web-e2e green; mac-e2e got no Mac (green on 9b9e635; only the landing page, its test, README and pictures changed since). 51223514125: the
+  landing page with the Windows text, light, dark and 390 px, no error.
 - Live audit: red in 51180539254 and 51191433114 (service worker, before cc15afd was deployed); green in 51199153603 and, after the
   deploy of cfd2451, in 51216073336. The final pictures need one more deploy.
 
