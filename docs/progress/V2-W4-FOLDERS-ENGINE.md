@@ -43,6 +43,13 @@
 - Undo (or the next change) right when a batch says it is done was refused with "Sift is still changing these files" while the batch
   wrote its journal files (network-audit, run 51259145259). Both engines now wait for that, 10 s at most.
 
+- Browser engine: two changes asked for at the same moment (a double click on New folder, one preview confirmed twice) could both
+  start. The busy marker is now taken with no await after the check, and given back on every refusal: one starts, the others get
+  `E_CONFLICT` (`batch_running`). `emptySiftTrash` takes it too, so no undo starts while its files are deleted. The Mac engine was
+  right already (a lock); it has the same test now.
+- Browser `suggestDestinations` leaves out folders that are no longer on the disk, like the Mac engine. Without folder permission it
+  answers from the index.
+
 ## Tests
 - Added: `tests/py/pipeline/test_folders_real.py` (real RootsService and scan), `tests/web/engine/folders-opfs.spec.mjs` (Chromium on
   OPFS: createFolder, undo, readwrite asked for inside the click).
