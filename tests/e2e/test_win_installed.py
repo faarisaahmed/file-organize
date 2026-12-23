@@ -210,11 +210,13 @@ def test_window_like_a_person():
         gui("keys", p.pid, "{ESC}")
         gui("keys", p.pid, "^,")
         time.sleep(1.5)
+        names = gui("names", p.pid, check=False)
         shot("8-settings", p.pid)
+        assert str(docs) in names and "/C:/" not in names, names        # paths as Windows writes them
         gui("keys", p.pid, "{ESC}")
         lines = ps("Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | % CommandLine")
         main = next(x for x in lines.splitlines() if "--type=" not in x and "sift" in x.lower())
-        assert "--disable-background-networking" in main and "NOTFOUND" in main, main
+        assert "--disable-background-networking" in main and "NOTFOUND" in main and "allow-file-access" not in main, main
         acl = ps(f"(Get-Acl '{DATA}').Access | % {{ \"$($_.IdentityReference) $($_.FileSystemRights)\" }}")
         print("data folder:", acl)
         assert "Everyone" not in acl and "BUILTIN\\Users" not in acl and "Authenticated Users" not in acl
@@ -258,7 +260,10 @@ def test_without_webview2_it_works_in_the_browser():
         shot("11-without-webview2")
         names = gui("names", p.pid, check=False)
         assert "WebView2" in names
-        gui("keys", p.pid, "{ENTER}")
+        gui("keys", p.pid, "{ENTER}")                                   # opens the browser, on top of the second message
+        time.sleep(6)
+        shot("12-in-the-browser")
+        ps(f"(Get-Process -Id {p.pid}).CloseMainWindow()")
         assert p.wait(40) == 0
     finally:
         if p.poll() is None:

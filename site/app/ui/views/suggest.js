@@ -16,6 +16,7 @@ import { titleOf, highlightTerms, act, filetypes } from './preview/_common.js';
 import { iconOf, tintOf, langName } from '../kinds.js';
 import { isMac } from '../keys.js';
 import * as install from '../install.js';
+import { shownPath } from '../words.js';
 
 export const KEYS = [];
 
@@ -191,7 +192,7 @@ export function mount(ctx) {
   let loadedAt = 0;
 
   function rootFolders() {
-    return (store.get('roots') || []).map((r) => ({ label: r.name, raw: `in:${quoteValue(r.path || '/' + r.name)}` }));
+    return (store.get('roots') || []).map((r) => ({ label: r.name, raw: `in:${quoteValue(shownPath(r.path || '/' + r.name))}` }));
   }
   function load() {
     const home = store.get('home') || {};

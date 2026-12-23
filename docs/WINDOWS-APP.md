@@ -1,7 +1,7 @@
 # Sift for Windows: plan and state
 
 A native Windows program with the same interface, search and privacy promise as the Mac app. It runs the same Python engine
-(`mac/sift`) with a small Windows layer (`mac/sift/win`). Branch: `windows-app`. The state of each step is at the end.
+(`mac/sift`) with a small Windows layer (`mac/sift/win`). Branch: `windows-app`. Section 4 has the state of each step.
 
 ## 1. Decisions
 
@@ -9,7 +9,7 @@ A native Windows program with the same interface, search and privacy promise as 
 |---|---|---|
 | Engine | The Mac engine, not a second one. Windows code lives in `mac/sift/win/` | One search, one index format, one UI |
 | Platform layer | `sift/win/hook.py`, an import hook that is installed only on Windows. It (a) swaps whole Mac-only modules for their Windows twin (`shell.native`, `shell.window`, `shell.single_instance`, `media.vision`, `formats.textutil`, `pipeline.sandbox_exec`) and (b) gives the other `sift.*` modules an `os` whose paths use `/` | Mac modules run unchanged. Few edits in files that other branches are changing |
-| Paths inside Sift | `C:/Users/me/Documents/a.txt` in the index, native form at the edge (shell calls, screen) | The shared core, vectors and SQL all split on `/` |
+| Paths inside Sift | `/C:/Users/me/Documents/a.txt` in the index, native form at the edge (shell calls, screen) | The shared core, vectors and SQL all split on `/` |
 | `os` for Windows | `sift/win/wos.py`: long paths (`\\?\`), binary mode, `pread`, sharing that never blocks other programs, a 63-bit file id, junctions count as links, online-only files count as "dataless" | One place for every file-system difference |
 | Text in photos | PP-OCRv5 (the browser's model) through onnxruntime, shipped in the installer (13 MB) | Same result on every PC. Windows.Media.Ocr depends on installed language packs and is weak on tilted photos |
 | Documents | Python readers for `.doc`, `.ppt`, `.rtf`, `.webarchive`, `.mobi`, Word 2003 XML; `tarfile` and Windows' own `tar.exe` for archives | No Office needed |
@@ -41,17 +41,29 @@ Each reader process (documents, photos, speech, video, thumbnails) runs with:
 - a **job object**: ends with Sift, limited memory and number of processes, no clipboard or desktop access.
 
 This is stricter than the Mac's profile, which only denies the network. It is not a virtual machine: a bug in the Windows kernel
-could still be used to get out, and the reader can fill its temp folder. If the container cannot be made, the lane runs without it and
-Settings > Privacy says "off", as on the Mac.
+could still be used to get out, and the reader can fill its temp folder.
 
-## 4. Steps
+A reader proves at the start that it works inside. When it does not answer, it is asked a second time inside. Only when that fails as
+well, or the container cannot be made, does this kind of file get read without the sandbox; Settings > Privacy then says "off", as on
+the Mac. The build stops when one of the five readers of the finished program does not work in the sandbox (`tools/win_build.py check`),
+and on both test systems all five are "on".
 
-1. Platform layer; the server starts and indexes on Windows.
-2. Search end to end: documents, code, text in photos.
-3. Window.
-4. Organize, Recycle Bin, undo.
-5. Speech, video text, photo labels.
-6. Installer, uninstall, no-network check.
+## 4. State
+
+| Step | State on GitHub's Windows Server 2022 and 2025 |
+|---|---|
+| Server, index, watching folders | works |
+| Search in documents, code, text in photos and scans | works |
+| Window: light, dark, small screens, one instance, keys, menu | works |
+| Icon next to the clock when the window is closed while files are being read; dragging files in; the folder dialog | built, not tested by a machine or a person |
+| Rename, move, Recycle Bin, undo | works |
+| Speech, text in videos, search by meaning, photo search | works, after the helpers are downloaded (one switch, 263 MB) |
+| Installer, uninstaller (keeps the data unless told otherwise), no connection without a click | works |
+| Release, signature, updates | not begun. There is no automatic update; a newer installer installs over the old one |
+
+The first start shows the welcome page after 4 to 14 seconds on those machines, later starts after about 2 seconds.
+
+Words that differ from the Mac's are in one place for the page (`site/app/ui/words.js`) and one for the engine (`mac/sift/words.py`).
 
 ## 5. What Windows cannot do, or does differently
 
@@ -71,9 +83,9 @@ Workflow `.github/workflows/windows-app.yml`, by hand or by a push to this branc
 | Job | What it proves |
 |---|---|
 | `unit` | the shared Python tests plus `tests/win` (paths, Recycle Bin, sandbox, watcher, access rights). `tests/py/win_tests.py` lists every test that only makes sense on a Mac, each with its reason |
-| `e2e` | the real server on a real folder: every fixture found by its content, speech, photo search, rename and undo, Recycle Bin and undo, thumbnails, listens on 127.0.0.1 only |
+| `e2e` | the real server on a real folder: every fixture found by its content, speech, photo search, rename and undo, Recycle Bin and undo, thumbnails, listens on 127.0.0.1 only; with the helpers, downloaded as a click does it |
 | `build`, `installed` | the installer; then on fresh Windows Server 2022 and 2025: install without admin rights, the same end-to-end tests, the real window used with keys, screenshots, no connection to another computer, dark mode, no WebView2, uninstall, install again |
-| `measure` | search speed on an invented library of 25,000 files; text readers compared |
+| `measure` (by hand only) | search speed on an invented library of 25,000 files; text readers compared |
 
 ### Text in pictures: PP-OCRv5 or Windows' own reader
 
@@ -101,6 +113,7 @@ Polish letters are its weak point.
 
 GitHub has only Windows Server. Not tested on a person's PC:
 
+- any of it on a physical PC with a person in front of it;
 - the SmartScreen warning and what antivirus programs say about the installer;
 - OneDrive: online-only files, "Documents" moved by OneDrive (the attribute check is tested with made-up attributes only);
 - several screens and screen scaling, a laptop's battery saver, sleep;
@@ -115,7 +128,7 @@ On Windows, Python 3.10 and Inno Setup 6:
 
 ```
 python -m pip install --no-deps --require-hashes -r requirements-win.lock.txt
-python tools/win_build.py fetch icon app installer
+python tools/win_build.py fetch icon app check installer
 ```
 
 `fetch` gets FFmpeg, PP-OCRv5 and the photo model's word list, each from a pinned address and checked by SHA-256. The icon has one source,

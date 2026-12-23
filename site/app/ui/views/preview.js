@@ -16,7 +16,7 @@ import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
 import { quickLookName } from '../keys.js';
-import { BIN, FILE_MANAGER } from '../words.js';
+import { BIN, FILE_MANAGER, shownPath } from '../words.js';
 
 export { moduleFor };
 
@@ -169,7 +169,7 @@ export function mount(ctx) {
       { label: 'Rename…', run: () => act(ctx, 'rename', [f.id], anchor), hidden: !caps.renameFiles },
       { label: 'Move…', icon: 'folder', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
       { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },
-      { label: 'Copy path', icon: 'copy', run: async () => { if (await copyText(f.path)) toast(ctx, 'Path copied'); }, hidden: !isMac },
+      { label: 'Copy path', icon: 'copy', run: async () => { if (await copyText(shownPath(f.path))) toast(ctx, 'Path copied'); }, hidden: !isMac },
       hasQ ? 'sep' : null,
       { label: 'Save search', icon: 'bookmark', run: () => act(ctx, 'saveSearch'), hidden: !hasQ },
       { label: 'Copy query', icon: 'copy', run: async () => { if (await copyText(store.get('q'))) toast(ctx, 'Query copied'); }, hidden: !hasQ },

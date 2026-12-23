@@ -15,3 +15,11 @@ export const WINDOWS = Object.freeze({
 });
 /** BIN follows "to": "Move to Trash", "Move to Recycle Bin". */
 export const { THIS_COMPUTER, FILE_MANAGER, BIN, THE_BIN, BLOCKED, TOO_HOT, SAVER, ONLINE_ONLY } = isWindows ? WINDOWS : MAC;
+
+/** A path as this computer writes it. The Windows program's index has /C:/Users/… and /UNC/server/share/… (mac/sift/win/wpath.py). */
+export function shownPath(path, windows = isWindows) {
+  const p = String(path ?? '');
+  if (!windows) return p;
+  if (/^\/[A-Za-z]:(\/|$)/.test(p)) return p.slice(1).replaceAll('/', '\\') + (p.length === 3 ? '\\' : '');
+  return p.startsWith('/UNC/') ? `\\\\${p.slice(5).replaceAll('/', '\\')}` : p;
+}

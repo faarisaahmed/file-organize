@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import threading
 import time
 import winreg
 from typing import Any, Callable, Optional
@@ -70,11 +71,16 @@ def _browser_instead(url: str, state: Any) -> None:
     signals.install(lambda: state.stop_event.set())
     state.request_quit = lambda: state.stop_event.set()
     state.show_window = lambda: open_browser(state.bootstrap_url())
-    open_browser(url)
-    _message("Sift's window needs Microsoft Edge WebView2, which this PC does not have. Sift works in your browser instead, and your files "
-             f"still stay on this PC.\n\nTo get the window, install WebView2 from Microsoft:\n{DOWNLOAD}\n\n"
-             "Press OK to end Sift when you are done.")
-    state.stop_event.set()
+
+    def talk() -> None:                                 # the reason comes before the browser, which would open on top of it
+        _message("Sift's window needs Microsoft Edge WebView2, which this PC does not have. Sift works in your browser instead, and your files "
+                 f"still stay on this PC.\n\nTo get the window, install WebView2 from Microsoft:\n{DOWNLOAD}\n\nPress OK to open Sift in your browser.")
+        open_browser(url)
+        _message("Sift is open in your browser.\n\nPress OK to end Sift when you are done.")
+        state.stop_event.set()
+
+    threading.Thread(target=talk, daemon=True).start()
+    state.stop_event.wait()                             # also set by Settings and the installer, whatever the message says
 
 
 def _own_webview(dropped_js: str) -> None:
@@ -122,6 +128,17 @@ def _own_webview(dropped_js: str) -> None:
         self.load_url(self.pywebview_window.real_url)
 
     ec.EdgeChrome.on_webview_ready = ready
+    make = ec.WebView2
+
+    def strict() -> Any:
+        view = make()
+
+        def placed(v: Any, _args: Any) -> None:         # pywebview has set its properties and has not started the web view yet
+            v.CreationProperties.AdditionalBrowserArguments = ARGS
+        view.ParentChanged += placed
+        return view
+
+    ec.WebView2 = strict
 
 
 class _Tray:
@@ -173,7 +190,7 @@ def run_window(url: str, state: Any) -> None:
         _browser_instead(url, state)
         return
     ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(APP_ID))
-    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = ARGS
+    os.environ.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)          # ours are given directly (_own_webview); this one is not always read
     import webview  # type: ignore
     window = webview.create_window("Sift", url, min_size=MIN_SIZE, text_select=True,
                                    background_color="#1c1c1e" if dark() else "#ffffff", **_geometry(state))

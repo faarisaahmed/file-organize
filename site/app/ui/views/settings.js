@@ -12,7 +12,7 @@ import { previewUndo } from './organize.js';
 import { sourcesFromInput, WINDOWS_TIP } from './welcome.js';
 import { isWindows } from '../keys.js';
 import * as install from '../install.js';
-import { isWindowsApp } from '../words.js';
+import { isWindowsApp, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
@@ -176,7 +176,7 @@ export function mount(ctx) {
       return h('li', { class: ['root-card', 'card', 'cont', `is-${r.state}`], 'data-root': String(r.id) },
         h('div', { class: 'root-head' }, h('span', { class: 'root-icon kind-tile s32 k-doc', 'aria-hidden': 'true' }, dom.icon('folder')),
           h('div', { class: 'root-main' }, h('p', { class: 'root-name' }, h('bdi', null, r.name), h('span', { class: ['state-chip', `is-${r.state}`, r.kind === 'snapshot' && 'is-snapshot'] }, st)),
-            h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, r.path) : null, r.path ? ' · ' : null, facts.join(' · '))),
+            h('p', { class: 'root-facts' }, r.path ? h('bdi', { class: 'root-path' }, shownPath(r.path)) : null, r.path ? ' · ' : null, facts.join(' · '))),
           actions),
         rules);
     };
@@ -410,7 +410,7 @@ export function mount(ctx) {
           dom.clear(locs);
           const rows = locationRows(rep.locations, isMac);
           if (rows.some((l) => l.bytes == null)) usageText(rows[0].bytes);     // one total on the panel, the newest
-          for (const l of rows) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, l.path), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
+          for (const l of rows) put(locs, h('li', { class: 'loc-row' }, h('span', { class: 'loc-label' }, l.label), h('bdi', { class: 'loc-path' }, shownPath(l.path)), h('span', { class: 'loc-size' }, l.bytes == null ? 'Included above' : F.bytes(l.bytes))));
           renderTech(tech, rep);
         } catch (e) { if (alive && !quiet(e)) { dom.clear(locs); put(locs, h('li', { class: 'is-error' }, errorText(e))); } }
       })();
@@ -490,7 +490,7 @@ export function mount(ctx) {
         ev.currentTarget.disabled = true;
         try {
           const r = await engine.exportIndex();
-          if (r && r.path) pushToast(store, `Saved the index to ${r.path}`);
+          if (r && r.path) pushToast(store, `Saved the index to ${shownPath(r.path)}`);
           else if (r && r.blobUrl) {
             const a = h('a', { href: r.blobUrl, download: r.name || 'sift-index.sqlite3', class: 'p12-offscreen' });
             put(document.body, a); a.click(); a.remove();
@@ -507,7 +507,7 @@ export function mount(ctx) {
       try {
         if (isMac) {
           const r = await engine.exportUserData({ save: true });
-          pushToast(store, r && r.path ? `Saved to ${r.path}` : 'Exported.');
+          pushToast(store, r && r.path ? `Saved to ${shownPath(r.path)}` : 'Exported.');
         } else {
           const doc = await engine.exportUserData();
           downloadBlob(doc, `Sift tags ${isoDay()}.sift.json`);

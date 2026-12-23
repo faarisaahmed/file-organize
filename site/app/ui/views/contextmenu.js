@@ -9,7 +9,7 @@ import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
 import { controller } from './preview/_search.js';
 import { quickLookName } from '../keys.js';
-import { BIN, FILE_MANAGER } from '../words.js';
+import { BIN, FILE_MANAGER, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Shift+F10', scope: 'list', label: 'File menu' }];
 
@@ -155,7 +155,7 @@ export function mount(ctx) {
       const files = await Promise.all(ids.map((id, i) => (paths[i] ? null : engine.getFile(id).catch(() => null))));
       paths = paths.map((p, i) => p || pathOf(files[i]));
     }
-    paths = paths.filter(Boolean);
+    paths = paths.filter(Boolean).map((p) => shownPath(p));
     if (paths.length && await copyText(paths.join('\n'))) say(paths.length === 1 ? 'Path copied' : `${ctx.fmt.count(paths.length)} paths copied`);
     else say("Couldn't copy the path.");
   }

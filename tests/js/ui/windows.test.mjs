@@ -124,3 +124,10 @@ test('look: Segoe UI before Helvetica, and the high contrast sheet comes last', 
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.equal(/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), false);
 });
+
+test('paths of the Windows program are shown the way Windows writes them', async () => {
+  const { shownPath } = await import('../../../site/app/ui/words.js');
+  for (const [p, want] of [['/C:/Users/me/a b.txt', 'C:\\Users\\me\\a b.txt'], ['/D:', 'D:\\'], ['/UNC/server/share/x', '\\\\server\\share\\x'],
+    ['C:\\Users\\me', 'C:\\Users\\me'], ['Documents/x', 'Documents/x'], ['', ''], [null, '']]) assert.equal(shownPath(p, true), want);
+  assert.equal(shownPath('/C:/x', false), '/C:/x');
+});
