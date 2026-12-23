@@ -340,5 +340,6 @@ test('a phone-sized window', async ({ page }) => {
   await banner(page).getByRole('button', { name: 'Review' }).click();
   await sheet(page).getByRole('button', { name: 'See what is skipped' }).click();
   await expect(row(page, 'data')).toBeVisible();
+  await expect(sheet(page).locator('.skips-headline')).toBeInViewport();       // from the end of one page to the top of the next
   expect(await page.evaluate(() => { const b = document.querySelector('.skips-sheet .sheet-body'); return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
 });

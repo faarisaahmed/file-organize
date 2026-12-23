@@ -300,7 +300,7 @@ export function mount(ctx) {
           room,
           h('ul', { class: 'skips-list', 'aria-label': `Folders in ${first.name}` }, more(list, p.folders.length, row, () => { all = true; redraw(draw); }),
             p.looseFiles ? h('li', { class: 'skips-row is-loose' }, h('span'), tile('doc', 'k-code'), h('span', { class: 'skips-name muted' }, 'Files directly in this folder'), h('span', { class: 'skips-count' }, plural(p.looseFiles, 'file'))) : null),
-          skipped ? h('p', { class: 'skips-note' }, dom.icon('check'), h('span', null, `${skipped} already: packages, build output and what .gitignore lists. `, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'skipped', onclick: () => { mode = 'review'; load(); } }, 'See what is skipped'))) : null);
+          skipped ? h('p', { class: 'skips-note' }, dom.icon('check'), h('span', null, `${skipped} already: packages, build output and what .gitignore lists. `, h('button', { type: 'button', class: 'link-btn', 'data-focus-key': 'skipped', onclick: () => turn('review') }, 'See what is skipped'))) : null);
         update();
       };
       redraw(draw);
@@ -410,13 +410,15 @@ export function mount(ctx) {
         dom.clear(frame.foot);
         frame.foot.dataset.mode = 'review';
         put(frame.foot, h('p', { class: 'sheet-footnote' }, 'Skipping only leaves files out of search. Your files are never touched.'),
-          h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { if (questionOf(now()) === 'large_folder') { mode = null; load(); } else leave(); } }, questionOf(r) === 'large_folder' ? 'Back' : 'Done')));
+          h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { if (questionOf(now()) === 'large_folder') turn(null); else leave(); } }, questionOf(r) === 'large_folder' ? 'Back' : 'Done')));
       }
     };
 
     // ----------------------------------------------------------- loading
     let mode = null;                             // 'review' = asked for while the large-folder question is open
     let run = 0;
+    /** From the question to the review and back: another page, so it starts at its top. */
+    const turn = (to) => { mode = to; frame.body.scrollTop = 0; load(); };
     const signature = (r) => (r ? `${questionOf(r)}|${r.state === 'scanning' ? 'scanning' : r.lastScanAt}` : '');
     let seen = signature(first);
     const load = async () => {
