@@ -1,6 +1,6 @@
 # Uses the program's window like a person would (UI Automation, real keys). pwsh -File gui.ps1 <action> <pid> [text]
 #   window <pid>            waits for the window and brings it to the front; prints its title and place
-#   press <pid> <regex>     presses the first enabled button with a matching name
+#   press <pid> <regex>     presses the first enabled button (or switch) with a matching name
 #   wait <pid> <regex>      waits until something with a matching name is in the window
 #   names <pid>             everything in the window that has a name
 #   keys <pid> <keys>       types (SendKeys: ^k is Ctrl+K, {ENTER} is Enter)
@@ -50,7 +50,7 @@ function Front($w) {
 # Everything in the window with its name, in one question to the program
 $Ask = [Windows.Automation.CacheRequest]::new()
 foreach ($p in $A::NameProperty, $A::ControlTypeProperty, $A::IsEnabledProperty) { $Ask.Add($p) }
-$Ask.Add([Windows.Automation.InvokePattern]::Pattern)
+$Ask.Add([Windows.Automation.InvokePattern]::Pattern); $Ask.Add([Windows.Automation.TogglePattern]::Pattern)
 function Things {
   $c = $Ask.Activate()
   try { @($w.FindAll('Descendants', $All) | ? { $_.Cached.Name }) } catch { Start-Sleep 1; @() } finally { $c.Dispose() }     # the web view is still starting
@@ -67,6 +67,7 @@ switch ($Action) {
         if ($Action -eq 'wait') { "there: $($e.Cached.Name)"; exit 0 }
         $p = $null
         if ($e.Cached.IsEnabled -and $e.TryGetCachedPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); "pressed: $($e.Cached.Name)"; exit 0 }
+        if ($e.Cached.IsEnabled -and $e.TryGetCachedPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle(); "switched: $($e.Cached.Name)"; exit 0 }
         "seen, not pressed: $($e.Cached.ControlType.ProgrammaticName) $($e.Cached.Name) enabled $($e.Cached.IsEnabled)"
       }
       Start-Sleep -Milliseconds 500

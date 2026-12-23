@@ -176,6 +176,9 @@ def test_window_like_a_person():
         print("window:", gui("window", p.pid, seconds=90), round(time.monotonic() - t0, 1), "s")
         gui("wait", p.pid, "^Start$", 30)
         shot("1-welcome", p.pid)
+        gui("press", p.pid, "^Also understand")                         # off: no helper is downloaded, so there may be no connection at all
+        time.sleep(0.5)
+        shot("1-welcome-no-helpers", p.pid)
         gui("press", p.pid, "^Start$")
         time.sleep(3)
         shot("2-after-start", p.pid)
@@ -196,7 +199,10 @@ def test_window_like_a_person():
             shot(f"{i}-search-{q.replace(' ', '-')}", p.pid)
             names = gui("names", p.pid, check=False)
             assert re.search({"wifi password": "IMG_4821", "total vat": "scan0007", "quota exceeded": "Screenshot 2024-05-01"}[q], names)
-        gui("keys", p.pid, "{DOWN}+{F10}")
+        gui("keys", p.pid, "{ENTER}")                                   # closes the suggestions
+        time.sleep(1)
+        gui("keys", p.pid, "{DOWN}")
+        gui("keys", p.pid, "+{F10}")
         time.sleep(1)
         names = gui("names", p.pid, check=False)
         shot("7-menu", p.pid)
