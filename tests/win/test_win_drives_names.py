@@ -147,7 +147,7 @@ def drive(tmp_path):
     print("device:", dev)
 
     def again() -> None:
-        _diskpart(tmp_path, f'select vdisk file="{vhd}"', "detach vdisk", "attach vdisk")
+        _diskpart(tmp_path, f'select vdisk file="{vhd}"', "attach vdisk", "select partition 1", f"assign letter={letter} noerr")
         end = time.monotonic() + 20
         while not os.path.isdir(f"{letter}:\\") and time.monotonic() < end:
             time.sleep(0.2)
@@ -172,6 +172,7 @@ def eject(dev: str) -> tuple[int, int, str]:
 
 def test_a_watched_drive_can_be_ejected_and_is_watched_again(drive, monkeypatch):
     from sift.pipeline import watch
+    from sift.win import eject as bell
     from sift.win.watcher import Emitter
     letter, dev, again = drive
     root = f"/{letter}:/Library"
@@ -181,6 +182,9 @@ def test_a_watched_drive_can_be_ejected_and_is_watched_again(drive, monkeypatch)
     w = watch.DirtyDirWatcher(lambda rid, dirs: seen.append(set(dirs)), quiet_s=0.2, max_wait_s=1.0)
     w.start()
     try:
+        with monkeypatch.context() as m:                                              # what the bell is for: a plain watch blocks the drive
+            m.setattr(bell, "on_remove", lambda h, fn: None)
+            assert w.watch(1, root) and eject(dev)[0] != 0 and w.watching() == [1]
         assert w.watch(1, root) and w.watching() == [1] and not w.lost(1)
         with open(f"{letter}:\\Library\\held.txt", "w"):                              # the test itself can tell "in use"
             assert eject(dev)[0] != 0
