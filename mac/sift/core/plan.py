@@ -130,15 +130,19 @@ def plan_files(ids: list[int]) -> tuple[str, list]:
     return f"SELECT {_file_select()} FROM files f WHERE f.id IN ({_qs(len(ids))})", list(ids)
 
 
+ASK_CHARS = 8000        # a shorter text is read at once: the question below goes through the word's whole list, once per column
+
+
 def _holds(i: int) -> str:
-    """Has the MATCH a word in column i of this row? bm25 with weight 0 everywhere else: 0 exactly when it has none.
-    It reads the positions in the index, while snippet() and highlight() read the whole text of the column."""
-    return f"bm25(fts_docs, {', '.join('1' if k == i else '0' for k in range(len(FTS_COLUMNS)))}) <> 0"
+    """False: a long text without a word of the MATCH in column i of this row. bm25 with weight 0 everywhere else is 0
+    exactly then. It reads the positions in the index, while snippet() and highlight() read the whole text of the column."""
+    return (f"(length(fts_docs.{FTS_COLUMNS[i]}) < {ASK_CHARS} OR "
+            f"bm25(fts_docs, {', '.join('1' if k == i else '0' for k in range(len(FTS_COLUMNS)))}) <> 0)")
 
 
 def plan_decorate(cq: Any, ids: list[int], seg_cols: dict, shared: Optional[dict] = None, long: int = 0) -> tuple[str, list]:
     """files columns + per FTS column highlight (short) / snippet (long) + full highlight for content/ocr/
-    transcript of the ids whose seg_cols contain that column ('symbol' counts for content). A long column is NULL when
+    transcript of the ids whose seg_cols contain that column ('symbol' counts for content). A long text is NULL when
     it holds no word of the query, and hl_<col> when full_<col> says it all: a text can be a whole book. With long > 0,
     full_<col> of a text longer than that is only an opening marker: plan_first_marks then finds the place."""
     m = _get(cq, "match")
