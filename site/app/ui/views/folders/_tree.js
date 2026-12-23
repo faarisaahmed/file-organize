@@ -57,7 +57,7 @@ export function folderTree(ctx, opts) {
       n.kids = l.folders.map((f) => {
         const key = nodeKey(n.rootId, f.rel);
         const c = nodes.get(key) || { key, rootId: n.rootId, rel: f.rel, isRoot: false, open: false, kids: null, limit: LEVEL_ROWS };
-        Object.assign(c, { name: f.name, total: f.total, project: f.project || null, hasFolders: f.hasFolders, level: n.level + 1, parent: n.key });
+        Object.assign(c, { name: f.name, total: f.total, project: f.project || null, hasFolders: f.hasFolders ?? c.hasFolders ?? null, level: n.level + 1, parent: n.key });
         nodes.set(key, c);
         return key;
       });
@@ -267,6 +267,13 @@ export function folderTree(ctx, opts) {
     reveal, refresh, paint,
     syncRoots: () => { syncRoots(); render(); },
     focus: () => { const r = rowOf(focusKey) || el.querySelector('.ft-row[data-key]'); if (r) focusRow(r); return Boolean(r); },
+    /** The folder view read this folder: an empty one needs no arrow. */
+    learn(rootId, rel, hasFolders) {
+      const n = nodes.get(nodeKey(rootId, rel));
+      if (!n || n.isRoot || n.hasFolders === hasFolders || n.kids) return;
+      n.hasFolders = hasFolders;
+      render();
+    },
     /** The row of the folder above, for a folder that is not in the tree (made just now). */
     async added(rootId, rel) {
       const up = nodes.get(nodeKey(rootId, dirOf(rel)));

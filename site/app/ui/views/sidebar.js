@@ -219,6 +219,7 @@ export function mount(ctx) {
     return n && { tone: n.tone, title: n.text, icon: n.tone === 'busy' ? null : r.state === 'offline' ? 'offline' : 'warning' };
   };
   let treeTimer = null;
+  let treeAt = 0;
   let treeStarted = false;
   function startTree() {
     if (!tree || treeStarted || collapsed().has('folders') || !shownRoots(store.get('roots')).length) return;
@@ -602,10 +603,14 @@ export function mount(ctx) {
     store.on('folder', (v, old) => {
       if (!tree) return;
       tree.paint();
+      if (v && v.listing) tree.learn(v.rootId, v.rel, v.listing.folders.length > 0);
       if (v && !(old && nodeKey(v.rootId, v.rel) === nodeKey(old.rootId, old.rel)) && treeStarted) tree.reveal(v.rootId, v.rel).catch(() => {});
     }),
-    // files or folders changed: the open levels follow, at most every second and a half
-    store.on('libraryTick', () => { if (tree && treeStarted && !treeTimer) treeTimer = setTimeout(() => { treeTimer = null; tree.refresh().catch(() => {}); }, 1500); }),
+    // files or folders changed: the open levels follow at once, then at most every second and a half
+    store.on('libraryTick', () => {
+      if (!tree || !treeStarted || treeTimer) return;
+      treeTimer = setTimeout(() => { treeTimer = null; treeAt = Date.now(); tree.refresh().catch(() => {}); }, Math.max(150, treeAt + 1500 - Date.now()));
+    }),
   ];
   if (tree) {
     offs.push(dropTargets(ctx, tree.el, (t) => {

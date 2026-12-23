@@ -129,7 +129,7 @@ button.fb-crumb:hover { background: var(--bg-hover); color: var(--text); }
 .fp-status:empty { display: none; }
 
 /* ---------------------------------------------------------------- auto-sort rules */
-.rule-list { margin: 0; padding: 0; list-style: none; border-radius: var(--r-l); background: var(--bg-sunk); }
+.rule-list { margin: var(--s3) 0 0; padding: 0; list-style: none; border-radius: var(--r-l); background: var(--bg-sunk); }
 .rule { position: relative; display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); }
 .rule + .rule::before { content: ""; position: absolute; top: 0; right: 0; left: 56px; height: .5px; background: var(--line); }
 .rule .switch { flex: none; }

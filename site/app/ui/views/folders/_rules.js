@@ -11,9 +11,9 @@ import { folderPicker } from './_pick.js';
 const TAGS_SHOWN = 12;
 const DATED = [[null, 'No subfolders'], ['{yyyy}', 'By year'], ['{yyyy}/{mm}', 'By month']];
 const STARTERS = [
-  { name: 'Photos by month', icon: 'photo', text: 'Photos into folders like 2026/08', match: { kinds: ['photos'] }, template: '{yyyy}/{mm}' },
-  { name: 'Old files away', icon: 'archive', text: 'Everything older than a year into one folder', match: { olderThanDays: 365 } },
-  { name: 'Documents in one place', icon: 'doc', text: 'All documents into a folder you choose', match: { kinds: ['documents'] } },
+  { name: 'Photos by month', icon: 'photo', text: 'Photos into folders like 2026/08', home: /^(pictures|photos|images)$/i, match: { kinds: ['photos'] }, template: '{yyyy}/{mm}' },
+  { name: 'Old files away', icon: 'archive', text: 'Everything older than a year into one folder', home: /^archives?$/i, match: { olderThanDays: 365 } },
+  { name: 'Documents in one place', icon: 'doc', text: 'All documents into a folder you choose', home: /^documents?$/i, match: { kinds: ['documents'] } },
 ];
 
 export function bindRules(ctx, host) {
@@ -51,7 +51,7 @@ export function bindRules(ctx, host) {
       } else {
         put(frame.body, h('div', { class: 'rule-starters' }, STARTERS.map((s) => {
           const b = h('button', { type: 'button', class: 'rule-starter' }, icon(s.icon), h('span', { class: 'rule-text' }, h('span', { class: 'rule-name' }, s.name), h('span', { class: 'rule-what' }, s.text)), icon('chevron-right'));
-          b.addEventListener('click', () => edit({ name: s.name, match: s.match, template: s.template || null }));
+          b.addEventListener('click', () => start(s));
           return b;
         })));
       }
@@ -62,6 +62,19 @@ export function bindRules(ctx, host) {
         h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary', 'data-primary': '', disabled: !on, onclick: preview }, 'Preview')));
       const at = focus && frame.box.querySelector(focus);
       if (at) at.focus({ preventScroll: true });
+    }
+
+    /** A starter opens with the folder such files usually live in, when the only added folder has one. */
+    async function start(s) {
+      if (busy) return;
+      busy = true;
+      const only = roots().length === 1 ? roots()[0].id : null;
+      let dest = null;
+      try {
+        const f = only && (await engine.browseFolder(only, '')).folders.find((x) => s.home.test(x.name));
+        if (f) dest = { rootId: only, rel: f.rel };
+      } catch { /* the user picks the folder */ } finally { busy = false; }
+      if (alive) edit({ name: s.name, match: s.match, template: s.template || null, dest });
     }
 
     function ruleRow(r, i) {
@@ -99,7 +112,7 @@ export function bindRules(ctx, host) {
         const plan = await engine.planOrganize(req);
         if (!alive) return;
         if (plan.totals && plan.totals.count) { store.set({ popover: null, sheet: 'organize', sheetArgs: { plan, req } }); return; }
-        const why = (plan.warnings || []).map((w) => w.message).filter(Boolean);
+        const why = (plan.warnings || []).filter((w) => w.code !== 'demo').map((w) => w.message).filter(Boolean);
         say(['Nothing to sort: the files that fit are in their folders already.', ...why].join(' '), why.length ? 'warn' : 'ok');
       } catch (e) { if (alive && !quiet(e)) say(errorText(e), 'error'); } finally {
         busy = false;
@@ -141,7 +154,7 @@ export function bindRules(ctx, host) {
       picks.push(dest);
       const destText = h('p', { class: 'move-dest' });
       const seg = h('div', { class: 'seg rule-dated', role: 'group', 'aria-label': 'Subfolders by date' }, DATED.map(([v, label]) => {
-        const b = h('button', { type: 'button', 'aria-pressed': String(d.template === v) }, label);
+        const b = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(d.template === v) }, label);
         b.addEventListener('click', () => { d.template = v; for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b)); check(); });
         return b;
       }));
@@ -178,7 +191,8 @@ export function bindRules(ctx, host) {
         const missing = !Object.keys(r.match).length ? 'Choose which files: a type, a tag or an age.' : !r.dest ? 'Choose where the files go.'
           : !r.dest.rel && !r.template ? 'Choose a folder inside, or subfolders by date.' : ruleProblem(r) ? `This rule can’t be saved: ${ruleProblem(r)}.` : '';
         saveBtn.disabled = Boolean(missing);
-        say(missing);
+        // what is in a folder below the destination stays there (core/folders.js pickMoves): with the added folder itself that is nearly all
+        say(missing || (!r.dest.rel && !r.from ? `Sorts only files that lie loose in “${placeWords(r.dest, roots())}”. What is in a folder stays there.` : ''));
       }
       name.addEventListener('input', check);
       saveBtn.addEventListener('click', async () => {

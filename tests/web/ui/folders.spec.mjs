@@ -94,7 +94,7 @@ test('folder view: tiles, crumbs, the enclosing folder, back, and the whole fold
   await expect(page.locator('#results-list .tile')).toHaveCount(2);
   await expect(page.locator('#view-folders').getByRole('button', { name: 'All inside' })).toHaveAttribute('aria-pressed', 'true');
   await expect(tile(page, '2026')).toHaveCount(0);
-  await page.locator('#view-folders').getByRole('button', { name: 'This folder' }).click();
+  await page.locator('#view-folders').getByRole('button', { name: 'This folder', exact: true }).click();
   await tile(page, '2026').click();
   await expect(crumbs(page)).toHaveText(['u', 'Pictures', '2026']);
   await expect(treeRow(page, '2026')).toHaveAttribute('aria-current', 'page');            // the tree opened the way
@@ -282,6 +282,12 @@ test('auto-sort: make a rule, keep it, preview what it moves, and sort', async (
   await page.getByRole('menuitem', { name: 'Delete' }).click();
   await expect(sheet.locator('.rule')).toHaveCount(0);
   await expect(sheet.locator('.rule-starter')).toHaveCount(3);
+  // a starter knows the folder such files live in
+  await sheet.locator('.rule-starter').first().click();
+  await expect(sheet.locator('.move-dest')).toHaveText('To: u / Pictures / 2026 / 08');
+  await expect(sheet.locator('.sheet-status')).toBeEmpty();
+  await sheet.getByRole('treeitem', { name: /^u,/ }).click();
+  await expect(sheet.locator('.sheet-status')).toContainText('Sorts only files that lie loose in “u”');
   expect(app.errors).toEqual([]);
 });
 

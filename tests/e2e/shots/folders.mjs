@@ -65,7 +65,7 @@ export async function run(t) {
     await page.mouse.move(a.x + 76, a.y + 70, { steps: 4 });
     await page.mouse.move(b.x + 70, b.y + 14, { steps: 8 });
     await page.mouse.move(b.x + 72, b.y + 14);
-    await page.waitForTimeout(250);
+    await page.locator('#view-sidebar .ft-row.is-drop').waitFor({ timeout: 3000 }).catch(() => t.log('no drop mark'));
     await t.shoot('folder-drag', { themes: ['light'] });
     await page.mouse.up();
     await page.locator('.toast').first().waitFor({ timeout: 8000 });
@@ -113,6 +113,7 @@ export async function run(t) {
     await quiet();
   });
   await t.step('search inside', async () => {
+    await quiet();
     await open(withFolders);
     await page.fill('#search-input', 'the');
     await page.press('#search-input', 'Enter');

@@ -45,8 +45,8 @@ export function mount(ctx) {
   const upBtn = h('button', { type: 'button', class: 'icon-btn fb-up', 'aria-label': 'Enclosing folder', title: `Enclosing folder (${keys.isMac ? '⌘↑' : 'Ctrl ↑'})` }, icon('chevron-up'));
   const crumbs = h('ol', { class: 'fb-crumbs' });
   const nav = h('nav', { class: 'fb-path', 'aria-label': 'Folder path' }, crumbs);
-  const hereBtn = h('button', { type: 'button', 'aria-pressed': 'true' }, 'This folder');
-  const allBtn = h('button', { type: 'button', 'aria-pressed': 'false' }, 'All inside');
+  const hereBtn = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'true' }, 'This folder');
+  const allBtn = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'false' }, 'All inside');
   const seg = h('div', { class: 'seg fb-deep', role: 'group', 'aria-label': 'Which files' }, hereBtn, allBtn);
   const newBtn = h('button', { type: 'button', class: 'icon-btn fb-new', 'aria-label': 'New folder', title: 'New folder (N)' }, icon('folder-plus'));
   const moreBtn = h('button', { type: 'button', class: 'icon-btn fb-more', 'aria-label': 'More for this folder', title: 'More', 'aria-haspopup': 'menu' }, icon('more'));
@@ -63,7 +63,7 @@ export function mount(ctx) {
     const f = store.get('folder');
     if (!f || !f.rel) return false;
     const from = f.rel;
-    visit({ rootId: f.rootId, rel: dirOf(f.rel) }).then(() => { if (bar.contains(document.activeElement) || document.activeElement === document.body) focusTile(from); });
+    visit({ rootId: f.rootId, rel: dirOf(f.rel) }).then(() => { const at = document.activeElement; if (at === document.body || bar.contains(at) || lead.contains(at)) focusTile(from); });
     return true;
   }
 

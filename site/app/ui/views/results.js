@@ -456,7 +456,8 @@ export function mount(ctx) {
 
   function countText(res) {
     if (!res) return '';
-    if (!res.total) return 'No files';
+    const f = store.get('folder');
+    if (!res.total) return res.folder && f && f.listing && f.listing.folders.length ? '' : 'No files';      // its folders are there to see
     return res.tier === 'closest' ? fmt.plural(res.total, 'close match', 'close matches') : fmt.plural(res.total, 'file');
   }
 

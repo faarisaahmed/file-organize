@@ -71,7 +71,8 @@ export function dropTargets(ctx, box, targetOf) {
     ev.dataTransfer.dropEffect = why ? 'none' : 'move';
     if (!why) ev.preventDefault();
   };
-  const onLeave = (ev) => { if (!ev.relatedTarget || !box.contains(ev.relatedTarget)) leave(); };
+  // the event may not say where the pointer went (relatedTarget is null at the edge of the window, and in some browsers always)
+  const onLeave = (ev) => { const to = ev.relatedTarget || document.elementFromPoint(ev.clientX, ev.clientY); if (!to || !box.contains(to)) leave(); };
   const onDrop = (ev) => {
     const files = held;
     const t = files && targetOf(ev.target);
