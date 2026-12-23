@@ -12,6 +12,7 @@ import { place, menu, filetypes, constants, act } from './preview/_common.js';
 import { isMac } from '../keys.js';
 import { waitingOnModel, helperWord } from '../waiting.js';
 import { SAVER, THIS_COMPUTER, TOO_HOT } from '../words.js';
+import { questionOf } from './skips.js';
 
 export const KEYS = [
   { combo: 'Mod+K', scope: 'global', label: 'Focus search' },
@@ -97,6 +98,7 @@ export function statusPill(queue, roots, engineKind, fmt, nowMs = Date.now(), up
   const getting = Object.entries(waitingOnModel(queue, models))
     .find(([, id]) => (models || []).some((m) => m && m.id === id && ['downloading', 'verifying', 'preparing'].includes(m.state)));
   if (getting) return { text: `Getting the ${helperWord(getting[0])} helper`, tone: 'busy', title: 'Sift reads the waiting files after that' };
+  if ((roots || []).some((r) => questionOf(r) === 'large_folder')) return { text: 'Waiting for your OK', tone: 'warn', title: 'Sift waits before it reads a very large folder' };
   const failed = (queue && queue.failed) || 0;
   if (failed) return { text: `Up to date · ${fmt.count(failed)} couldn't be read`, tone: 'idle', title: 'Open Activity to see why' };
   if (nowMs - upToDateAt < 10000) return { text: 'Up to date', tone: 'ok', title: 'Everything is searchable' };

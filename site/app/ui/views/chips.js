@@ -1,5 +1,5 @@
 // View 'chips': the left half of the filter bar (docs/V2-PLAN.md §3.5.5; docs/SPEC.md §3.3). Owner: W2-SEARCH (was P11).
-//   Type ▾ · Date ▾ · Folder ▾ · Tag ▾ · Starred · ⋯ (Size, Language, Found in)   then up to three suggestions
+//   Type ▾ · Date ▾ · Folder ▾ · Project ▾ (code folders only) · Tag ▾ · Starred · ⋯ (Size, Language, Found in)   then up to three suggestions
 // Each button opens a short menu (store.popover kind 'filterbar', args.menu) with counts from facets(q), on Home from
 // home(). A choice becomes a pill in the search field: pills are the only filter state, the buttons just mirror them
 // ("Type: PDFs ×"). What cannot narrow the list is never offered: an option every file has, or none, a kind group and
@@ -10,6 +10,7 @@
 import { controller } from './preview/_search.js';
 import { kindWordGroup, quoteValue, composeQ, SCOPES, plainWords } from './preview/_query.js';
 import { place, filetypes } from './preview/_common.js';
+import { projectsOf, isProjectPill, projectMenu } from './skips/_projects.js';
 import { shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'F', scope: 'list', label: 'More filters' }];
@@ -207,7 +208,9 @@ export function mount(ctx) {
   /** Index of the pill that says the same as `raw`, or -1. */
   const pillOf = (raw) => { const c = canonRaw(raw, typeAliases); return pills().findIndex((p) => canonRaw(p.raw, typeAliases) === c); };
   const isOn = (raw) => pillOf(raw) >= 0;
-  const pillIndex = (family) => pills().findIndex((p) => familyOf(p) === family && !p.negated);
+  const projects = () => projectsOf(store.get('roots'), store.get('skips'));
+  /** A project is searched by its folder (in:…): its pill belongs to "Project", every other in: to "Folder". */
+  const pillIndex = (family, list = projects()) => pills().findIndex((p) => !p.negated && (familyOf(p) === 'folder' && isProjectPill(p, list) ? 'project' : familyOf(p)) === family);
   const homeMode = () => !String(store.get('q') || '').trim() && !store.get('result');
 
   /** The whole library, from home(). */
@@ -252,6 +255,8 @@ export function mount(ctx) {
     add('type', 'Type', 'type', opts.length > 0 || (src.kinds || []).some((k) => k.value === 'documents'));
     add('date', 'Date', 'date', src.dates ? has(src.dates) : true);
     add('folder', 'Folder', 'folder', src.folders ? has(src.folders) : true);
+    const code = (src.kinds || []).find((k) => k.value === 'code');
+    add('project', 'Project', 'project', projects().length > 0 && Boolean(code && code.count) && (homeMode() || src.total > 1));
     add('tag', 'Tag', 'tag', has(src.tags));
     const star = pillIndex('starred');
     if (star >= 0 || (starredInLibrary() && (homeMode() || src.total > 1))) buttons.push({ id: 'starred', label: 'Starred', i: star, active: star >= 0, toggle: true });
@@ -312,7 +317,7 @@ export function mount(ctx) {
     x.addEventListener('click', () => { focusAfter = b.id; ctl.removePill(pillIndex(FAMILY[b.id])); });
     return h('span', { class: 'chip on fb-btn fb-on', 'data-fb-active': b.id }, open, x);
   }
-  const FAMILY = { type: 'type', date: 'date', folder: 'folder', tag: 'tag' };
+  const FAMILY = { type: 'type', date: 'date', folder: 'folder', project: 'project', tag: 'tag' };
   let focusAfter = null;
 
   function chip(c, i) {
@@ -356,7 +361,8 @@ export function mount(ctx) {
     dismiss();
     const at = pillOf(o.raw);
     if (on && at >= 0) { ctl.removePill(at); return; }
-    const i = id === 'tag' ? -1 : pillIndex(id);
+    // one place at a time: a project replaces the folder filter and the other way round
+    const i = id === 'tag' ? -1 : [id, { folder: 'project', project: 'folder' }[id]].map((f) => (f ? pillIndex(f) : -1)).find((k) => k >= 0) ?? -1;
     if (i >= 0) ctl.replacePill(i, o.raw, o.label); else ctl.addFilter(o.raw, o.label);
   }
 
@@ -464,6 +470,11 @@ export function mount(ctx) {
         hasWords ? null : h('p', { class: 'muted mf-note' }, 'Type a word first. This chooses where Sift looks for it.')));
   }
 
+  function projectList(moved) {
+    const at = [pillIndex('project'), pillIndex('folder')];
+    return projectMenu(ctx, { projects: projects(), pills: pills().filter((p, k) => !at.includes(k)), text: store.get('text'), isOn, choose: (o, on) => choose('project', o, on), moved });
+  }
+
   async function renderPop() {
     const p = store.get('popover');
     closePop();
@@ -471,15 +482,16 @@ export function mount(ctx) {
     const id = (p.args && p.args.menu) || 'more';
     const my = ++seq;
     openId = id;
-    const el = id === 'more' ? morePanel() : h('div', { class: 'menu p11-pop fb-menu', role: 'menu', 'aria-label': id[0].toUpperCase() + id.slice(1) });
-    if (id !== 'more') fillMenu(el, id, source());
+    const own = id === 'more' || id === 'project';                                 // these fill themselves
+    const el = id === 'more' ? morePanel() : id === 'project' ? projectList(() => place(el, p.anchor)) : h('div', { class: 'menu p11-pop fb-menu', role: 'menu', 'aria-label': id[0].toUpperCase() + id.slice(1) });
+    if (!own) fillMenu(el, id, source());
     pop = el;
     el.addEventListener('keydown', onMenuKey);
     document.body.appendChild(el);
     place(el, p.anchor);
     markOpen();
     focusFirst(el);
-    if (id === 'more') return;
+    if (own) return;
     const { src, q } = await sourceFor(id);
     if (my !== seq || pop !== el) return;
     const refresh = (x) => { fillMenu(el, id, x); place(el, p.anchor); };
@@ -527,7 +539,7 @@ export function mount(ctx) {
   document.addEventListener('mousedown', onDocDown, true);
 
   const offs = [
-    ...['facets', 'result', 'pills', 'q', 'home', 'roots'].map((k) => store.on(k, () => {
+    ...['facets', 'result', 'pills', 'q', 'home', 'roots', 'skips'].map((k) => store.on(k, () => {
       render();
       if (focusAfter) { const el = row.querySelector(`[data-fb="${focusAfter}"]`); focusAfter = null; if (el) el.focus({ preventScroll: true }); }
     })),

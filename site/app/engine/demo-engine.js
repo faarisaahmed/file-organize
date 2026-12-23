@@ -372,6 +372,9 @@ function joinSegments(parts, extra, sep = '\n') {
 
 const FRAME_Y = { top: 0.075, mid: 0.44, low: 0.82 };
 
+/** Code folders of the sample library that count as projects: [kind, branch]. */
+const SAMPLE_PROJECTS = { 'Code/billing': ['python', 'main'], 'Code/kestrel': ['node', 'main'], 'Code/quota': ['go', null], 'Code/fuzzy': ['rust', 'main'], 'Code/ios': ['swift', null], 'Code/web': ['node', null] };
+
 function buildFile(s, id, now, rootName, relToId) {
   const name = s.rel.split('/').pop();
   const folderRel = s.rel.includes('/') ? s.rel.slice(0, s.rel.lastIndexOf('/')) : '';
@@ -1039,7 +1042,7 @@ export class DemoEngine {
     const tops = this._topFolders(files);
     return { rootId: r.id, scannedAt: r.lastScanAt || null, respectGitignore: (r.settings || {}).respectGitignore !== false,
       included: { files: files.length, namesOnly: 0 }, skipped: zero, byReason: [], topSkipped: [],
-      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [], ...clone(((this.state.scans || {})[r.id] || {}).summary || {}) };
+      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: this._projects(files), ...clone(((this.state.scans || {})[r.id] || {}).summary || {}) };
   }
 
   async scanPreview(rootId) {
@@ -1050,6 +1053,14 @@ export class DemoEngine {
     return { rootId: r.id, needsConfirm: Boolean(r.attention && r.attention.reason === 'large_folder'), scannedAt: r.lastScanAt || null,
       files: files.length, looseFiles: files.length - folders.reduce((n, t) => n + t.files, 0), threshold: 50000, maxFiles: null,
       skipped: { files: 0, folders: 0, uncounted: 0 }, folders, ...clone(((this.state.scans || {})[r.id] || {}).preview || {}) };
+  }
+
+  /** The sample code folders, as the scan of a real library would list them (contract.js CodeProject). */
+  _projects(files) {
+    return Object.entries(SAMPLE_PROJECTS).map(([root, [kind, branch]]) => {
+      const inside = files.filter((f) => f.relPath.startsWith(`${root}/`));
+      return { root, name: root.slice(root.lastIndexOf('/') + 1), kind, kinds: [kind], branch, parent: null, files: inside.length, langs: [...new Set(inside.map((f) => f.lang).filter(Boolean))].slice(0, 3) };
+    }).filter((p) => p.files).sort((a, b) => b.files - a.files || (a.root < b.root ? -1 : 1));
   }
 
   _topFolders(files) {

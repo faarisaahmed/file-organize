@@ -15,6 +15,7 @@ import { seek } from './preview/_media.js';
 import { refreshHome, homeReadAt, queueIdle, isScanning, modelsMoving, firstRunStages, firstRunCounts, examplesVisible, searchCount, EXAMPLE_SEARCHES } from '../homedata.js';
 import { addSources, addedText, failedText, saidByDemo, sourcesFromInput } from './welcome.js';
 import { shownPath } from '../words.js';
+import { questionOf } from './skips.js';
 
 export const KEYS = [];
 
@@ -644,14 +645,14 @@ export function mount(ctx) {
     const roots = (store.get('roots') || []).filter((r) => r && r.state !== 'removed');
     const c = caps();
     const canAdd = Boolean(c.nativeFolderDialog || c.directoryPicker || c.fileInput);
-    folders.set([roots.map((r) => [r.id, r.name, r.state, r.fileCount, r.path]), canAdd], roots.length ? (body) => {
+    folders.set([roots.map((r) => [r.id, r.name, r.state, r.fileCount, r.path, questionOf(r)]), canAdd], roots.length ? (body) => {
       const state = { scanning: 'Finding files…', needs_permission: 'Needs permission', needs_attention: 'Needs a look', offline: 'Not connected' };
       body.appendChild(h('div', { class: 'folder-cards', role: 'list' }, roots.map((r) => {
         const trouble = r.state === 'needs_permission' || r.state === 'needs_attention';
         const q = `in:"${shownPath(r.path || r.name).replace(/"/g, '')}"`;
         return h('div', { role: 'listitem' }, h('button', { type: 'button', class: ['hfolder', `is-${r.state}`], 'data-root': String(r.id), title: shownPath(r.path || r.name),
-          onclick: () => (trouble ? act(ctx, 'openSheet', 'settings', { section: 'sources' }) : run(q)) },
-        icon('folder'), h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, r.name), h('span', { class: 'hfolder-sub' }, state[r.state] || fmt.plural(r.fileCount || 0, 'file')))));
+          onclick: () => (questionOf(r) ? store.set({ sheet: 'skips', sheetArgs: { rootId: r.id } }) : trouble ? act(ctx, 'openSheet', 'settings', { section: 'sources' }) : run(q)) },
+        icon('folder'), h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, r.name), h('span', { class: 'hfolder-sub' }, (questionOf(r) && 'Waiting for your OK') || state[r.state] || fmt.plural(r.fileCount || 0, 'file')))));
       }), canAdd ? h('div', { role: 'listitem' }, h('button', { type: 'button', class: 'hfolder is-add', onclick: addFolder }, icon('folder-plus'),
         h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, 'Add folder'), h('span', { class: 'hfolder-sub' }, 'or drop one anywhere')))) : null));
     } : null);

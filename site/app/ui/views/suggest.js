@@ -17,6 +17,7 @@ import { iconOf, tintOf, langName } from '../kinds.js';
 import { isMac } from '../keys.js';
 import * as install from '../install.js';
 import { shownPath } from '../words.js';
+import { projectsOf } from './skips/_projects.js';
 
 export const KEYS = [];
 
@@ -259,7 +260,8 @@ export function mount(ctx) {
     const home = store.get('home') || {};
     const pills = store.get('pills') || [];
     const seen = new Set();
-    const all = [...rootFolders(), ...((store.get('facets') || {}).folders || []), ...folders].filter((f) => !seen.has(fold(f.label)) && seen.add(fold(f.label)));
+    const all = [...rootFolders(), ...((store.get('facets') || {}).folders || []), ...folders,
+      ...projectsOf(store.get('roots'), store.get('skips')).map((p) => ({ label: p.name, raw: p.raw }))].filter((f) => !seen.has(fold(f.label)) && seen.add(fold(f.label)));
     const has = home.kinds ? new Map(home.kinds.map((k) => [k.raw, k.count])) : null;
     return filterSuggestions(text, { pills, tags, folders: all.map((f) => ({ label: f.label, raw: f.raw })), langs: home.langs, exts })
       .filter((f) => !(has && f.group === 'type' && has.get(f.raw) === 0))

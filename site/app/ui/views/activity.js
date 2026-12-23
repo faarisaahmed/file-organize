@@ -223,7 +223,11 @@ export function mount(ctx) {
       const found = scanning.reduce((s, x) => s + (x.found || 0), 0);
       const files = (q.coverage && q.coverage.files) || 0;
       const left = scanning.reduce((s, x) => { for (const k of Object.keys(s)) s[k] += (x.skipped && x.skipped[k]) || 0; return s; }, { files: 0, folders: 0, uncounted: 0 });
-      const leftText = skipText(left);
+      const why = scanning.reduce((m, x) => {
+        for (const [k, v] of Object.entries(x.byReason || {})) { const t = m[k] || (m[k] = { files: 0, folders: 0, uncounted: 0 }); for (const n of Object.keys(t)) t[n] += v[n] || 0; }
+        return m;
+      }, {});
+      const leftText = skipText(left, { byReason: why });
       put(rows, scanning.length
         ? row({ key: 'names', icon: 'folder', tint: 'k-code', label: 'Names and dates', count: `Finding files… ${F.count(found)}`, g: glyph('run', 0.5), bar: null, extra: leftText ? note(leftText) : null })
         : row({ key: 'names', icon: 'folder', tint: 'k-code', label: 'Names and dates', count: plural(files, 'file'), g: glyph('done') }));
@@ -304,7 +308,7 @@ export function mount(ctx) {
         put(sources, h('li', { class: ['src-row', `is-${r.state}`] },
           h('span', { class: 'src-name' }, dom.icon('folder'), h('bdi', null, r.name)),
           h('span', { class: 'src-count' }, r.state === 'offline' ? 'files stay searchable; previews need the drive' : plural(r.fileCount || 0, 'file'),
-            questionOf(r) || (r.state !== 'offline' && skipText(r.skipped)) ? [' · ', questionOf(r) ? null : `${skipText(r.skipped).toLowerCase()} `,
+            questionOf(r) || (r.state !== 'offline' && skipText(r.skipped)) ? [' · ', questionOf(r) ? null : `${skipText(r.skipped).replace(/^S/, 's')} `,
               h('button', { type: 'button', class: 'link-btn', 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'skips', sheetArgs: { rootId: r.id, back: { sheet: 'activity' } } }) }, 'Review')] : null),
           h('span', { class: ['state-chip', `is-${r.state}`] }, warn ? dom.icon('warning') : null, st)));
       }

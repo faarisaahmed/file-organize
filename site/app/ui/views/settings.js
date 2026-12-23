@@ -2,7 +2,7 @@
 // Owner: W3-SHEETS (was P12). A macOS-preferences sheet: the sections on the left, one panel of grouped cards on the
 // right. Sources · Search · Tags · Helpers · Reading · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
-import { questionOf, skipText } from './skips.js';
+import { questionOf, skipText, GIT_SWITCH } from './skips.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus, runQuery } from './toasts.js';
 import { renderModelList, onStarting, kitSheet, featureOf, liveCaps } from './helpers.js';
 import { model as sidebarModel, normQ, tagQuery } from './sidebar.js';
@@ -177,9 +177,9 @@ export function mount(ctx) {
         globList(r, 'exclude', 'Skip these folders', 'Sift does not look inside them at all.', 'e.g. Archive/old or *.iso'),
         globList(r, 'namesOnly', 'Names only', 'Sift finds these by name but never reads inside them.', 'e.g. Clients/** or *.kdbx'),
         globList(r, 'include', 'Always include', 'Found even if .gitignore lists it or it looks like build output. A name alone means every folder of that name; /name only the one at the top.', 'e.g. /data or web/dist'),
-        toggle(h, { id: `root-git-${r.id}`, label: 'Leave out what .gitignore lists', hint: 'In code projects: files the project itself does not keep.',
+        toggle(h, { id: `root-git-${r.id}`, ...GIT_SWITCH,
           checked: (r.settings || {}).respectGitignore !== false, onchange: async (on) => { try { await engine.setRootSettings(r.id, { respectGitignore: on }); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }));
-      const skipped = skipText(r.skipped);
+      const skipped = skipText(r.skipped, (store.get('skips') || {})[r.id]);
       return h('li', { class: ['root-card', 'card', 'cont', `is-${r.state}`], 'data-root': String(r.id) },
         h('div', { class: 'root-head' }, h('span', { class: 'root-icon kind-tile s32 k-doc', 'aria-hidden': 'true' }, dom.icon('folder')),
           h('div', { class: 'root-main' }, h('p', { class: 'root-name' }, h('bdi', null, r.name), h('span', { class: ['state-chip', `is-${r.state}`, r.kind === 'snapshot' && 'is-snapshot'] }, st)),

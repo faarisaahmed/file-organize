@@ -468,7 +468,7 @@ export class FakeEngine {
     const tops = this._topFolders(files);
     return { rootId: r.id, scannedAt: r.lastScanAt || null, respectGitignore: (r.settings || {}).respectGitignore !== false,
       included: { files: files.length, namesOnly: 0 }, skipped: zero, byReason: [], topSkipped: [],
-      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [] };
+      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [], ...clone(((this.state.scans || {})[r.id] || {}).summary || {}) };
   }
 
   async scanPreview(rootId) {
@@ -478,7 +478,7 @@ export class FakeEngine {
     const folders = this._topFolders(files);
     return { rootId: r.id, needsConfirm: Boolean(r.attention && r.attention.reason === 'large_folder'), scannedAt: r.lastScanAt || null,
       files: files.length, looseFiles: files.length - folders.reduce((n, t) => n + t.files, 0), threshold: 50000, maxFiles: null,
-      skipped: { files: 0, folders: 0, uncounted: 0 }, folders };
+      skipped: { files: 0, folders: 0, uncounted: 0 }, folders, ...clone(((this.state.scans || {})[r.id] || {}).preview || {}) };
   }
 
   _topFolders(files) {
