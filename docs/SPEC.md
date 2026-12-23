@@ -450,6 +450,7 @@ calls `engine.releaseUrl(url)` for each URL when it unmounts.
 | document / text / ebook / email | reading view from `getText(id, {q})` (max 70ch), all `marks` highlighted, scrolled to first; Mac: Space = native Quick Look | scroll to occurrence |
 | code | highlight.js view with line numbers, language badge, collapsible symbol outline (`file.symbols`) | scroll to `reason.line`, flash |
 | audio | `<audio src=mediaUrl(id)>` cued at first hit − 2 s; transcript list `[2:05] text…`: one row per `TextSlice.segments` entry of `getText(id,{col:'transcript', q})`, row text = `cpSlice(text, charStart, charEnd)`, rows overlapping a mark highlighted, "▶ Play from here" | seek + play |
+| audio (MIDI) | the same player bar over a small Web Audio synth (`preview/midi.js`, `preview/_synth.js`): the page reads the notes with `mediaBytes` and `core/midi`; oscillators and noise only (no sound font, no download, no request); the audio device is opened at the first play and closed with the preview. Below: title, tempo, time, key, tracks, instruments; the lyrics as a timeline | seek + play |
 | video | `<video>` with poster = frame at first hit; **moment strip** of up to 8 hit frames (`frameUrl(id, t)`), timeline list mixing speech rows (♪) and on-screen text rows (T); for videos longer than `limits.videoTextMaxSecWeb` without on-screen text yet (browser): button "Read on-screen text (≈ N min)" → `prioritize([id], {include:['video']})` | seek (1 s pre-roll) |
 | spreadsheet | sheet names + matched rows as "Sheet1 · row text…" lines | expand row |
 | archive | member list, matches first (max 500 shown) | highlight member |
@@ -1649,7 +1650,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 - `RPC_METHODS`: every method below whose "Kind" is `rpc`. These names are the Mac RPC names (§9.2) and the
   page ↔ leader worker RPC names (§10.3).
 - `PAGE_METHODS`: Kind `page` — implemented in the page by each engine, never sent over RPC
-  (`on`, `close`, `releaseUrl`, `mediaUrl`, `thumbnailUrl`, `frameUrl`, `pageUrl`).
+  (`on`, `close`, `releaseUrl`, `mediaUrl`, `mediaBytes`, `thumbnailUrl`, `frameUrl`, `pageUrl`).
 - `MAC_UNSUPPORTED = ['emptySiftTrash']` and `WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal',
   'quickLook']`: the engine answers `E_UNSUPPORTED` without a request (HttpEngine) or in the page (WebEngine).
 - The Mac dispatch test asserts `set(handlers) == set(RPC_METHODS) − set(MAC_UNSUPPORTED)`; the browser test
@@ -1675,6 +1676,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `getFile(id)` | rpc | | `FileDetail` | |
 | `getText(id, opts?)` | rpc | `{col='content'|'ocr'|'transcript', offset=0, limit=200000, q?}` | `TextSlice` | raw text, never HTML; `marks` when `q` is given; `limit` above 200000 is capped at 200000; non-integer or negative `offset`/`limit` → `E_BAD_REQUEST` |
 | `mediaUrl(id)` | page | | `string|null` | Mac `/media/<id>`; browser blob URL of the original (null when unavailable) |
+| `mediaBytes(id, max)` | page | bytes | `Uint8Array|null` | the first `max` bytes of the original (MIDI preview); null when unavailable. The browser's policy lets no script read a blob URL, so this reads the file itself |
 | `thumbnailUrl(id, opts?)` | page | `{size:96|256|1024}` | `string|null` | the UI calls it only when `hit.hasThumb`. Mac: `/thumb/<id>?s=<size>` (the server renders on demand, waits ≤ `render.waitSec`, else 404 → UI shows the kind icon). Browser: resolves after the render (≤ `render.waitSec`) to a blob URL, or null |
 | `frameUrl(id, t)` | page | seconds | `string|null` | `frameExtraction`; Mac `/frame/<id>?t=<ms>` |
 | `pageUrl(id, page, opts?)` | page | `{width=1200}` | `string|null` | `pdfPageRender`; Mac `/page/<id>/<n>?w=<px>` |
@@ -2383,12 +2385,12 @@ All with fixed `now = 1797700000.0` (2026-12-19 18:26:40 UTC), `TZ=Europe/Lisbon
 | Stage | Applies to | Lane | Mac implementation (owner) | Browser implementation (owner) | Output |
 |---|---|---|---|---|---|
 | scan | roots | — | `os.scandir` walk without following symlinks, 30–41k files/s (P02) | FS Access walk 2.2–2.5 s / 20k files; `webkitdirectory` list (P07) | `files` rows (name, path, size, mtime, inode, kind by extension), `doc_text.name/path`, `meta` task |
-| `meta` | every file not names-only | io | detect + metadata (EXIF via Pillow, mutagen, `sift.ffmpeg.probe` for video ~75 ms) (P03) | `filetypes.js`/sniff, exifr, music-metadata, mp4box (P08) | kind/mime/lang, dates, dimensions, duration, gps, camera, audio_tags, audio_track, embedded_title, `meta` text, embedded subtitles → transcript + segments + `subtitles=1` |
+| `meta` | every file not names-only | io | detect + metadata (EXIF via Pillow, mutagen, `sift.ffmpeg.probe` for video ~75 ms) (P03) | `filetypes.js`/sniff, exifr, music-metadata, mp4box (P08) | kind/mime/lang, dates, dimensions, duration, gps, camera, audio_tags, audio_track, embedded_title, `meta` text, embedded subtitles → transcript + segments + `subtitles=1`. MIDI (`audio/midi`: .mid .midi .kar .rmi, RIFF RMID): `core/midi` in both engines (at most 8 MB and 400,000 events of a file; vectors `tests/vectors/midi.json` from `tools/gen_vectors_midi.py`) → duration, embedded_title, `meta` text with track names, lyrics, markers, copyright, instruments, tempo, key |
 | `text` | documents, pdf, text, code, data, email, ebook, spreadsheet, presentation, archive (member names) | io | `sift.extractors` in the io worker (P03) | extract worker with watchdog (P08) | content, symbols, symbol defs, embedded title, page segments; scanned pages → `ocr` override with `args.pages` |
 | `hash` | enqueued by the writer for size collisions (§6.7), > 0 bytes | io | SHA-256 streaming, 677 MB/s (P02) | `crypto.subtle` ≤ 256 MB; larger: skipped (`quick_hash` only) (P07) | `content_hash` |
 | `ocr` | images with width×height ≥ 40,000 px; scanned PDF pages from `args.pages` (≤ 200 per PDF) | vision / ocr | Vision accurate, tiling + small-text upscale (P04) | tesseract.js 7 fast eng (P09) | `ocr` text + segments (page, box) |
 | `labels` | images | vision / ml | Vision classify → `labels.json` (P04) | TinyCLIP-39M if installed (v2, W2-PHOTOS) | `file_labels` (then `set_flags` writes `doc_text.labels` and cats) |
-| `speech` | audio; video with `audio_track = 1` (or NULL) and `subtitles = 0`; duration ≤ `limits.speechMaxSecMac` / `speechMaxSecWeb` (unless `prioritize` `include`) | speech | whisper.cpp base Metal + Silero VAD, chunks ≤ 28 s, `no_context`; audio decoded by `sift.ffmpeg` (`needs_ffmpeg`) (P04) | whisper-tiny.en q8 via transformers.js, 30 s windows; decode per §7.5 memory budgets (P09) | `transcript` + segments (t) |
+| `speech` | audio but not MIDI (notes, no sound; also not with `include`); video with `audio_track = 1` (or NULL) and `subtitles = 0`; duration ≤ `limits.speechMaxSecMac` / `speechMaxSecWeb` (unless `prioritize` `include`) | speech | whisper.cpp base Metal + Silero VAD, chunks ≤ 28 s, `no_context`; audio decoded by `sift.ffmpeg` (`needs_ffmpeg`) (P04) | whisper-tiny.en q8 via transformers.js, 30 s windows; decode per §7.5 memory budgets (P09) | `transcript` + segments (t) |
 | `video` | video, when `reading.videoTextAuto` (browser: duration ≤ `limits.videoTextMaxSecWeb`); otherwise only via `prioritize(ids, {include:['video']})` | video | ffmpeg + VideoToolbox, smart gate, 1 s interval, max 1,800 samples / 600 OCR calls, Vision (`needs_ffmpeg`) (P04) | mediabunny + WebCodecs at 1 fps, frame-difference gate, tesseract (P09) | `ocr` (time-coded) + segments (t, box) |
 
 **Rendering is not a stage** (decision 23): thumbnails (`s96`, `s256`, `s1024`), PDF pages (`p<n>w<width>`) and video
@@ -2429,6 +2431,10 @@ date and tags.
   user should see it once, not three times). Then `session.clean` is set to 0 for the new session.
 - Stage version bump (`constants.json stageVersions` > `tasks.version` for done rows) → re-queued at P7 by the
   maintenance job (one pass per start).
+- A version that changed the result only for some types of file says so in `constants.json stageChanges`
+  (`{<stage>: {<version>: {mimes, exts, drop}}}`): at start only done rows of these files are re-queued, and their rows of
+  the `drop` stages are deleted; every other done row just gets the new number. `meta` 2 = MIDI files (they were not read
+  before, and waited for the speech model).
 - File content changed (§7.6) → `meta`, `text` and applicable deep stages reset to queued at P1; **old text
   stays searchable until the new result replaces it in one transaction**.
 
@@ -3195,7 +3201,7 @@ Inputs are exactly the `file`, `labels`, `doc` fields listed for `compute_cats` 
 | 4 | `scan` | pdf with no text layer (`has_text_layer` false) and OCR text, or image with label `document` ≥ 0.6 and `ocr_len` ≥ 200, or name matches `^(scan|Scan|SCAN|Scanned)` |
 | 8 | `receipt` | label `receipt` ≥ 0.6, or (bit 4 or bit 2) and `ocr_text_head` matches ≥ 2 of `total`, `subtotal`, `tax|vat|iva`, `cash|card|visa|mastercard`, a currency amount `\d+[.,]\d{2}` |
 | 16 | `recording` | audio and (`transcript_words` ≥ 20, or name matches `^(New Recording|Recording|Voice Memo|REC)`, or ext in `m4a amr 3gp opus` with `audio_tags = 0`) |
-| 32 | `music` | audio with `audio_tags = 1`, or duration 60–900 s with `transcript_words` < 20 and the speech task done |
+| 32 | `music` | MIDI (never `recording`), audio with `audio_tags = 1`, or duration 60–900 s with `transcript_words` < 20 and the speech task done |
 | 64 | `screen-recording` | video and (name matches `^(Screen Recording|Bildschirmaufnahme|Enregistrement de l’écran)` or `video_ocr_ratio` ≥ 0.5) |
 
 `video_ocr_ratio` (`core/derive`, both ports) is covered time: the union of the video's OCR segments'
