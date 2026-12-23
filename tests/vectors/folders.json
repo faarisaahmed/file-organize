@@ -1,0 +1,6142 @@
+{
+ "entries": [
+  {
+   "args": [
+    [
+     "Week 10",
+     "week 2",
+     "Week 1",
+     "week 02",
+     "2024",
+     "2023",
+     "Älbum",
+     "album",
+     "Zoo",
+     "_x",
+     "1 2 3",
+     "1 2",
+     "10",
+     "9",
+     "Ω",
+     "ß",
+     "ss"
+    ]
+   ],
+   "fn": "natural",
+   "out": [
+    "1 2",
+    "1 2 3",
+    "9",
+    "10",
+    "2023",
+    "2024",
+    "_x",
+    "album",
+    "ss",
+    "ß",
+    "Week 1",
+    "week 02",
+    "week 2",
+    "Week 10",
+    "Zoo",
+    "Älbum",
+    "Ω"
+   ]
+  },
+  {
+   "args": [
+    "Dr. Smith"
+   ],
+   "fn": "clean_folder_name",
+   "out": "Dr. Smith"
+  },
+  {
+   "args": [
+    "  Trip  to   Rome "
+   ],
+   "fn": "clean_folder_name",
+   "out": "Trip to Rome"
+  },
+  {
+   "args": [
+    "a/b:c"
+   ],
+   "fn": "clean_folder_name",
+   "out": "abc"
+  },
+  {
+   "args": [
+    ".hidden"
+   ],
+   "fn": "clean_folder_name",
+   "out": "hidden"
+  },
+  {
+   "args": [
+    "..."
+   ],
+   "fn": "clean_folder_name",
+   "out": ""
+  },
+  {
+   "args": [
+    ""
+   ],
+   "fn": "clean_folder_name",
+   "out": ""
+  },
+  {
+   "args": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "fn": "clean_folder_name",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "args": [
+    "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   ],
+   "fn": "clean_folder_name",
+   "out": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+  },
+  {
+   "args": [
+    "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本"
+   ],
+   "fn": "clean_folder_name",
+   "out": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日"
+  },
+  {
+   "args": [
+    "a\u0000b\nc"
+   ],
+   "fn": "clean_folder_name",
+   "out": "abc"
+  },
+  {
+   "args": [
+    "a·b"
+   ],
+   "fn": "clean_folder_name",
+   "out": "a b"
+  },
+  {
+   "args": [
+    "v1.2"
+   ],
+   "fn": "clean_folder_name",
+   "out": "v1.2"
+  },
+  {
+   "args": [
+    null
+   ],
+   "fn": "clean_folder_name",
+   "out": ""
+  },
+  {
+   "args": [
+    5
+   ],
+   "fn": "clean_folder_name",
+   "out": ""
+  },
+  {
+   "args": [
+    "été"
+   ],
+   "fn": "clean_folder_name",
+   "out": "été"
+  },
+  {
+   "args": [
+    "con",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "con_"
+  },
+  {
+   "args": [
+    "a<b>?",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "ab"
+  },
+  {
+   "args": [
+    "name. ",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "name"
+  },
+  {
+   "args": [
+    "...",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": ""
+  },
+  {
+   "args": [
+    "PROGRA~1",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "PROGRA-1"
+  },
+  {
+   "args": [
+    "v1.2.",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "v1.2"
+  },
+  {
+   "args": [
+    "Fine",
+    true
+   ],
+   "fn": "clean_folder_name",
+   "out": "Fine"
+  },
+  {
+   "args": [
+    "New",
+    []
+   ],
+   "fn": "free_folder_name",
+   "out": "New"
+  },
+  {
+   "args": [
+    "New",
+    [
+     "new"
+    ]
+   ],
+   "fn": "free_folder_name",
+   "out": "New (2)"
+  },
+  {
+   "args": [
+    "v1.2",
+    [
+     "v1.2",
+     "v1.2 (2)"
+    ]
+   ],
+   "fn": "free_folder_name",
+   "out": "v1.2 (3)"
+  },
+  {
+   "args": [
+    ""
+   ],
+   "fn": "clean_rel",
+   "out": ""
+  },
+  {
+   "args": [
+    null
+   ],
+   "fn": "clean_rel",
+   "out": ""
+  },
+  {
+   "args": [
+    "a//b/"
+   ],
+   "fn": "clean_rel",
+   "out": "a/b"
+  },
+  {
+   "args": [
+    "./a/./b"
+   ],
+   "fn": "clean_rel",
+   "out": "a/b"
+  },
+  {
+   "args": [
+    "a/../b"
+   ],
+   "fn": "clean_rel",
+   "out": null
+  },
+  {
+   "args": [
+    ".."
+   ],
+   "fn": "clean_rel",
+   "out": null
+  },
+  {
+   "args": [
+    5
+   ],
+   "fn": "clean_rel",
+   "out": null
+  },
+  {
+   "args": [
+    "a\u0000"
+   ],
+   "fn": "clean_rel",
+   "out": null
+  },
+  {
+   "args": [
+    "é"
+   ],
+   "fn": "clean_rel",
+   "out": "é"
+  },
+  {
+   "args": [
+    "/a/"
+   ],
+   "fn": "clean_rel",
+   "out": "a"
+  },
+  {
+   "args": [
+    "/R",
+    "/R"
+   ],
+   "fn": "rel_of",
+   "out": ""
+  },
+  {
+   "args": [
+    "/R/a/B",
+    "/r"
+   ],
+   "fn": "rel_of",
+   "out": "a/B"
+  },
+  {
+   "args": [
+    "/Rx/a",
+    "/R"
+   ],
+   "fn": "rel_of",
+   "out": null
+  },
+  {
+   "args": [
+    "/R/a",
+    "/R/a/b"
+   ],
+   "fn": "rel_of",
+   "out": null
+  },
+  {
+   "args": [
+    "/Û/x",
+    "/û"
+   ],
+   "fn": "rel_of",
+   "out": "x"
+  },
+  {
+   "args": [
+    "/😀/x y",
+    "/😀"
+   ],
+   "fn": "rel_of",
+   "out": "x y"
+  },
+  {
+   "args": [
+    "/Users/u/Documents"
+   ],
+   "fn": "folder_query",
+   "out": "in:/Users/u/Documents"
+  },
+  {
+   "args": [
+    "/R/My Docs"
+   ],
+   "fn": "folder_query",
+   "out": "in:\"/R/My Docs\""
+  },
+  {
+   "args": [
+    "/R/a(b)"
+   ],
+   "fn": "folder_query",
+   "out": "in:\"/R/a(b)\""
+  },
+  {
+   "args": [
+    "/R/a\"b"
+   ],
+   "fn": "folder_query",
+   "out": "in:/R/ab"
+  },
+  {
+   "args": [
+    "/R/日本"
+   ],
+   "fn": "folder_query",
+   "out": "in:/R/日本"
+  },
+  {
+   "args": [
+    "/R/a-b_c.d"
+   ],
+   "fn": "folder_query",
+   "out": "in:/R/a-b_c.d"
+  },
+  {
+   "args": [
+    "/R/é"
+   ],
+   "fn": "folder_query",
+   "out": "in:\"/R/é\""
+  },
+  {
+   "args": [
+    "/R/a"
+   ],
+   "fn": "plan_folder_counts",
+   "out": [
+    "SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.folder = ? GROUP BY f.folder UNION ALL SELECT f.folder, count(*) FROM files f WHERE f.folder > ? AND f.folder < ? GROUP BY f.folder",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0"
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a"
+   ],
+   "fn": "plan_folder_gone",
+   "out": [
+    "SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.status <> 'ok' AND f.status <> 'offline' AND (+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY f.folder",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0"
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    false
+   ],
+   "fn": "plan_folder_total",
+   "out": [
+    "SELECT count(*) AS n FROM files f WHERE f.folder = ? AND f.status IN ('ok', 'offline')",
+    [
+     "/R/a"
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "name",
+    50,
+    100,
+    false
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE f.folder = ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "newest",
+    50,
+    100,
+    false
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE f.folder = ? AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "largest",
+    50,
+    100,
+    false
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE f.folder = ? AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "relevance",
+    50,
+    100,
+    false
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE f.folder = ? AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    true
+   ],
+   "fn": "plan_folder_total",
+   "out": [
+    "SELECT count(*) AS n FROM files f WHERE (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.status IN ('ok', 'offline')",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0"
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "name",
+    50,
+    100,
+    true
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "newest",
+    50,
+    100,
+    true
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.status IN ('ok', 'offline') ORDER BY f.best_date DESC, f.id DESC LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "largest",
+    50,
+    100,
+    true
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.status IN ('ok', 'offline') ORDER BY f.size DESC, f.id DESC LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R/a",
+    "relevance",
+    50,
+    100,
+    true
+   ],
+   "fn": "plan_folder_files",
+   "out": [
+    "SELECT f.id FROM files f WHERE (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.status IN ('ok', 'offline') ORDER BY f.name COLLATE NOCASE, f.id LIMIT ? OFFSET ?",
+    [
+     "/R/a",
+     "/R/a/",
+     "/R/a0",
+     50,
+     100
+    ]
+   ]
+  },
+  {
+   "args": [
+    "/R",
+    [
+     {
+      "folder": "/R",
+      "n": 3
+     },
+     {
+      "folder": "/R/a",
+      "n": 2
+     },
+     {
+      "folder": "/R/a/b",
+      "n": 4
+     },
+     {
+      "folder": "/R/A/c",
+      "n": 1
+     },
+     {
+      "folder": "/R/week 10",
+      "n": 1
+     },
+     {
+      "folder": "/R/Week 9",
+      "n": 2
+     },
+     {
+      "folder": "/R/gone",
+      "n": 2
+     },
+     {
+      "folder": "/R/deep/er/est",
+      "n": 7
+     },
+     {
+      "folder": "/Rx",
+      "n": 9
+     }
+    ],
+    [
+     {
+      "folder": "/R",
+      "n": 1
+     },
+     {
+      "folder": "/R/gone",
+      "n": 2
+     },
+     {
+      "folder": "/r/a",
+      "n": 1
+     }
+    ]
+   ],
+   "fn": "folder_view",
+   "out": {
+    "files": 2,
+    "folders": [
+     {
+      "files": 1,
+      "hasFolders": true,
+      "name": "a",
+      "project": null,
+      "total": 6
+     },
+     {
+      "files": 0,
+      "hasFolders": true,
+      "name": "deep",
+      "project": null,
+      "total": 7
+     },
+     {
+      "files": 2,
+      "hasFolders": false,
+      "name": "Week 9",
+      "project": null,
+      "total": 2
+     },
+     {
+      "files": 1,
+      "hasFolders": false,
+      "name": "week 10",
+      "project": null,
+      "total": 1
+     }
+    ],
+    "total": 18
+   }
+  },
+  {
+   "args": [
+    "/R",
+    [
+     {
+      "folder": "/R",
+      "n": 3
+     },
+     {
+      "folder": "/R/a",
+      "n": 2
+     },
+     {
+      "folder": "/R/a/b",
+      "n": 4
+     },
+     {
+      "folder": "/R/A/c",
+      "n": 1
+     },
+     {
+      "folder": "/R/week 10",
+      "n": 1
+     },
+     {
+      "folder": "/R/Week 9",
+      "n": 2
+     },
+     {
+      "folder": "/R/gone",
+      "n": 2
+     },
+     {
+      "folder": "/R/deep/er/est",
+      "n": 7
+     },
+     {
+      "folder": "/Rx",
+      "n": 9
+     }
+    ],
+    [
+     {
+      "folder": "/R",
+      "n": 1
+     },
+     {
+      "folder": "/R/gone",
+      "n": 2
+     },
+     {
+      "folder": "/r/a",
+      "n": 1
+     }
+    ],
+    [
+     "a",
+     "Gone",
+     "Empty",
+     "Week 10"
+    ],
+    {
+     "A": "node",
+     "empty": "git",
+     "other": "x"
+    }
+   ],
+   "fn": "folder_view",
+   "out": {
+    "files": 2,
+    "folders": [
+     {
+      "files": 1,
+      "hasFolders": true,
+      "name": "a",
+      "project": "node",
+      "total": 6
+     },
+     {
+      "files": 0,
+      "hasFolders": true,
+      "name": "deep",
+      "project": null,
+      "total": 7
+     },
+     {
+      "files": 0,
+      "hasFolders": null,
+      "name": "Empty",
+      "project": "git",
+      "total": 0
+     },
+     {
+      "files": 0,
+      "hasFolders": null,
+      "name": "Gone",
+      "project": null,
+      "total": 0
+     },
+     {
+      "files": 2,
+      "hasFolders": false,
+      "name": "Week 9",
+      "project": null,
+      "total": 2
+     },
+     {
+      "files": 1,
+      "hasFolders": false,
+      "name": "week 10",
+      "project": null,
+      "total": 1
+     }
+    ],
+    "total": 18
+   }
+  },
+  {
+   "args": [
+    "/R/deep",
+    [
+     {
+      "folder": "/R/deep/er/est",
+      "n": 7
+     }
+    ],
+    [],
+    [],
+    {}
+   ],
+   "fn": "folder_view",
+   "out": {
+    "files": 0,
+    "folders": [
+     {
+      "files": 0,
+      "hasFolders": true,
+      "name": "er",
+      "project": null,
+      "total": 7
+     }
+    ],
+    "total": 7
+   }
+  },
+  {
+   "args": [
+    "/E",
+    [],
+    []
+   ],
+   "fn": "folder_view",
+   "out": {
+    "files": 0,
+    "folders": [],
+    "total": 0
+   }
+  },
+  {
+   "args": [
+    "Invoice_ACME-0231.pdf"
+   ],
+   "fn": "words_of",
+   "out": [
+    "invoice",
+    "acme"
+   ]
+  },
+  {
+   "args": [
+    "IMG_2031"
+   ],
+   "fn": "words_of",
+   "out": []
+  },
+  {
+   "args": [
+    null
+   ],
+   "fn": "words_of",
+   "out": []
+  },
+  {
+   "args": [
+    ""
+   ],
+   "fn": "words_of",
+   "out": []
+  },
+  {
+   "args": [
+    "Über Große STRASSE straße"
+   ],
+   "fn": "words_of",
+   "out": [
+    "über",
+    "grosse",
+    "strasse"
+   ]
+  },
+  {
+   "args": [
+    "final draft copy"
+   ],
+   "fn": "words_of",
+   "out": []
+  },
+  {
+   "args": [
+    "日本語の文書 test"
+   ],
+   "fn": "words_of",
+   "out": [
+    "日本語の文書",
+    "test"
+   ]
+  },
+  {
+   "args": [
+    "a1b2c3 word"
+   ],
+   "fn": "words_of",
+   "out": [
+    "word"
+   ]
+  },
+  {
+   "args": [
+    [
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 12,
+      "ext": "pdf",
+      "name": "scan0002.pdf",
+      "smart_title": "ACME invoice March"
+     },
+     {
+      "cats": 0,
+      "ext": "docx",
+      "name": "notes.docx",
+      "smart_title": ""
+     }
+    ],
+    [
+     [
+      "Work",
+      "2024"
+     ],
+     [
+      "Work"
+     ],
+     []
+    ]
+   ],
+   "fn": "similar_features",
+   "out": {
+    "cats": [
+     "receipt",
+     "scan"
+    ],
+    "exts": [
+     "pdf",
+     "docx"
+    ],
+    "tags": [
+     "Work",
+     "2024"
+    ],
+    "words": [
+     "acme",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     }
+    ],
+    [
+     []
+    ]
+   ],
+   "fn": "similar_features",
+   "out": {
+    "cats": [
+     "receipt"
+    ],
+    "exts": [
+     "pdf"
+    ],
+    "tags": [],
+    "words": [
+     "acme",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "cats": 0,
+      "ext": "",
+      "name": "x",
+      "smart_title": null
+     }
+    ],
+    [
+     [
+      "b",
+      "a"
+     ]
+    ]
+   ],
+   "fn": "similar_features",
+   "out": {
+    "cats": [],
+    "exts": [],
+    "tags": [
+     "a",
+     "b"
+    ],
+    "words": []
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 8,
+      "ext": "pdf",
+      "name": "Invoice ACME 1.pdf",
+      "smart_title": null
+     },
+     {
+      "cats": 0,
+      "ext": "docx",
+      "name": "notes.docx",
+      "smart_title": ""
+     }
+    ],
+    [
+     [
+      "zz"
+     ],
+     [
+      "zz"
+     ],
+     [
+      "zz"
+     ],
+     [
+      "10",
+      "9"
+     ],
+     [
+      "10",
+      "9"
+     ],
+     [
+      "10",
+      "9"
+     ],
+     [
+      "10",
+      "9"
+     ],
+     [],
+     [],
+     []
+    ]
+   ],
+   "fn": "similar_features",
+   "out": {
+    "cats": [
+     "receipt"
+    ],
+    "exts": [
+     "pdf"
+    ],
+    "tags": [
+     "10",
+     "9"
+    ],
+    "words": [
+     "acme",
+     "invoice"
+    ]
+   }
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     4,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "fn": "plan_similar",
+   "out": [
+    [
+     "tag",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?, ?)) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "Work",
+      "2024",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "name",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "{name title} : (\"acme\" OR \"invoice\")",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "category",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      12,
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "type",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.ext IN (?, ?) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "pdf",
+      "docx",
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt"
+     ],
+     "exts": [
+      "pdf"
+     ],
+     "tags": [],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     4,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "fn": "plan_similar",
+   "out": [
+    [
+     "name",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "{name title} : (\"acme\" OR \"invoice\")",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "category",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      8,
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "type",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.ext IN (?) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "pdf",
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [],
+     "exts": [
+      "pdf"
+     ],
+     "tags": [
+      "taxes"
+     ],
+     "words": []
+    },
+    [
+     4,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "fn": "plan_similar",
+   "out": [
+    [
+     "tag",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?)) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "taxes",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "type",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.ext IN (?) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "pdf",
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "music"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "a",
+      "b"
+     ],
+     "words": [
+      "acme"
+     ]
+    },
+    [
+     4,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "fn": "plan_similar",
+   "out": [
+    [
+     "tag",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?, ?)) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "a",
+      "b",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "name",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM fts_docs CROSS JOIN files f ON f.id = fts_docs.rowid WHERE fts_docs MATCH ? AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "{name title} : (\"acme\")",
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "category",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      32,
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "type",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.ext IN (?, ?) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "pdf",
+      "docx",
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "screenshot",
+      "photo"
+     ],
+     "exts": [
+      "jpg"
+     ],
+     "tags": [],
+     "words": []
+    },
+    [
+     4,
+     5
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "fn": "plan_similar",
+   "out": [
+    [
+     "category",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      3,
+      1,
+      2,
+      4,
+      5
+     ]
+    ],
+    [
+     "type",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.ext IN (?) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     [
+      "jpg",
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     4
+    ],
+    []
+   ],
+   "fn": "plan_similar",
+   "out": []
+  },
+  {
+   "args": [
+    [
+     "/R/a",
+     "/R/b"
+    ]
+   ],
+   "fn": "plan_totals",
+   "out": [
+    "SELECT min(f.folder) AS folder, count(*) AS n FROM files f WHERE f.folder IN (?, ?) AND f.status = 'ok' GROUP BY f.folder",
+    [
+     "/R/a",
+     "/R/b"
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     [
+      "tag",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 8,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Downloads",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R",
+        "n": 5,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/a",
+        "n": 1,
+        "root_id": 1
+       }
+      ]
+     ],
+     [
+      "name",
+      [
+       {
+        "folder": "/R/taxes",
+        "n": 2,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Clients/ACME",
+        "n": 6,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/code/app/docs",
+        "n": 50,
+        "root_id": 1
+       },
+       {
+        "folder": "/S/ACME",
+        "n": 6,
+        "root_id": 2
+       }
+      ]
+     ],
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 6,
+     "files": 6,
+     "reason": "6 files with similar names here",
+     "rel": "ACME",
+     "rootId": 2,
+     "score": 3.75,
+     "why": "name"
+    },
+    {
+     "count": 8,
+     "files": 10,
+     "reason": "8 files with the same tags here",
+     "rel": "Taxes",
+     "rootId": 1,
+     "score": 3.596364,
+     "why": "tag"
+    },
+    {
+     "count": 6,
+     "files": 7,
+     "reason": "6 files with similar names here",
+     "rel": "Clients/ACME",
+     "rootId": 1,
+     "score": 3.428571,
+     "why": "name"
+    },
+    {
+     "count": 1200,
+     "files": 1300,
+     "reason": "1,200 similar files here",
+     "rel": "Receipts",
+     "rootId": 1,
+     "score": 3.343082,
+     "why": "category"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 files of these types here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt"
+     ],
+     "exts": [
+      "pdf"
+     ],
+     "tags": [],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     [
+      "name",
+      [
+       {
+        "folder": "/R/taxes",
+        "n": 2,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Clients/ACME",
+        "n": 6,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/code/app/docs",
+        "n": 50,
+        "root_id": 1
+       },
+       {
+        "folder": "/S/ACME",
+        "n": 6,
+        "root_id": 2
+       }
+      ]
+     ],
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 6,
+     "files": 6,
+     "reason": "6 files with similar names here",
+     "rel": "ACME",
+     "rootId": 2,
+     "score": 3.75,
+     "why": "name"
+    },
+    {
+     "count": 6,
+     "files": 7,
+     "reason": "6 files with similar names here",
+     "rel": "Clients/ACME",
+     "rootId": 1,
+     "score": 3.428571,
+     "why": "name"
+    },
+    {
+     "count": 1200,
+     "files": 1300,
+     "reason": "1,200 receipts here",
+     "rel": "Receipts",
+     "rootId": 1,
+     "score": 3.343082,
+     "why": "category"
+    },
+    {
+     "count": 9,
+     "files": 10,
+     "reason": "9 PDF files here",
+     "rel": "taxes",
+     "rootId": 1,
+     "score": 1.036364,
+     "why": "type"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 PDF files here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [],
+     "exts": [
+      "pdf"
+     ],
+     "tags": [
+      "taxes"
+     ],
+     "words": []
+    },
+    [
+     [
+      "tag",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 8,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Downloads",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R",
+        "n": 5,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/a",
+        "n": 1,
+        "root_id": 1
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 8,
+     "files": 10,
+     "reason": "8 files tagged “taxes” here",
+     "rel": "Taxes",
+     "rootId": 1,
+     "score": 4.796364,
+     "why": "tag"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 PDF files here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "music"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "a",
+      "b"
+     ],
+     "words": [
+      "acme"
+     ]
+    },
+    [
+     [
+      "tag",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 8,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Downloads",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R",
+        "n": 5,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/a",
+        "n": 1,
+        "root_id": 1
+       }
+      ]
+     ],
+     [
+      "name",
+      [
+       {
+        "folder": "/R/taxes",
+        "n": 2,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Clients/ACME",
+        "n": 6,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/code/app/docs",
+        "n": 50,
+        "root_id": 1
+       },
+       {
+        "folder": "/S/ACME",
+        "n": 6,
+        "root_id": 2
+       }
+      ]
+     ],
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 6,
+     "files": 6,
+     "reason": "6 files with similar names here",
+     "rel": "ACME",
+     "rootId": 2,
+     "score": 3.75,
+     "why": "name"
+    },
+    {
+     "count": 8,
+     "files": 10,
+     "reason": "8 files with the same tags here",
+     "rel": "Taxes",
+     "rootId": 1,
+     "score": 3.596364,
+     "why": "tag"
+    },
+    {
+     "count": 6,
+     "files": 7,
+     "reason": "6 files with similar names here",
+     "rel": "Clients/ACME",
+     "rootId": 1,
+     "score": 3.428571,
+     "why": "name"
+    },
+    {
+     "count": 1200,
+     "files": 1300,
+     "reason": "1,200 similar files here",
+     "rel": "Receipts",
+     "rootId": 1,
+     "score": 1.843082,
+     "why": "category"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 files of these types here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "screenshot",
+      "photo"
+     ],
+     "exts": [
+      "jpg"
+     ],
+     "tags": [],
+     "words": []
+    },
+    [
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 1200,
+     "files": 1300,
+     "reason": "1,200 similar files here",
+     "rel": "Receipts",
+     "rootId": 1,
+     "score": 1.843082,
+     "why": "category"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 JPG files here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    },
+    {
+     "count": 9,
+     "files": 10,
+     "reason": "9 JPG files here",
+     "rel": "Taxes",
+     "rootId": 1,
+     "score": 0.736364,
+     "why": "type"
+    },
+    {
+     "count": 30,
+     "files": 30,
+     "reason": "30 similar files here",
+     "rel": "Desktop/x",
+     "rootId": 1,
+     "score": 0.46875,
+     "why": "category"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     [
+      "tag",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 8,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Downloads",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R",
+        "n": 5,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/a",
+        "n": 1,
+        "root_id": 1
+       }
+      ]
+     ],
+     [
+      "name",
+      [
+       {
+        "folder": "/R/taxes",
+        "n": 2,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Clients/ACME",
+        "n": 6,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/code/app/docs",
+        "n": 50,
+        "root_id": 1
+       },
+       {
+        "folder": "/S/ACME",
+        "n": 6,
+        "root_id": 2
+       }
+      ]
+     ],
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Taxes",
+      "/R/Downloads"
+     ],
+     "inProject": true,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    },
+    20
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 6,
+     "files": 6,
+     "reason": "6 files with similar names here",
+     "rel": "ACME",
+     "rootId": 2,
+     "score": 3.75,
+     "why": "name"
+    },
+    {
+     "count": 8,
+     "files": 10,
+     "reason": "8 files with the same tags here",
+     "rel": "Taxes",
+     "rootId": 1,
+     "score": 3.596364,
+     "why": "tag"
+    },
+    {
+     "count": 6,
+     "files": 7,
+     "reason": "6 files with similar names here",
+     "rel": "Clients/ACME",
+     "rootId": 1,
+     "score": 3.428571,
+     "why": "name"
+    },
+    {
+     "count": 1200,
+     "files": 1300,
+     "reason": "1,200 similar files here",
+     "rel": "Receipts",
+     "rootId": 1,
+     "score": 3.343082,
+     "why": "category"
+    },
+    {
+     "count": 50,
+     "files": 50,
+     "reason": "50 files with similar names here",
+     "rel": "code/app/docs",
+     "rootId": 1,
+     "score": 2.884615,
+     "why": "name"
+    },
+    {
+     "count": 400,
+     "files": 401,
+     "reason": "400 files of these types here",
+     "rel": "Books",
+     "rootId": 1,
+     "score": 0.992544,
+     "why": "type"
+    },
+    {
+     "count": 30,
+     "files": 30,
+     "reason": "30 similar files here",
+     "rel": "Desktop/x",
+     "rootId": 1,
+     "score": 0.46875,
+     "why": "category"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [
+     [
+      "tag",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 8,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Downloads",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R",
+        "n": 5,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/a",
+        "n": 1,
+        "root_id": 1
+       }
+      ]
+     ],
+     [
+      "name",
+      [
+       {
+        "folder": "/R/taxes",
+        "n": 2,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Clients/ACME",
+        "n": 6,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/code/app/docs",
+        "n": 50,
+        "root_id": 1
+       },
+       {
+        "folder": "/S/ACME",
+        "n": 6,
+        "root_id": 2
+       }
+      ]
+     ],
+     [
+      "category",
+      [
+       {
+        "folder": "/R/Receipts",
+        "n": 1200,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/_Sift Trash/x",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Desktop/x",
+        "n": 30,
+        "root_id": 1
+       },
+       {
+        "folder": "/Q/x",
+        "n": 30,
+        "root_id": 9
+       }
+      ]
+     ],
+     [
+      "type",
+      [
+       {
+        "folder": "/R/Taxes",
+        "n": 9,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/Books",
+        "n": 400,
+        "root_id": 1
+       },
+       {
+        "folder": "/R/b",
+        "n": 10,
+        "root_id": 1
+       }
+      ]
+     ]
+    ],
+    [
+     {
+      "folder": "/R/Taxes",
+      "n": 10
+     },
+     {
+      "folder": "/R/Downloads",
+      "n": 400
+     },
+     {
+      "folder": "/R",
+      "n": 20
+     },
+     {
+      "folder": "/R/a",
+      "n": 90
+     },
+     {
+      "folder": "/R/Clients/ACME",
+      "n": 7
+     },
+     {
+      "folder": "/R/code/app/docs",
+      "n": 50
+     },
+     {
+      "folder": "/S/ACME",
+      "n": 6
+     },
+     {
+      "folder": "/R/Receipts",
+      "n": 1300
+     },
+     {
+      "folder": "/R/Books",
+      "n": 401
+     },
+     {
+      "folder": "/R/b",
+      "n": 5000
+     }
+    ],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       ""
+      ]
+     }
+    },
+    20
+   ],
+   "fn": "rank_destinations",
+   "out": [
+    {
+     "count": 6,
+     "files": 6,
+     "reason": "6 files with similar names here",
+     "rel": "ACME",
+     "rootId": 2,
+     "score": 3.75,
+     "why": "name"
+    }
+   ]
+  },
+  {
+   "args": [
+    {
+     "cats": [
+      "receipt",
+      "scan"
+     ],
+     "exts": [
+      "pdf",
+      "docx"
+     ],
+     "tags": [
+      "Work",
+      "2024"
+     ],
+     "words": [
+      "acme",
+      "invoice"
+     ]
+    },
+    [],
+    [],
+    {
+     "bases": {
+      "1": "/R",
+      "2": "/S"
+     },
+     "from": [
+      "/R/Downloads"
+     ],
+     "inProject": false,
+     "projects": {
+      "1": [
+       "code/app"
+      ]
+     }
+    }
+   ],
+   "fn": "rank_destinations",
+   "out": []
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": null
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "tags": [
+       "Taxes"
+      ]
+     },
+     "name": "Rule",
+     "template": null
+    }
+   ],
+   "fn": "rule_problem",
+   "out": null
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": 365
+     },
+     "name": "Rule",
+     "template": "{yyyy}"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": null
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": {
+      "rel": "code",
+      "rootId": 2
+     },
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "documents"
+      ],
+      "project": "app"
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": null
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": null,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule",
+     "template": "{yyyy}/{mm}"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": null
+  },
+  {
+   "args": [
+    null
+   ],
+   "fn": "rule_problem",
+   "out": "a rule is {id, name, enabled, match, from, dest, template}"
+  },
+  {
+   "args": [
+    []
+   ],
+   "fn": "rule_problem",
+   "out": "a rule is {id, name, enabled, match, from, dest, template}"
+  },
+  {
+   "args": [
+    {}
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs an id"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs an id"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "a b",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs an id"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs an id"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": 5
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs a name of at most 80 characters"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs a name of at most 80 characters"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": 1,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "enabled must be true or false"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "foo": 1
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs something to match: kinds, tags, olderThanDays or project"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {},
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule needs something to match: kinds, tags, olderThanDays or project"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": []
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "unknown file type"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "nope"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "unknown file type"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": "photos"
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "unknown file type"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "tags": [
+       ""
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "tags must be a list of tag names"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "tags": [
+       " "
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "tags must be a list of tag names"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": 0
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "olderThanDays must be a number of days"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": true
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "olderThanDays must be a number of days"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": 1.5
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "olderThanDays must be a number of days"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "project": ""
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "project must be the name of a code project"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "a",
+      "rootId": "1"
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "dest must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "a",
+      "rootId": 0
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "dest must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "../a",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "dest must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "choose a folder to move the files to"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "choose a folder to move the files to"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": null,
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "dest must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "path": "/x"
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "dest must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "_SIFT trash/a",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "files can't be sorted into _Sift Trash"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule",
+     "template": "{dd}"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "template must be '{yyyy}', '{yyyy}/{mm}' or null"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule",
+     "template": 1
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "template must be '{yyyy}', '{yyyy}/{mm}' or null"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": {
+      "rel": "..",
+      "rootId": 1
+     },
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "from must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": 5,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "from must be {rootId, rel}"
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "extra": 1,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_problem",
+   "out": "a rule is {id, name, enabled, match, from, dest, template}"
+  },
+  {
+   "args": [
+    []
+   ],
+   "fn": "valid_rules",
+   "out": true
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "a",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "b",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ]
+   ],
+   "fn": "valid_rules",
+   "out": true
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "a",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "a",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ]
+   ],
+   "fn": "valid_rules",
+   "out": false
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r0",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r2",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r3",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r4",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r5",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r6",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r7",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r8",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r9",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r10",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r11",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r12",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r13",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r14",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r15",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r16",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r17",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r18",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r19",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r20",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r21",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r22",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r23",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r24",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r25",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r26",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r27",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r28",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r29",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r30",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r31",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r32",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r33",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r34",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r35",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r36",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r37",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r38",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r39",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r40",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r41",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r42",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r43",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r44",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r45",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r46",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r47",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r48",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r49",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r50",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ]
+   ],
+   "fn": "valid_rules",
+   "out": false
+  },
+  {
+   "args": [
+    {
+     "a": 1
+    }
+   ],
+   "fn": "valid_rules",
+   "out": false
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_source",
+   "out": {
+    "rel": "",
+    "rootId": 1
+   }
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule"
+    },
+    "/R",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND f.kind IN (?) ORDER BY f.best_date, f.id",
+    [
+     1,
+     "image"
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "tags": [
+       "Taxes"
+      ]
+     },
+     "name": "Rule",
+     "template": null
+    }
+   ],
+   "fn": "rule_source",
+   "out": {
+    "rel": "",
+    "rootId": 1
+   }
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "tags": [
+       "Taxes"
+      ]
+     },
+     "name": "Rule",
+     "template": null
+    },
+    "/R",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?)) ORDER BY f.best_date, f.id",
+    [
+     1,
+     "Taxes"
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": 365
+     },
+     "name": "Rule",
+     "template": "{yyyy}"
+    }
+   ],
+   "fn": "rule_source",
+   "out": {
+    "rel": "",
+    "rootId": 1
+   }
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "",
+      "rootId": 1
+     },
+     "enabled": true,
+     "id": "r1",
+     "match": {
+      "olderThanDays": 365
+     },
+     "name": "Rule",
+     "template": "{yyyy}"
+    },
+    "/R",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND f.best_date < ? ORDER BY f.best_date, f.id",
+    [
+     1,
+     1766164000.0
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": {
+      "rel": "code",
+      "rootId": 2
+     },
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "documents"
+      ],
+      "project": "app"
+     },
+     "name": "Rule"
+    }
+   ],
+   "fn": "rule_source",
+   "out": {
+    "rel": "code",
+    "rootId": 2
+   }
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": {
+      "rel": "code",
+      "rootId": 2
+     },
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "documents"
+      ],
+      "project": "app"
+     },
+     "name": "Rule"
+    },
+    "/S/code",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.kind IN (?, ?, ?, ?, ?, ?, ?) AND f.kind NOT IN ('code', 'data') ORDER BY f.best_date, f.id",
+    [
+     2,
+     "/S/code",
+     "/S/code/",
+     "/S/code0",
+     "document",
+     "pdf",
+     "text",
+     "ebook",
+     "email",
+     "spreadsheet",
+     "presentation"
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": null,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule",
+     "template": "{yyyy}/{mm}"
+    }
+   ],
+   "fn": "rule_source",
+   "out": {
+    "rel": "",
+    "rootId": 1
+   }
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": null,
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos"
+      ]
+     },
+     "name": "Rule",
+     "template": "{yyyy}/{mm}"
+    },
+    "/R",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND f.kind IN (?) ORDER BY f.best_date, f.id",
+    [
+     1,
+     "image"
+    ]
+   ]
+  },
+  {
+   "args": [
+    {
+     "dest": {
+      "rel": "Pictures",
+      "rootId": 1
+     },
+     "enabled": true,
+     "from": {
+      "rel": "Downloads",
+      "rootId": 1
+     },
+     "id": "r1",
+     "match": {
+      "kinds": [
+       "photos",
+       "videos"
+      ],
+      "olderThanDays": 30,
+      "tags": [
+       "a",
+       "b"
+      ]
+     },
+     "name": "Rule"
+    },
+    "/R/Downloads",
+    1797700000.0
+   ],
+   "fn": "plan_rule",
+   "out": [
+    "SELECT f.id, f.root_id, f.folder, f.kind FROM files f WHERE +f.root_id = ? AND f.status = 'ok' AND f.sensitivity <> 1 AND f.kind NOT IN ('app', 'folder') AND (f.folder = ? OR (f.folder > ? AND f.folder < ?)) AND f.kind IN (?, ?) AND f.id IN (SELECT ft.file_id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name IN (?, ?)) AND f.best_date < ? ORDER BY f.best_date, f.id",
+    [
+     1,
+     "/R/Downloads",
+     "/R/Downloads/",
+     "/R/Downloads0",
+     "image",
+     "video",
+     "a",
+     "b",
+     1795108000.0
+    ]
+   ]
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 4,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 7,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 8,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 10,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 2
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule",
+      "template": "{yyyy}"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 2,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 4,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 7,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 8,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 10,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     }
+    ],
+    "settled": 1
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    2
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 3,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 4,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 2
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "a",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     },
+     {
+      "dest": {
+       "rel": "Other",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "b",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      }
+     ],
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "a",
+      "template": null
+     },
+     {
+      "id": 4,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "a",
+      "template": null
+     },
+     {
+      "id": 7,
+      "rel": "Other",
+      "rootId": 1,
+      "rule": "b",
+      "template": null
+     },
+     {
+      "id": 8,
+      "rel": "Other",
+      "rootId": 1,
+      "rule": "b",
+      "template": null
+     },
+     {
+      "id": 10,
+      "rel": "Other",
+      "rootId": 1,
+      "rule": "b",
+      "template": null
+     }
+    ],
+    "settled": 2
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "project": "app"
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 5,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "project": "nope"
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule",
+      "template": "{yyyy}"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     },
+     {
+      "id": 8,
+      "rel": "",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     }
+    ],
+    "settled": 5
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "",
+       "rootId": 1
+      },
+      "enabled": true,
+      "from": {
+       "rel": "Downloads",
+       "rootId": 1
+      },
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule",
+      "template": "{yyyy}"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 4,
+      "rel": "",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}"
+     }
+    ],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Docs",
+       "rootId": 1
+      },
+      "enabled": true,
+      "from": {
+       "rel": "docs/Inbox",
+       "rootId": 1
+      },
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R/Docs/Inbox",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Docs/Inbox/a",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "Docs",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     },
+     {
+      "id": 2,
+      "rel": "Docs",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "docs/inbox",
+       "rootId": 1
+      },
+      "enabled": true,
+      "from": {
+       "rel": "Docs/Inbox",
+       "rootId": 1
+      },
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule",
+      "template": "{yyyy}/{mm}"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R/Docs/Inbox",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Docs/Inbox/a",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 1,
+      "rel": "docs/inbox",
+      "rootId": 1,
+      "rule": "r1",
+      "template": "{yyyy}/{mm}"
+     }
+    ],
+    "settled": 1
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "from": {
+       "rel": "",
+       "rootId": 2
+      },
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 8,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [],
+    [],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "App",
+       "root": "code/app"
+      },
+      {
+       "name": "lib",
+       "root": "code/lib"
+      }
+     ],
+     "2": []
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [],
+    "settled": 0
+   }
+  },
+  {
+   "args": [
+    [
+     {
+      "dest": {
+       "rel": "Pictures",
+       "rootId": 1
+      },
+      "enabled": true,
+      "id": "r1",
+      "match": {
+       "kinds": [
+        "photos"
+       ]
+      },
+      "name": "Rule"
+     }
+    ],
+    [
+     [
+      {
+       "folder": "/R",
+       "id": 1,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures",
+       "id": 2,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Pictures/Rome",
+       "id": 3,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/Downloads",
+       "id": 4,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code/app/img",
+       "id": 5,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/CODE/lib",
+       "id": 6,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/R/code",
+       "id": 7,
+       "kind": "image",
+       "root_id": 1
+      },
+      {
+       "folder": "/S/x",
+       "id": 8,
+       "kind": "image",
+       "root_id": 2
+      },
+      {
+       "folder": "/Z",
+       "id": 9,
+       "kind": "image",
+       "root_id": 9
+      },
+      {
+       "folder": "/R/Pictures2",
+       "id": 10,
+       "kind": "image",
+       "root_id": 1
+      }
+     ]
+    ],
+    {
+     "1": "/R",
+     "2": "/S"
+    },
+    {
+     "1": [
+      {
+       "name": "all",
+       "root": ""
+      }
+     ]
+    },
+    100
+   ],
+   "fn": "pick_moves",
+   "out": {
+    "more": 0,
+    "moves": [
+     {
+      "id": 8,
+      "rel": "Pictures",
+      "rootId": 1,
+      "rule": "r1",
+      "template": null
+     }
+    ],
+    "settled": 0
+   }
+  }
+ ]
+}
