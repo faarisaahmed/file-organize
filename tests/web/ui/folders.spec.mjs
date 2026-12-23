@@ -442,9 +442,9 @@ test('files that take a while: a loading state, never "This folder is empty" nor
   await expect(wait).toBeVisible();
   await page.evaluate(() => { __slow = 0; });
   await bar.getByRole('button', { name: 'This folder', exact: true }).click();
-  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveCount(4);
   await page.waitForTimeout(1300);
-  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveCount(4);                                                        // all inside would be 9
   // an empty folder still says so, once that is known
   await page.evaluate(() => { __slow = 500; __siftFake.state.dirs = ['Documents/Void']; });
   await page.evaluate(async () => { const m = await import(new URL('ui/views/preview/_search.js', document.baseURI).href); m.controller({ store: __sift.store, engine: __sift.engine }).openFolder({ rootId: 1, rel: 'Documents/Void' }); });
