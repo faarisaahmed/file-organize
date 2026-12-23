@@ -53,6 +53,7 @@ def _check(out: str) -> int:
     from sift import paths
     from sift.win import launcher, sandbox
     res: dict = {"sandbox": sandbox.available(), "why": sandbox.why}
+    said: set = set()
     for lane in ("io", "vision", "speech", "video", "render"):
         t0, answer = time.monotonic(), None
         proc, conn = launcher.start(lane, 0, True)
@@ -66,10 +67,10 @@ def _check(out: str) -> int:
         code = proc.exitcode
         proc.kill()
         proc.join(5)
+        notes = [f for f in sorted(paths.tmp_dir().glob("reader-*.log")) if f not in said]
+        said.update(notes)
         res[lane] = {"answer": answer, "sec": round(time.monotonic() - t0, 1), "exit": code,
-                     "notes": [f.read_text("utf-8", "replace") for f in paths.tmp_dir().glob("reader-*.log")]}
-        for f in paths.tmp_dir().glob("reader-*.log"):
-            f.unlink()
+                     "notes": [f.read_text("utf-8", "replace") for f in notes]}
     ok = bool(res["sandbox"]) and all((res[x]["answer"] or ("", {}))[0] == "ok" and res[x]["answer"][1].get("ok") and
                                       res[x]["answer"][1].get("net") == "blocked" for x in ("io", "vision", "speech", "video", "render"))
     with open(out, "w", encoding="utf-8") as fh:

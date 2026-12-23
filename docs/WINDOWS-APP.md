@@ -61,7 +61,15 @@ and on both test systems all five are "on".
 | Installer, uninstaller (keeps the data unless told otherwise), no connection without a click | works |
 | Release, signature, updates | not begun. There is no automatic update; a newer installer installs over the old one |
 
-The first start shows the welcome page after 4 to 14 seconds on those machines, later starts after about 2 seconds.
+The installer is 106 MB, the installed program 350 MB. On those machines the first start shows the welcome page after 4 to 14 seconds,
+later starts after about 2 to 3 seconds. Each run of the workflow `windows-app` keeps the installer, the logs and the pictures of every
+step (artifacts `Sift-Setup-x64` and `windows-app-installed-…`, 14 days).
+
+"No connection" is measured by listing the open connections of Sift and its web view about twice a second while the program is used
+with the helpers switched off. A connection shorter than that could be missed; the web view's own services are switched off by its start
+arguments, which the test reads back from the running process.
+
+Without WebView2, Sift says so, then opens in the default browser.
 
 Words that differ from the Mac's are in one place for the page (`site/app/ui/words.js`) and one for the engine (`mac/sift/words.py`).
 
