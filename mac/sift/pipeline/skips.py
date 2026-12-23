@@ -61,15 +61,18 @@ def include_glob(rel: str) -> str:
 
 
 class _Langs:
-    """filetypes.classify(name).lang, asked once per extension (or name without one)."""
+    """The language of an extension (or of a name without one), asked once for each. A name with rules of its own
+    (requirements.txt, CMakeLists.txt) counts as its extension, as in the browser (fs.js langOf): it must not decide
+    for the files that share the extension."""
 
     def __init__(self) -> None:
         self._c: dict[str, Optional[str]] = {}
 
     def __call__(self, name: str) -> Optional[str]:
-        k = filetypes.split_ext(name) or name
+        ext = filetypes.split_ext(name)
+        k = f"x.{ext}" if ext else name
         if k not in self._c:
-            self._c[k] = filetypes.classify(name)["lang"]
+            self._c[k] = filetypes.classify(k)["lang"]
         return self._c[k]
 
 

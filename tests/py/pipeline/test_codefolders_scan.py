@@ -125,6 +125,21 @@ def test_report_counts_projects_and_contract_shape(pstate, lib):
                    "kind": "node"}
 
 
+def test_a_special_name_does_not_decide_the_language_of_its_extension(pstate, lib):
+    write(lib / "py/setup.py", "from setuptools import setup\nsetup()\n")
+    write(lib / "py/CMakeLists.txt", "project(x)\n")
+    write(lib / "py/requirements.txt", "flask\n")
+    for i in range(6):
+        write(lib / f"py/zz/n{i}.txt", f"note {i}\n")
+    _, roots = make_pipeline(pstate, {})
+    r = add_and_scan(roots, lib)
+    langs = {p["root"]: p["langs"] for p in roots.skip_summary(r["id"])["projects"]}["py"]
+    assert langs[0] == "text" and not {"pip-requirements", "cmake"} & set(langs)
+    lang = skips._Langs()                                   # whatever comes first
+    assert [lang(n) for n in ("requirements.txt", "a.txt", "tsconfig.json", "a.json", "Makefile", "a.py")] == [
+        "text", "text", "json", "json", "makefile", "python"]
+
+
 def test_report_survives_a_restart_and_goes_with_the_root(pstate, lib):
     workspace(lib)
     _, roots = make_pipeline(pstate, {})
