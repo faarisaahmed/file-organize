@@ -85,8 +85,9 @@ jobs:
         env:
           TESTS: ${{ inputs.tests }}
         run: |
-          if [ -n "$TESTS" ]; then set -- $TESTS; else set -- tests/py -m "not slow"; fi
-          python -m pytest "$@" -q -rs --timeout 180 -p no:cacheprovider 2>&1 | tee unit.txt
+          args=(tests/py -m "not slow")
+          if [ -n "$TESTS" ]; then read -ra args <<< "$TESTS"; fi
+          python -m pytest "${args[@]}" -q -rs --timeout 180 -p no:cacheprovider 2>&1 | tee unit.txt
           exit "${PIPESTATUS[0]}"
       - name: Windows tests
         if: always()
