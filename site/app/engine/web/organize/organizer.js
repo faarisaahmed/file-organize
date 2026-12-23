@@ -53,6 +53,17 @@ export function createOrganizer(ctx, opts = {}) {
   // batch-level work (resolve, undo/finish plans, recover) must leave a batch alone while it runs, and EVERY batch
   // alone while one is starting (its id is not known yet: a new batch's journal row appears before startBatch returns)
   const busyWith = (id) => applying != null && (applying === id || applying === STARTING);
+  // A finished batch is announced a moment before it is wrapped up (journal files, a rescan). Undo clicked in that moment waits
+  // for it instead of being refused; a batch that still changes files is refused at once.
+  let tail = null;                              // settles when the running batch is wrapped up
+  const WRAP_UP_MS = 10000;
+  async function wrappedUp() {
+    const b = applying && applying !== STARTING ? journal.batchRow(applying) : null;
+    if (!b || b.state === 'applying' || !tail) return;
+    let t;
+    await Promise.race([tail.catch(() => {}), new Promise((r) => { t = setTimeout(r, WRAP_UP_MS); })]);
+    clearTimeout(t);
+  }
   let timer = null;
   let closed = false;
   let ticking = null;
@@ -266,6 +277,7 @@ export function createOrganizer(ctx, opts = {}) {
       writable();
       validateRequest(req);
       if (req.op === 'undo') {
+        await wrappedUp();
         // an interrupted batch: its 'intent' ops are resolved by identity first, so a file that was moved but not yet
         // marked done is undone too (the same path as recoverBatch(id, 'undo'))
         const b = journal.batchRow(req.batchId);
@@ -284,6 +296,7 @@ export function createOrganizer(ctx, opts = {}) {
       prunePlans();
       const p = plans.get(planId);
       if (!p || p.expiresAt < now() || p.planHash !== hash) throw new SiftError(ERR.PLAN_STALE, 'The preview is out of date. Please review it again.', { planId });
+      await wrappedUp();
       if (applying) throw new SiftError(ERR.CONFLICT, 'Sift is still changing other files. Try again when it is done.', { reason: 'batch_running', batchId: applying });
       if (!p.ops.some((o) => o.status !== 'skip')) throw new SiftError(ERR.BAD_REQUEST, 'Nothing to change in this preview.');
       const h = await roots.handle(p.rootId);
@@ -313,6 +326,7 @@ export function createOrganizer(ctx, opts = {}) {
           return res;
         }).finally(() => { release(); if (applying === batchId) applying = null; });
         tracked.catch(() => {});
+        tail = tracked;
         return { batchId, _done: tracked };
       } catch (e) {
         release();
@@ -346,6 +360,7 @@ export function createOrganizer(ctx, opts = {}) {
       let b = journal.batchRow(batchId);
       if (!b) { await tick().catch(() => {}); b = journal.batchRow(batchId); }
       if (!b) throw new SiftError(ERR.NOT_FOUND, 'no such batch', { batchId });
+      await wrappedUp();
       if (busyWith(batchId)) throw new SiftError(ERR.CONFLICT, 'Sift is still changing these files', { reason: 'batch_running' });
       if (b.state === 'applying') {
         const r = await resolveBatch(env(), batchId);
@@ -373,6 +388,7 @@ export function createOrganizer(ctx, opts = {}) {
       if (!Number.isInteger(rootId) || rootId < 1) throw new SiftError(ERR.BAD_REQUEST, 'emptySiftTrash needs a folder id');
       const root = roots.row(rootId);
       if (root.kind !== 'handle') throw new SiftError(ERR.UNSUPPORTED, 'Dropped snapshots have no Sift Trash.');
+      await wrappedUp();
       if (applying) throw new SiftError(ERR.CONFLICT, 'Sift is still changing files. Try again when it is done.', { reason: 'batch_running' });
       const h = await roots.handle(rootId);
       if (!(await granted(h, 'readwrite'))) {

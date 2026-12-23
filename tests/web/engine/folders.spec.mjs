@@ -176,6 +176,28 @@ for (const undo of [false, true]) {
   }
 }
 
+test('undo and the next change right when a batch says it is done wait for it; one that still runs is refused', async () => {
+  await setup({ files: { 'a.txt': 'a', 'b.txt': 'b' } });
+  const org = W.organizer();
+  const next = await org.plan({ op: 'rename', items: [{ id: W.ids('b.txt'), newName: 'b2.txt' }] });
+  const emit = W.ctx.emit;
+  const got = [];
+  W.ctx.emit = (type, data) => {
+    emit(type, data);
+    if (type !== 'batch' || data.state === 'applying' || got.length) return;
+    const undo = org.plan({ op: 'undo', batchId: data.batchId });
+    got.push(org.applying, undo, undo.then(() => org.apply(next.planId, next.planHash)));
+  };
+  const p = await org.plan({ op: 'move', ids: [W.ids('a.txt')], dest: { rootId: W.rootId, rel: 'x' } });
+  const r = await org.apply(p.planId, p.planHash);
+  await expect(org.plan({ op: 'undo', batchId: r.batchId })).rejects.toMatchObject({ code: 'E_CONFLICT', details: { reason: 'batch_running' } });
+  await r._done;
+  expect(got[0]).toBe(r.batchId);                                         // it was still wrapping up when asked
+  expect((await got[1]).totals.count).toBe(1);
+  await (await got[2])._done;
+  expect(files()).toEqual(['b2.txt', 'x/a.txt']);
+});
+
 test('undo of a move removes the folders Sift made for it, and only those', async () => {
   await setup({ files: { 'a.txt': 'a', 'b.txt': 'b' } });
   W.fs.dir('Docs/there');

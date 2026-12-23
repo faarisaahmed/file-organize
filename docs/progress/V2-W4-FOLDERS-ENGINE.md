@@ -39,7 +39,9 @@
   `GROUP BY +f.folder` now, which uses files_status. 200,000 files on the Mac core: root 185 ms -> 0.2 ms, small folder 13 ms -> 0.1 ms.
 - `suggestDestinations`, category signal: read every row when few files are photos, receipts and so on (42 ms). It goes
   through files_cats now (0.02 ms; 16 ms, was 4 ms, when half the library matches).
-- Query plan tests in both engines.
+- Query plan tests in both engines. sqlite-wasm, 200,000 files: root 523 ms -> 0.3 ms, small folder 54 ms -> 0.1 ms.
+- Undo (or the next change) right when a batch says it is done was refused with "Sift is still changing these files" while the batch
+  wrote its journal files (network-audit, run 51259145259). Both engines now wait for that, 10 s at most.
 
 ## Tests
 - Added: `tests/py/pipeline/test_folders_real.py` (real RootsService and scan), `tests/web/engine/folders-opfs.spec.mjs` (Chromium on

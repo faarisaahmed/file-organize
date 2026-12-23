@@ -3,6 +3,8 @@ the auto-sort rules, through the RPC layer and the real organize path (preview, 
 from __future__ import annotations
 
 import os
+import threading
+import time
 
 import pytest
 
@@ -142,6 +144,28 @@ def test_undo_never_removes_a_folder_in_use_or_of_somebody_else(env):
     os.mkdir(env.path("other"))                                                 # another folder takes the name
     os.rename(env.path("other"), env.path("New"))
     assert env.plan({"op": "undo", "batchId": r["batchId"]})["items"][0]["reason"] == "changed since"
+
+
+def test_undo_right_when_a_batch_says_it_is_done(env, monkeypatch):
+    """The batch event comes a moment before the batch's thread ends: Undo in that moment waits instead of being refused."""
+    a, b = env.add("a.txt", "a"), env.add("b.txt", "b")
+    nxt = env.plan({"op": "rename", "items": [{"id": b, "newName": "b2.txt"}]})
+    said = threading.Event()
+    publish = env.state.bus.publish
+
+    def slow(type_, data):
+        publish(type_, data)
+        if type_ == "batch" and data["state"] != "applying" and not said.is_set():
+            said.set()
+            time.sleep(0.3)
+
+    monkeypatch.setattr(env.state.bus, "publish", slow)
+    p = env.plan({"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": "x"}})
+    bid = env.org.apply(p["planId"], p["planHash"])
+    assert said.wait(10) and env.org.is_running(bid)
+    assert env.org.plan({"op": "undo", "batchId": bid})["totals"]["count"] == 1
+    env.apply(nxt)
+    assert listing(env.root) == ["b2.txt", "x/a.txt"]
 
 
 def test_new_folder_refusals(env, tmp_path):
