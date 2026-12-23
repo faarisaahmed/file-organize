@@ -500,9 +500,10 @@ def make_media(c: Corpus) -> None:
         c.add("memo.ogg", "audio", None, extra={"title": "Budget voice memo"})
     v = ["-f", "lavfi", "-i", "testsrc=duration=4:size=640x360:rate=24", "-f", "lavfi", "-i",
          "sine=frequency=330:duration=4", "-shortest", "-metadata", "title=Lighthouse demo clip"]
-    x264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac"]
+    h264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
     if sys.platform == "win32":                                          # the LGPL FFmpeg there has no x264
-        x264 = ["-c:v", "mpeg4", "-q:v", "4", "-c:a", "aac"]
+        h264 = ["-c:v", "mpeg4", "-q:v", "4"]
+    x264 = [*h264, "-c:a", "aac"]
     if run([ff, *q, *v, *x264, "-metadata", "creation_time=2026-05-04T18:22:10Z", "-metadata",
             "location=+38.7072-009.1355/", "-movflags", "+use_metadata_tags", str(c.p("clip.mp4"))]):
         c.add("clip.mp4", "video", None, extra={"title": "Lighthouse demo clip", "audio_track": 1, "width": 640,
@@ -513,18 +514,18 @@ def make_media(c: Corpus) -> None:
     if run([ff, *q, *v, "-c:v", "libvpx-vp9", "-b:v", "200k", "-deadline", "realtime", "-c:a", "libopus",
             str(c.p("clip.webm"))]):
         c.add("clip.webm", "video", None, extra={"audio_track": 1})
-    if run([ff, *q, "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=12", "-c:v", "libx264", "-preset",
-            "ultrafast", "-pix_fmt", "yuv420p", str(c.p("silent.mp4"))]):
+    if run([ff, *q, "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=12", *h264,
+            str(c.p("silent.mp4"))]):
         c.add("silent.mp4", "video", None, extra={"audio_track": 0})
     srt = c.p("_subs.srt")
     srt.write_text(f"1\n00:00:01,000 --> 00:00:03,000\nmeet at the {NEEDLE} pier\n\n")
     if run([ff, *q, "-f", "lavfi", "-i", "testsrc=duration=4:size=320x240:rate=12", "-f", "lavfi", "-i",
-            "sine=duration=4", "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "libx264", "-preset",
-            "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "srt", "-shortest", str(c.p("subbed.mkv"))]):
+            "sine=duration=4", "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s", *h264,
+            "-c:a", "aac", "-c:s", "srt", "-shortest", str(c.p("subbed.mkv"))]):
         c.add("subbed.mkv", "video", where="transcript", extra={"subtitles": 1})
     srt.unlink()
-    if run([ff, *q, "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=12", "-c:v", "libx264", "-preset",
-            "ultrafast", "-pix_fmt", "yuv420p", str(c.p("sidecar.mp4"))]):
+    if run([ff, *q, "-f", "lavfi", "-i", "testsrc=duration=2:size=320x240:rate=12", *h264,
+            str(c.p("sidecar.mp4"))]):
         c.p("sidecar.srt").write_text(f"1\n00:00:00,500 --> 00:00:01,500\nthe {NEEDLE} sidecar line\n")
         c.add("sidecar.mp4", "video", where="transcript", extra={"subtitles": 1})
         c.add("sidecar.srt", "text", where="transcript")

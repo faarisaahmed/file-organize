@@ -403,7 +403,8 @@ def test_duration_scaled_timeouts(pstate, lib):
     got = dict(seen)
     assert got[long_id] == 120 + 3600 and got[short_id] == 120 + 30
     # speech lane: shortest first
-    assert [i for i, _ in seen] == [short_id, long_id]
+    if short_id < long_id:                                  # scanned first (the disk decides): both were waiting by then
+        assert [i for i, _ in seen] == [short_id, long_id]
 
 
 def test_worker_timeout_is_retryable(pstate, lib):

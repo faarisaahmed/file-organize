@@ -27,7 +27,8 @@ _NATIVE = re.compile(r"^(?:[A-Za-z]:|\\\\|//[^/])")
 LONG = "\\\\?\\"
 
 
-def is_native(p: str) -> bool:
+def is_native(p: Any) -> bool:
+    p = p if isinstance(p, str) else str(p)
     return bool(_NATIVE.match(p)) or ("\\" in p and not p.startswith("/"))
 
 

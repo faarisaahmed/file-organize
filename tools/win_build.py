@@ -155,7 +155,8 @@ def check(exe: Path) -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         out = Path(t) / "check.json"
         subprocess.run([str(exe), "--check", str(out)], env={**os.environ, "SIFT_DATA_DIR": str(Path(t) / "data")}, timeout=600)
-        text = out.read_text("utf-8") if out.is_file() else "no answer"
+        note = Path(os.environ.get("TEMP", t)) / "reader-start.log"
+        text = out.read_text("utf-8") if out.is_file() else "no answer\n" + (note.read_text("utf-8") if note.is_file() else "")
         print(text)
         if not out.is_file() or not json.loads(text)["ok"]:
             raise SystemExit("the readers do not work in the sandbox")

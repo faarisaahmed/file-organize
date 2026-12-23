@@ -49,6 +49,7 @@ MAC_ONLY = {
     "test_stages.py::test_labels_stage_with_fake_classifier": "labels of Apple's classifier; tests/py/win and the end-to-end run test TinyCLIP",
     "test_vision.py::test_classify_and_map_to_canonical_labels": "labels of Apple's classifier; tests/py/win and the end-to-end run test TinyCLIP",
     "test_vision.py::test_language_pick": APPLE,
+    "test_formats_render.py::test_quicklook_fallback": "Quick Look; documents without an own picture keep their icon on Windows",
     "test_formats_extract.py::test_busy_disk_image_is_tried_again": TOOL,
     "test_vision.py::test_many_calls_reuse_one_handler": APPLE,
     "test_organize_volumes.py::test_volume_info_case_sensitive_uses_the_numeric_pathconf": "macOS volumes",

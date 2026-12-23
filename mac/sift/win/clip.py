@@ -113,7 +113,7 @@ class Clip:
         o = ort.SessionOptions()
         o.intra_op_num_threads, o.inter_op_num_threads, o.log_severity_level = threads, 1, 3
         d = Path(folder)
-        self._s = ort.InferenceSession(str(d / MODEL_FILE), o, providers=["CPUExecutionProvider"])
+        self._s = ort.InferenceSession((d / MODEL_FILE).read_bytes(), o, providers=["CPUExecutionProvider"])
         self._only = ort.RunOptions()
         self._only.only_execute_path_to_fetches = True
         self.tokens = Tokenizer(json.loads((_words() / TOKENIZER_FILE).read_text("utf-8")))

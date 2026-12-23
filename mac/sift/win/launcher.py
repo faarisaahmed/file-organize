@@ -219,14 +219,14 @@ class Connection:
             raise
 
     def _say_why(self) -> None:
-        """A reader that could not start left a note (child.main)."""
+        """What readers that have ended wrote about errors (child.note_error)."""
         from sift import log
         for f in paths.tmp_dir().glob("reader-*.log"):
             try:
                 note = f.read_text("utf-8", "replace")[-1500:]
                 f.unlink()                                      # refused while its reader still runs
                 if note:
-                    log.get("win.reader").warning("a reader did not start: %s", note)
+                    log.get("win.reader").warning("a reader reports: %s", note)
             except OSError:
                 pass
 

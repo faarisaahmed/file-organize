@@ -104,7 +104,7 @@ def test_video(corpus):
     assert 3.5 < f["duration"] < 4.5
     assert f["audio_track"] == 1 and f["subtitles"] == 0
     assert f["embedded_title"] == "Lighthouse demo clip"
-    assert f["taken_at"] == 1777918930.0                         # creation_time 2026-05-04T18:22:10Z
+    assert f.get("taken_at") == 1777918930.0, ffmpeg.probe(str(root / "clip.mp4"))["format"]                         # creation_time 2026-05-04T18:22:10Z
     assert f["gps"] == 1
     m, _t, _ = run_stages(root / "silent.mp4")
     assert m.files["audio_track"] == 0

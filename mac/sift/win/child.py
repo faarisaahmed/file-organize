@@ -69,6 +69,8 @@ class _Conn:
 
     def send(self, msg: Any) -> None:
         faulthandler.cancel_dump_traceback_later()
+        if msg and msg[0] == "err":
+            note_error()
         self._c.send(msg)
 
     def _drain(self) -> Any:
@@ -85,12 +87,35 @@ class _Conn:
         return self._c.poll(timeout)
 
 
+_notes: Any = None                                                  # the reader's log file (launcher._say_why puts it into Sift's log)
+
+
+def note_error() -> None:
+    """Where the error of the moment came from: its type and the lines of code, never its message (that may quote a file)."""
+    import traceback
+    e = sys.exc_info()[1]
+    if e is None or _notes is None:
+        return
+    at = " < ".join(f"{os.path.basename(f.filename)}:{f.lineno}" for f in reversed(traceback.extract_tb(e.__traceback__)[-5:]))
+    _notes.write(f"{type(e).__name__} at {at}\n")
+    _notes.flush()
+
+
+def _with_notes(fn: Any) -> Any:
+    def from_exception(e: BaseException, *a: Any) -> Any:
+        from sift.errors import SiftError
+        if not isinstance(e, SiftError):
+            note_error()
+        return fn(e, *a)
+    return from_exception
+
+
 def main(argv: list[str]) -> int:
     try:
         return _main(argv)
     except BaseException:                                           # no file of the user has been read by then
         import traceback
-        with open(os.path.join(os.environ["SIFT_READER_TMP"], f"reader-{argv[1]}.log"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(os.environ["SIFT_READER_TMP"], f"reader-{argv[1]}-{os.getpid()}.log"), "w", encoding="utf-8") as fh:
             fh.write(traceback.format_exc())
         os._exit(3)                                                 # no message box of the frozen program: nobody could close it
 
@@ -106,8 +131,11 @@ def _main(argv: list[str]) -> int:
     if os.environ.get("SIFT_READER") == "sandbox":
         paths.ensure_private_dir = lambda p: Path(p)                # type: ignore[assignment]
         wos.broker = broker
-    slow = open(tmp / f"reader-{lane}.log", "w", encoding="utf-8")  # still busy with its first answer after 50 s: where?
-    faulthandler.dump_traceback_later(50, file=slow)
+    global _notes
+    _notes = open(tmp / f"reader-{lane}-{os.getpid()}.log", "w", encoding="utf-8")
+    faulthandler.dump_traceback_later(50, file=_notes)              # still busy with its first answer: with what?
+    from sift.media import stagekit
+    stagekit.from_exception = _with_notes(stagekit.from_exception)
     from sift.pipeline import workers
     workers._child_main(_Conn(PipeConnection(handle), broker), lane, nice)
     return 0

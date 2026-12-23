@@ -47,7 +47,8 @@ def session(model: str, name: str) -> Any:
             o = ort.SessionOptions()
             o.intra_op_num_threads, o.inter_op_num_threads = threads(), 1
             o.log_severity_level = 3
-            _sessions[key] = ort.InferenceSession(str(d / name), o, providers=["CPUExecutionProvider"])
+            # as bytes: with a path ONNX Runtime also asks for the folders above, which a sandboxed reader may not see
+            _sessions[key] = ort.InferenceSession((d / name).read_bytes(), o, providers=["CPUExecutionProvider"])
         return _sessions[key]
 
 
