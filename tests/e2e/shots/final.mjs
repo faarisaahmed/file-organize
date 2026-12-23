@@ -84,6 +84,7 @@ export async function run(t) {
     if (ids.length < 4) throw new Error(`only ${ids.length} of the unclear names found: ${hits.map((h) => h.relPath).join(', ')}`);
     await page.evaluate(async (list) => { const a = await import(new URL('ui/actions.js', document.baseURI).href); await a.rename(list); }, ids);
     await page.locator('.organize-sheet .plan-row').first().waitFor({ timeout: 20000 });
+    await page.locator('.organize-sheet .plan-tick').click();          // the sheet opens with nothing ticked
     await page.evaluate(() => document.activeElement.blur());
     await page.waitForTimeout(1500);
     await t.shoot('readable-names');

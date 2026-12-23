@@ -39,7 +39,7 @@ function isActivatable(t) {
 }
 
 /** Fields of a file shown by the preview's header, meta line and facts (a rename or move changes them). */
-const CHROME_FIELDS = ['name', 'relPath', 'rootId', 'path', 'size', 'mtime', 'takenAt', 'smartTitle', 'junkName', 'kind', 'available', 'unavailableReason', 'pendingDeep', 'error'];
+const CHROME_FIELDS = ['name', 'relPath', 'rootId', 'path', 'size', 'mtime', 'takenAt', 'kind', 'available', 'unavailableReason', 'pendingDeep', 'error'];
 /** 'text' (re-render everything), 'chrome' (header, meta, notes, facts) or null (tags and star only). */
 export function previewChange(before, after) {
   if (!before || !after) return 'text';
@@ -77,7 +77,6 @@ export function mount(ctx) {
   let matchEls = [];
   let shown = null;                    // what the pane shows: 'id' or 'ids:…' or null
   let builtFor = { id: null, q: null };
-  const noRename = new Set();          // rename suggestions dismissed in this session
 
   function cleanup() {
     if (view && view.destroy) { try { view.destroy(); } catch { /* ignore */ } }
@@ -134,7 +133,6 @@ export function mount(ctx) {
 
   function metaLine(f) {
     const parts = [];
-    if (f.junkName && f.smartTitle) parts.push(h('span', { class: 'pv-fname' }, f.name));
     parts.push(h('span', null, fmt.bytes(f.size)));
     const crumbs = folderSegments(f);
     if (crumbs.length) parts.push(h('span', { class: 'pv-crumbs' }, crumbs));
@@ -271,18 +269,6 @@ export function mount(ctx) {
       h('button', { type: 'button', class: 'link danger', 'data-cap': 'organize', hidden: !caps.organize, onclick: () => act(ctx, 'dedupe', { keepId: f.id }) }, 'Keep this one, trash the others'));
   }
 
-  /** "Rename to X?" for camera and scanner names, asked for once the pane is up. */
-  async function suggestRename(f, slot, my) {
-    if (!f.junkName || !caps.renameFiles || noRename.has(f.id) || f.available === false) return;
-    let s = null;
-    try { s = ((await engine.suggestNames([f.id])) || [])[0]; } catch { s = null; }
-    if (my !== token || !slot.isConnected || !s || !s.suggested || s.suggested === f.name) return;
-    dom.clear(slot);
-    const go = h('button', { type: 'button', class: 'pv-rename-go', onclick: () => act(ctx, 'rename', [f.id], go) }, icon('sparkle'),
-      h('span', null, 'Rename to ', h('em', null, s.suggested), '?'));
-    slot.append(go, h('button', { type: 'button', class: 'icon-btn sm pv-rename-x', 'aria-label': 'Dismiss the suggested name', title: 'Dismiss', onclick: () => { noRename.add(f.id); dom.clear(slot); } }, icon('x')));
-  }
-
   async function langNameOf(f) {
     if (!f.lang) return null;
     try { const { languages } = await import('./preview/code.js'); const l = (await languages()).get(f.lang); return l ? l.name : null; } catch { return null; }
@@ -290,7 +276,7 @@ export function mount(ctx) {
 
   /** Everything below the media that a rename, a move or a tag can change. */
   function about(f, langName) {
-    return h('div', { class: 'pv-about' }, h('div', { class: 'pv-rename' }), facts(f, langName), tagsRow(f), dupBlock(f));
+    return h('div', { class: 'pv-about' }, facts(f, langName), tagsRow(f), dupBlock(f));
   }
 
   /** The index has text for a picture, a scan or a page: offered collapsed, read when opened. */
@@ -381,7 +367,6 @@ export function mount(ctx) {
     const el = about(f, langName);
     pane.querySelector('.pv-about')?.replaceWith(el);
     applyCapabilities(el, caps);
-    suggestRename(f, el.querySelector('.pv-rename'), my);
   }
 
   function syncStar() {
@@ -463,7 +448,6 @@ export function mount(ctx) {
       const el = about(file, langName);
       media.after(el);
       applyCapabilities(el, caps);
-      suggestRename(file, el.querySelector('.pv-rename'), my);
     });
 
     try {

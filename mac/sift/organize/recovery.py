@@ -22,9 +22,10 @@ import unicodedata
 from typing import Any
 
 from sift import log
+from sift.core import folders, naming
 from sift.organize import fsops
 from sift.organize.executor import Executor
-from sift.organize.planner import PlanRec, display
+from sift.organize.planner import FOLDER_KINDS, PlanRec, display
 from sift.words import say
 
 _LOG = log.get("organize")
@@ -79,6 +80,10 @@ def _resolve_op(env: Any, op: dict) -> tuple[str, dict]:
     kind, src, res, tmp, pre = op["kind"], op["src"], op["result_path"], op["temp_path"], op["pre"] or {}
     if kind == "mkdir":
         return _resolve_mkdir(op)
+    if kind == "newFolder":
+        return _resolve_new_folder(op)
+    if kind == "removeFolder":
+        return ("pending", {"result_path": None}) if os.path.lexists(src) else ("done", {"result_path": src})
     if kind == "trash":
         if res and _present(env, res, pre) and not _present(env, src, pre):
             return "done", {"result_path": res, "post": _post(env, res)}
@@ -147,6 +152,25 @@ def _resolve_mkdir(op: dict) -> tuple[str, dict]:
     return "pending", {"post": None}
 
 
+def _resolve_new_folder(op: dict) -> tuple[str, dict]:
+    """Finish what the executor began: its temp folder gets a free name. Otherwise only a folder with the journaled inode is
+    ours; any other folder of that name was made by somebody else, and the op has not run."""
+    res, tmp, inode = op["result_path"] or op["dst"] or op["src"], op.get("temp_path"), (op.get("post") or {}).get("inode")
+    if _isdir(tmp):
+        st = fsops.lstat(tmp)
+        parent = os.path.dirname(tmp)
+        taken = fsops.list_keys(parent, naming.name_key)
+        final = os.path.join(parent, folders.free_folder_name(os.path.basename(op["dst"] or res), taken))
+        try:
+            fsops.rename_excl(tmp, final)
+            return "done", {"result_path": final, "post": {"created": True, "inode": st.st_ino}}
+        except OSError:
+            fsops.rmdir_if_empty(tmp)
+    elif _isdir(res) and inode is not None and fsops.lstat(res).st_ino == int(inode):
+        return "done", {"result_path": res, "post": {"created": True, "inode": int(inode)}}
+    return "pending", {"result_path": None, "post": None}
+
+
 def _fix_index(env: Any, batch: dict) -> None:
     """Every done op of the batch: the index row follows it (no-op when the executor already did that)."""
     plan = PlanRec(plan_id="", plan_hash="", op=batch["op"], title=batch["title"], ops=[], warnings=[],
@@ -157,7 +181,9 @@ def _fix_index(env: Any, batch: dict) -> None:
     for op in env.journal.ops(batch["id"]):
         if op["state"] != "done" or not op["result_path"] or op["kind"] == "mkdir":
             continue
-        if op["kind"] == "trash":
+        if op["kind"] in FOLDER_KINDS:
+            pass                                        # no row of the index
+        elif op["kind"] == "trash":
             ex.index_trashed(op["file_id"], op["src"], op["result_path"], batch["id"], (op["pre"] or {}).get("keep"))
         else:
             ex.index_moved(op["file_id"], op["src"], op["result_path"], op["kind"], batch_started=plan.created_at)

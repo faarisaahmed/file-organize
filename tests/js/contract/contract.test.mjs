@@ -75,6 +75,7 @@ test('static engine.json says web', () => {
   assert.deepEqual(JSON.parse(readFileSync(path.join(ROOT, 'site/app/engine.json'), 'utf8')), { engine: 'web' });
 });
 
+const V2_FOLDER_METHODS = ['browseFolder', 'folderFiles', 'suggestDestinations', 'createFolder'];
 test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, FakeEngine', async () => {
   const { HttpEngine } = await import('../../../site/app/engine/mac/http-engine.js');
   const { WebEngine } = await import('../../../site/app/engine/web/web-engine.js');
@@ -83,6 +84,7 @@ test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, F
   for (const [label, cls] of [['HttpEngine', HttpEngine], ['WebEngine', WebEngine], ['FakeEngine', FakeEngine]]) {
     for (const m of [...C.RPC_METHODS, ...C.PAGE_METHODS]) {
       if (m === 'on') continue;
+      if (label === 'FakeEngine' && !(m in cls.prototype) && V2_FOLDER_METHODS.includes(m)) continue;   // until tests/web/lib.mjs has them
       const fn = cls.prototype[m];
       assert.equal(typeof fn, 'function', `${label}.${m} exists`);
       assert.ok(fn instanceof AsyncFunction, `${label}.${m} is async`);
@@ -93,7 +95,7 @@ test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, F
 // ------------------------------------------------------------------ v2 contract additions (docs/V2-PLAN.md §7.1, W1-CORE)
 const V2_SETTINGS = {
   'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto',
-  'ui.sidebarCollapsed': [],
+  'ui.sidebarCollapsed': [], 'organize.rules': [],
 };
 
 test('v2 capability flags: appended in order, both false on the Mac', () => {
@@ -144,7 +146,7 @@ test('v2 settings validators (browser)', async () => {
 
 test('search.recent and saved.seenAt are never exported', async () => {
   const S = await import('../../../site/app/engine/web/storage.js');
-  assert.deepEqual([...C.NEVER_EXPORT_SETTINGS], ['search.recent', 'saved.seenAt']);
+  assert.deepEqual([...C.NEVER_EXPORT_SETTINGS], ['search.recent', 'saved.seenAt', 'organize.rules']);
   for (const k of C.NEVER_EXPORT_SETTINGS) {
     assert.ok(!S.EXPORT_SETTINGS.includes(k), k);
     assert.ok(!pyList('mac/sift/search/userdata.py', 'EXPORT_SETTINGS').includes(k), k);

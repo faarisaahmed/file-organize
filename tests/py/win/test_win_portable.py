@@ -177,3 +177,12 @@ def test_photo_model_is_one_file():
     import json
     m = json.loads((ROOT / "mac/sift/win/models-win.json").read_text("utf-8"))["models"]
     assert [len(x["files"]) for x in m if x["id"] == "tinyclip-39m"] == [1]
+
+
+def test_a_backslash_never_leads_out_of_a_folder():
+    """The shared code looks for '..' between '/' only; Windows also takes '\\' as a separator."""
+    for p in ("/C:/Users/me/docs/..\\..\\other", "/C:/Users/me/a\\b", "/UNC/server/share/..\\x"):
+        with pytest.raises(FileNotFoundError):
+            wpath.native(p)
+        assert not wpath.isdir(p) and not wpath.lexists(p)
+    assert wpath.native("/C:/Users/me/a.txt") == "C:\\Users\\me\\a.txt" and wpath.native("C:\\Users\\me") == "C:\\Users\\me"

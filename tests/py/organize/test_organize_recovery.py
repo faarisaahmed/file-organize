@@ -65,7 +65,26 @@ def sc_undo_restore(env):
     return {"op": "undo", "batchId": b["id"]}, []
 
 
-SCENARIOS = {"rename": sc_rename, "move": sc_move, "trash": sc_trash, "dedupe": sc_dedupe, "case_only": sc_case_only,
+def sc_new_folder(env):
+    env.add("in/a.txt", "content a")
+    return {"op": "newFolder", "dest": {"rootId": 1, "rel": "in"}, "name": "Trips"}, []
+
+
+def sc_undo_new_folder(env):
+    env.add("a.txt", "content a")
+    _, b = env.run({"op": "newFolder", "dest": {"rootId": 1, "rel": ""}, "name": "Trips"})
+    return {"op": "undo", "batchId": b["id"]}, []
+
+
+def sc_sort(env):
+    for n in "abc":
+        env.add(f"in/{n}.jpg", f"content {n}", kind="image", best_date=1_700_000_000)
+    env.projects = []
+    return {"op": "sort", "rules": [{"id": "r", "name": "", "enabled": True, "match": {"kinds": ["photos"]},
+                                     "dest": {"rootId": 1, "rel": "Pictures"}, "template": "{yyyy}"}]}, []
+
+
+SCENARIOS = {"new_folder": sc_new_folder, "undo_new_folder": sc_undo_new_folder, "sort": sc_sort, "rename": sc_rename, "move": sc_move, "trash": sc_trash, "dedupe": sc_dedupe, "case_only": sc_case_only,
              "suffix_at_execution": sc_suffix_at_execution, "undo_restore": sc_undo_restore}
 
 
@@ -205,6 +224,14 @@ def test_fault_injection_mkdir_ops(tmp_path, seq, phase, monkeypatch):
     """Kill during a journaled mkdir op (move: seq 1 = out, seq 2 = out/deeper)."""
     monkeypatch.delenv("SIFT_FAULT", raising=False)
     _crash_case(tmp_path, None, "move", seq, phase)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("scenario", ["new_folder", "undo_new_folder", "sort"])
+def test_fault_injection_folders(tmp_path, scenario, phase, monkeypatch):
+    """A new folder, its undo, and an auto-sort run (seq 3: the first move, after two mkdirs)."""
+    monkeypatch.delenv("SIFT_FAULT", raising=False)
+    _crash_case(tmp_path, None, scenario, 3 if scenario == "sort" else 1, phase)
 
 
 @pytest.mark.parametrize("phase", ["after_intent", "after_op"])

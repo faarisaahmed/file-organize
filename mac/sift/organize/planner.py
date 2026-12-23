@@ -10,6 +10,10 @@ Op kinds: `rename`, `move`, `trash`, `mkdir` (a destination folder that does not
 the first op that needs it) and `restore` (SPEC-GAP: the inverse of `trash`, i.e. moving a file back out of the
 Trash; §5.2 lists only rename|move|trash|mkdir, but an undo of a trash needs its own kind so that a redo can call
 the Trash API again instead of renaming into ~/.Trash by hand).
+
+Folders (docs/progress/V2-W4-FOLDERS-ENGINE.md): `newFolder` (a folder the user asked for: unlike a mkdir it is an item of the
+plan, gets a free name and can be undone) and its inverse `removeFolder`, which only ever removes that same folder, and only
+while it is empty. The op `sort` runs the user's auto-sort rules and makes plain `move` ops.
 """
 from __future__ import annotations
 
@@ -22,13 +26,14 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from sift.core import exclusions, naming
+from sift.core import exclusions, folders, naming
 from sift.errors import E_BAD_REQUEST, E_CONFLICT, E_NOT_FOUND, E_PLAN_TOO_BIG, SiftError
 from sift.organize import fsops
 from sift.words import say
 
 FILE_KINDS = ("rename", "move", "trash", "restore")
-OPS = ("rename", "move", "trash", "dedupe", "undo")
+FOLDER_KINDS = ("newFolder", "removeFolder")
+OPS = ("rename", "move", "trash", "dedupe", "undo", "newFolder", "sort")
 TEMPLATES = (None, "", "{yyyy}/{mm}", "{yyyy}")
 CLOUD_MARKERS = (("/Library/Mobile Documents/", "/Library/CloudStorage/") if sys.platform != "win32" else
                  ("/OneDrive/", "/OneDrive - ", "/Dropbox/", "/Google Drive/", "/iCloudDrive/"))
@@ -39,6 +44,9 @@ MSG = {
     "large": "This changes more than 1,000 files.",
     "names_only": "Some of these files are private (Sift keeps only their names).",
     "no_trash": say("Some files are on a drive without a Trash, so they will be skipped."),
+    "sort_more": "More files match than Sift can move at once. Run the rules again after this.",
+    "sort_folder_gone": "Some rules were left out: one of their folders is not there.",
+    "sort_not_ready": "Some rules were left out: Sift has not finished looking through their folders.",
 }
 R_DIFFERENT_DRIVE = "different drive: not supported yet"
 R_CHANGED = "changed since, will not be undone"
@@ -65,6 +73,7 @@ class Op:
     outside_root: bool = False
     journal_seq: Optional[int] = None      # finish plans: the seq of the existing journal op
     code: Optional[str] = None             # machine reason for warnings ('no_trash')
+    rule: Optional[str] = None             # sort plans: the id of the rule that chose this file
 
     @property
     def runs(self) -> bool:
@@ -81,6 +90,8 @@ class Op:
             d["reason"] = self.reason
         if self.note:
             d["note"] = self.note
+        if self.rule:
+            d["rule"] = self.rule
         return d
 
 
@@ -219,6 +230,7 @@ class Planner:
         self._rename_ok: dict[int, Optional[bool]] = {}
         self._index_names: dict[str, list[tuple[int, str]]] = {}
         self.purge_ids: list[int] = []
+        self.notes: list[tuple[str, int]] = []           # more warnings: (code, count)
 
     # -------------------------------------------------------------- entry
     def build(self, req: Any) -> PlanRec:
@@ -228,7 +240,11 @@ class Planner:
         if op not in OPS:
             raise SiftError(E_BAD_REQUEST, "unknown organize op", {"op": op})
         undo_of = None
-        if op == "rename":
+        if op == "newFolder":
+            ops = self._new_folder(req)
+        elif op == "sort":
+            ops = self._sort(req)
+        elif op == "rename":
             ops = self._rename(req)
         elif op == "move":
             ops = self._move(req)
@@ -240,7 +256,10 @@ class Planner:
             batch = self._undo_batch(req.get("batchId"))
             undo_of = batch["id"]
             ops = self._undo(batch)
-        return self._finish(op, ops, req, undo_of=undo_of)
+        rec = self._finish(op, ops, req, undo_of=undo_of)
+        if op == "newFolder":
+            rec.title = f"New folder \u201c{os.path.basename(rec.ops[0].dst or rec.ops[0].src)}\u201d"
+        return rec
 
     def build_finish(self, batch: dict) -> PlanRec:
         """recoverBatch(id, 'finish'): the pending ops of an interrupted batch, re-checked and re-planned."""
@@ -258,6 +277,9 @@ class Planner:
                 continue
             if j["dst"]:
                 o.folder, o.want = os.path.dirname(j["dst"]), os.path.basename(j["dst"])
+            if o.kind in FOLDER_KINDS:
+                ops.append(o)
+                continue
             st = fsops.lstat(o.src)
             if not fsops.same_identity(st, o.pre, check_mtime=True):
                 self._skip(o, "changed since planning")
@@ -327,15 +349,73 @@ class Planner:
             raise SiftError(E_BAD_REQUEST, "template must be '{yyyy}/{mm}', '{yyyy}' or null", {"template": tpl})
         dest = self._dest(req.get("dest"))
         rows = self.env.file_rows(ids)
+        return [self._move_op(fid, rows, dest, tpl) for fid in ids]
+
+    def _move_op(self, fid: int, rows: dict[int, dict], dest: str, tpl: Optional[str]) -> Op:
+        o = self._base_op("move", fid, rows)
+        if o.runs:
+            sub = naming.expand_template(tpl, rows[fid], self.env.tz()) if tpl else ""
+            o.folder = os.path.join(dest, sub) if sub else dest
+            o.want = rows[fid]["name"]
+            if sub and _link_under(dest, sub.split("/")):
+                self._skip(o, "that folder is a link")
+        return o
+
+    def _new_folder(self, req: dict) -> list[Op]:
+        dest = req.get("dest")
+        if not isinstance(dest, dict) or "path" in dest:
+            raise SiftError(E_BAD_REQUEST, "newFolder needs dest: {rootId, rel}")
+        name = folders.clean_folder_name(req.get("name"))
+        if not name:
+            raise SiftError(E_BAD_REQUEST, "Please give the folder a name.")
+        parent = self._dest(dest)
+        if not os.path.isdir(parent):
+            raise SiftError(E_NOT_FOUND, "That folder isn't there now.", {"rootId": dest.get("rootId")})
+        rel = folders.clean_rel(dest.get("rel")) or ""
+        if naming.name_key(rel).split("/")[0] == "_sift trash":
+            raise SiftError(E_BAD_REQUEST, "Folders can't be made in _Sift Trash.")
+        return [Op(seq=0, kind="newFolder", file_id=None, src=os.path.join(parent, name), folder=parent, want=name)]
+
+    def _sort(self, req: dict) -> list[Op]:
+        """The auto-sort rules (core/folders.py): each file goes where the first rule about it says."""
+        rules = req.get("rules")
+        if rules is None:
+            rules = self.env.sort_rules()
+            ids = req.get("ruleIds")
+            if ids is not None and not (isinstance(ids, list) and all(isinstance(i, str) for i in ids)):
+                raise SiftError(E_BAD_REQUEST, "ruleIds must be a list of rule ids")
+            rules = [r for r in rules if (r["enabled"] if ids is None else r["id"] in ids)]
+        elif not folders.valid_rules(rules):
+            bad = next((p for p in map(folders.rule_problem, rules) if p), None) if isinstance(rules, list) else None
+            raise SiftError(E_BAD_REQUEST, bad or "rules must be a list of at most 50 rules with different ids")
+        roots = {int(r["id"]): r for r in self.roots}
+        use, found, dests, projects = [], [], {}, {}
+        gone = unread = 0
+        for r in rules:
+            src = folders.rule_source(r)
+            if src["rootId"] not in roots or r["dest"]["rootId"] not in roots:
+                gone += 1
+                continue
+            try:
+                dest = self._dest({"rootId": r["dest"]["rootId"], "rel": folders.clean_rel(r["dest"].get("rel", ""))})
+            except SiftError:
+                gone += 1
+                continue
+            projects[src["rootId"]] = pr = self.env.project_list(src["rootId"])
+            if pr is None:                     # not scanned yet: Sift does not know which folders are code projects
+                projects.pop(src["rootId"])
+                unread += 1
+                continue
+            use.append(r)
+            dests[r["id"]] = dest
+            found.append(self.env.query(*folders.plan_rule(r, folders.join_base(roots[src["rootId"]]["path"], src["rel"]), self.now)))
+        got = folders.pick_moves(use, found, {i: r["path"] for i, r in roots.items()}, projects, self.max_ops)
+        self.notes += [("sort_more", got["more"]), ("sort_folder_gone", gone), ("sort_not_ready", unread)]
+        rows = self.env.file_rows([m["id"] for m in got["moves"]])
         ops = []
-        for fid in ids:
-            o = self._base_op("move", fid, rows)
-            if o.runs:
-                sub = naming.expand_template(tpl, rows[fid], self.env.tz()) if tpl else ""
-                o.folder = os.path.join(dest, sub) if sub else dest
-                o.want = rows[fid]["name"]
-                if sub and _link_under(dest, sub.split("/")):
-                    self._skip(o, "that folder is a link")
+        for m in got["moves"]:
+            o = self._move_op(m["id"], rows, dests[m["rule"]], m["template"])
+            o.rule = m["rule"]
             ops.append(o)
         return ops
 
@@ -465,13 +545,19 @@ class Planner:
         jops = [j for j in self.env.journal.ops(batch["id"]) if j["state"] == "done" and j["kind"] != "mkdir"]
         rows = self.env.file_rows([j["file_id"] for j in jops if j["file_id"] is not None])
         for j in sorted(jops, key=lambda j: -int(j["seq"])):
-            inv = {"rename": "rename", "move": "move", "trash": "restore", "restore": "trash"}.get(j["kind"])
+            inv = {"rename": "rename", "move": "move", "trash": "restore", "restore": "trash", "newFolder": "removeFolder",
+                   "removeFolder": "newFolder"}.get(j["kind"])
             if inv is None or not j["result_path"]:
                 continue
             post = dict(j["post"] or {})
             o = Op(seq=0, kind=inv, file_id=j["file_id"], src=j["result_path"], size=int(post.get("size") or 0))
             o.pre = dict(post)
             o.pre["undoOf"] = {"batch": batch["id"], "seq": int(j["seq"])}
+            if inv in FOLDER_KINDS:
+                if inv == "newFolder":
+                    o.folder, o.want = os.path.split(o.src)
+                ops.append(o)
+                continue
             if inv != "trash":
                 o.folder, o.want = os.path.dirname(j["src"]), os.path.basename(j["src"])
             r = rows.get(j["file_id"]) if j["file_id"] is not None else None
@@ -537,6 +623,9 @@ class Planner:
         for o in ops:
             if not o.runs or o.kind == "mkdir":
                 continue
+            if o.kind in FOLDER_KINDS:
+                self._resolve_folder(o)
+                continue
             if o.kind in ("rename", "move", "trash") and not o.pre.get("undoOf") and not keep_seqs:
                 self._preflight_src(o)
                 if not o.runs:
@@ -574,6 +663,21 @@ class Planner:
             assigned[folder].add(keyf(name))
             o.dst = os.path.join(folder, name)
 
+    def _resolve_folder(self, o: Op) -> None:
+        if o.kind == "removeFolder":
+            why = fsops.folder_problem(o.src, o.pre)
+            if why:
+                self._skip(o, why)
+            return
+        if not os.path.isdir(o.folder or ""):
+            self._skip(o, "the folder it was in is gone")
+        elif self._rename_supported(o.folder) is False:
+            self._skip(o, "this drive doesn't support safe renames")
+        else:
+            name = folders.free_folder_name(o.want, fsops.list_keys(o.folder, naming.name_key))
+            o.status = "ok" if name == o.want else "renamed"
+            o.dst = os.path.join(o.folder, name)
+
     def _mkdirs(self, ops: list[Op]) -> list[Op]:
         """Insert one mkdir op per missing destination folder (top-down) before the first op that needs it."""
         out: list[Op] = []
@@ -603,7 +707,7 @@ class Planner:
                             {"count": len(ops), "max": self.max_ops})
         for o in ops:
             o.display_src = display(o.src, self.roots) if o.kind not in ("restore",) else say("Trash")
-            if o.kind == "trash":
+            if o.kind in ("trash", "removeFolder"):
                 o.display_dst = None
             else:
                 o.display_dst = display(o.dst or (os.path.join(o.folder, o.want) if o.folder and o.want else None),
@@ -619,11 +723,13 @@ class Planner:
             if count:
                 warnings.append({"code": code, "message": MSG[code], "count": count})
 
-        warn("in_cloud", sum(1 for o in run if _in_cloud(o.src) or _in_cloud(o.dst)))
+        warn("in_cloud", sum(1 for o in run if o.kind in FILE_KINDS and (_in_cloud(o.src) or _in_cloud(o.dst))))
         warn("outside_root", sum(1 for o in run if o.outside_root))
         warn("large", len(run) if len(run) > 1000 else 0)
         warn("names_only", sum(1 for o in run if o.names_only))
         warn("no_trash", sum(1 for o in files if o.code == "no_trash"))
+        for code, count in self.notes:
+            warn(code, count)
         if title is None:
             title = make_title(op, len(run), self.env.journal.batch(undo_of) if undo_of else None)
         h = plan_hash(op, ops)

@@ -113,15 +113,56 @@ export const savedSort = (v) => (SORT_VALUES.includes(v) ? v : 'relevance');
  *  feature:'speech'|'speech-multi'|'photos'|'ocr'|'meaning'|null, auto:boolean, role:'primary'|'optional'|'legacy'}} ModelState
  *  v2: feature = the user-facing feature the model serves; auto = installed without asking when the feature is on;
  *  role = how a stage/provider declares it (legacy models are listed only while installed). */
-/** @typedef {{seq:number, id:FileId|null, kind:'rename'|'move'|'trash'|'restore', src:string, dst:string|null,
- *   displaySrc:string, displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string, note?:string}} PlanItem
+/** @typedef {{seq:number, id:FileId|null, kind:'rename'|'move'|'trash'|'restore'|'newFolder'|'removeFolder', src:string, dst:string|null,
+ *   displaySrc:string, displayDst:string|null, status:'ok'|'renamed'|'skip', reason?:string, note?:string, rule?:string}} PlanItem
  *  kind 'restore' (both engines): the inverse of 'trash', moving a file back out of the Trash / `_Sift Trash`; undo
- *  plans of a trash batch are made of restores (and the journal's op rows use the same kinds). */
-/** @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo', title:string, items:PlanItem[],
+ *  plans of a trash batch are made of restores (and the journal's op rows use the same kinds). 'newFolder': an empty folder
+ *  (id null, dst = the folder, status 'renamed' when the name was taken: 'Trips (2)'); 'removeFolder': its undo, which skips
+ *  when the folder is no longer empty. rule: in 'sort' plans, the id of the SortRule that chose this file. */
+/** @typedef {{planId:string, planHash:string, op:'rename'|'move'|'trash'|'dedupe'|'undo'|'newFolder'|'sort', title:string, items:PlanItem[],
  *   totals:{count:number, bytes:number, skipped:number}, warnings:{code:string, message:string, count:number}[], expiresAt:number,
  *   rootId?:number}} Plan
  *  rootId (browser only, optional): the plan's single root, so the page can request readwrite permission on it inside
  *  the Apply click even when no item has a file id (restores after browser eviction). The Mac omits it. */
+/** Folders (docs/progress/V2-W4-FOLDERS-ENGINE.md). `rel` = the path below the added folder, '' = the added folder itself.
+ * Everything that changes files goes through planOrganize -> applyPlan (preview, journal, undo); a UI that offers it checks the
+ * capability `organize`. Listing and suggesting read only the index, so they work without folder permission.
+ *
+ * browseFolder(rootId, rel?) -> FolderListing: one level of the folder tree with counts. Folders without indexed files are
+ *  listed too when the engine can read the disk now.
+ * @typedef {{name:string, rel:string, files:number, total:number, hasFolders:boolean|null, project:string|null}} FolderEntry
+ *  files: directly in it; total: in it and below; hasFolders null = not known (no indexed file in it); project = the kind of
+ *  code project this folder is.
+ * @typedef {{rootId:number, rel:string, name:string, exists:boolean|null, query:string, files:number, total:number,
+ *   folders:FolderEntry[]}} FolderListing
+ *  exists null = the disk cannot be read now; query = the search text that searches in this folder ('in:"/Home/My Docs"').
+ *
+ * folderFiles(rootId, rel?, {sort?:'name'|'newest'|'largest', offset?, limit?, deep?}) -> FolderPage: the files directly in the
+ *  folder (deep: and below), default sort 'name', limit at most 200.
+ * @typedef {{rootId:number, rel:string, sort:string, total:number, offset:number, limit:number, hits:Hit[]}} FolderPage
+ *
+ * suggestDestinations(ids, {limit?}) -> Destination[]: folders where files like these already are, best first ([] = no idea).
+ *  Only folders these files can be moved to (Mac: the same drive; browser: the same added folder).
+ * @typedef {{rootId:number, rel:string, name:string, files:number, count:number, why:'tag'|'name'|'category'|'type',
+ *   reason:string, score:number}} Destination
+ *  files: in the folder; count: of those, the similar ones; reason: for people ('12 files tagged “Taxes” here').
+ *
+ * createFolder(rootId, rel, name) -> {batchId, rootId, rel, name}: a new empty folder in one step (a click on "New folder"); rel
+ *  and name are what it became ('Trips (2)' when 'Trips' was taken). Same as applying planOrganize({op:'newFolder',
+ *  dest:{rootId, rel}, name}); undo with planOrganize({op:'undo', batchId}).
+ *
+ * Auto-sort rules live in the setting 'organize.rules' (at most 50; first match wins). planOrganize({op:'sort'}) runs the enabled
+ *  ones, {op:'sort', ruleIds:[...]} just those, {op:'sort', rules:[...]} tries rules that are not saved; each makes a plan of
+ *  moves to look over and never more than that. Files already in the destination (or in a folder below it) stay, so running the
+ *  rules again changes nothing. Files Sift keeps private are left alone, and so are files inside code projects unless the rule
+ *  names the project (then all but its code). Warnings: 'sort_more', 'sort_folder_gone', 'sort_not_ready'; browser only, where a
+ *  plan changes one added folder: 'sort_next_folder' (files of the other ones: run the rules again), 'sort_other_folder' (rules
+ *  with from and dest in different added folders).
+ * @typedef {{id:string, name:string, enabled:boolean, match:{kinds?:string[], tags?:string[], olderThanDays?:number,
+ *   project?:string}, from?:{rootId:number, rel:string}|null, dest:{rootId:number, rel:string},
+ *   template?:'{yyyy}'|'{yyyy}/{mm}'|null}} SortRule
+ *  match: every key given must fit (kinds: filetypes.json group ids, any of them; tags: any of them; olderThanDays: by the file's
+ *  date; project: CodeProject.name); from: only files in that folder and below (else anywhere in the added folder of dest). */
 /** @typedef {{id:string, op:string, state:string, title:string, createdAt:number, appliedAt:number|null,
  *   counts:{total:number, done:number, skipped:number, failed:number}, undoOf:string|null, undoneBy:string|null, canUndo:boolean}} Batch */
 /** @typedef {{label:string, method:string, args:any[]}} NoticeAction */
@@ -244,6 +285,8 @@ export const RPC_METHODS = Object.freeze([
   'exportUserData', 'importUserData', 'exportIndex', 'wipeAll', 'dismissNotice',
   // code folders (docs/progress/CODEFOLDERS-WEB.md)
   'rootSkipSummary', 'scanPreview',
+  // folders (docs/progress/V2-W4-FOLDERS-ENGINE.md)
+  'browseFolder', 'folderFiles', 'suggestDestinations', 'createFolder',
 ]);
 
 /** Kind 'page' methods: implemented in the page by each engine, never sent over RPC. */
@@ -260,10 +303,11 @@ export const SETTINGS_KEYS = Object.freeze([
   'queue.paused', 'queue.pausedUntil', 'history.keepDays', 'backup.autoExport', 'log.level',
   // v2 (docs/V2-PLAN.md §7.1)
   'search.recent', 'search.rememberRecent', 'search.meaning', 'saved.seenAt', 'ui.sidebar', 'ui.sidebarCollapsed',
+  'organize.rules',
 ]);
 
-/** Settings never written into exportUserData documents (local history, not user choices). */
-export const NEVER_EXPORT_SETTINGS = Object.freeze(['search.recent', 'saved.seenAt']);
+/** Settings never written into exportUserData documents (local history; rules that name folders by this device's ids). */
+export const NEVER_EXPORT_SETTINGS = Object.freeze(['search.recent', 'saved.seenAt', 'organize.rules']);
 
 /** An empty QueueStatus (before the first status()). */
 export function emptyQueueStatus() {

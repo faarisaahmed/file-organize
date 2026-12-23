@@ -151,7 +151,7 @@ export function actionList(caps = {}, { recent = 0, installable = false } = {}) 
   return [
     { id: 'add-folder', label: 'Add folder', icon: 'folder-plus', words: 'new choose open scan' },
     { id: 'duplicates', label: 'Find duplicates', icon: 'copy', words: 'same copies clean dedupe' },
-    { id: 'names', label: 'Give readable names', icon: 'sparkle', cap: 'renameFiles', words: 'rename unclear title' },
+    { id: 'names', label: 'Suggest names for unclear files', icon: 'sparkle', cap: 'renameFiles', words: 'rename readable title' },
     { id: 'undo', label: 'Undo last change', icon: 'undo', cap: 'organize', key: `${mod}Z`, words: 'revert back' },
     { id: 'activity', label: 'Activity', icon: 'clock', words: 'progress status reading errors' },
     { id: 'settings', label: 'Settings', icon: 'gear', key: `${mod},`, words: 'preferences options privacy' },

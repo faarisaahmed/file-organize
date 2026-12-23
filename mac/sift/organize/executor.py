@@ -25,11 +25,11 @@ import time
 from typing import Any, Optional
 
 from sift import fsutil, log
-from sift.core import naming
+from sift.core import folders, naming
 from sift.db import repo
 from sift.errors import E_DATALESS, E_FILE_CHANGED, SiftError
 from sift.organize import fsops
-from sift.organize.planner import Op, PlanRec, is_indexed_dest, root_for
+from sift.organize.planner import FOLDER_KINDS, Op, PlanRec, is_indexed_dest, root_for
 
 _LOG = log.get("organize")
 PHASES = ("before_intent", "after_intent", "after_op", "after_done")
@@ -61,6 +61,7 @@ class Executor:
         self.changed_ids: set = set()
         self.removed_ids: set = set()
         self.userdata_changed = False
+        self.folders_changed = False
         self._hash_cache: dict[tuple, Optional[str]] = {}
         self._last_event = 0.0
         self.total = sum(1 for o in plan.ops if o.kind != "mkdir")
@@ -111,6 +112,8 @@ class Executor:
         seq = self._seq(o)
         if o.kind == "mkdir":
             return self._mkdir(o, seq)
+        if o.kind in FOLDER_KINDS:
+            return self._new_folder(o, seq) if o.kind == "newFolder" else self._remove_folder(o, seq)
         # a. preflight
         code = self._preflight(o)
         if code:
@@ -156,6 +159,56 @@ class Executor:
         if created and st is not None:
             post["inode"] = st.st_ino
         self.journal.set_op(self.batch_id, seq, state="done", post=post, at=time.time())
+        self._fault(seq, "after_done")
+        return "done"
+
+    def _new_folder(self, o: Op, seq: int) -> str:
+        """A folder the user asked for: like _mkdir (temp name, journaled inode, RENAME_EXCL), but always a new one. When the
+        planned name was taken meanwhile it gets the next free one."""
+        self._fault(seq, "before_intent")
+        parent, name = os.path.split(o.dst or o.src)
+        if not os.path.isdir(parent):
+            return self._skip(o, "E_FILE_CHANGED")
+        temp = os.path.join(parent, fsops.temp_name_for(name, f"{seq:04d}"))
+        self.journal.set_op(self.batch_id, seq, state="intent", result_path=o.dst, temp_path=temp, at=time.time())
+        self._fault(seq, "after_intent")
+        try:
+            fsops.make_dir(temp)
+            post = {"created": True, "inode": fsops.lstat(temp).st_ino}
+            self.journal.set_op(self.batch_id, seq, post=post)
+            taken = fsops.list_keys(parent, naming.name_key)
+            while True:
+                final = os.path.join(parent, folders.free_folder_name(o.want or name, taken))
+                self.journal.set_op(self.batch_id, seq, result_path=final)
+                try:
+                    fsops.rename_excl(temp, final)
+                    break
+                except FileExistsError:
+                    taken.add(naming.name_key(os.path.basename(final)))
+        except OSError as e:
+            _LOG.warning("organize new folder failed: errno %s", e.errno)
+            fsops.rmdir_if_empty(temp)
+            return self._fail(o, "E_IO")
+        self._fault(seq, "after_op")
+        self.journal.set_op(self.batch_id, seq, state="done", at=time.time())
+        self.folders_changed = True
+        self._mark_undone(o)
+        self._fault(seq, "after_done")
+        return "done"
+
+    def _remove_folder(self, o: Op, seq: int) -> str:
+        """The undo of _new_folder: only that folder, only while it is empty (rmdir itself refuses any other)."""
+        self._fault(seq, "before_intent")
+        if fsops.folder_problem(o.src, o.pre):
+            return self._skip(o, "E_FILE_CHANGED")
+        self.journal.set_op(self.batch_id, seq, state="intent", result_path=o.src, at=time.time())
+        self._fault(seq, "after_intent")
+        if not fsops.rmdir_if_empty(o.src):
+            return self._fail(o, "E_IO")
+        self._fault(seq, "after_op")
+        self.journal.set_op(self.batch_id, seq, state="done", at=time.time())
+        self.folders_changed = True
+        self._mark_undone(o)
         self._fault(seq, "after_done")
         return "done"
 
@@ -399,6 +452,8 @@ class Executor:
             if len(ids) <= 200:
                 ev["ids"] = ids
             self.env.publish("library", ev)
+        elif self.folders_changed:
+            self.env.publish("library", {"added": 0, "changed": 0, "removed": 0, "folders": True})
         if self.userdata_changed:
             self.env.userdata_changed()
         return state

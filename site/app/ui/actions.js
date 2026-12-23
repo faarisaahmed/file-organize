@@ -89,8 +89,8 @@ export async function tag(fileIds, anchorEl) {
 }
 
 /**
- * Rename: one file → the rename popover (one field, prefilled with the suggestion; Enter = plan + apply);
- * several → suggestNames → planOrganize → Organize preview sheet with editable rows.
+ * Rename: one file → the rename popover (one field with the present name; a suggestion only when asked for);
+ * several → suggestNames → planOrganize → Organize preview sheet with editable rows, none of them ticked.
  */
 export async function rename(fileIds, anchorEl) {
   return guarded(async (ctx) => {

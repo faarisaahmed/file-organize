@@ -8,7 +8,7 @@
 import { controller } from './preview/_search.js';
 import { plainWords, tokenize, stripScope, composeQ } from './preview/_query.js';
 import {
-  titleOf, smartMark, highlightTerms, reasonIcon, thumbBox, fillThumb, fileText, codeLine, invalidateThumbnails, menu, copyText,
+  titleOf, highlightTerms, reasonIcon, thumbBox, fillThumb, fileText, codeLine, invalidateThumbnails, menu, copyText,
   toast, act, openFile, isNarrow,
 } from './preview/_common.js';
 import { badgeOf, langName, tintOf } from '../kinds.js';
@@ -209,8 +209,6 @@ export function mount(ctx) {
   // ------------------------------------------------------------------ rows and tiles
   function metaLine(hit) {
     const parts = [];
-    const mark = smartMark(hit);
-    if (mark) parts.push(h('span', { class: 'hit-file', title: hit.name }, mark, hit.name));
     for (const f of rowFacts(hit, fmt)) {
       if (f.kind === 'folder') {
         const fb = h('button', { type: 'button', class: 'hit-folder', tabindex: '-1', title: `Show everything in ${f.text}`, 'data-folder': f.text }, f.text);
@@ -299,7 +297,7 @@ export function mount(ctx) {
       checkButton(hit), starButton(hit));
     const sub = hit.kind === 'audio' && hit.duration ? fmt.duration(hit.duration) : hit.date ? fmt.relDate(hit.date) : '';
     return [media,
-      h('div', { class: 'tile-cap', title: hit.name }, smartMark(hit), h('span', { class: 'tile-title' }, highlightTerms(titleOf(hit), terms))),
+      h('div', { class: 'tile-cap', title: hit.name }, h('span', { class: 'tile-title' }, highlightTerms(titleOf(hit), terms))),
       h('div', { class: 'tile-sub' }, sub)];
   }
 

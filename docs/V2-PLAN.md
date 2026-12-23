@@ -991,6 +991,15 @@ for the build, review and continue rounds alike:
 | W3-QUERY | `tests/e2e/web-e2e.mjs` (W3-SPEECH's file) | the WhatsApp photo row and its comment: smart title `Photo · 3 Mar 2024 · `; edit it when `git status` shows the file clean, commit at once |
 | W3-QUERY | `tests/web/lib.mjs` (FakeEngine) | `ui.sort` accepts `largest` and `name`, still refuses anything else, and orders by them like the real engines (same tie-breaks) |
 
+**No forced renaming (decided by the user, 2026-12-22; it overrides every earlier line in this plan and in SPEC.md about smart titles and
+suggested names).** The user did not like it and finds the suggested names poor. Every package keeps to this:
+
+- A file is always shown under its own name: results, grid, preview, quick look, palette, Home, folder pages. The smart title stays in the index
+  for searching, and nothing in the UI shows it in place of the name.
+- Nothing offers a rename unasked: no "Rename to X?" in the preview, no shelf or card on Home, no rename step in a folder or tidy-up plan.
+- The rename field starts with the present name; "Suggest a name" fills in Sift's idea. The sheet for several files opens with nothing ticked.
+- Sorting and organizing folders moves files and never changes their names (a number after a name that is taken is the only exception).
+
 **Windows texts** (measured on Windows in Chrome and Edge, `docs/progress/V2-WINDOWS.md`):
 
 - README: "Sift runs on Windows in Chrome or Edge, with nothing to install: open https://faarisaahmed.github.io/file-organize/app/ and choose a

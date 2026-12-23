@@ -1600,7 +1600,7 @@ EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # ex
 MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30, "fuse.json": 25}
 # vector files written by other generators (checked by their own tests; accepted by the presence checks here)
 EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py", "ignore.json": "tools/gen_vectors_codefolders.py",
-            "projects.json": "tools/gen_vectors_codefolders.py"}
+            "projects.json": "tools/gen_vectors_codefolders.py", "folders.json": "tools/gen_vectors_folders.py"}
 
 
 def generate() -> dict[str, str]:

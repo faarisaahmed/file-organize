@@ -273,7 +273,7 @@ test('palette: ">" shows only actions and never searches; Enter runs one', async
   await page.fill('#search-input', '>');
   await expect(palette(page).locator('[role=group]')).toHaveCount(1);
   await expect(section(page, 'actions')).toContainText('Find duplicates');
-  await expect(section(page, 'actions')).toContainText('Give readable names');
+  await expect(section(page, 'actions')).toContainText('Suggest names for unclear files');
   await page.fill('#search-input', '>sett');
   await expect(palette(page).locator('[role=option]')).toHaveCount(1);
   await expect(opt(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
@@ -298,7 +298,7 @@ test('palette: actions an engine cannot do are hidden', async ({ page }) => {
   const app = await boot(page, { kind: 'web', caps: { organize: false, renameFiles: false } });
   await page.fill('#search-input', '>');
   await expect(section(page, 'actions')).toContainText('Add folder');
-  await expect(section(page, 'actions')).not.toContainText('Give readable names');
+  await expect(section(page, 'actions')).not.toContainText('Suggest names for unclear files');
   await expect(section(page, 'actions')).not.toContainText('Undo');
   await page.fill('#search-input', '>toggle');
   await page.keyboard.press('Enter');

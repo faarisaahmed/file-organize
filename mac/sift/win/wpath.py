@@ -54,6 +54,8 @@ def native(p: Any, long: bool = False) -> str:
     """Sift's form -> native; `long`: with the \\\\?\\ prefix (no length limit, names such as 'a.' or 'con.txt' allowed)."""
     s = p if isinstance(p, str) else str(p)
     m = _DRIVE.match(s)
+    if "\\" in s and s.startswith("/"):                     # no name has one: 'docs/..\\..\\x' would lead out of a folder unseen
+        raise FileNotFoundError(2, "not a Windows path", s)
     if m:
         s = posixpath.normpath(s)
         rest = s[3:].replace("/", "\\")

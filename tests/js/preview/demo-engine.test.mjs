@@ -329,3 +329,40 @@ test('drawn text stays inside its picture and its box', () => {
     }
   }
 });
+
+test('folders: browse, pages, suggested destinations, new folder and auto-sort, all undoable', async () => {
+  const e = engine();
+  const top0 = await e.browseFolder(1);
+  assert.deepEqual([top0.exists, top0.rel, top0.name, top0.query], [true, '', 'Sample files', 'in:"/Sample files"']);
+  assert.ok(top0.folders.length > 1);
+  assert.equal(top0.total, top0.files + top0.folders.reduce((n, f) => n + f.total, 0));
+  const sub = top0.folders.find((f) => f.files > 1);
+  const p = await e.folderFiles(1, sub.rel, { limit: 1, sort: 'largest' });
+  assert.deepEqual([p.total, p.hits.length, p.limit], [sub.files, 1, 1]);
+  await assert.rejects(e.folderFiles(1, sub.rel, { sort: 'x' }), (x) => x.code === 'E_BAD_REQUEST');
+  await assert.rejects(e.browseFolder(1, '../x'), (x) => x.code === 'E_BAD_REQUEST');
+  for (const d of await e.suggestDestinations([1])) assert.ok(d.rootId === 1 && d.count > 0 && d.reason && d.rel !== (p.hits[0].relPath || ''), JSON.stringify(d));
+
+  const made = await e.createFolder(1, sub.rel, 'New: one');
+  assert.equal(made.rel, `${sub.rel}/New one`);
+  assert.equal((await e.createFolder(1, sub.rel, 'new one')).name, 'new one (2)');
+  assert.ok((await e.browseFolder(1, sub.rel)).folders.some((f) => f.name === 'New one' && f.total === 0));
+  const mv = await e.planOrganize({ op: 'move', ids: [1], dest: { rootId: 1, rel: made.rel } });
+  await applied(e, mv);
+  assert.equal((await e.planOrganize({ op: 'undo', batchId: made.batchId })).items[0].reason, 'not empty');
+  await applied(e, await e.planOrganize({ op: 'undo', batchId: (await e.listBatches())[0].id }));
+  await applied(e, await e.planOrganize({ op: 'undo', batchId: made.batchId }));
+  assert.ok(!(await e.browseFolder(1, sub.rel)).folders.some((f) => f.name === 'New one'));
+
+  const rule = { id: 'r', name: 'Photos', enabled: true, match: { kinds: ['photos'] }, dest: { rootId: 1, rel: 'All photos' }, template: '{yyyy}' };
+  await assert.rejects(e.setSettings({ 'organize.rules': [{}] }), (x) => x.code === 'E_BAD_REQUEST');
+  await e.setSettings({ 'organize.rules': [rule] });
+  const sort = await e.planOrganize({ op: 'sort' });
+  assert.ok(sort.totals.count > 0 && sort.items.every((i) => i.rule === 'r' && i.kind === 'move' && /^All photos\/\d{4}\//.test(i.displayDst)));
+  assert.equal((await e.browseFolder(1, 'All photos')).exists, false);                    // a preview changes nothing
+  await applied(e, sort);
+  assert.equal((await e.browseFolder(1, 'All photos')).total, sort.totals.count);
+  assert.equal((await e.planOrganize({ op: 'sort' })).totals.count, 0);
+  await applied(e, await e.planOrganize({ op: 'undo', batchId: (await e.listBatches())[0].id }));
+  assert.equal((await e.browseFolder(1, 'All photos')).exists, false);
+});

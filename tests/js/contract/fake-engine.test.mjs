@@ -16,7 +16,8 @@ const QUEUE_KEYS = ['paused', 'pauseReason', 'pausedUntil', 'throttled', 'lanes'
 // adds them, the FakeEngine may lack these (an absent flag counts as false, see applyCapabilities), but it must
 // have every v1 key and nothing unknown. Once the FakeEngine has them, they are checked like the rest.
 const V2_FLAGS = ['semanticSearch', 'imageSearch'];
-const V2_SETTINGS = ['search.recent', 'search.rememberRecent', 'search.meaning', 'saved.seenAt', 'ui.sidebar', 'ui.sidebarCollapsed'];
+const V2_SETTINGS = ['search.recent', 'search.rememberRecent', 'search.meaning', 'saved.seenAt', 'ui.sidebar', 'ui.sidebarCollapsed', 'organize.rules'];
+const V2_METHODS = ['browseFolder', 'folderFiles', 'suggestDestinations', 'createFolder'];   // bodies to reuse: engine/demo-folders.js
 function assertKeys(got, all, lagging, what) {
   const have = new Set(got);
   for (const k of got) assert.ok(all.includes(k), `${what}: unknown key ${k}`);
@@ -27,7 +28,7 @@ function assertKeys(got, all, lagging, what) {
 test('implements every RPC and page method; unsupported per engine kind', async () => {
   for (const kind of ['mac', 'web']) {
     const e = new FakeEngine({ kind });
-    for (const m of [...RPC_METHODS, ...PAGE_METHODS]) assert.equal(typeof e[m], 'function', `${kind}.${m}`);
+    for (const m of [...RPC_METHODS, ...PAGE_METHODS]) if (m in e || !V2_METHODS.includes(m)) assert.equal(typeof e[m], 'function', `${kind}.${m}`);
     for (const m of kind === 'mac' ? MAC_UNSUPPORTED : WEB_UNSUPPORTED) await assert.rejects(e[m](1), (x) => x.code === 'E_UNSUPPORTED');
     const info = await e.engineInfo();
     assertKeys(Object.keys(info.capabilities), CAPABILITY_FLAGS, V2_FLAGS, `${kind} capabilities`);

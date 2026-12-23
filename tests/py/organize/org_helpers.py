@@ -68,6 +68,21 @@ class State:
         self.notices[str(n["id"])] = n
 
 
+class FakeRoots:
+    """What organize and the folder RPCs ask services['roots']."""
+
+    def __init__(self, env: "Env") -> None:
+        self.env = env
+
+    def project_list(self, root_id: int) -> Optional[list]:
+        return self.env.projects
+
+    def list_folders(self, root_id: int, rel: str = "") -> list:
+        d = os.path.join(self.env.root, rel)
+        return [{"name": n, "rel": f"{rel}/{n}" if rel else n} for n in sorted(os.listdir(d))
+                if os.path.isdir(os.path.join(d, n))] if root_id == 1 else []
+
+
 class Env:
     """data/ (index + journal), files/ (the root), Trash/ (DirTrash)."""
 
@@ -79,6 +94,7 @@ class Env:
         self.state: Optional[State] = None
         self.org = None
         self.root_id = 1
+        self.projects: Optional[list] = []          # code projects of the folder: [{root, name, kind}]; None = not scanned
 
     # ------------------------------------------------------------------ lifecycle
     def open(self, trash: Any = None, register: bool = True, clock: Any = None) -> "Env":
@@ -106,6 +122,7 @@ class Env:
             kw = {"clock": clock} if clock else {}
             self.org = Organizer(st, trash=trash if trash is not None else DirTrash(str(self.trash_dir)), **kw)
             st.services["organizer"] = self.org
+            st.services["roots"] = FakeRoots(self)
         return self
 
     def close(self) -> None:

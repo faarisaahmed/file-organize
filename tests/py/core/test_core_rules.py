@@ -145,7 +145,7 @@ def test_v2_settings_round_trip_through_the_index(data_dir):
     assert s3.get("ui.sidebar") == "auto" and s3.get("search.recent") == [] and s3.get("saved.seenAt") == {}
     s3.get("search.recent").append("mutated")                     # get() returns a copy
     assert s3.get("search.recent") == [] and settings.DEFAULTS["search.recent"] == []
-    assert settings.NEVER_EXPORT == ("search.recent", "saved.seenAt")
+    assert settings.NEVER_EXPORT == ("search.recent", "saved.seenAt", "organize.rules")
     assert not set(settings.NEVER_EXPORT) & set(userdata.EXPORT_SETTINGS)
 
 

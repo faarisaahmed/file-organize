@@ -1,11 +1,11 @@
 // W2-RESULTS (docs/V2-PLAN.md §3.5.5-§3.5.7, §4.1 D1 D2 B14, §4.2): rows, tiles, results tools and empty states against
-// the FakeEngine: fluid grid columns, kind tiles and language names, smart titles without quotes, code reasons as source
+// the FakeEngine: fluid grid columns, kind tiles and language names, real file names, code reasons as source
 // lines, mini previews, thumbnail sizes, the tools slot, check boxes, the file menu, closest matches, typing state,
 // true zero, skeleton rows, grid arrow keys, search and paging failures, touch targets, Mac and browser capability flags.
 import { test, expect } from 'playwright/test';
 import { startServer, openApp } from '../lib.mjs';
 import { gridMetrics, windowRange, removeWord, isShortQuery, rowFacts, pendingGlyph, ROW_H, ROW_GAP } from '../../../site/app/ui/views/results.js';
-import { markedLine, titleOf, isSmart } from '../../../site/app/ui/views/preview/_common.js';
+import { markedLine, titleOf } from '../../../site/app/ui/views/preview/_common.js';
 import * as fmt from '../../../site/app/ui/format.js';
 
 let srv;
@@ -65,8 +65,7 @@ test('query and row helpers: remove a word, short queries, line-2 facts, pending
   expect(markedLine('import re\n  def <mark>parse</mark>(x):\n  pass')).toBe('def <mark>parse</mark>(x):');
   expect(markedLine('a <mark>b\nc</mark> d')).toBe('a <mark>b</mark>');
   expect(markedLine('no match')).toBe('');
-  expect(titleOf({ name: 'IMG_1.jpg', junkName: true, smartTitle: 'Dog on the beach' })).toBe('Dog on the beach');
-  expect(isSmart({ name: 'a', junkName: false, smartTitle: 'b' })).toBe(false);
+  expect(titleOf({ name: 'IMG_1.jpg', junkName: true, smartTitle: 'Dog on the beach' })).toBe('IMG_1.jpg');
 });
 
 // ---------------------------------------------------------------------------------------------------- grid
@@ -220,22 +219,17 @@ test('rows: language tiles and names, extension badges, durations, never the wor
   expect(app.errors).toEqual([]);
 });
 
-test('smart titles: no curly quotes, a sparkle with the tooltip, the real name on line 2', async ({ page }) => {
+test('a file with an unclear name is listed under its own name; the title from the inside still finds it', async ({ page }) => {
   const app = await boot(page);
   await search(page, 'lighthouse4821');
   await setLayout(page, 'list');
   const r = row(page, 1);
-  await expect(r.locator('.hit-title')).toHaveText('Screenshot: WiFi Password: lighthouse4821');
-  await expect(r.locator('.hit-file')).toContainText('Screenshot 2026-11-02 at 14.03.11.png');
-  await expect(r.locator('.smart-mark')).toHaveAttribute('title', "Sift named this from what's inside");
-  await expect(r.locator('.hit-title mark')).toHaveText('lighthouse4821');
+  const name = 'Screenshot 2026-11-02 at 14.03.11.png';
+  await expect(r.locator('.hit-title')).toHaveText(name);
   await r.click();
-  await expect(page.locator('#pv-title')).toContainText('Screenshot: WiFi Password');
-  await expect(page.locator('#view-results')).not.toContainText(/[“”]/);
-  await expect(page.locator('#pv-title')).not.toContainText(/[“”]/);
+  await expect(page.locator('#pv-title')).toHaveText(name);
   await setLayout(page, 'grid');
-  await expect(row(page, 1).locator('.tile-cap .smart-mark')).toBeVisible();
-  await expect(page.locator('#view-results')).not.toContainText(/[“”]/);
+  await expect(row(page, 1).locator('.tile-title')).toHaveText(name);
   expect(app.errors).toEqual([]);
 });
 
