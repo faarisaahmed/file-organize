@@ -82,10 +82,10 @@ function drum(ctx, out, n, at, level) {
   let end = at;
   const hit = (node, sec, gain) => {
     const g = ctx.createGain();
-    g.gain.setValueAtTime(gain * level, at);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + sec);
+    g.gain.setValueAtTime(gain * level * 1.5, at);
+    g.gain.setTargetAtTime(0, at, sec / 5);
     node.connect(g).connect(out);
-    end = Math.max(end, at + sec);
+    end = Math.max(end, at + sec * 1.3);
   };
   if (tone) {
     const [from, to, sec, gain] = tone;
@@ -164,17 +164,32 @@ export function playNotes(ctx, out, notes, from, at, until, state) {
   }
 }
 
-/** The way out: one level for everything, and a compressor so many notes at once stay clean. */
+/** The way out: one level for everything, a compressor so many notes at once stay clean, and a soft edge just below full level. */
 export function createBus(ctx) {
   const bus = ctx.createGain();
-  bus.gain.value = 0.3;
+  bus.gain.value = 0.45;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -14;
   comp.ratio.value = 6;
   comp.attack.value = 0.004;
   comp.release.value = 0.2;
-  bus.connect(comp).connect(ctx.destination);
-  return { bus, comp };
+  const room = ctx.createGain();                 // the curve covers -1 to 1: a quarter of the level gives room for peaks up to 4
+  room.gain.value = 0.25;
+  const last = ctx.createWaveShaper();
+  last.curve = edge();
+  bus.connect(comp).connect(room).connect(last).connect(ctx.destination);
+  return { bus, last };
+}
+
+/** Four times the input: unchanged up to 0.8, then bent so it never reaches 1. */
+function edge() {
+  const c = new Float32Array(4097);
+  for (let i = 0; i < c.length; i++) {
+    const x = (i / 2048 - 1) * 4;
+    const a = Math.abs(x);
+    c[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19));
+  }
+  return c;
 }
 
 export class MidiPlayer extends EventTarget {
@@ -264,7 +279,7 @@ export class MidiPlayer extends EventTarget {
       const out = this._out;
       this._out = null;                  // the last notes ring out
       this._quiet();
-      setTimeout(() => out.comp.disconnect(), 2000);
+      setTimeout(() => out.last.disconnect(), 2000);
       this._rest(2100);
       this._pos = this.duration;
       this.paused = true;
@@ -293,7 +308,7 @@ export class MidiPlayer extends EventTarget {
     const t = this._ctx.currentTime;
     out.bus.gain.setTargetAtTime(0, t, FADE);
     for (const v of voices) for (const s of v.sources) { try { s.stop(t + FADE * 6); } catch { /* over already */ } }
-    setTimeout(() => out.comp.disconnect(), 200);
+    setTimeout(() => out.last.disconnect(), 200);
   }
 
   destroy() {

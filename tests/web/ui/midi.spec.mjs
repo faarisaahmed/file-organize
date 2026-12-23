@@ -93,7 +93,7 @@ test('browser engine: a MIDI file is found by its words and plays', async ({ pag
       await __sift.engine.addRoot({ source: 'handle', handle: dir });
       __sift.store.set({ sheet: null });
     }, WALTZ);
-    await page.waitForFunction(async () => (await __sift.engine.search('glockenspiel', { mode: 'submit' })).hits.length === 1, null, { timeout: 60000, polling: 500 });
+    await expect.poll(() => page.evaluate(async () => (await __sift.engine.search('lantern', { mode: 'submit' }).catch(() => ({ hits: [] }))).hits.map((x) => x.name)), { timeout: 60000 }).toEqual(['tune.mid']);
     await page.evaluate(() => __sift.store.set({ sheet: null }));
     const state = await page.evaluate(async () => {
       const [hit] = (await __sift.engine.search('lantern', { mode: 'submit' })).hits;
@@ -162,7 +162,8 @@ test('the synth makes sound: every instrument and the drums, clean and within ra
       expect(after.rms, `family ${i} ends`).toBeLessThan(0.001);
     }
     for (const x of [...r.voices.flat(), ...r.drums, r.song, r.wall, r.left]) { expect(x.bad).toBe(0); expect(x.peak).toBeLessThanOrEqual(1); }
-    for (const x of [...r.drums, r.song, r.left]) expect(x.rms).toBeGreaterThan(0.001);
+    for (const x of r.drums) expect(x.peak).toBeGreaterThan(0.01);
+    for (const x of [r.song, r.left]) expect(x.rms).toBeGreaterThan(0.01);
     // no family drowns the others
     const loud = r.voices.map(([x]) => x.rms);
     expect(Math.max(...loud) / Math.min(...loud)).toBeLessThan(6);

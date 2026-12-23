@@ -14,6 +14,7 @@ function fakeAudio() {
     createGain() { return this._node(); }
     createBiquadFilter() { return this._node(); }
     createDynamicsCompressor() { return this._node(); }
+    createWaveShaper() { return this._node(); }
     createStereoPanner() { return this._node(); }
     createOscillator() { return this._source(); }
     createBufferSource() { return this._source(); }
