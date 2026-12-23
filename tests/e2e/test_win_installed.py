@@ -173,6 +173,7 @@ def test_window_like_a_person():
             assert time.monotonic() - t0 < 30, "no welcome page to see"
             time.sleep(0.2)
         print("the welcome page is there after", round(time.monotonic() - t0, 1), "s")
+        assert not pulse.slow(limit=2.0), pulse.slow()                  # so far nobody but a person has looked at the window
         print("window:", gui("window", p.pid, seconds=90), round(time.monotonic() - t0, 1), "s")
         gui("wait", p.pid, "^Start$", 30)
         shot("1-welcome", p.pid)
@@ -225,7 +226,8 @@ def test_window_like_a_person():
         ps(f"(Get-Process -Id {p.pid}).CloseMainWindow()")             # the X in the corner; nothing is being read any more
         assert p.wait(40) == 0
         print("slow answers of the window:", pulse.slow(), "of", len(pulse.beats))
-        assert not pulse.slow(limit=2.0) and len(pulse.beats) > 50
+        # with the test's tools at work: their first question alone can hold a window for seconds; from 5 s on Windows says "not responding"
+        assert not pulse.slow(limit=5.0) and len(pulse.beats) > 50
     finally:
         pulse.done = True
         shot("9-end")
