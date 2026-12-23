@@ -159,6 +159,11 @@ def _geometry(state: Any) -> dict:
             x0, y0, w, h = (u.GetSystemMetrics(i) for i in (76, 77, 78, 79))         # the virtual screen
             if x0 - 50 <= int(g["x"]) <= x0 + w - 200 and y0 - 10 <= int(g["y"]) <= y0 + h - 100:
                 kw.update(x=int(g["x"]), y=int(g["y"]))
+    area = (ctypes.c_long * 4)()
+    if "x" not in kw and ctypes.WinDLL("user32").SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0):       # SPI_GETWORKAREA
+        w, h = area[2] - area[0], area[3] - area[1]                                      # small laptops: never larger than the screen
+        kw["width"], kw["height"] = min(kw["width"], w), min(kw["height"], h)
+        kw.update(x=area[0] + (w - kw["width"]) // 2, y=area[1] + (h - kw["height"]) // 2)
     return kw
 
 
