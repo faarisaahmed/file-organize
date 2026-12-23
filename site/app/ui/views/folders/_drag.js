@@ -81,13 +81,14 @@ export function dropTargets(ctx, box, targetOf) {
     moveInto(ctx, files.ids, { rootId: t.rootId, rel: t.rel });
   };
   const onEnd = () => leave();
+  box.addEventListener('dragenter', onOver);
   box.addEventListener('dragover', onOver);
   box.addEventListener('dragleave', onLeave);
   box.addEventListener('drop', onDrop);
   document.addEventListener('dragend', onEnd, true);
   return () => {
     leave();
-    box.removeEventListener('dragover', onOver); box.removeEventListener('dragleave', onLeave); box.removeEventListener('drop', onDrop);
+    box.removeEventListener('dragenter', onOver); box.removeEventListener('dragover', onOver); box.removeEventListener('dragleave', onLeave); box.removeEventListener('drop', onDrop);
     document.removeEventListener('dragend', onEnd, true);
   };
 }

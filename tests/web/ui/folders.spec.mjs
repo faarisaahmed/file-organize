@@ -84,7 +84,7 @@ test('tree by keyboard: arrows open, close and move, letters jump, Enter opens t
 test('folder view: tiles, crumbs, the enclosing folder, back, and the whole folder with everything inside', async ({ page }) => {
   const app = await boot(page);
   await treeRow(page, 'u').click();
-  await expect(page.locator('#results-lead .fv-label').first()).toHaveText('8 folders');
+  await expect(page.locator('#results-lead .fv-label').first()).toHaveText('9 folders');
   await expect(tile(page, 'Documents')).toContainText('9 files');
   await expect(tile(page, 'Pictures')).toBeVisible();
   await tile(page, 'Pictures').click();
@@ -117,6 +117,8 @@ test('folder view by keyboard: from the field into the folders, on to the files,
   await expect(tile(page, 'Archive')).toBeVisible();
   await page.locator('#search-input').focus();
   await page.keyboard.press('ArrowDown');
+  await expect(tile(page, '\\.ssh')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await expect(tile(page, 'Archive')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(tile(page, 'Code')).toBeFocused();
@@ -213,6 +215,7 @@ test('dragging onto the tree: a closed folder opens under the files; a plan with
   });
   const to = await treeRow(page, 'Work').boundingBox();
   await page.mouse.move(to.x + 60, to.y + 10, { steps: 6 });
+  await page.mouse.move(to.x + 63, to.y + 11, { steps: 2 });
   await expect(treeRow(page, 'Work')).toHaveClass(/is-drop/);
   await page.mouse.up();
   await expect(page.locator('.organize-sheet')).toContainText('Some of these files are private.');
@@ -342,7 +345,7 @@ test('an engine that cannot list folders: no tree, no path bar, folders stay a s
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   await expect(page.locator('#view-sidebar .sb-label')).toHaveText(['Library', 'Collections', 'Tags', 'Saved searches']);
   await expect(page.locator('#view-folders')).toBeHidden();
-  await page.fill('#search-input', 'in:/Users/u/Documents');
+  await page.fill('#search-input', 'in:Documents');
   await page.press('#search-input', 'Enter');
   await expect(page.locator('#results-list [role="option"]').first()).toBeVisible();
   expect(app.errors).toEqual([]);

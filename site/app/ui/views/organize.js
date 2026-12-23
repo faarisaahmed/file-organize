@@ -9,7 +9,7 @@
 import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, errorText, quiet, progressBar, uid, typingIn } from './toasts.js';
 import { controller } from './preview/_search.js';
 import { folderPicker } from './folders/_pick.js';
-import { dirOf, placeWords } from './folders/_model.js';
+import { dirOf, matchWords, placeWords } from './folders/_model.js';
 import { kindTile } from '../kinds.js';
 import { BIN, shownPath } from '../words.js';
 
@@ -196,7 +196,7 @@ function rowMeta(h, item) {
   return badge || item.note ? h('div', { class: 'plan-meta' }, badge, item.note ? h('span', { class: 'plan-note' }, item.note) : null) : null;
 }
 /** A row of a move, Trash, dedupe or undo plan: what, and where it goes. */
-function itemRow(h, icon, item, plan, caps, hit) {
+function itemRow(h, icon, item, plan, caps, hit, ruleName) {
   if (item.kind === 'newFolder' || item.kind === 'removeFolder') {
     return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip'], 'data-seq': String(item.seq) }, h('span', { class: 'plan-folder', 'aria-hidden': 'true' }, icon(item.kind === 'newFolder' ? 'folder-plus' : 'folder')),
       h('div', { class: 'plan-text' }, h('bdi', { class: 'plan-src' }, shownPath(item.displayDst || item.displaySrc || item.src)),
@@ -209,7 +209,7 @@ function itemRow(h, icon, item, plan, caps, hit) {
     h('div', { class: 'plan-text' },
       h('bdi', { class: 'plan-src', title: shownPath(item.src) }, shownPath(item.displaySrc || item.src)),
       to && item.status !== 'skip' ? h('span', { class: ['plan-dst', trashy && 'is-trash'] }, icon(trashy ? 'trash' : 'arrow-right'), h('span', { class: 'sr-only' }, 'to '), h('bdi', null, to)) : null,
-      item.rule && item.status !== 'skip' ? h('span', { class: 'plan-note plan-rule' }, item.rule) : null,
+      item.rule && item.status !== 'skip' && ruleName ? h('span', { class: 'plan-note plan-rule' }, ruleName(item.rule)) : null,
       rowMeta(h, item)));
 }
 function suffixOf(dst) { const m = / \((\d+)\)(\.[^./]*)?$/.exec(base(dst)); return m ? `(${m[1]}) added` : 'number added'; }
@@ -486,6 +486,11 @@ export function mount(ctx) {
       if (now) replanNames(); else dirtyTimer = setTimeout(replanNames, 250);
     };
 
+    /** An item of a sort carries the id of its rule. */
+    const ruleName = (id) => {
+      const r = ((req && req.rules) || (store.get('settings') || {})['organize.rules'] || []).find((x) => x.id === id);
+      return r ? r.name || matchWords(r.match) : null;
+    };
     const renderPlan = () => {
       const c = caps();
       if (isRename()) renderRename();
@@ -493,7 +498,7 @@ export function mount(ctx) {
         dom.clear(frame.body);
         const items = plan.items || [];
         const list = items.length ? h('ol', { class: 'plan-list', 'aria-label': 'Changes' },
-          items.slice(0, MAX_ROWS).map((it) => itemRow(h, dom.icon, it, plan, c, hits.get(it.id) || null))) : null;
+          items.slice(0, MAX_ROWS).map((it) => itemRow(h, dom.icon, it, plan, c, hits.get(it.id) || null, ruleName))) : null;
         const more = items.length > MAX_ROWS ? h('p', { class: 'plan-more' }, `+ ${local(items.length - MAX_ROWS)} more`) : null;
         let dated = null;
         if (plan.op === 'move' && req && req.op === 'move') {

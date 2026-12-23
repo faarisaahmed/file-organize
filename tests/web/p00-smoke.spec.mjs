@@ -8,7 +8,7 @@ let srv;
 test.beforeAll(async () => { srv = await startServer(); });
 test.afterAll(async () => { if (srv) await srv.close(); });
 
-const VIEW_NAMES = ['topbar', 'chips', 'home', 'results', 'preview', 'selection', 'tagging', 'organize', 'welcome',
+const VIEW_NAMES = ['topbar', 'chips', 'home', 'results', 'folders', 'preview', 'selection', 'tagging', 'organize', 'welcome',
   'activity', 'settings', 'helpers', 'skips', 'banners', 'toasts', 'shortcuts',
   // v2 views (docs/V2-PLAN.md §7.8)
   'sidebar', 'suggest', 'quicklook', 'dropzone', 'contextmenu'];
