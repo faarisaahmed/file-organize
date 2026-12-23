@@ -70,6 +70,8 @@ class OcrStage(Stage):
             else:
                 groups = [(None, _ocr_image(f.abspath or f.path, langs))]
         except _Unreadable as e:
+            if sys.platform == "win32" and e.code == "E_CORRUPT":       # the labels stage reports it on a Mac; here it may wait for its model
+                return K.error(e.code, "damaged image", False, PRODUCER)
             return StageResult(skip=e.code, producer=PRODUCER)
         except Exception as e:  # noqa: BLE001 - mapped to stage error codes
             return K.from_exception(e, ctx, PRODUCER)

@@ -18,7 +18,7 @@ def test_trash_then_undo_restores_file_and_row_with_tags(env):
     _, b = env.run({"op": "trash", "ids": [a]})
     assert env.row(a)["status"] == "trashed"
     u, ub = env.run({"op": "undo", "batchId": b["id"]})
-    assert u["title"] == "Undo \u201cMove 1 file to Trash\u201d"
+    assert u["title"] == say("Undo \u201cMove 1 file to Trash\u201d")
     assert [i["kind"] for i in u["items"]] == ["restore"] and u["items"][0]["displaySrc"] == say("Trash")
     assert ub["state"] == "done" and listing(env.root) == ["Taxes/scan.pdf"] and listing(str(env.trash_dir)) == []
     r = env.row(a)

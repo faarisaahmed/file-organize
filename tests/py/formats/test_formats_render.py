@@ -132,7 +132,8 @@ def test_video_thumbnail_of_an_all_blank_video_is_still_a_frame(tmp_path):
 def test_quicklook_fallback(corpus):
     """Formats without an own renderer go through QLThumbnailGenerator (docx, rtf here)."""
     root, _ = corpus
-    got = [_render(root / rel, "s256") for rel in ("memo.docx", "legacy.rtf", "notes.txt")]
+    got = [_render(root / rel, "s256") for rel in ("memo.docx", "legacy.rtf", "notes.txt")
+           if (root / rel).exists()]                                        # the RTF is made with a Mac tool
     assert any(r is not None for r in got), "Quick Look produced no thumbnail at all"
     for r in got:
         if r is not None:

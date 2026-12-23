@@ -96,6 +96,14 @@ def unit(a: np.ndarray) -> np.ndarray:
     return (a / np.where(n > 0, n, 1)).astype(np.float32)
 
 
+def _words() -> Path:
+    from sift.win import models
+    d = models.folder("clip-words")
+    if d is None:
+        raise FileNotFoundError("the photo model's word list is not installed")
+    return d
+
+
 # ------------------------------------------------------------------------------------------------ the model
 class Clip:
     def __init__(self, folder: Any, threads: int = 0) -> None:
@@ -108,7 +116,7 @@ class Clip:
         self._s = ort.InferenceSession(str(d / MODEL_FILE), o, providers=["CPUExecutionProvider"])
         self._only = ort.RunOptions()
         self._only.only_execute_path_to_fetches = True
-        self.tokens = Tokenizer(json.loads((d / TOKENIZER_FILE).read_text("utf-8")))
+        self.tokens = Tokenizer(json.loads((_words() / TOKENIZER_FILE).read_text("utf-8")))
 
     def _run(self, out: str, ids: np.ndarray, mask: np.ndarray, px: np.ndarray) -> np.ndarray:
         return self._s.run([out], {"input_ids": ids, "attention_mask": mask, "pixel_values": px}, self._only)[0]

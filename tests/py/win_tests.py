@@ -49,11 +49,20 @@ MAC_ONLY = {
     "test_stages.py::test_labels_stage_with_fake_classifier": "labels of Apple's classifier; tests/py/win and the end-to-end run test TinyCLIP",
     "test_vision.py::test_classify_and_map_to_canonical_labels": "labels of Apple's classifier; tests/py/win and the end-to-end run test TinyCLIP",
     "test_vision.py::test_language_pick": APPLE,
+    "test_formats_extract.py::test_busy_disk_image_is_tried_again": TOOL,
     "test_vision.py::test_many_calls_reuse_one_handler": APPLE,
     "test_organize_volumes.py::test_volume_info_case_sensitive_uses_the_numeric_pathconf": "macOS volumes",
     "test_security.py::test_51_listens_on_loopback_only": "lsof; tests/e2e/test_win_e2e.py asks Windows",
     "test_security.py::test_52_secrets_not_in_argv": "ps; tests/e2e/test_win_e2e.py asks Windows",
 }
+
+
+class _Path:
+    """`Path(os.path.realpath(x))` in the tests: the engine's realpath answers in Sift's form, a Path needs the native one."""
+
+    def __new__(cls, *a):
+        from sift.win import wpath
+        return Path(*(wpath.native(x) if isinstance(x, str) and x.startswith("/") and x[2:3] == ":" else x for x in a))
 
 
 def _open(p, *a, **kw):
@@ -72,4 +81,6 @@ def pytest_collection_modifyitems(items):
         if f and Path(f).parent in (HERE / "organize", HERE / "pipeline"):
             if m.__dict__.get("os") is os:
                 m.__dict__["os"] = wos
+            if m.__dict__.get("Path") is Path:
+                m.__dict__["Path"] = _Path
             m.__dict__.setdefault("open", _open)

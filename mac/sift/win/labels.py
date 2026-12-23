@@ -47,7 +47,7 @@ class LabelsStage(Stage):
                     return EmbedResult(labels=[], embeddings=[], embedding_model=clip.TAG, producer=PRODUCER)
                 if "not a readable" in str(e):
                     return StageResult(skip=E_UNSUPPORTED_FORMAT, producer=PRODUCER)
-                return K.error(E_CORRUPT, "damaged image", False, PRODUCER)
+                return StageResult(skip=E_CORRUPT, producer=PRODUCER)      # the ocr stage reports the damage
             if min(img.width, img.height) < MIN_SIDE:
                 return EmbedResult(labels=[], embeddings=[], embedding_model=clip.TAG, producer=PRODUCER)
             model, table = clip.get(ctx.model_path(clip.MODEL_ID))

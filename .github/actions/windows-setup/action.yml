@@ -13,6 +13,7 @@ runs:
         path: |
           build/win/cache
           models/ppocr-v5
+          models/clip-words
         key: win-build-${{ hashFiles('tools/win_build.py', 'site/app/shared/models-web.json') }}
     - shell: bash
       run: |

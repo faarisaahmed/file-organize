@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Everything around the Windows program that is not the program (docs/WINDOWS-APP.md §7). Runs on Windows (build) or anywhere (fetch).
 
-    python tools/win_build.py fetch       models/ppocr-v5 and build/win/ffmpeg: pinned files, checked by SHA-256
+    python tools/win_build.py fetch       models/ppocr-v5, models/clip-words and build/win/ffmpeg: pinned files, checked by SHA-256
     python tools/win_build.py icon        build/win/Sift.ico from site/app/icons/icon-512.png (the one source of the icon)
     python tools/win_build.py app         build/win/dist/Sift: the program (PyInstaller, one folder)
     python tools/win_build.py installer   build/win/Sift-Setup-<version>-x64.exe (Inno Setup, on the PC already)
@@ -72,6 +72,14 @@ def fetch_model() -> None:
     print("models/ppocr-v5 ready")
 
 
+def fetch_words() -> None:
+    """models/clip-words: the word list of the photo model. It comes with the program because its host answers with a redirect to
+    itself, which the program's own download rule refuses (docs/SPEC.md §6.10.5); the model is a download with consent."""
+    spec = next(m for m in json.loads((ROOT / "site/app/shared/models-web.json").read_text("utf-8"))["models"] if m["id"] == "tinyclip-39m")
+    f = next(f for f in spec["files"] if f["name"] == "tokenizer.json")
+    download(spec["base"] + f["name"], ROOT / "models/clip-words/tokenizer.json", f["bytes"], f["sha256"])
+
+
 def fetch_ffmpeg() -> None:
     """build/win/ffmpeg: ffmpeg.exe, ffprobe.exe, their DLLs and the licence."""
     import zipfile
@@ -129,14 +137,14 @@ def licences(dest: Path) -> None:
             bare.append(name)
     shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", dest / "Python.txt")
     shutil.copyfile(OUT / "ffmpeg" / "LICENSE.txt", dest / "FFmpeg.txt")
-    for f in (ROOT / "LICENSE", *(ROOT / "LICENSES").glob("*-MIT.txt"), ROOT / "LICENSES/models/ppocr-v5.txt", ROOT / "LICENSES/models/silero-vad.txt"):
+    for f in (ROOT / "LICENSE", *(ROOT / "LICENSES").glob("*-MIT.txt"), ROOT / "LICENSES/models/ppocr-v5.txt", ROOT / "LICENSES/models/tinyclip-39m.txt", ROOT / "LICENSES/models/silero-vad.txt"):
         shutil.copyfile(f, dest / (f.name if f.suffix else "Sift.txt"))
     (dest / "README.txt").write_text(
         "Sift is MIT licensed (Sift.txt). It comes with these programs and packages; their licences are in this folder.\n\n"
         f"Python {sys.version.split()[0]} (Python.txt)\n"
         "FFmpeg 9.1, a separate program in the folder ffmpeg, under the LGPL (FFmpeg.txt). It is not changed and can be replaced by another build.\n"
         f"  Build: {FFMPEG['url']}\n  Source: https://github.com/FFmpeg/FFmpeg (commit b19b76de55), build scripts: https://github.com/BtbN/FFmpeg-Builds\n"
-        "PP-OCRv5 (text in photos), Apache 2.0 (ppocr-v5.txt)\n\n" + "\n".join(rows)
+        "PP-OCRv5 (text in photos), Apache 2.0 (ppocr-v5.txt)\nWord list of TinyCLIP (photo search), MIT (tinyclip-39m.txt)\n\n" + "\n".join(rows)
         + (f"\n\nNo licence file in the package itself: {', '.join(bare)}" if bare else "") + "\n", "utf-8")
 
 
@@ -155,7 +163,8 @@ def app() -> Path:
     if not compileall.compile_dir(d / "_internal/app/mac", quiet=1, invalidation_mode=PycInvalidationMode.UNCHECKED_HASH, stripdir=str(d / "_internal/app")):
         raise SystemExit("a module does not compile")
     shutil.copytree(OUT / "ffmpeg", d / "ffmpeg")
-    shutil.copytree(ROOT / "models" / MODEL, d / "models" / MODEL)
+    for m in (MODEL, "clip-words"):
+        shutil.copytree(ROOT / "models" / m, d / "models" / m)
     licences(d / "licenses")
     sizes: dict = {}
     for f in d.rglob("*"):
@@ -183,6 +192,7 @@ def main() -> int:
     for w in ap.parse_args().what:
         if w == "fetch":
             fetch_model()
+            fetch_words()
             fetch_ffmpeg()
         else:
             print({"icon": icon, "app": app, "installer": installer}[w]())

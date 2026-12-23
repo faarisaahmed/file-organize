@@ -501,6 +501,8 @@ def make_media(c: Corpus) -> None:
     v = ["-f", "lavfi", "-i", "testsrc=duration=4:size=640x360:rate=24", "-f", "lavfi", "-i",
          "sine=frequency=330:duration=4", "-shortest", "-metadata", "title=Lighthouse demo clip"]
     x264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac"]
+    if sys.platform == "win32":                                          # the LGPL FFmpeg there has no x264
+        x264 = ["-c:v", "mpeg4", "-q:v", "4", "-c:a", "aac"]
     if run([ff, *q, *v, *x264, "-metadata", "creation_time=2026-05-04T18:22:10Z", "-metadata",
             "location=+38.7072-009.1355/", "-movflags", "+use_metadata_tags", str(c.p("clip.mp4"))]):
         c.add("clip.mp4", "video", None, extra={"title": "Lighthouse demo clip", "audio_track": 1, "width": 640,

@@ -6,6 +6,7 @@ import unicodedata
 
 import pytest
 
+from engine_helper import WINDOWS
 from org_helpers import Env
 from sift.words import say
 from sift.errors import SiftError
@@ -169,7 +170,7 @@ def test_no_trash_volume_items_skipped_with_warning(tmp_path):
 
 def test_warnings_outside_root_names_only_in_cloud(env):
     a = env.add("a.txt", "a", sensitivity=1)
-    outside = os.path.join(os.path.dirname(env.root), "Library", "Mobile Documents", "x")
+    outside = os.path.join(os.path.dirname(env.root), *(("OneDrive", "x") if WINDOWS else ("Library", "Mobile Documents", "x")))
     os.makedirs(outside)
     p = env.plan({"op": "move", "ids": [a], "dest": {"path": outside}})
     codes = {w["code"] for w in p["warnings"]}
@@ -197,7 +198,7 @@ def test_template_creates_mkdir_ops_not_shown_as_items(env):
 
 
 def test_symlinks_and_folders_are_not_organized(env):
-    os.symlink("/etc/hosts", env.path("link"))
+    os.symlink(__file__ if WINDOWS else "/etc/hosts", env.path("link"))
     lid = env.add("plain.txt", "p")
     env.state.writer.run(lambda c: c.execute("UPDATE files SET path = ?, rel_path = 'link', name = 'link' "
                                              "WHERE id = ?", (env.path("link"), lid)))
