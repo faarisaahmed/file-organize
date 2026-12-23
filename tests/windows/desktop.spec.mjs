@@ -107,7 +107,8 @@ test('installed: offered in About, and its own window with the title bar in the 
     };
     await expect.poll(async () => Boolean(await standalone()), { timeout: 30000 }).toBe(true);
     const app = await standalone();
-    await app.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready, null, { timeout: 60000 });
+    await app.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready, null, { timeout: 60000 })
+      .catch(async (e) => { desktopShot('desktop-installed-late'); console.log(`installed window: ${await app.evaluate(() => `${document.body.innerText.slice(0, 400)} | ${crossOriginIsolated} ${Boolean(navigator.serviceWorker.controller)} ${sessionStorage.getItem('sift.coiReload')}`).catch(String)}`); throw e; });
     desktopShot('desktop-installed');
     await app.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: { section: 'about' } }));
     await expect(app.locator('.settings-sheet')).toContainText('Sift runs in its own window.');
