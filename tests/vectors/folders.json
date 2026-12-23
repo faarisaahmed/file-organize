@@ -420,7 +420,7 @@
    ],
    "fn": "plan_folder_gone",
    "out": [
-    "SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.status <> 'ok' AND f.status <> 'offline' AND (+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY f.folder",
+    "SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.status <> 'ok' AND f.status <> 'offline' AND (+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY +f.folder",
     [
      "/R/a",
      "/R/a/",
@@ -1205,7 +1205,7 @@
     ],
     [
      "category",
-     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
      [
       12,
       1,
@@ -1267,7 +1267,7 @@
     ],
     [
      "category",
-     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
      [
       8,
       1,
@@ -1390,7 +1390,7 @@
     ],
     [
      "category",
-     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
      [
       32,
       1,
@@ -1439,7 +1439,7 @@
    "out": [
     [
      "category",
-     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.cats <> 0 AND f.cats & ? <> 0 AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
+     "SELECT root_id, min(folder) AS folder, count(*) AS n FROM (SELECT f.root_id, f.folder FROM files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0) AND f.status = 'ok' AND +f.root_id IN (?, ?) AND f.id NOT IN (?, ?) ORDER BY f.id DESC LIMIT 5000) GROUP BY root_id, folder ORDER BY n DESC, folder LIMIT 40",
      [
       3,
       1,

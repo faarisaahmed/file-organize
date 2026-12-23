@@ -24,6 +24,9 @@
 - Plan warnings to show: `sort_folder_gone`, `sort_next_folder`, `sort_other_folder`, `sort_more`, `sort_not_ready` (contract.js explains them).
 - A browser plan covers one added folder. The others need another run (`sort_next_folder`).
 
+- `folderFiles` with `deep: true` sorts everything below the folder for each page: about 1 s per page at the top of a library of
+  200,000 files. Show a loading state there. The default (one folder) is fast.
+
 ## Requests (files of others, not edited here)
 - `tests/web/lib.mjs`: FakeEngine lacks the four methods, the ops `newFolder` and `sort`, and the setting `organize.rules`. The
   contract tests tolerate that until they are added. `site/app/engine/demo-folders.js` has the logic over a plain file list.
@@ -31,7 +34,16 @@
 ## Files outside this package's list that were edited
 - `tools/gen_vectors.py` (registers the generator) and `tools/gen_vectors_folders.py` (new).
 
+## Review fixes
+- `browseFolder` read the whole library on every call: `GROUP BY f.folder` drew SQLite to the folder index in planFolderGone. It is
+  `GROUP BY +f.folder` now, which uses files_status. 200,000 files on the Mac core: root 185 ms -> 0.2 ms, small folder 13 ms -> 0.1 ms.
+- `suggestDestinations`, category signal: read every row when few files are photos, receipts and so on (42 ms). It goes
+  through files_cats now (0.02 ms; 16 ms, was 4 ms, when half the library matches).
+- Query plan tests in both engines.
+
 ## Tests
+- Added: `tests/py/pipeline/test_folders_real.py` (real RootsService and scan), `tests/web/engine/folders-opfs.spec.mjs` (Chromium on
+  OPFS: createFolder, undo, readwrite asked for inside the click).
 - Mac: `tests/py/organize/test_organize_folders.py`, `test_organize_recovery.py`. Browser: `tests/web/engine/folders.spec.mjs` (Node only).
 - Shared: `tests/js/core/folders.test.mjs`. Sample engine: `tests/js/preview/demo-engine.test.mjs`.
 

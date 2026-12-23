@@ -2,7 +2,7 @@
 // Owner: W2-FIRSTRUN (was P11). Shown when the query is empty and no result is on screen, top to bottom:
 //   1 the first-run card (live counters, one bar per stage, a changing hint) that becomes "All set" with the Try
 //     searching examples; later sessions show the examples alone until five searches or dismissal
-//   2 story shelves of 120 × 90 cards: Recently added · Names Sift fixed · Screenshots with text · Things you said
+//   2 story shelves of 120 × 90 cards: Recently added · Screenshots with text · Things you said
 //   3 Browse (types and languages) · Saved searches · Tags · Tidy up · Folders
 // Every section keeps its element and is rebuilt only when its own data changes, so a library event never makes the
 // page flicker or lose its scroll. While files are being read the shelves are stable: a shelf that is shown stays,
