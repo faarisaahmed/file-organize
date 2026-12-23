@@ -28,7 +28,7 @@ _RUNS = re.compile(r"[0-9]+|[^0-9]+")
 _SAFE_QUERY = re.compile(r"[\w.\-/]+")
 
 # A unary + keeps SQLite off an index: the more selective one is meant (files_status, files_cats, file_tags, files_kind_date),
-# not a walk over a whole added folder.
+# not a walk over a whole added folder. GROUP BY draws SQLite to an index as well, hence the + there.
 
 # ------------------------------------------------------------------------------------------------- names
 
@@ -110,7 +110,7 @@ def plan_folder_counts(base: str) -> tuple[str, list]:
 def plan_folder_gone(base: str) -> tuple[str, list]:
     """The same for the rows that are not live (missing, trashed): few, and found through the index on status."""
     return ("SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.status <> 'ok' AND f.status <> 'offline' AND "
-            "(+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY f.folder", [base, *_span(base)])
+            "(+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY +f.folder", [base, *_span(base)])
 
 
 def folder_view(base: str, rows: list, gone: list, disk: Optional[list] = None, projects: Optional[dict] = None) -> dict:
@@ -245,7 +245,8 @@ def plan_similar(feat: dict, ids: list, root_ids: list) -> list:
                                     ids, root_ids)])
     if feat["cats"]:
         mask = sum(BITS[c] for c in feat["cats"])
-        out.append(["category", *_group("files f WHERE f.cats <> 0 AND f.cats & ? <> 0", [mask], ids, root_ids)])
+        out.append(["category", *_group("files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0)",
+                                        [mask], ids, root_ids)])
     if feat["exts"]:
         out.append(["type", *_group(f"files f WHERE f.ext IN ({plan._qs(len(feat['exts']))})", list(feat["exts"]), ids, root_ids)])
     return out

@@ -1,6 +1,6 @@
 // Folders in the browser engine, in Node (docs/progress/V2-W4-FOLDERS-ENGINE.md): browseFolder, folderFiles, suggestDestinations,
 // createFolder and the auto-sort rules, through the leader's handlers and the real organizer (preview, journal, undo, crash
-// recovery) over an in-memory folder. Owner: W4-FOLDERS-ENGINE. The Mac twin is tests/py/organize/test_organize_folders.py.
+// recovery) over an in-memory folder. Owner: W4-FOLDERS-ENGINE. In a real browser: folders-opfs.spec.mjs. The Mac twin is tests/py/organize/test_organize_folders.py.
 import { test, expect } from 'playwright/test';
 import { world, planApply, mod } from '../organize/_env.mjs';
 
@@ -48,6 +48,25 @@ test('browseFolder: files in and below, empty folders from the disk, code projec
   expect([p.exists, p.total, p.folders.length]).toEqual([null, 6, 3]);
   for (const [args, code] of [[[W.rootId, '../x'], 'E_BAD_REQUEST'], [[W.rootId, 5], 'E_BAD_REQUEST'], [['1'], 'E_BAD_REQUEST'], [[99], 'E_NOT_FOUND']]) {
     await expect(W.call('browseFolder', ...args)).rejects.toMatchObject({ code });
+  }
+});
+
+test('the folder queries never read the whole library (query plans)', async () => {
+  await setup();
+  const F = await mod('engine/core/folders.js');
+  const steps = ([sql, p]) => W.db.all(`EXPLAIN QUERY PLAN ${sql}`, p).map((r) => r.detail);
+  for (const base of ['/L', '/L/a/b']) {
+    expect(steps(F.planFolderGone(base)).filter((s) => s.includes(' f '))).toEqual(['SCAN f USING INDEX files_status']);     // partial: not 'ok'
+    for (const stmt of [F.planFolderCounts(base), F.planFolderTotal(base), F.planFolderFiles(base), F.planFolderFiles(base, 'name', 100, 0, true), F.planTotals([base])]) {
+      const got = steps(stmt);
+      expect(got.filter((s) => s.startsWith('SCAN f')), stmt[0]).toEqual([]);
+      expect(got.some((s) => s.includes('files_folder')), stmt[0]).toBe(true);
+    }
+  }
+  for (const [signal, sql, p] of F.planSimilar({ tags: ['a'], words: ['invoice'], cats: ['photo'], exts: ['pdf'] }, [1], [1])) {
+    const got = steps([sql, p]);
+    expect(got, signal).not.toContain('SCAN f');
+    if (signal === 'category') expect(got).toContain('SCAN c USING COVERING INDEX files_cats');
   }
 });
 

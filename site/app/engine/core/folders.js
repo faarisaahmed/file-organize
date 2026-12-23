@@ -30,7 +30,7 @@ const cmpStr = (a, b) => {
 };
 
 // A unary + keeps SQLite off an index: the more selective one is meant (files_status, files_cats, file_tags, files_kind_date),
-// not a walk over a whole added folder.
+// not a walk over a whole added folder. GROUP BY draws SQLite to an index as well, hence the + there.
 
 // ------------------------------------------------------------------------------------------------- names
 
@@ -112,7 +112,7 @@ export function planFolderCounts(base) {
 /** The same for the rows that are not live (missing, trashed): few, and found through the index on status. */
 export function planFolderGone(base) {
   return ["SELECT f.folder AS folder, count(*) AS n FROM files f WHERE f.status <> 'ok' AND f.status <> 'offline' AND " +
-    '(+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY f.folder', [base, ...span(base)]];
+    '(+f.folder = ? OR (+f.folder > ? AND +f.folder < ?)) GROUP BY +f.folder', [base, ...span(base)]];
 }
 
 /** {files, total, folders: [{name, files, total, hasFolders, project}]}: files directly in base, files in it and below, and its
@@ -229,7 +229,7 @@ export function planSimilar(feat, ids, rootIds) {
   }
   if (feat.cats.length) {
     const mask = feat.cats.reduce((a, c) => a + BITS[c], 0);
-    out.push(['category', ...group('files f WHERE f.cats <> 0 AND f.cats & ? <> 0', [mask], ids, rootIds)]);
+    out.push(['category', ...group('files f WHERE f.id IN (SELECT c.id FROM files c WHERE c.cats <> 0 AND c.cats & ? <> 0)', [mask], ids, rootIds)]);
   }
   if (feat.exts.length) out.push(['type', ...group(`files f WHERE f.ext IN (${qs(feat.exts.length)})`, feat.exts, ids, rootIds)]);
   return out;

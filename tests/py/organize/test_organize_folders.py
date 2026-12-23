@@ -48,6 +48,23 @@ def test_browse_counts_files_in_and_below(env):
     assert lost["exists"] is False and lost["total"] == 0 and lost["folders"] == []
 
 
+def test_folder_queries_never_read_the_whole_library(env):
+    """The query plans (the browser twin is in tests/web/engine/folders.spec.mjs): a small folder must not cost what the library does."""
+    def steps(stmt):
+        return env.state.writer.run(lambda c: [r["detail"] for r in c.execute("EXPLAIN QUERY PLAN " + stmt[0], stmt[1])])
+
+    for base in ("/L", "/L/a/b"):
+        assert [s for s in steps(folders.plan_folder_gone(base)) if " f " in s] == ["SCAN f USING INDEX files_status"]   # partial: not 'ok'
+        for stmt in (folders.plan_folder_counts(base), folders.plan_folder_total(base), folders.plan_folder_files(base),
+                     folders.plan_folder_files(base, deep=True), folders.plan_totals([base])):
+            assert not [s for s in steps(stmt) if s.startswith("SCAN f")] and any("files_folder" in s for s in steps(stmt))
+    feat = {"tags": ["a"], "words": ["invoice"], "cats": ["photo"], "exts": ["pdf"]}
+    for signal, sql, p in folders.plan_similar(feat, [1], [1]):
+        got = steps((sql, p))
+        assert "SCAN f" not in got, signal
+        assert signal != "category" or "SCAN c USING COVERING INDEX files_cats" in got
+
+
 def test_browse_refuses_paths_outside(env):
     for args, c in [((1, "../x"), "E_BAD_REQUEST"), ((1, 5), "E_BAD_REQUEST"), (("1",), "E_BAD_REQUEST"), ((9,), "E_NOT_FOUND")]:
         with pytest.raises(SiftError) as e:
