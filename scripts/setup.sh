@@ -11,8 +11,8 @@
 #    no developer tools are needed).
 # 3. Writes ~/Library/Application Support/Sift/launch-target (the path of this folder's scripts/run.sh).
 # 4. Copies mac/launcher/Sift.app to ~/Applications/Sift.app, but only if it differs (by code signature) from the
-#    one already there, so updates keep the macOS folder permissions you granted. A git clone without a prebuilt
-#    Sift.app builds one when the Command Line Tools are installed, and otherwise skips this step.
+#    one already there, so updates keep the macOS folder permissions you granted. A git clone builds Sift.app when it
+#    has none or its sources changed (needs the Command Line Tools), and otherwise skips this step.
 #
 # Safe to run again at any time (that is also how you repair or update an install).
 set -euo pipefail
@@ -224,7 +224,16 @@ register_app() {   # so Spotlight, Launchpad and `open -a Sift` find it right aw
   if [ -x "$LSREGISTER" ]; then "$LSREGISTER" -f "$1" >/dev/null 2>&1 || true; fi
 }
 
-# Installs $LAUNCHER_SRC (building it first if absent and possible) as $APPS_DIR/Sift.app when its cdhash differs.
+# True when the Sift.app an earlier setup built in this git clone is older than its sources (an update brought new ones).
+# A release ships Sift.app together with its sources, so it is never rebuilt.
+launcher_outdated() {
+  local src="$ROOT/mac/launcher" app="$LAUNCHER_SRC/Contents"
+  [ -e "$ROOT/.git" ] || return 1
+  ! /usr/bin/cmp -s "$src/Sift.icns" "$app/Resources/Sift.icns" || ! /usr/bin/cmp -s "$src/Info.plist" "$app/Info.plist" \
+    || [ "$src/stub.m" -nt "$app/MacOS/Sift" ]
+}
+
+# Installs $LAUNCHER_SRC (building it first if absent or outdated, and possible) as $APPS_DIR/Sift.app when its cdhash differs.
 install_launcher() {
   local dest="$APPS_DIR/Sift.app" new old py="${1:-}"
   step "Installing Sift.app"
@@ -237,6 +246,10 @@ install_launcher() {
       opt "This copy has no Sift.app and no developer tools to build one. Start Sift with: \"$ROOT/scripts/run.sh\""
       return 0
     fi
+  elif launcher_outdated && has_clt && [ -n "$py" ]; then
+    echo "  Sift.app has changed in this version; building it again."
+    "$py" "$ROOT/mac/launcher/make_launcher.py" --out "$ROOT/mac/launcher" >/dev/null \
+      || opt "Could not build the new Sift.app; the one from before is kept."
   fi
   if ! /usr/bin/codesign --verify --strict "$LAUNCHER_SRC" >/dev/null 2>&1 || [ "$(bundle_id "$LAUNCHER_SRC")" != "$BUNDLE_ID" ]; then
     opt "The Sift.app in this folder is damaged (signature check failed); skipped. Start Sift with: \"$ROOT/scripts/run.sh\""

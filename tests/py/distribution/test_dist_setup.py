@@ -279,6 +279,28 @@ def test_clone_without_prebuilt_launcher_builds_one(tmp_path):
     assert (home / "Applications" / "Sift.app" / "Contents" / "MacOS" / "Sift").is_file()
 
 
+@needs_clt
+def test_clone_builds_the_app_again_when_an_update_changed_its_sources(tmp_path, built_app):
+    home = tmp_path / "home"
+    root = fake_app_root(tmp_path)
+    src = root / "mac" / "launcher"
+    shutil.copytree(ROOT / "mac" / "launcher", src, ignore=shutil.ignore_patterns("Sift.app", "__pycache__"))
+    shutil.copytree(built_app, src / "Sift.app", symlinks=True)
+    os.utime(src / "stub.m", (1, 1))
+    dest = home / "Applications" / "Sift.app"
+    body = "install_launcher /usr/bin/python3"
+    assert "Sift.app installed" in install(root, home, body).stdout
+    (src / "Sift.icns").write_bytes((src / "Sift.icns").read_bytes() + b"new icon")
+    r = install(root, home, body)                                            # a release: its Sift.app is the one to use
+    assert "already up to date" in r.stdout
+    (root / ".git").mkdir()
+    r = install(root, home, body)
+    assert "building it again" in r.stdout and "Sift.app updated" in r.stdout, r.stdout + r.stderr
+    assert (dest / "Contents" / "Resources" / "Sift.icns").read_bytes().endswith(b"new icon")
+    r = install(root, home, body)
+    assert "building it again" not in r.stdout and "already up to date" in r.stdout
+
+
 # --- the real thing (network) -----------------------------------------------------------------------------------
 
 @pytest.mark.slow
