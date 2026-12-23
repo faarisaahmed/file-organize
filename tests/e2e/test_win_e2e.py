@@ -53,6 +53,8 @@ def run(tmp_path_factory):
         print(app.stderr())
         for log in (base / "data").rglob("*.log"):
             print(log.name, log.read_text("utf-8", "replace")[-6000:])
+            (ROOT / "test-results").mkdir(exist_ok=True)
+            shutil.copy(log, ROOT / "test-results" / f"e2e-{log.name}")
         p = ROOT / "test-results" / "win-e2e-summary.json"
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(out, indent=1, default=str) + "\n", "utf-8")

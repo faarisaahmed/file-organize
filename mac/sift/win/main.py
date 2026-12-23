@@ -4,6 +4,7 @@
     Sift.exe --sift-reader <pipe handle> <lane> <nice>     a reader process (launcher.py)
     Sift.exe --quit                                        ask the running Sift to quit and wait for it (installer, uninstaller)
     Sift.exe --remove-sandbox                              forget the readers' container (uninstaller)
+    Sift.exe --check <file>                                do the readers of this build work in the sandbox? (tools/win_build.py)
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ def main(argv: list[str]) -> int:
         from sift.win import sandbox
         sandbox.remove()
         return 0
+    if argv[:1] == ["--check"]:
+        return _check(argv[1])
     from sift.app import main as app
     return app(argv)
 
@@ -34,3 +37,33 @@ def _quit(seconds: float = 30.0) -> int:
             return 1
         time.sleep(0.1)
     return 0
+
+
+def _check(out: str) -> int:
+    """Start one reader of each kind in the sandbox and write what it answered, and how fast, as JSON."""
+    import json
+    import os
+    import time
+    from sift import paths
+    from sift.win import launcher, sandbox
+    res: dict = {"sandbox": sandbox.available(), "why": sandbox.why}
+    for lane in ("io", "vision", "speech", "video", "render"):
+        t0, answer = time.monotonic(), None
+        proc, conn = launcher.start(lane, 0, True)
+        try:
+            conn.send(("probe", lane, os.path.join(str(paths.tmp_dir()), f"check-{lane}")))
+            if conn.poll(90):
+                answer = conn.recv()
+        except (EOFError, OSError) as e:
+            answer = ("err", type(e).__name__, str(e))
+        proc.join(0.2)
+        res[lane] = {"answer": answer, "sec": round(time.monotonic() - t0, 1), "exit": proc.exitcode,
+                     "notes": [f.read_text("utf-8", "replace") for f in paths.tmp_dir().glob("reader-*.log")]}
+        proc.kill()
+        for f in paths.tmp_dir().glob("reader-*.log"):
+            f.unlink()
+    ok = bool(res["sandbox"]) and all((res[x]["answer"] or ("", {}))[0] == "ok" and res[x]["answer"][1].get("ok") and
+                                      res[x]["answer"][1].get("net") == "blocked" for x in ("io", "vision", "speech", "video", "render"))
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"ok": ok, **res}, fh, indent=1, default=str)
+    return 0 if ok else 1

@@ -223,8 +223,10 @@ class Connection:
         from sift import log
         for f in paths.tmp_dir().glob("reader-*.log"):
             try:
-                log.get("win.reader").warning("a reader did not start: %s", f.read_text("utf-8")[-1500:])
-                f.unlink()
+                note = f.read_text("utf-8", "replace")[-1500:]
+                f.unlink()                                      # refused while its reader still runs
+                if note:
+                    log.get("win.reader").warning("a reader did not start: %s", note)
             except OSError:
                 pass
 

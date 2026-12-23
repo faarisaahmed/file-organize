@@ -377,6 +377,13 @@ class LaneWorker:
         if want is True:
             self._decide("on")
             return
+        if res is None and sys.platform == "win32":     # no answer: a slow first start is no reason to go on without it
+            self._kill()
+            self._spawn(True)
+            res = self._probe_child()
+            if res is not None and res.get("ok") and res.get("net") == "blocked":
+                self._decide("on")
+                return
         # the lane's work failed inside the sandbox: does it work without it?
         self._kill()
         self._spawn(False)

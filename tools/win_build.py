@@ -4,6 +4,7 @@
     python tools/win_build.py fetch       models/ppocr-v5, models/clip-words and build/win/ffmpeg: pinned files, checked by SHA-256
     python tools/win_build.py icon        build/win/Sift.ico from site/app/icons/icon-512.png (the one source of the icon)
     python tools/win_build.py app         build/win/dist/Sift: the program (PyInstaller, one folder)
+    python tools/win_build.py check       the readers of the built program work in the sandbox
     python tools/win_build.py installer   build/win/Sift-Setup-<version>-x64.exe (Inno Setup, on the PC already)
 """
 from __future__ import annotations
@@ -148,6 +149,18 @@ def licences(dest: Path) -> None:
         + (f"\n\nNo licence file in the package itself: {', '.join(bare)}" if bare else "") + "\n", "utf-8")
 
 
+def check(exe: Path) -> None:
+    """The readers of the built program answer from inside the sandbox."""
+    import tempfile
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+        out = Path(t) / "check.json"
+        subprocess.run([str(exe), "--check", str(out)], env={**os.environ, "SIFT_DATA_DIR": str(Path(t) / "data")}, timeout=600)
+        text = out.read_text("utf-8") if out.is_file() else "no answer"
+        print(text)
+        if not out.is_file() or not json.loads(text)["ok"]:
+            raise SystemExit("the readers do not work in the sandbox")
+
+
 def app() -> Path:
     import compileall
     from py_compile import PycInvalidationMode
@@ -188,14 +201,14 @@ def installer() -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="+", choices=("fetch", "icon", "app", "installer"))
+    ap.add_argument("what", nargs="+", choices=("fetch", "icon", "app", "check", "installer"))
     for w in ap.parse_args().what:
         if w == "fetch":
             fetch_model()
             fetch_words()
             fetch_ffmpeg()
         else:
-            print({"icon": icon, "app": app, "installer": installer}[w]())
+            print({"icon": icon, "app": app, "check": lambda: check(OUT / "dist/Sift/Sift.exe"), "installer": installer}[w]())
     return 0
 
 

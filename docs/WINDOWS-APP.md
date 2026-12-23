@@ -56,6 +56,71 @@ Settings > Privacy says "off", as on the Mac.
 ## 5. What Windows cannot do, or does differently
 
 - No Quick Look: Space opens Sift's own viewer (as in the browser).
-- No Apple Vision: labels come from TinyCLIP, a helper to download.
-- Spotlight's importers are gone: `.pages` files are found by name and preview, DjVu, HWP and WordPerfect files by name.
-- Office thumbnails: only when the file carries a preview picture.
+- No Apple Vision: labels and photo search come from TinyCLIP, a helper to download with one click. Without it photos are found by name,
+  date, place and the text on them.
+- Spotlight's importers are gone: `.pages` files are found by name and preview; DjVu, HWP and WordPerfect files by name.
+- Office thumbnails: only when the file carries a preview picture. Sift does not start Windows' preview handlers: they are other
+  programs' code and may fetch what a document links to.
+- Documents, Pictures and the other standard folders are asked from Windows, so they are right when OneDrive has moved them.
+- Files that are only online in OneDrive are found by name. Sift checks the file's attributes first and never opens them.
+
+## 6. Tests and measurements
+
+Workflow `.github/workflows/windows-app.yml`, by hand or by a push to this branch. Its parts:
+
+| Job | What it proves |
+|---|---|
+| `unit` | the shared Python tests plus `tests/win` (paths, Recycle Bin, sandbox, watcher, access rights). `tests/py/win_tests.py` lists every test that only makes sense on a Mac, each with its reason |
+| `e2e` | the real server on a real folder: every fixture found by its content, speech, photo search, rename and undo, Recycle Bin and undo, thumbnails, listens on 127.0.0.1 only |
+| `build`, `installed` | the installer; then on fresh Windows Server 2022 and 2025: install without admin rights, the same end-to-end tests, the real window used with keys, screenshots, no connection to another computer, dark mode, no WebView2, uninstall, install again |
+| `measure` | search speed on an invented library of 25,000 files; text readers compared |
+
+### Text in pictures: PP-OCRv5 or Windows' own reader
+
+`tests/win/ocr_compare.py`, GitHub's Windows Server 2025 (4 virtual cores), words found of words shown:
+
+| Picture | PP-OCRv5 | Windows.Media.Ocr |
+|---|---|---|
+| photos and screenshots of the fixtures (4) | 47 of 47 | 47 of 47 |
+| plain page; tilted 12 and 30 degrees; white on a colour | 76 of 76 | 76 of 76 |
+| on its side, upside down | 38 of 38 | 0 of 38 |
+| dark and noisy | 19 of 19 | 0 of 19 |
+| handwriting font | 19 of 19 | 6 of 19 |
+| 13 px letters on a very large picture | 19 of 19 | 18 of 19 |
+| German / Polish | 10 of 10 / 4 of 9 | 10 of 10 / 0 of 9 |
+| time per picture | 0.3 to 1.4 s | 0.01 to 0.2 s |
+
+Windows' reader is much faster but only knows the languages that are installed (here: English) and gives up on turned pictures. PP-OCRv5 stays.
+Polish letters are its weak point.
+
+### Search speed
+
+`tools/bench_search.py`, 25,000 files, same machine: the median of every kind of query is between 0.5 and 20 ms, 95 of 100 are below 66 ms.
+
+### What still needs a real Windows 10 or 11 PC
+
+GitHub has only Windows Server. Not tested on a person's PC:
+
+- the SmartScreen warning and what antivirus programs say about the installer;
+- OneDrive: online-only files, "Documents" moved by OneDrive (the attribute check is tested with made-up attributes only);
+- several screens and screen scaling, a laptop's battery saver, sleep;
+- dragging files into and out of the window with a mouse;
+- USB sticks and network drives: Sift watches the folder, which may make "Safely remove" say the drive is in use;
+- a first start on a slow disk, a library of 100,000 real files;
+- Windows on ARM.
+
+## 7. Build
+
+On Windows, Python 3.10 and Inno Setup 6:
+
+```
+python -m pip install --no-deps --require-hashes -r requirements-win.lock.txt
+python tools/win_build.py fetch icon app installer
+```
+
+`fetch` gets FFmpeg, PP-OCRv5 and the photo model's word list, each from a pinned address and checked by SHA-256. The icon has one source,
+`site/app/icons/icon-512.png`. The result is `build/win/Sift-Setup-<version>-x64.exe`.
+
+The installer is **not code-signed**. Windows shows "Windows protected your PC" for it, because it does not know the maker. The download
+page must say so before the click, give the SHA-256 of the file and say how to compare it (`Get-FileHash`). It must not tell anyone to
+switch protection off. A certificate, or publishing through the Microsoft Store, would remove the warning.

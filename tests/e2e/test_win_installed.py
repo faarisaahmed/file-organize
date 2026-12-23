@@ -65,7 +65,7 @@ def install() -> float:
 
 
 def uninstall(*args: str) -> None:
-    subprocess.run([str(UNINSTALL), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", *args], timeout=200)
+    subprocess.run([str(UNINSTALL), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / 'uninstall.log'}", *args], timeout=200)
     end = time.monotonic() + 60
     while APP.exists() and time.monotonic() < end:                                 # its last step runs from a copy of itself
         time.sleep(0.5)

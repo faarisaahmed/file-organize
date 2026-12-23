@@ -47,7 +47,9 @@ switch ($Action) {
   'keys' { Front $w; [Windows.Forms.SendKeys]::SendWait($Text); 'typed' }
   { $_ -in 'press', 'wait' } {
     while ((Get-Date) -lt $end) {
-      foreach ($e in $w.FindAll('Descendants', $All)) {
+      $found = @()
+      try { $found = $w.FindAll('Descendants', $All) } catch { Start-Sleep 1 }        # the web view is still starting
+      foreach ($e in $found) {
         try {
           if ($e.Current.Name -notmatch $Text) { continue }
           if ($Action -eq 'wait') { "there: $($e.Current.Name)"; exit 0 }

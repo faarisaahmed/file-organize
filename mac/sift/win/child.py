@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ctypes
+import faulthandler
 import os
 import sys
 from ctypes import wintypes as W
@@ -64,7 +65,11 @@ class Broker:
 class _Conn:
     def __init__(self, conn: Any, broker: Broker) -> None:
         self._c, self._b = conn, broker
-        self.send, self.close = conn.send, conn.close
+        self.close = conn.close
+
+    def send(self, msg: Any) -> None:
+        faulthandler.cancel_dump_traceback_later()
+        self._c.send(msg)
 
     def _drain(self) -> Any:
         msg = self._c.recv()
@@ -101,6 +106,8 @@ def _main(argv: list[str]) -> int:
     if os.environ.get("SIFT_READER") == "sandbox":
         paths.ensure_private_dir = lambda p: Path(p)                # type: ignore[assignment]
         wos.broker = broker
+    slow = open(tmp / f"reader-{lane}.log", "w", encoding="utf-8")  # still busy with its first answer after 50 s: where?
+    faulthandler.dump_traceback_later(50, file=slow)
     from sift.pipeline import workers
     workers._child_main(_Conn(PipeConnection(handle), broker), lane, nice)
     return 0
