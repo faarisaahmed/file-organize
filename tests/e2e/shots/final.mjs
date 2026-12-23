@@ -43,7 +43,11 @@ export async function beforeIndex(t) {
 /** The preview starts two seconds before the match, which is an empty picture here: click the line, then pause on it. */
 async function showMoment(page) {
   await page.locator('.view-preview .pv-seg.hit').first().click();
-  await page.waitForFunction(() => { const v = document.querySelector('.view-preview video'); return v && v.currentTime > 10.3 && !v.seeking; }, null, { timeout: 15000 });
+  await page.waitForFunction(() => { const v = document.querySelector('.view-preview video'); return v && v.currentTime > 10.3 && !v.seeking; }, null, { timeout: 15000 }).catch(async (e) => {
+    // say why: paused, stalled (readyState, networkState) or gone
+    const s = await page.evaluate(() => { const v = document.querySelector('.view-preview video'); return v && { t: v.currentTime, paused: v.paused, seeking: v.seeking, ready: v.readyState, net: v.networkState, error: v.error && v.error.message, hidden: document.hidden }; });
+    throw new Error(`the film did not play: ${JSON.stringify(s)} (${String(e.message).slice(0, 60)})`);
+  });
   await page.evaluate(() => { document.querySelector('.view-preview video').pause(); document.activeElement.blur(); });
   await page.mouse.move(2, 798);
 }

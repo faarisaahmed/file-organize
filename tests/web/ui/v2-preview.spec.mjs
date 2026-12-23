@@ -100,6 +100,8 @@ test('.mov: the video element is mounted whatever canPlayType says, and gives wa
   await expect(bar.locator('.pv-mute')).toHaveAttribute('aria-label', 'Turn sound on');
   await video.click();
   await expect(bar.locator('.pv-play')).toHaveAttribute('aria-label', 'Pause');
+  const from = await video.evaluate((v) => v.currentTime);
+  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(from + 0.3);
   await video.click();
   await expect(bar.locator('.pv-play')).toHaveAttribute('aria-label', 'Play');
   await video.evaluate((v) => v.dispatchEvent(new Event('error')));

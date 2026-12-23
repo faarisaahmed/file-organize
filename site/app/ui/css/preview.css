@@ -197,7 +197,7 @@ h3.pv-h, h4.pv-h { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-
 }
 .pv-scrub:hover .pv-knob, .pv-scrub:focus-visible .pv-knob, .pv-scrub:active .pv-knob { transform: none; }
 .pv-times { display: flex; justify-content: space-between; font-size: var(--fs-meta); font-weight: var(--fw-medium); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.pv-video .pv-player { display: block; width: 100%; height: auto; max-height: 46vh; border-radius: var(--r-l); background: #000000; }
+.pv-video .pv-player { display: block; width: 100%; height: auto; max-height: 46vh; border-radius: var(--r-l); background: var(--bg-sunk); }
 .pv-video .pv-player { cursor: pointer; box-shadow: 0 0 0 .5px var(--line-strong); }
 .pv-video .pv-ctl { padding-bottom: 0; }
 .pv-ctl-more { flex: none; display: flex; align-items: center; gap: 2px; margin-right: -4px; }
