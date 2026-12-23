@@ -31,11 +31,11 @@ export async function run(t) {
   }
 
   /** A clip of the inspector from the top of `from` to the bottom of `to`: what the page's alt text names is in the picture. */
-  async function paneSpan(from, to, pad = 12) {
+  async function paneSpan(from, to, { above = 8, below = 3 } = {}) {   // small: no edge of the card before, none of the line after
     const [p, a, b] = await Promise.all(['.view-preview', from, to].map((s) => page.locator(s).first().boundingBox()));
     if (!p || !a || !b) throw new Error(`${from} or ${to} is not visible`);
-    const y = Math.max(p.y, a.y - pad);
-    const end = b.y + b.height + pad;
+    const y = Math.max(p.y, a.y - above);
+    const end = b.y + b.height + below;
     if (end > Math.min(p.y + p.height, page.viewportSize().height)) throw new Error(`${to} is below the edge of the window`);
     return { x: p.x, y, width: p.width, height: end - y };
   }
