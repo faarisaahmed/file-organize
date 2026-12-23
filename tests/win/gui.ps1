@@ -39,24 +39,27 @@ function Front($w) {
   [W.U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)   # Alt: lets this process change the front window
   [void][W.U]::ShowWindow($h, 5); [void][W.U]::SetForegroundWindow($h); Start-Sleep -Milliseconds 250
 }
+# Everything in the window with its name, in one question to the program (asking element by element takes minutes in a web view)
+$Ask = [Windows.Automation.CacheRequest]::new()
+foreach ($p in $A::NameProperty, $A::ControlTypeProperty, $A::IsEnabledProperty) { $Ask.Add($p) }
+$Ask.Add([Windows.Automation.InvokePattern]::Pattern)
+function Things {
+  $c = $Ask.Activate()
+  try { @($w.FindAll('Descendants', $All) | ? { $_.Cached.Name }) } catch { Start-Sleep 1; @() } finally { $c.Dispose() }     # the web view is still starting
+}
 $w = Win
 switch ($Action) {
   'window' { Front $w; "$($w.Current.Name) [$($w.Current.ClassName)] $($w.Current.BoundingRectangle)" }
-  'names' { foreach ($e in $w.FindAll('Descendants', $All)) { if ($e.Current.Name) { "$($e.Current.ControlType.ProgrammaticName.Substring(12)): $($e.Current.Name)" } } }
+  'names' { foreach ($e in Things) { "$($e.Cached.ControlType.ProgrammaticName.Substring(12)): $($e.Cached.Name)" } }
   'shot' { Front $w; Picture $w.Current.BoundingRectangle $Text }
   'keys' { Front $w; [Windows.Forms.SendKeys]::SendWait($Text); 'typed' }
   { $_ -in 'press', 'wait' } {
     while ((Get-Date) -lt $end) {
-      $found = @()
-      try { $found = $w.FindAll('Descendants', $All) } catch { Start-Sleep 1 }        # the web view is still starting
-      foreach ($e in $found) {
-        try {
-          if ($e.Current.Name -notmatch $Text) { continue }
-          if ($Action -eq 'wait') { "there: $($e.Current.Name)"; exit 0 }
-          if (-not $e.Current.IsEnabled) { continue }
-          $p = $null
-          if ($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $n = $e.Current.Name; $p.Invoke(); "pressed: $n"; exit 0 }
-        } catch [Windows.Automation.ElementNotAvailableException] { }
+      foreach ($e in @(Things | ? { $_.Cached.Name -match $Text })) {
+        if ($Action -eq 'wait') { "there: $($e.Cached.Name)"; exit 0 }
+        $p = $null
+        if ($e.Cached.IsEnabled -and $e.TryGetCachedPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); "pressed: $($e.Cached.Name)"; exit 0 }
+        "seen, not pressed: $($e.Cached.ControlType.ProgrammaticName) $($e.Cached.Name) enabled $($e.Cached.IsEnabled)"
       }
       Start-Sleep -Milliseconds 500
     }

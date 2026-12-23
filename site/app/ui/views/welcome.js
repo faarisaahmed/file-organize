@@ -170,7 +170,8 @@ export function featureChoices(models, { mac = false, caps = {} } = {}) {
   if (mac) {
     if (!list.length || caps.transcribeAudio === false) return [];
     const meaning = list.some((m) => m.feature === 'meaning');
-    return [pack('speech', 'waveform', 'audio', meaning ? "What's said in recordings and videos, and what files mean" : "What's said in recordings and videos",
+    const photos = list.some((m) => m.feature === 'photos');               // the Windows program
+    return [pack('speech', 'waveform', 'audio', photos ? "What's said in recordings and videos, what photos show, and what files mean" : meaning ? "What's said in recordings and videos, and what files mean" : "What's said in recordings and videos",
       'Find a voice memo by any sentence in it', list, ['bundle'])];
   }
   const out = [];

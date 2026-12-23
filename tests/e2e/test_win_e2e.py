@@ -96,7 +96,7 @@ def test_photo_is_found_by_what_it_shows(run, query, photo):
             break
         assert time.monotonic() < end, top
         time.sleep(1)
-    run["summary"].setdefault("photos", []).append({"query": query, "ms": r["ms"], "top": top})
+    run["summary"].setdefault("photos", []).append({"query": query, "ms": r.get("tookMs"), "top": top})
 
 
 def test_a_photo_that_only_comes_closest_is_no_answer(run):
