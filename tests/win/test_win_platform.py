@@ -25,6 +25,25 @@ def test_shared_modules_get_the_windows_layer():
     assert fsutil.os is wos and n is native and textutil.__name__ == "sift.win.textutil"
 
 
+def test_the_shared_modules_find_every_part_of_os_they_use():
+    """A name that Windows' os lacks (O_NONBLOCK) breaks only when the line runs: look at all of them."""
+    import re
+    from pathlib import Path
+    top = Path(fsops.__file__).resolve().parents[1]
+    missing: dict = {}
+    for f in top.rglob("*.py"):
+        rel = f.relative_to(top).as_posix()
+        if rel.startswith("win/"):
+            continue
+        text = f.read_text("utf-8")
+        for name in set(re.findall(r"(?<![\w.])os\.(\w+)", text)) | {"path." + x for x in re.findall(r"(?<![\w.])os\.path\.(\w+)", text)}:
+            at = wos.path if name.startswith("path.") else wos
+            if not hasattr(at, name.removeprefix("path.")):
+                missing.setdefault(name, []).append(rel)
+    print("not on Windows:", missing)
+    assert set(missing) <= {"getpgid", "killpg", "getuid", "geteuid", "getpgrp", "setsid", "sched_yield"}, missing
+
+
 def test_stat_and_scandir_agree(tmp_path):
     (tmp_path / "a.txt").write_text("hello")
     (tmp_path / "sub").mkdir()

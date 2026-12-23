@@ -29,6 +29,7 @@ from sift.win import wpath as path  # noqa: F401  (this is `os.path`)
 SF_DATALESS = 0x40000000                         # the flag sift.fsutil looks for
 O_NOFOLLOW = 0x40000000                          # not a Windows flag: `open` handles it and takes it out
 O_CLOEXEC = 0                                    # Python makes handles non-inheritable anyway
+O_NONBLOCK = 0                                   # a file on a disk never waits, and there are no pipes among the files
 sep = "/"
 pathconf_names: dict = {}
 PRIO_PROCESS = 0

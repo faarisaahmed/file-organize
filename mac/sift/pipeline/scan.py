@@ -108,7 +108,7 @@ RULE_FILE_MAX = 1024 * 1024      # longer ignore files are not read (a real one 
 def repo_above(root_path: str) -> Optional[str]:
     """The git repository the root folder lies in, below its top (the .gitignore files of both count then), or None."""
     d = os.path.dirname(root_path.rstrip("/"))
-    while d and d != "/":
+    while d and d != os.path.dirname(d):                    # up to the top ('/', on Windows also 'C:\\')
         if os.path.lexists(os.path.join(d, ".git")):
             return d
         d = os.path.dirname(d)
