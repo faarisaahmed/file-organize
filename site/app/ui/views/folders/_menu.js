@@ -3,6 +3,7 @@ import { h } from '../../dom.js';
 import { menu, copyText } from '../preview/_common.js';
 import { controller } from '../preview/_search.js';
 import { errorText, popoverFrame, put, pushToast, quiet, showLayer } from '../toasts.js';
+import { FILE_MANAGER } from '../../words.js';
 import { lastOf } from './_model.js';
 
 /** Open a folder and say so when it cannot be shown. */
@@ -28,9 +29,10 @@ async function skipFolder(ctx, place) {
 
 /**
  * place: {rootId, rel, name}. here: the folder is the one on screen (its own "Open" is left out). modes: also offer "This
- * folder" and "All inside" (place.deep says which is on), for a path bar without room for that control.
+ * folder" and "All inside" (place.deep says which is on), for a path bar without room for that control. side: {label, run}, the
+ * sidebar's own last entry (hide or show the row).
  */
-export function folderMenu(ctx, place, anchor, { here = false, modes = false, alignRight = false } = {}) {
+export function folderMenu(ctx, place, anchor, { here = false, modes = false, alignRight = false, side = null } = {}) {
   const { engine, store, actions } = ctx;
   const caps = engine.capabilities || {};
   const root = (store.get('roots') || []).find((r) => r.id === place.rootId) || {};
@@ -42,6 +44,7 @@ export function folderMenu(ctx, place, anchor, { here = false, modes = false, al
     ...(modes ? ['sep'] : []),
     { label: 'Open', icon: 'folder', hidden: here, run: () => openPlace(ctx, place) },
     { label: 'Show all files inside', icon: 'stack', hidden: here, run: () => openPlace(ctx, { ...place, deep: true }) },
+    { label: `Show in ${FILE_MANAGER}`, icon: 'reveal', hidden: !caps.revealInFileManager || root.state === 'offline', run: () => Promise.resolve(engine.reveal({ rootId: place.rootId, rel: place.rel || '' })).catch((e) => { if (!quiet(e)) pushToast(store, errorText(e)); }) },
     { label: 'New folder…', icon: 'folder-plus', hidden: !canOrganize(ctx), key: here ? 'N' : '', run: () => askNewFolder(ctx, place, anchor) },
     { label: 'Auto-sort…', icon: 'sparkle', hidden: !canOrganize(ctx), run: () => actions.openSheet('rules', {}) },
     'sep',
@@ -50,6 +53,7 @@ export function folderMenu(ctx, place, anchor, { here = false, modes = false, al
     { label: 'Folder settings…', icon: 'gear', hidden: !top, run: () => actions.openSheet('settings', { section: 'sources' }) },
     { label: 'Copy path', icon: 'copy', hidden: !caps.revealInFileManager || !root.path, run: async () => { if (await copyText(place.rel ? `${root.path}/${place.rel}` : root.path)) pushToast(store, 'Path copied'); } },
     { label: 'Leave this folder out…', icon: 'x', hidden: top, run: () => skipFolder(ctx, place) },
+    ...(side ? ['sep', side] : []),
   ], { label: `Folder ${place.name}`, alignRight });
 }
 

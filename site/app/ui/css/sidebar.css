@@ -1,6 +1,7 @@
 /* Sidebar (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL). Tokens and the kit only.
    The translucent material and the drawer behaviour live in shell.css (#view-sidebar.app-sidebar). */
-.sb { display: flex; flex-direction: column; width: var(--sidebar-w); max-width: 100%; height: 100%; min-height: 0; }
+/* --side-in: where the icons of every row stand. It leaves room for the arrows of the folder tree, so all sections line up. */
+.sb { --side-in: 20px; display: flex; flex-direction: column; width: var(--sidebar-w); max-width: 100%; height: 100%; min-height: 0; }
 
 /* header: app mark + name + hide button, aligned with the 52 px toolbar */
 .sb-head {
@@ -37,7 +38,7 @@
 /* rows */
 .sb-row {
   position: relative; display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--h-side-row);
-  padding: 0 var(--s2); border-radius: var(--r-s); color: var(--text); font-size: var(--fs-small);
+  padding: 0 var(--s2) 0 var(--side-in); border-radius: var(--r-s); color: var(--text); font-size: var(--fs-small);
   font-weight: var(--fw-medium); text-align: left; white-space: nowrap;
   transition: background-color var(--dur-1) var(--ease-out);
 }
@@ -46,10 +47,20 @@
 .sb-row:active { background: var(--bg-active); }
 .sb-row[aria-current="page"] { background: var(--side-selected); }
 .sb-row:focus-visible { box-shadow: var(--focus); }
-.sb-row.is-sub { padding-left: calc(var(--s2) + 24px); font-weight: var(--fw-regular); }
+.sb-row.is-sub { padding-left: calc(var(--side-in) + 24px); font-weight: var(--fw-regular); }
 .sb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb-count { flex: none; margin-left: auto; color: var(--text-2); font-size: var(--fs-meta); font-weight: var(--fw-regular); font-variant-numeric: tabular-nums; }
 .sb-new { flex: none; margin-left: auto; }
+
+/* the folder tree (folders.css) in the sidebar: icons in line with the rows above and below; a standard folder that is not in Sift
+   and "More folders" are quiet */
+.sb-tree .ft-row { gap: var(--s2); padding-left: calc(min(var(--level, 0), 10) * 14px); }
+.sb-tree .ft-twist { margin-right: calc(-1 * var(--s1)); }
+.sb-tree .ft-row:is(.is-more, .is-wait) { padding-left: calc(var(--side-in) + min(var(--level, 0), 10) * 14px); }
+.sb-tree .ft-row.is-off, .sb-tree .ft-row.is-off .ft-icon { color: var(--text-3); }
+.sb-tree .ft-row.is-group, .sb-tree .ft-row.is-group .ft-icon { color: var(--text-2); }
+.popover.add-place { width: min(300px, calc(100vw - 16px)); }
+.add-place .pop-note { color: var(--text-2); }
 
 /* rows with a ⋯ button (tags, saved searches) and the Code disclosure */
 .sb-item { position: relative; }
@@ -79,16 +90,16 @@
 .sb-langs { display: grid; gap: 1px; margin-top: 1px; }
 
 .sb-showall {
-  height: 24px; padding: 0 var(--s2) 0 calc(var(--s2) + 24px); border-radius: var(--r-s); color: var(--text-2);
+  height: 24px; padding: 0 var(--s2) 0 calc(var(--side-in) + 24px); border-radius: var(--r-s); color: var(--text-2);
   font-size: var(--fs-meta); text-align: left;
 }
 .sb-showall:hover { color: var(--text); background: var(--bg-hover); }
 
 /* inline rename */
-.sb-rename-form { display: flex; align-items: center; gap: var(--s2); height: var(--h-side-row); padding: 0 var(--s1) 0 var(--s2); }
+.sb-rename-form { display: flex; align-items: center; gap: var(--s2); height: var(--h-side-row); padding: 0 var(--s1) 0 var(--side-in); }
 .sb-rename-form > .icon { color: var(--accent); }
 .sb-rename.field { height: 24px; padding: 0 var(--s15); font-size: var(--fs-small); background: var(--bg); border-color: var(--line-strong); }
-.sb-rename-error { padding: 2px var(--s2) var(--s1) calc(var(--s2) + 24px); color: var(--danger); font-size: var(--fs-meta); }
+.sb-rename-error { padding: 2px var(--s2) var(--s1) calc(var(--side-in) + 24px); color: var(--danger); font-size: var(--fs-meta); }
 .sb-rename-error:empty { display: none; }
 
 /* footer */
@@ -117,6 +128,7 @@
 .sb-confirm-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s1); }
 
 @media (pointer: coarse) {
+  .sb { --side-in: 32px; }
   .sb-row, .sb-foot-row { height: 40px; }
   .sb-more { top: 0; }
 }

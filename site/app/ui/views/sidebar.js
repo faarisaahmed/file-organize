@@ -1,23 +1,26 @@
 // View 'sidebar' (docs/V2-PLAN.md §3.5.10). Owner: W3-SHEETS (was W1-SHELL).
-// Header (app mark, "Sift", hide button) · Home, Recents · Library (Photos, Videos, Audio, Documents, Code with a
-// languages disclosure) · Folders (the added folders as a tree, views/folders/_tree.js; not with an engine that cannot
-// list folders) · Collections (Starred + the automatic collections that exist) · Tags (top 8, Show all) ·
-// Saved searches (count, "N new") · footer: Add folder and the privacy line. Every row runs its query through the
+// Header (app mark, "Sift", hide button) · Home, Recents · Folders (the standard folders and the other added ones as a tree,
+// views/folders/_places.js and _tree.js; not with an engine that cannot list folders) · Library (Photos, Videos, Audio,
+// Documents, Code with a languages disclosure) · Collections (Starred + the automatic collections that exist, 4, Show all) ·
+// Tags (top 8, Show all) · Saved searches (count, "N new") · footer: Add folder and the privacy line. Every row runs its query through the
 // search controller and the row whose query equals q is marked aria-current="page". Tags and saved searches have a
 // ⋯ / right-click menu with Rename… (inline field) and Delete… (confirm), fixing dead end D3.
 // Sets store `sidebar` ('shown'|'hidden'): wide windows follow settings ui.sidebar ('auto'|'shown'|'hidden', the
 // toolbar button and ⌘⌥S / Ctrl+Alt+S toggle and persist it); under 1,000 px the sidebar is a drawer, closed by
 // default, closed again by a row click, Esc (ui/app.js) or the scrim. Section collapse persists in
 // ui.sidebarCollapsed (collapsed section ids, plus 'langs-open' when the Code languages disclosure is open; the
-// wave-1 id 'langs' is read as 'langs-open'). As a drawer it is a modal dialog: Tab stays inside it.
+// wave-1 id 'langs' is read as 'langs-open'; 'more-open' and 'collections-all' in the same way for "More folders" and "Show all"
+// of Collections). Folders the user hid are in ui.sidebarHidden. As a drawer it is a modal dialog: Tab stays inside it.
 import { applyCapabilities } from '../../engine/contract.js';
 import { controller } from './preview/_search.js';
 import { sourcesFromInput } from './welcome.js';
 import { refreshHome } from '../homedata.js';
 import { THIS_COMPUTER } from '../words.js';
-import { folderTree } from './folders/_tree.js';
+import { folderTree, MORE_FOLDERS } from './folders/_tree.js';
+import { menu } from './preview/_common.js';
 import { folderMenu, openPlace } from './folders/_menu.js';
 import { dropTargets } from './folders/_drag.js';
+import { bindAddPlace, sidebarPlaces, stillHidden } from './folders/_places.js';
 import { nodeKey, rootNote, shownRoots } from './folders/_model.js';
 
 export const KEYS = [{ combo: 'Mod+Alt+S', scope: 'global', label: 'Show or hide the sidebar' }];
@@ -25,8 +28,13 @@ export const KEYS = [{ combo: 'Mod+Alt+S', scope: 'global', label: 'Show or hide
 export const NARROW_PX = 1000;
 const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
 export const TAGS_SHOWN = 8;
+/** Collections shows this many rows before "Show all", and all of them when only one more would be left. */
+export const COLLECTIONS_SHOWN = 4;
 /** ui.sidebarCollapsed id meaning "the Code languages disclosure is open" (every other id means collapsed). */
 export const LANGS_OPEN = 'langs-open';
+/** In the same list: "More folders" is open; all collections are shown. */
+export const MORE_OPEN = 'more-open';
+export const COLLECTIONS_ALL = 'collections-all';
 
 /** Library rows: [id, label, icon, query]. Groups from filetypes.json. */
 export const LIBRARY = Object.freeze([
@@ -136,6 +144,7 @@ export function mount(ctx) {
   let curUid = null;           // uid of the row marked aria-current in the last render
   let pendingRender = false;
   let collapsedLocal = null;   // section ids, until the settings echo arrives
+  let hiddenLocal = null;      // ui.sidebarHidden, until the settings echo arrives
   let settingLocal = null;     // ui.sidebar written by this tab, until the settings echo arrives
   let drawerOpen = false;
   let wasNarrow = width() < NARROW_PX;
@@ -143,6 +152,7 @@ export function mount(ctx) {
   // ---------------------------------------------------------------- state
   const settings = () => store.get('settings') || {};
   const collapsed = () => new Set(collapsedLocal || (Array.isArray(settings()['ui.sidebarCollapsed']) ? settings()['ui.sidebarCollapsed'] : []));
+  const hiddenFolders = () => hiddenLocal || (Array.isArray(settings()['ui.sidebarHidden']) ? settings()['ui.sidebarHidden'] : []);
   const sidebarSetting = () => settingLocal || settings()['ui.sidebar'] || 'auto';
   const save = (patch) => Promise.resolve().then(() => engine.setSettings(patch)).catch(() => { /* older engines: keep it for this session */ });
 
@@ -224,11 +234,43 @@ export function mount(ctx) {
   function startTree() {
     if (!tree || treeStarted || collapsed().has('folders') || !shownRoots(store.get('roots')).length) return;
     treeStarted = true;
-    setTimeout(() => { const f = store.get('folder'); (f ? tree.reveal(f.rootId, f.rel) : tree.openFirst()).catch(() => {}); }, 0);
+    setTimeout(() => { const f = store.get('folder'); tree.fill().catch(() => {}); (f ? tree.reveal(f.rootId, f.rel) : tree.openFirst()).catch(() => {}); }, 0);
+  }
+  const layout = () => sidebarPlaces(store.get('roots'), engine.info && engine.info.places, hiddenFolders());
+  function setHidden(list) {
+    hiddenLocal = list;
+    save({ 'ui.sidebarHidden': list });
+    tree.syncRoots();
+    render();
+  }
+  function hideFolder(n) {
+    setHidden([...hiddenFolders().filter((id) => id !== n.hideId), n.hideId]);
+    tree.focus(MORE_FOLDERS);
+    actions.toast(`“${n.name}” is under More folders now. ${n.missing ? '' : 'It stays in Sift.'}`.trim(), { label: 'Undo', run: () => showFolder(n) });
+  }
+  function showFolder(n) {
+    setHidden(hiddenFolders().filter((id) => id !== n.hideId));
+    tree.focus(n.link ? nodeKey(n.link.rootId, n.link.rel) : n.key);
+    tree.fill().catch(() => {});
+  }
+  const askAdd = (n, el) => store.set({ popover: { kind: 'addplace', anchor: el.getBoundingClientRect(), args: { id: n.missing.id, name: n.missing.name } } });
+  function openMenuOf(n, el) {
+    const row = tree.rowOf(n.key) || el;
+    const side = n.side === 'hide' ? { label: 'Hide from sidebar', icon: 'sidebar', run: () => hideFolder(n) }
+      : n.side === 'show' ? { label: 'Show in sidebar', icon: 'sidebar', run: () => showFolder(n) } : null;
+    if (n.missing) menu(el, [{ label: 'Add to Sift…', icon: 'plus', run: () => askAdd(n, row) }, ...(side ? ['sep', side] : [])], { label: `Folder ${n.name}` });
+    else folderMenu(ctx, n.link ? { ...n.link, name: n.name } : n, el, { side });
   }
   if (typeof engine.browseFolder === 'function') {
-    tree = folderTree(ctx, { label: 'Folders', className: 'sb-tree', roots: () => store.get('roots'), current: () => store.get('folder'), glyph: rootGlyph,
-      onPick: (n) => { openPlace(ctx, { rootId: n.rootId, rel: n.rel }); closeDrawer(); }, onMenu: (n, el) => folderMenu(ctx, n, el) });
+    tree = folderTree(ctx, { label: 'Folders', className: 'sb-tree', roots: () => store.get('roots'), current: () => store.get('folder'), glyph: rootGlyph, layout,
+      moreOpen: collapsed().has(MORE_OPEN),
+      onMoreOpen: (open) => { const c = collapsed(); if (open) c.add(MORE_OPEN); else c.delete(MORE_OPEN); collapsedLocal = [...c]; save({ 'ui.sidebarCollapsed': collapsedLocal }); },
+      onPick: (n) => {
+        if (n.missing) { askAdd(n, tree.rowOf(n.key)); return; }
+        openPlace(ctx, n.link || { rootId: n.rootId, rel: n.rel });
+        closeDrawer();
+      },
+      onMenu: openMenuOf });
   }
 
   // ---------------------------------------------------------------- render
@@ -278,6 +320,13 @@ export function mount(ctx) {
     return h('section', { class: 'sb-sec', 'data-sec': id, 'aria-label': label }, lab, list);
   }
 
+  /** "Show all 12" under the first rows of a section. */
+  function showAll(id, count, open, toggleIt) {
+    const b = h('button', { type: 'button', class: 'sb-showall', 'aria-expanded': String(open), 'data-all': id }, open ? 'Show fewer' : `Show all ${fmt.count(count)}`);
+    b.addEventListener('click', () => { toggleIt(); const again = root.querySelector(`.sb-showall[data-all="${id}"]`); if (again) again.focus({ preventScroll: true }); });
+    return b;
+  }
+
   function toggleSection(id) {
     const c = collapsed();
     if (id === LANGS_OPEN) {
@@ -306,6 +355,14 @@ export function mount(ctx) {
       h('div', { role: 'listitem', class: 'sb-li' }, row({ key: 'home', label: 'Home' }, { icon: 'home' })),
       h('div', { role: 'listitem', class: 'sb-li' }, row({ key: 'recents', label: 'Recents' }, { icon: 'clock' }))));
 
+    if (tree && tree.el.firstElementChild) {
+      const sec = section('folders', 'Folders', [], { after: tree.el });
+      sec.querySelector('.sb-list').removeAttribute('role');       // the tree is not an item of a list
+      scroll.appendChild(sec);
+      tree.paint();
+      startTree();
+    }
+
     // Library (+ languages disclosure under Code)
     const libItems = [];
     const langsOpen = collapsed().has(LANGS_OPEN) || collapsed().has('langs');
@@ -325,22 +382,17 @@ export function mount(ctx) {
     }
     scroll.appendChild(section('library', 'Library', libItems));
 
-    if (tree && shownRoots(store.get('roots')).length) {
-      const sec = section('folders', 'Folders', [], { after: tree.el });
-      sec.querySelector('.sb-list').removeAttribute('role');       // the tree is not an item of a list
-      scroll.appendChild(sec);
-      tree.paint();
-      startTree();
-    }
-
-    scroll.appendChild(section('collections', 'Collections', m.collections.map((c) => row(c, { icon: c.icon, count: c.count }))));
+    const all = m.collections;
+    const few = all.length > COLLECTIONS_SHOWN + 1;
+    const allOpen = collapsed().has(COLLECTIONS_ALL);
+    const cut = few && !allOpen ? all.slice(0, COLLECTIONS_SHOWN) : all;
+    const here = few && !cut.includes(all.find((c) => c.uid === curUid)) ? all.filter((c) => c.uid === curUid) : [];      // what is open has its row
+    scroll.appendChild(section('collections', 'Collections', [...cut, ...here].map((c) => row(c, { icon: c.icon, count: c.count })),
+      { after: few ? showAll('collections', all.length, allOpen, () => toggleSection(COLLECTIONS_ALL)) : null }));
 
     if (m.tags.length) {
       const shown = showAllTags ? m.tags : m.tags.slice(0, TAGS_SHOWN);
-      const more = m.tags.length > TAGS_SHOWN
-        ? h('button', { type: 'button', class: 'sb-showall', 'aria-expanded': String(showAllTags) }, showAllTags ? 'Show fewer' : `Show all ${fmt.count(m.tags.length)}`)
-        : null;
-      if (more) more.addEventListener('click', () => { showAllTags = !showAllTags; render(); const b = root.querySelector('.sb-showall'); if (b) b.focus({ preventScroll: true }); });
+      const more = m.tags.length > TAGS_SHOWN ? showAll('tags', m.tags.length, showAllTags, () => { showAllTags = !showAllTags; render(); }) : null;
       scroll.appendChild(section('tags', 'Tags', shown.map((t) => row({ ...t, type: 'tag', title: t.name }, { icon: 'tag', count: t.count, more: true })), { after: more }));
     }
 
@@ -591,6 +643,7 @@ export function mount(ctx) {
     store.on('settings', (v, old) => {
       const s = v || {}, o = old || {};
       if (JSON.stringify(s['ui.sidebarCollapsed']) !== JSON.stringify(o['ui.sidebarCollapsed'])) { collapsedLocal = null; render(); }
+      if (JSON.stringify(s['ui.sidebarHidden']) !== JSON.stringify(o['ui.sidebarHidden'])) { hiddenLocal = null; if (tree) { tree.syncRoots(); render(); } }
       if (s['ui.sidebar'] !== o['ui.sidebar']) { settingLocal = null; applyState(); }
     }),
     store.on('sidebar', (v) => {
@@ -599,7 +652,15 @@ export function mount(ctx) {
       if (v === 'hidden' && width() < NARROW_PX && root.contains(document.activeElement) && toggleBtn) toggleBtn.focus({ preventScroll: true });
     }),
     store.on('popover', syncPop),
-    store.on('roots', () => { if (tree) tree.syncRoots(); render(); }),
+    store.on('roots', (v, old) => {
+      if (tree) {
+        const kept = stillHidden(hiddenFolders(), old, v);
+        if (kept.length < hiddenFolders().length) { hiddenLocal = kept; save({ 'ui.sidebarHidden': kept }); }
+        tree.syncRoots();
+        if (treeStarted) tree.fill().catch(() => {});
+      }
+      render();
+    }),
     store.on('folder', (v, old) => {
       if (!tree) return;
       tree.paint();
@@ -615,7 +676,16 @@ export function mount(ctx) {
   if (tree) {
     offs.push(dropTargets(ctx, tree.el, (t) => {
       const n = tree.nodeAt(t);
-      return n && { el: tree.rowOf(n.key), rootId: n.rootId, rel: n.rel, name: n.name, spring: () => tree.setOpen(n, true) };
+      return n && n.rootId !== undefined && { el: tree.rowOf(n.key), rootId: n.rootId, rel: n.rel, name: n.name, spring: () => tree.setOpen(n, true) };
+    }));
+  }
+  if (tree) {
+    offs.push(bindAddPlace(ctx, popHost, {
+      onAdded: (place, id, waiting) => {
+        if (hiddenFolders().includes(`place:${id}`)) setHidden(hiddenFolders().filter((x) => x !== `place:${id}`));
+        if (waiting) { openPlace(ctx, place); closeDrawer(); }
+      },
+      onClose: () => { if (document.activeElement === document.body) tree.focus(); },      // its row was built again meanwhile
     }));
   }
   applyState();
