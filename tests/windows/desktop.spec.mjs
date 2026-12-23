@@ -107,6 +107,8 @@ test('installed: offered in About, and its own window with the title bar in the 
     };
     await expect.poll(async () => Boolean(await standalone()), { timeout: 30000 }).toBe(true);
     const app = await standalone();
+    // the tab before may not have let go of the index yet: then the window asks, like for any second Sift
+    app.getByRole('button', { name: 'Use it here' }).click({ timeout: 60000 }).then(() => console.log('pressed: Use it here'), () => {});
     await app.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready, null, { timeout: 60000 })
       .catch(async (e) => { desktopShot('desktop-installed-late'); console.log(`installed window: ${await app.evaluate(() => `${document.body.innerText.slice(0, 400)} | ${crossOriginIsolated} ${Boolean(navigator.serviceWorker.controller)} ${sessionStorage.getItem('sift.coiReload')}`).catch(String)}`); throw e; });
     desktopShot('desktop-installed');
