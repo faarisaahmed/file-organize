@@ -76,47 +76,45 @@ def probe(pid: int, action: str = "probe") -> str:
     return r.stdout[-1500:] + r.stderr[-300:]
 
 
+def click_title(pid: int) -> None:
+    """Make the window the active one the way a person does."""
+    r = W.RECT()
+    u.GetWindowRect(window_of(pid), ctypes.byref(r))
+    u.SetCursorPos(r.left + 200, r.top + 15)
+    u.mouse_event(2, 0, 0, 0, 0)
+    u.mouse_event(4, 0, 0, 0, 0)
+    time.sleep(0.5)
+
+
+def tap(key: int) -> None:
+    u.keybd_event(key, 0, 0, 0)
+    u.keybd_event(key, 0, 2, 0)
+    time.sleep(0.5)
+
+
 def main() -> int:
     exe, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    sys.path.insert(0, str(HERE.parent / "e2e"))
-    from test_win_installed import SYSTEM_ONLY, Online
-    for turn in ("bare environment, front, asked at once", "front, asked at once", "bare environment, asked at once", "bare environment, front, sampled, asked at once"):
-        online = Online() if "sampled" in turn else None
-        if online:
-            online.start()
-            time.sleep(6)
+    for turn in ("clicked", "clicked, Alt", "clicked, Alt, Escape", "clicked, Alt, Alt"):
         t0 = time.monotonic()
-        p = subprocess.Popen([exe], env=SYSTEM_ONLY if "bare" in turn else None)
+        p = subprocess.Popen([exe])
         pulse = Pulse(p.pid, t0)
         pulse.start()
-        early: list = []
-        asker = None
-        seen_window = shown = None
-        while time.monotonic() - t0 < 200 and shown is None:
-            if seen_window is None and window_of(p.pid):
-                seen_window = round(time.monotonic() - t0, 1)
-                if "asked" in turn:
-                    asker = threading.Thread(target=lambda: early.append((round(time.monotonic() - t0, 1), probe(p.pid, "window") if "front" in turn else "",
-                                                                          round(time.monotonic() - t0, 1), probe(p.pid), round(time.monotonic() - t0, 1))))
-                    asker.start()
-            im = page_shown(p.pid)
-            if im:
+        shown = None
+        while time.monotonic() - t0 < 60 and shown is None:
+            if page_shown(p.pid):
                 shown = round(time.monotonic() - t0, 1)
-                im.save(out / f"pulse-{turn.replace(' ', '-').replace(',', '')}.png")
             time.sleep(0.2)
-        if asker:
-            asker.join()
-            print("early questions:", *early[0])
-        time.sleep(3)
+        click_title(p.pid)
+        front = u.GetForegroundWindow() == window_of(p.pid)
+        for key in turn.split(", ")[1:]:
+            tap({"Alt": 0x12, "Escape": 0x1B}[key])
+        page_shown(p.pid)
         at = time.monotonic()
         text = probe(p.pid)
-        print(f"[{turn}] window after {seen_window} s, page after {shown} s, slow answers {pulse.slow()} of {len(pulse.beats)}; asked later: "
-              f"{time.monotonic() - at:.1f} s", flush=True)
+        print(f"[{turn}] page after {shown} s, active window: {front}, slow answers {pulse.slow()} of {len(pulse.beats)}; asked: {time.monotonic() - at:.1f} s", flush=True)
         print(text)
         pulse.done = True
-        if online:
-            online.done = True
         subprocess.run([exe, "--quit"], timeout=60)
         p.wait(30)
     return 0
