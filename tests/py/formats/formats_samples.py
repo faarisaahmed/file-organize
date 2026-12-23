@@ -505,7 +505,8 @@ def make_media(c: Corpus) -> None:
         h264 = ["-c:v", "mpeg4", "-q:v", "4"]
     x264 = [*h264, "-c:a", "aac"]
     if run([ff, *q, *v, *x264, "-metadata", "creation_time=2026-05-04T18:22:10Z", "-metadata",
-            "location=+38.7072-009.1355/", "-movflags", "+use_metadata_tags", str(c.p("clip.mp4"))]):
+            "location=+38.7072-009.1355/",
+            *([] if sys.platform == "win32" else ["-movflags", "+use_metadata_tags"]), str(c.p("clip.mp4"))]):
         c.add("clip.mp4", "video", None, extra={"title": "Lighthouse demo clip", "audio_track": 1, "width": 640,
                                                 "duration": 4.0, "gps": 1})
     for ext in ("mov", "mkv"):
