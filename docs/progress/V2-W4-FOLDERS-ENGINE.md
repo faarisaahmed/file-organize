@@ -53,3 +53,6 @@
 - 51232103395 (c499ae1, the merge): green.
 - 51238148646 (a563a71, this package): cancelled by the next push. 51241958302 (f11566e, contains it): all jobs green, among
   them unit-js, unit-py, web, web-e2e, mac-e2e, network-audit.
+- 51263048240 (9dd4818, dispatched with the browser specs on Ubuntu and the Mac jobs on macos-26, while no macos-15 runner was
+  free): lint, unit-js, unit-py, build, web, web-e2e, mac-e2e, network-audit green. The push runs 51254021772 and 51259145259 lost
+  jobs to the missing runners.
