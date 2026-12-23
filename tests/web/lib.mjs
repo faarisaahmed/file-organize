@@ -450,9 +450,42 @@ export class FakeEngine {
   async setRootSettings(rootId, s = {}) {
     await this._enter('setRootSettings', [rootId, s]);
     const r = this._root(rootId);
-    r.settings = { exclude: s.exclude || r.settings.exclude, namesOnly: s.namesOnly || r.settings.namesOnly };
+    // acceptLarge / a new respectGitignore answer the folder's open question (contract.js Root.attention)
+    const why = r.attention && r.attention.reason;
+    if ((s.acceptLarge && why === 'large_folder') || (s.respectGitignore === false && why === 'many_ignored')) Object.assign(r, { state: 'ok', attention: null });
+    const { acceptLarge, ...rules } = s;
+    r.settings = { ...r.settings, ...rules };
     this.emit('roots', clone(this.state.roots));
     return clone(r);
+  }
+
+  // Code folders (contract.js SkipSummary / ScanPreview): what this fake can tell from its files; nothing is ever skipped
+  async rootSkipSummary(rootId, opts = {}) {
+    await this._enter('rootSkipSummary', [rootId, opts]);
+    const r = this._root(rootId);
+    const files = this.state.files.filter((f) => f.rootId === r.id);
+    const zero = { files: 0, folders: 0, uncounted: 0 };
+    const tops = this._topFolders(files);
+    return { rootId: r.id, scannedAt: r.lastScanAt || null, respectGitignore: (r.settings || {}).respectGitignore !== false,
+      included: { files: files.length, namesOnly: 0 }, skipped: zero, byReason: [], topSkipped: [],
+      topIncluded: tops.map((t) => ({ rel: t.rel, files: t.files, exclude: t.exclude })), projects: [] };
+  }
+
+  async scanPreview(rootId) {
+    await this._enter('scanPreview', [rootId]);
+    const r = this._root(rootId);
+    const files = this.state.files.filter((f) => f.rootId === r.id);
+    const folders = this._topFolders(files);
+    return { rootId: r.id, needsConfirm: Boolean(r.attention && r.attention.reason === 'large_folder'), scannedAt: r.lastScanAt || null,
+      files: files.length, looseFiles: files.length - folders.reduce((n, t) => n + t.files, 0), threshold: 50000, maxFiles: null,
+      skipped: { files: 0, folders: 0, uncounted: 0 }, folders };
+  }
+
+  _topFolders(files) {
+    const n = new Map();
+    for (const f of files) { const i = f.relPath.indexOf('/'); if (i > 0) { const k = f.relPath.slice(0, i); n.set(k, (n.get(k) || 0) + 1); } }
+    return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .map(([rel, c]) => ({ rel, name: rel, files: c, skippedFolders: 0, exclude: `${rel}/**`, project: null, kind: null }));
   }
 
   async listFolders(rootId, rel = '') {

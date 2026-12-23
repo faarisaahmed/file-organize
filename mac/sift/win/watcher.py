@@ -8,7 +8,7 @@ from __future__ import annotations
 import ctypes
 from typing import Any, Optional
 
-from watchdog.events import DirCreatedEvent, FileModifiedEvent
+from watchdog.events import DirCreatedEvent, FileCreatedEvent, FileDeletedEvent, FileModifiedEvent
 from watchdog.observers import winapi
 from watchdog.observers.api import BaseObserver, EventEmitter
 
@@ -74,7 +74,8 @@ class Emitter(EventEmitter):
             if fresh and wpath.isdir(path) and not wpath.islink(path):
                 self.queue_event(DirCreatedEvent(path))
             else:
-                self.queue_event(FileModifiedEvent(path))
+                kind = FileCreatedEvent if fresh else FileDeletedEvent if action in (2, 4) else FileModifiedEvent      # removed, old name
+                self.queue_event(kind(path))
 
 
 class Observer(BaseObserver):

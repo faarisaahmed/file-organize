@@ -180,3 +180,28 @@ def test_activity_pruning(db):
         repo.add_activity(db, "couldnt_read", None, {"i": i})
     repo.prune_activity(db, keep=10)
     assert db.execute("SELECT count(*) AS n FROM activity").fetchone()["n"] == 10
+
+
+def test_insert_file_writes_the_same_row_as_upsert(db, fresh_root):
+    import sqlite3
+    recs = [("Taxes/2023/Invoice_March.pdf", "pdf", 0), ("IMG_4821.JPG", "image", 0), ("a/.env", "text", 1),
+            ("Screenshots/Screenshot 2024-01-02 at 10.11.12.png", "image", 0), ("p/yarn.lock", "data", 2),
+            ("Cafe\u0301/Untitled 3.txt", "text", 0), ("noext", "other", 0), ("rec/Voice 001.m4a", "audio", 0)]
+    for i, (rel, kind, sens) in enumerate(recs):
+        rec = dict(root_id=1, rel_path=rel, path="/Users/u/" + rel, name=rel.rsplit("/", 1)[-1], kind=kind,
+                   ext=rel.rsplit(".", 1)[-1].lower() if "." in rel else "", mime=None, lang=None, mtime=1700000000.0 + i,
+                   ctime=1600000000.0, size=10 + i, inode=i, sensitivity=sens, status="ok", first_seen=5.0, error=None)
+        want = _row(db, repo.upsert_file(db, rec))
+        db.execute("DELETE FROM files")
+        fid, cols = repo.insert_file(db, rec)
+        got = _row(db, fid)
+        for a, b in zip(want, got):
+            a.pop("id", None), b.pop("id", None), a.pop("file_id", None), b.pop("file_id", None)
+            assert a == b, rel
+        assert cols["best_date"] == got[0]["best_date"]
+        word = "march" if i == 0 else None
+        if word:
+            assert db.execute("SELECT rowid FROM fts_docs WHERE fts_docs MATCH ?", (word,)).fetchone()["rowid"] == fid
+        with pytest.raises(sqlite3.IntegrityError):
+            repo.insert_file(db, rec)
+        db.execute("DELETE FROM files")

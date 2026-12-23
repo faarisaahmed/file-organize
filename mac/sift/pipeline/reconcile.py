@@ -17,8 +17,13 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
   than `missing.massShare` (20%) AND more than `missing.massMin` (50) of the root's files missing, nothing is
   marked: the root goes to `needs_attention` ('many_vanished') until `rescan(rootId, {acceptMissing:true})`.
   A partial pass never clears a pending `needs_attention`: only a full pass can.
-- Rows whose path the exclusions now skip are deleted (with their cached renders); rows that became names-only lose
-  their extracted content and renders.
+- Rows whose path the exclusions now skip are deleted (with their cached renders; their tags and stars are kept as
+  pending user data, so including the folder again brings them back); rows that became names-only lose their extracted
+  content and renders.
+- `on_walk(result)` sees a full walk before anything is written; when it returns an attention dict (the confirmation of a
+  very large new folder) no new file is added and the root goes to `needs_attention`; the rows it has are still kept up
+  to date. `on_new(n)` is asked the same in a partial pass that found n unknown paths; ASK_FULL = write nothing, a full
+  pass has to look (`Stats.needs_full`).
 - After the pass, quick_hash is filled in for rows that have none (off the writer, chunked).
 
 `only_dirs` (relative directories from the FSEvents hints) limits the pass to the direct children of those
@@ -41,11 +46,14 @@ from sift.db import repo
 from sift.errors import E_DATALESS, SiftError
 from sift.pipeline import apply as A
 from sift.pipeline import identity
-from sift.pipeline.scan import Entry, WalkResult, effective_settings, walk
+from sift.pipeline.scan import Entry, RootRules, WalkResult, effective_settings, walk
 
 _LOG = log.get("pipeline.reconcile")
 CHUNK = 200
 QUICK_HASH_PASS_MAX = 20000
+# ignore files that were not written for Sift: the first time they would empty much of an index, the user is asked
+ASKED_REASONS = frozenset(("gitignore", "git-exclude", "ignorefile"))
+ASK_FULL = "full"
 
 
 @dataclass
@@ -93,6 +101,10 @@ class Stats:
     seen: int = 0
     attention: Optional[dict] = None
     stopped: bool = False
+    rules_changed: bool = False                         # an ignore file or project marker changed: do a full pass
+    needs_full: bool = False                            # nothing written: a full pass has to decide (on_new)
+    walked: bool = False                                # the folder was listed (not offline ...)
+    kept_ignored: int = 0                               # rows the ignore files would take out, kept until the answer
     ids: list = field(default_factory=list)
 
     def note(self, fid: Optional[int]) -> None:
@@ -211,7 +223,7 @@ def _displaced(known: dict[str, Known], entries: Iterable[Entry]) -> dict[str, K
     return {rel: k for rel, (k, _dest) in cand.items()}
 
 
-def _under(rel_dir: str, dirs: set[str]) -> bool:
+def under(rel_dir: str, dirs: set[str]) -> bool:
     """True if rel_dir or one of its ancestors is in dirs."""
     if not dirs:
         return False
@@ -237,7 +249,7 @@ def _qh(root: str, e: Entry) -> Optional[str]:
 def _new_record(root_id: int, root: str, e: Entry, now: float) -> dict:
     info = filetypes.classify(e.name)
     kind, mime, lang = info["kind"], info["mime"], info["lang"]
-    sens = 1 if e.names_only else 0
+    sens = int(e.names_only)
     if e.kind == "symlink":
         kind, mime, lang, sens = "other", None, None, 1
     elif e.kind == "bundle" and kind not in ("app", "design"):
@@ -271,8 +283,14 @@ def _op_guard(conn, fn: Callable[[], None]) -> bool:
 
 
 def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterable[str]] = None,
-                   accept_missing: bool = False, progress: Optional[Callable[[int], None]] = None) -> Stats:
-    """One pass over `root` (a roots row as a dict). Returns Stats (state = the root's new state)."""
+                   accept_missing: bool = False, accept_ignored: bool = True,
+                   progress: Optional[Callable[[int, WalkResult], None]] = None,
+                   rules: Optional[RootRules] = None,
+                   on_walk: Optional[Callable[[WalkResult], Optional[dict]]] = None,
+                   on_new: Optional[Callable[[int], Any]] = None) -> Stats:
+    """One pass over `root` (a roots row as a dict). Returns Stats (state = the root's new state).
+    accept_ignored False: the ignore files have not been applied to this root's index yet. When they would take out more
+    than the mass-missing share of it, those rows stay and the root asks first ('many_ignored')."""
     stats = Stats()
     rid, rpath = int(root["id"]), str(root["path"])
     now = env.now()
@@ -304,15 +322,27 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     settings = effective_settings(rpath, rsettings)
     sens = bool(env.sensitive_defaults())
     rel_dirs = None if only_dirs is None else {identity.nfc(d).strip("/") for d in only_dirs}
-    wr: WalkResult = walk(rpath, settings, sens, only_dirs=rel_dirs, stop=env.stop, progress=progress)
+    wr: WalkResult = walk(rpath, settings, sens, only_dirs=rel_dirs, stop=env.stop, progress=progress, rules=rules)
     if wr.stopped:
         stats.stopped = True
         stats.state = str(root.get("state") or "ok")
         return stats
     if rel_dirs is not None and "" in wr.gone:
-        return reconcile_root(env, root, accept_missing=accept_missing, progress=progress)   # the root itself moved
+        return reconcile_root(env, root, accept_missing=accept_missing, accept_ignored=accept_ignored, progress=progress,
+                              on_walk=on_walk)              # the root itself moved
+    stats.walked = True
+    stats.rules_changed = wr.rules_changed
+    hold = on_walk(wr) if on_walk is not None and rel_dirs is None else None
     known = env.read(lambda c: _load_known(c, rid, rpath, rel_dirs, wr.gone))
     stats.seen = len(wr.entries)
+    if rel_dirs is not None and on_new is not None:
+        n_new = sum(1 for e in wr.entries if e.rel not in known)
+        hold = on_new(n_new) if n_new else None
+        if hold == ASK_FULL:
+            stats.needs_full = True
+            stats.state = str(root.get("state") or "ok")
+            return stats
+    stats.attention = hold or None
 
     # ---- phase 1: walk results against known rows
     ops: list[tuple] = []
@@ -330,12 +360,17 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         if e.names_only and not k.sensitivity:
             ops.append(("private", k.id, e))
             continue
+        if e.names_only and k.sensitivity != e.names_only and not k.content_private and e.kind != "symlink":
+            ops.append(("relevel", k.id, e))            # private <-> machine-written: names-only either way
+            continue
         same = k.size == e.size and abs(k.mtime - e.mtime) < 1e-6 and (k.inode is None or k.inode == e.inode)
         if not e.names_only and k.sensitivity and e.kind == "file":
             # a path rule no longer matches -> index it. A file made private by its own content (§7.7) stays
-            # names-only while that content is unchanged; once it changes it is read again (once) to re-check.
-            if not k.content_private or not same:
-                ops.append(("unprivate", k.id, e))
+            # names-only while that content is unchanged (a new time alone is no change); once it changes it is read
+            # again (once) to re-check.
+            qh = _qh(rpath, e) if k.content_private and not same else None
+            if not k.content_private or not (same or (k.size == e.size and qh is not None and qh == k.quick_hash)):
+                ops.append(("unprivate", k.id, e, qh))
                 continue
         was_dataless = k.error == E_DATALESS
         if same and not (was_dataless and not e.dataless):
@@ -354,16 +389,18 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     # ---- phase 2: what is gone (never below a directory that could not be listed)
     vanished: dict[str, Known] = {}
     excluded: list[int] = []
+    ignored: list[int] = []
     for rel, k in known.items():
         if rel in seen and rel not in displaced:
             continue
         is_dir = exclusions.is_bundle(k.name)
-        if exclusions.classify(rel, is_dir, settings, sens) == "skip":
-            excluded.append(k.id)
+        verdict, why = wr.rules.classify(rel, is_dir)
+        if verdict == "skip":
+            (ignored if why in ASKED_REASONS and k.status in ("ok", "offline") else excluded).append(k.id)
             continue
-        if _under(k.folder_rel, wr.unlisted):
+        if under(k.folder_rel, wr.unlisted):
             continue
-        if rel_dirs is not None and not (k.folder_rel in wr.listed or _under(k.folder_rel, wr.gone)):
+        if rel_dirs is not None and not (k.folder_rel in wr.listed or under(k.folder_rel, wr.gone)):
             continue
         vanished[rel] = k
 
@@ -376,7 +413,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     for k in vanished.values():
         if k.quick_hash:
             by_hash.setdefault((k.size, k.quick_hash), []).append(k)
-    missing_sizes: set[int] = set(env.read(lambda c: [int(r["size"]) for r in c.execute(
+    # (a held folder takes nothing over from other folders: that would read its new files before the user agreed)
+    missing_sizes: set[int] = set() if hold else set(env.read(lambda c: [int(r["size"]) for r in c.execute(
         "SELECT DISTINCT size FROM files WHERE status = 'missing' AND quick_hash IS NOT NULL")]))
     vanished_sizes = {k.size for k in vanished.values() if k.quick_hash}
     paired: set[int] = set()
@@ -429,6 +467,8 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                 ops.append(("move", k.id, e, abs(k.mtime - e.mtime) > 1e-6, qh))
                 continue
         inserts.append((e, qh))
+    if hold:
+        inserts = []                                # new files wait for the user's OK
 
     # ---- phase 4: mass-missing guard
     to_mark = [k.id for k in vanished.values() if k.status in ("ok", "offline")]
@@ -439,9 +479,16 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
                                                 "('ok', 'offline')", (rid,)).fetchone()["n"])
     share = float(constants.get("missing.massShare", 0.2))
     mass_min = int(constants.get("missing.massMin", 50))
+    if not accept_ignored and (rel_dirs is not None or (len(ignored) > share * total_ok and len(ignored) > mass_min)):
+        if rel_dirs is None:
+            stats.attention = stats.attention or {"files": len(ignored), "reason": "many_ignored"}
+            stats.kept_ignored = len(ignored)
+    else:
+        excluded += ignored
     guard = len(to_mark) > share * total_ok and len(to_mark) > mass_min
     if guard and not accept_missing:
-        stats.attention = {"vanished": len(to_mark), "reason": "many_vanished"}
+        # one question at a time: the full pass after the answer to the other one asks this again
+        stats.attention = stats.attention or {"vanished": len(to_mark), "reason": "many_vanished"}
         to_mark = []
 
     # ---- phase 5: write, in chunks, each row op in its own savepoint
@@ -497,8 +544,11 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         for fid in to_mark[:200]:
             stats.note(fid)
     if excluded:
-        env.write(lambda c: A.delete_files(c, excluded))
-        stats.removed += len(excluded)
+        for i in range(0, len(excluded), CHUNK):
+            if env.stop.is_set():
+                break
+            env.write(lambda c, ids=excluded[i:i + CHUNK]: _drop_excluded(c, ids))
+            stats.removed += len(excluded[i:i + CHUNK])
 
     # ---- phase 6: root row
     full = rel_dirs is None
@@ -524,6 +574,15 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     return stats
 
 
+def _drop_excluded(c: Any, ids: list[int]) -> None:
+    from sift.organize.executor import _copy_to_pending
+    marks = ", ".join("?" * len(ids))
+    for r in c.execute(f"SELECT id, path FROM files WHERE id IN ({marks}) AND (favorite = 1 OR EXISTS (SELECT 1 FROM "
+                       "file_tags t WHERE t.file_id = files.id))", ids).fetchall():
+        _copy_to_pending(c, int(r["id"]), r["path"])
+    A.delete_files(c, ids)
+
+
 def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, stats: Stats) -> None:
     kind = op[0]
     if kind == "insert":
@@ -531,9 +590,7 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         rec = _new_record(rid, rpath, e, now)
         if qh:
             rec["quick_hash"] = qh
-        fid = repo.upsert_file(c, rec)
-        if e.kind == "file" and not e.names_only:
-            A.queue_new_file(c, fid, aenv)
+        fid = A.add_new_file(c, rec, aenv, e.kind == "file" and not e.names_only)
         stats.added += 1
         stats.note(fid)
         return
@@ -562,11 +619,14 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         stats.moved += 1
     elif kind == "private":
         A._make_private(c, fid)
-        _upd_stat(c, fid, e)
+        _upd_stat(c, fid, e, {"sensitivity": int(e.names_only)})
         stats.private += 1
+    elif kind == "relevel":
+        _upd_stat(c, fid, e, {"sensitivity": int(e.names_only)})
+        stats.touched += 1
     elif kind == "unprivate":
         c.execute("UPDATE files SET sensitivity = 0 WHERE id = ?", (fid,))
-        _upd_stat(c, fid, e)
+        _upd_stat(c, fid, e, {"quick_hash": op[3]})
         A.content_changed(c, fid, aenv)
         stats.changed += 1
     stats.note(fid)
@@ -574,11 +634,13 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
 
 def fill_quick_hashes(env: ReconcileEnv, root_id: int, root_path: str, limit: int = QUICK_HASH_PASS_MAX) -> int:
     """quick_hash for rows of this root that have none (read off the writer, written in chunks; guarded by
-    size + mtime so a file that changed meanwhile is left for the next pass)."""
+    size + mtime so a file that changed meanwhile is left for the next pass). Names-only files are never read, except
+    one that was read already and kept private for its content: the hash tells a new time from new content."""
     rows = env.read(lambda c: [dict(r) for r in c.execute(
         "SELECT id, rel_path, name, size, mtime FROM files WHERE root_id = ? AND quick_hash IS NULL AND "
-        "sensitivity = 0 AND status = 'ok' AND coalesce(error, '') <> ? ORDER BY id LIMIT ?",
-        (root_id, E_DATALESS, limit))])
+        "(sensitivity = 0 OR (sensitivity = 1 AND EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = files.id AND "
+        "t.state = 2 AND t.error = ?))) AND status = 'ok' AND coalesce(error, '') <> ? ORDER BY id LIMIT ?",
+        (root_id, A.PRIVATE_BY_CONTENT, E_DATALESS, limit))])
     done = 0
     batch: list[tuple] = []
     for r in rows:

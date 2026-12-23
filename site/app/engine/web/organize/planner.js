@@ -11,9 +11,9 @@
 // journal's post_json / pre_json instead.
 import { ERR, SiftError } from '../../contract.js';
 import { nameKey, sanitize, resolveConflict, expandTemplate, shortenName, windowsName, windowsPath, windowsProblems } from '../../core/naming.js';
-import { classify } from '../../core/exclusions.js';
 import { sha256Hex } from '../../core/sha256.js';
 import { WIN_MAX_PATH } from '../platform.js';
+import { RootFilter, feedFolders } from '../scan.js';
 import { splitRel, joinRel, statAt, listKeysAt, maybeDir, sameIdentity, movedIdentity, isInTrash, TRASH_DIR, FOLDER_SPARE } from './fsa-ops.js';
 
 export const OPS = Object.freeze(['rename', 'move', 'trash', 'dedupe', 'undo']);
@@ -129,7 +129,8 @@ function requestCount(req) {
 function rootSettings(root) {
   let s = {};
   try { s = JSON.parse(root.settings || '{}') || {}; } catch { s = {}; }
-  return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [] };
+  return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [],
+    include: Array.isArray(s.include) ? s.include : [], respectGitignore: s.respectGitignore !== false };
 }
 
 async function pool(list, n, fn) {
@@ -164,7 +165,7 @@ export async function buildPlan(env, req, extra = {}) {
   const fromRow = (row, kind, id) => {
     if (!row) return { kind, fileId: id, rootId: null, src: '', status: 'skip', reason: 'missing', size: 0 };
     const o = { kind, fileId: row.id, rootId: row.root_id, src: row.rel_path, size: row.size || 0, row, status: 'ok',
-      namesOnly: row.sensitivity === 1 };
+      namesOnly: Boolean(row.sensitivity) };
     if (row.status === 'trashed') { o.status = 'skip'; o.reason = 'already in Sift Trash'; }
     else if (row.status !== 'ok') { o.status = 'skip'; o.reason = row.status === 'offline' ? 'offline' : 'missing'; }
     else if (row.root_kind !== 'handle') { o.status = 'skip'; o.reason = 'read-only folder (drop snapshot)'; }
@@ -238,7 +239,7 @@ export async function buildPlan(env, req, extra = {}) {
         const row = rowFor(jo, jo.src);
         const [folder, want] = jo.kind === 'trash' ? [null, null] : splitRel(atTemp ? jo.resultPath : jo.dst);
         ops.push({ seq: jo.seq, kind: jo.kind, fileId: row ? row.id : jo.fileId, rootId: b.root_id, src, folder, want, pre: jo.pre,
-          status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1), journalSeq: jo.seq,
+          status: 'ok', size: Number(jo.pre && jo.pre.size) || 0, row, namesOnly: Boolean(row && row.sensitivity), journalSeq: jo.seq,
           fromTemp: Boolean(atTemp), origSrc: jo.src, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null });
       }
     } else {
@@ -255,7 +256,7 @@ export async function buildPlan(env, req, extra = {}) {
         const [folder, want] = splitRel(jo.src);
         ops.push({ kind: INV[jo.kind], fileId: row ? row.id : null, rootId: b.root_id, src, folder: INV[jo.kind] === 'trash' ? null : folder,
           want: INV[jo.kind] === 'trash' ? null : want, pre: atTemp ? jo.pre : (jo.post || {}), status: 'ok',
-          size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity === 1),
+          size: Number((jo.post || jo.pre || {}).size) || 0, row, namesOnly: Boolean(row && row.sensitivity),
           origSeq: jo.seq, checkIdentity: true, movedSince: atTemp ? Number(b.created_at) * 1000 : null, trashedRow: jo.kind === 'trash' && row && row.status === 'trashed' ? row.id : null });
       }
     }
@@ -330,20 +331,15 @@ export async function buildPlan(env, req, extra = {}) {
       if (o.keep) o.pre.keep = { ...o.keep, sameRoot: o.keep.rootId === rootId };
     });
     await resolveDestinations(handle, ops, op, env.windows ? { limit: await env.pathLimit(rootId, { guess: undoOf == null && continueBatch == null }) } : null);
+    await markOutside(handle, ops, new RootFilter({ ...rootSettings(root), windows: Boolean(env.windows) }, env.sensitive, { rootName }));
   }
 
   // display paths and warnings
-  const sens = env.sensitive;
-  const settings = { ...(root ? rootSettings(root) : { exclude: [], namesOnly: [] }), windows: Boolean(env.windows) };
   for (const o of ops) {
     const show = (rel) => (rel == null ? null : isInTrash(rel) ? `Sift Trash/${rel.split('/').slice(rel.split('/').length > 2 ? 2 : 1).join('/')}` : joinRel(rootName || '', rel));
     o.displaySrc = o.src ? show(o.src) : '(unknown file)';
     if (o.kind === 'trash') o.displayDst = null;
     else o.displayDst = show(o.dst || (o.folder != null && o.want ? joinRel(o.folder, o.want) : null));
-    if (o.status !== 'skip' && o.kind !== 'trash' && o.dst) {
-      const [folder] = splitRel(o.dst);
-      o.outsideRoot = (folder && classify(folder, true, settings, sens) === 'skip') || classify(o.dst, false, settings, sens) === 'skip';
-    }
   }
   const run = runnable();
   const warnings = [];
@@ -467,6 +463,18 @@ async function resolveDestinations(handle, ops, op, windows = null) {
     o.dst = joinRel(o.folder, name);
     if (name !== o.want) o.status = 'renamed';
     mine.add(nameKey(name));
+  }
+}
+
+/** outsideRoot: the next scan would skip the destination (an exclude, an ignore file, a build folder, a virtualenv). The
+ * rules are read from the disk as they are now, only for the folders down to each destination. */
+async function markOutside(handle, ops, filter) {
+  const fed = new Set();
+  for (const o of ops) {
+    if (o.status === 'skip' || o.kind === 'trash' || !o.dst) continue;
+    const [folder] = splitRel(o.dst);
+    if (!fed.has(folder)) { fed.add(folder); await feedFolders(handle, filter, folder); }
+    o.outsideRoot = filter.classify(o.dst, false)[0] === 'skip';
   }
 }
 

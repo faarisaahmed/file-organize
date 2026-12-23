@@ -833,6 +833,8 @@ def gen_exclusions() -> list:
         res.append({"fn": "glob_match", "glob": g, "relPath": p, "out": exclusions.glob_match(g, p)})
     for n in ["Foo.app", "foo.APP", "x.photoslibrary", "notes.txt", "dir", "Final Cut.fcpbundle", ".app"]:
         res.append({"fn": "is_bundle", "name": n, "out": exclusions.is_bundle(n)})
+    import gen_vectors_codefolders                  # code-folder rules: classify_why, ScanFilter walks (CODEFOLDERS)
+    res += gen_vectors_codefolders.exclusions_extra()
     return res
 
 
@@ -1597,7 +1599,8 @@ GENERATORS = [
 EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # extra top-level keys of a file
 MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30, "fuse.json": 25}
 # vector files written by other generators (checked by their own tests; accepted by the presence checks here)
-EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py"}
+EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py", "ignore.json": "tools/gen_vectors_codefolders.py",
+            "projects.json": "tools/gen_vectors_codefolders.py"}
 
 
 def generate() -> dict[str, str]:

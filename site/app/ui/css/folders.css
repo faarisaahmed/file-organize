@@ -1,0 +1,39 @@
+/* The folder sheet: large-folder question, what is skipped and why, projects (views/folders.js). Tokens only. */
+.folders-sheet .sheet-body { min-height: 240px; }
+.folders-body > * + * { margin-top: var(--s3); }
+.folders-lede { font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+.folders-note { font-size: var(--fs-meta); color: var(--text-2); }
+.folders-note.is-warn { color: var(--warn); }
+.folders-note[hidden] { display: none; }
+.folders-hint { font-size: var(--fs-meta); color: var(--text-2); margin-top: 2px; }
+.folders-section { margin-top: var(--s5) !important; }
+.folders-head { display: flex; align-items: baseline; gap: var(--s4); font-size: var(--fs-meta); }
+.folders-total { flex: 1; font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.folders-list, .folders-reasons { list-style: none; margin: var(--s2) 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.folders-list > li + li, .folders-reasons > li + li { border-top: 1px solid var(--line); }
+.folders-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); min-height: 44px; }
+.folders-row > .btn, .folders-row > .folders-done { justify-self: end; }
+.folders-row.is-check { grid-template-columns: 16px minmax(0, 1fr) auto auto; cursor: pointer; }
+.folders-row.is-check:hover, .folders-project:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.folders-project { width: 100%; grid-template-columns: 16px minmax(0, 1fr) auto auto; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.folders-project .icon { color: var(--text-2); }
+.folders-project:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.folders-name { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--s2); min-width: 0; }
+.folders-name bdi { overflow-wrap: anywhere; }
+.folders-kind { font-size: var(--fs-micro); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; }
+.folders-why { font-size: var(--fs-meta); color: var(--text-2); overflow-wrap: anywhere; }
+.folders-name > .folders-why { flex-basis: 100%; }
+.folders-count { font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.folders-reason { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3); }
+.folders-more { padding: var(--s2) var(--s3); }
+.folders-done { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--fs-meta); color: var(--text-2); }
+.folders-ask { padding: var(--s3) var(--s4); border-radius: var(--r); background: var(--accent-weak); display: grid; gap: var(--s3); }
+.root-skips { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: baseline; padding: 0 var(--s4) var(--s3) calc(32px + var(--s3) + var(--s4)); font-size: var(--fs-meta); color: var(--text-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .folders-row { grid-template-columns: minmax(0, 1fr) 72px; row-gap: 2px; align-content: center; }
+  .folders-row > .folders-count { grid-column: 1; grid-row: 2; text-align: left; }
+  .folders-row > .btn, .folders-row > .folders-done { grid-row: 1 / span 2; grid-column: 2; }
+  .folders-row.is-check, .folders-project { grid-template-columns: 16px minmax(0, 1fr); }
+  .folders-row.is-check > .folders-why, .folders-row.is-check > .folders-count, .folders-project > .folders-why, .folders-project > .folders-count { grid-column: 2; grid-row: auto; }
+  .root-skips { padding-left: var(--s4); }
+}

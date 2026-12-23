@@ -256,10 +256,12 @@ test('overlapping handles: inside_root and same_root refused, a parent absorbs i
   await openHarness(page, srv);
   await startEngine(page);
   const r = await page.evaluate(async () => {
-    const parent = await window.__p07.tree('Parent', { 'top.txt': 't', 'Child/c.txt': 'c' });
+    const parent = await window.__p07.tree('Parent', { 'top.txt': 't', 'Child/c.txt': 'c', 'Child/private/p.txt': 'p', 'Child/.git/HEAD': 'x',
+      'Child/.gitignore': 'data/\n*.log\n', 'Child/data/d.txt': 'd', 'Child/a.log': 'l', 'private/top.txt': 't2' });
     const child = await parent.getDirectoryHandle('Child');
     const e = window.__p07.engine;
     const c = await e.addRoot({ source: 'handle', handle: child });
+    await e.setRootSettings(c.id, { exclude: ['private'], include: ['/data'] });
     await window.__p07.flush();
     const cid = (await window.__p07.q("SELECT id FROM files WHERE rel_path = 'c.txt'"))[0].id;
     let same = null;
@@ -269,14 +271,19 @@ test('overlapping handles: inside_root and same_root refused, a parent absorbs i
     let inside = null;
     try { await e.addRoot({ source: 'handle', handle: child }); } catch (x) { inside = { code: x.code, ...x.details }; }
     const rows = await window.__p07.q('SELECT id, root_id, rel_path, path FROM files ORDER BY rel_path');
-    const roots = (await e.status()).roots.map((x) => x.name);
-    return { c, p, cid, same, inside, rows, roots };
+    const all = (await e.status()).roots;
+    return { c, p, cid, same, inside, rows, roots: all.map((x) => x.name), settings: all[0].settings };
   });
   expect(r.same).toMatchObject({ code: 'E_CONFLICT', reason: 'same_root' });
   expect(r.inside).toMatchObject({ code: 'E_CONFLICT', reason: 'inside_root', name: 'Parent' });
   expect(r.roots).toEqual(['Parent']);
+  // what the child was told goes on for the child only
+  expect(r.settings).toEqual({ exclude: ['Child/**/private'], namesOnly: [], include: ['Child/data'], respectGitignore: true });
   expect(r.rows).toEqual([
+    { id: expect.any(Number), root_id: r.p.id, rel_path: 'Child/.gitignore', path: '/Parent/Child/.gitignore' },
     { id: r.cid, root_id: r.p.id, rel_path: 'Child/c.txt', path: '/Parent/Child/c.txt' },
+    { id: expect.any(Number), root_id: r.p.id, rel_path: 'Child/data/d.txt', path: '/Parent/Child/data/d.txt' },
+    { id: expect.any(Number), root_id: r.p.id, rel_path: 'private/top.txt', path: '/Parent/private/top.txt' },
     { id: expect.any(Number), root_id: r.p.id, rel_path: 'top.txt', path: '/Parent/top.txt' },
   ]);
 });

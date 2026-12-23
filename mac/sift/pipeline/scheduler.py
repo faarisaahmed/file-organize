@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import json
 import pkgutil
 import shutil
 import threading
@@ -406,13 +407,14 @@ class Scheduler:
     def _load_claim(self, claim: dict) -> tuple[Optional[FileRow], Optional[int], Optional[float]]:
         """The claim's file row and its task row's (state, updated_at), read together."""
         def q(c: Any) -> tuple[Optional[FileRow], Optional[int], Optional[float]]:
-            r = c.execute("SELECT f.*, r.kind AS root_kind, t.state AS _t_state, t.updated_at AS _t_updated "
+            r = c.execute("SELECT f.*, r.kind AS root_kind, r.settings AS _root_settings, t.state AS _t_state, t.updated_at AS _t_updated "
                           "FROM files f JOIN roots r ON r.id = f.root_id JOIN tasks t ON t.file_id = f.id "
                           "AND t.stage = ? WHERE f.id = ?", (claim["stage"], int(claim["file_id"]))).fetchone()
             if r is None:
                 return None, None, None
             d = dict(r)
             ts, tu = d.pop("_t_state"), d.pop("_t_updated")
+            claim["root_settings"] = d.pop("_root_settings")
             return FileRow.from_row(d), int(ts), float(tu)
         return self._read(q)
 
@@ -470,6 +472,11 @@ class Scheduler:
                 settings = s.all()
             except Exception:  # noqa: BLE001
                 settings = {}
+        if st.name == "text":
+            try:                                    # a file the folder's `include` names is read even when generated
+                settings["root.include"] = json.loads(claim.get("root_settings") or "{}").get("include") or []
+            except (ValueError, AttributeError):
+                settings["root.include"] = []
         deadline = time.time() + timeout
         models = self._models_for(st)
         lane.current = {"lane": lane.name, "fileId": f.id, "name": f.name}

@@ -207,6 +207,53 @@ def test_watcher_sees_new_files_folders_and_renames(tmp_path):
         w.stop()
 
 
+def test_watcher_knows_a_repository_that_comes_and_goes(tmp_path):
+    """The scan rules of a folder change with its .git: the watcher needs "created" and "deleted", not only "something"."""
+    from sift.pipeline import watch
+    lib = tmp_path / "Library"
+    (lib / "tree").mkdir(parents=True)
+    seen: set = set()
+    w = watch.DirtyDirWatcher(lambda rid, dirs: seen.update(dirs), quiet_s=0.2, max_wait_s=1.0)
+
+    def wait(what: str) -> None:
+        end = time.monotonic() + 15
+        while time.monotonic() < end and what not in seen:
+            time.sleep(0.1)
+        assert what in seen, seen
+        time.sleep(1.5)
+        seen.clear()
+    w.start()
+    try:
+        assert w.watch(1, wpath.internal(str(lib))) is True
+        time.sleep(0.5)
+        (lib / "tree" / ".git").write_text("gitdir: elsewhere")          # a worktree has a file
+        wait("tree")
+        (lib / "tree" / ".git").unlink()
+        wait("tree")
+    finally:
+        w.stop()
+
+
+def test_git_worktree_with_a_windows_path(tmp_path):
+    """git writes 'gitdir: C:/...' into a worktree; its exclude file counts when it is inside the added folder."""
+    import shutil
+    from sift.pipeline import scan
+    if shutil.which("git") is None:
+        pytest.skip("git not installed")
+    top = wpath.realpath(I(tmp_path))
+
+    def git(*a: str) -> None:
+        subprocess.run(["git", "-C", str(tmp_path / "repo"), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], check=True, capture_output=True)
+    (tmp_path / "repo").mkdir()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "x")
+    git("worktree", "add", "-q", str(tmp_path / "tree"))
+    text = (tmp_path / "tree" / ".git").read_text()
+    link = scan._git_link(top, top + "/tree")
+    assert link and link[".git/HEAD"].startswith("/") and link[".git/info/exclude"].endswith("/repo/.git/info/exclude"), (text, link)
+    assert scan._git_link(top + "/tree", top + "/tree") is None                       # outside the added folder: not opened
+
+
 def test_everything_sift_writes_is_for_this_user_only(data_dir):
     """The data folder's access list is inherited by what is made in it: no entry for other people."""
     from sift import paths

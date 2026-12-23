@@ -6,23 +6,39 @@
 //   - Safari/Firefox: snapshot roots from <input webkitdirectory> / drops; File objects live only in this page
 //     session (kept here, keyed by root id); after a reload tasks wait as `needs_redrop`; a re-drop diffs by
 //     (relPath, size, lastModified) and requeues them.
-//   - exclusions through core/exclusions.js; bundles are one row and never walked; scan stops at web.maxFiles.
+//   - exclusions through core/exclusions.js ScanFilter (as RootFilter: ignore files, virtualenvs, build folders; walk: scan.js); bundles
+//     are one row and never walked; scan stops at web.maxFiles; more than scan.confirmFiles new files wait for the user's OK
+//     (`needs_attention`, reason 'large_folder': scanPreview + acceptLarge); rootSkipSummary = what was skipped and why.
 //   - moves: gone + new paths in the same pass are paired by (size, quick_hash) among rows already known gone;
 //     the pair keeps its files.id. Unlistable subfolders keep their rows. Mass-missing guard: > massShare and
-//     > massMin of a root's files vanished -> `needs_attention`, nothing marked until rescan({acceptMissing}).
+//     > massMin of a root's files vanished -> `needs_attention`, nothing marked until rescan({acceptMissing}). The same
+//     share taken out by ignore files for the first time (`settled` in 'roots.scans') asks too: reason 'many_ignored'.
 //   - overlapping handles (§7.6): inside an existing root -> E_CONFLICT inside_root, the same folder -> same_root,
-//     a parent of existing roots absorbs them (ids kept, paths rewritten).
+//     a parent of existing roots absorbs them (ids kept, paths rewritten; their settings go on for their folder only).
 import { ERR, SiftError } from '../contract.js';
 import { classify as classifyType } from '../core/filetypes.js';
+import { isIncluded } from '../core/exclusions.js';
 import { quickHash } from '../core/sha256.js';
-import { baseName } from './writer.js';
+import { baseName, relFolder } from './writer.js';
 import { childHandle } from './names.js';
+import { organizePending } from './organize/executor.js';
+import { RootFilter, SkipCounter, feedFolders, readable, relPathOf, walkFiles, walkHandle } from './scan.js';
 import { isWindows, isCloudFolderName, WIN_MAX_PATH } from './platform.js';
+
+export { relPathOf, walkFiles, walkHandle };
 
 export const IDB_NAME = 'sift';
 export const IDB_STORES = Object.freeze(['handles', 'backup']);
-const SCAN_CONCURRENCY = 32;
+const HASH_CONCURRENCY = 8;
+const GIT_READ = /^(?:(.+)\/)?\.git(\/HEAD|\/info\/exclude)?$/;     // [repository folder, file the scan reads]
 const CHUNK = 200;
+const COUNT_MAX_MS = 10000;
+const MAX_EXCLUDES = 5000;            // the large-folder question lists every top-level folder: all may be unticked
+const MAX_GLOBS = 500;
+const MAX_GLOB_LEN = 4096;           // a whole relative path
+// ignore files that were not written for Sift: the first time they would empty much of an index, the user is asked
+const ASKED_REASONS = new Set(['gitignore', 'git-exclude', 'ignorefile']);
+const NO_SKIPS = Object.freeze({ files: 0, folders: 0, uncounted: 0 });
 
 // ------------------------------------------------------------------ IndexedDB (handles, backup file handle)
 function idbOpen() {
@@ -55,15 +71,6 @@ export const idbKeys = (store) => idbTx(store, 'readonly', (s) => s.getAllKeys()
 
 // ------------------------------------------------------------------ helpers
 const nfc = (s) => String(s).normalize('NFC');
-const sec = (ms) => Math.round(Number(ms) || 0) / 1000;
-
-/** Relative path of a File from an input/drop: explicit path, else webkitRelativePath minus its first component. */
-export function relPathOf(file, explicit) {
-  if (explicit) return nfc(String(explicit).replace(/^\/+/, ''));
-  const w = file && file.webkitRelativePath;
-  if (w && w.includes('/')) return nfc(w.slice(w.indexOf('/') + 1));
-  return nfc((file && file.name) || 'file');
-}
 
 /** The folder name a webkitdirectory selection came from. */
 export function snapshotName(files, fallback) {
@@ -87,134 +94,10 @@ async function dirAt(root, relDir) {
   return d;
 }
 
-/** What a folder lists, as one string, plus a few files of it (to compare size and date). '' for an empty folder. */
-async function listing(dir) {
-  const names = [];
-  const some = [];
-  for await (const [n, h] of dir.entries()) {
-    names.push(`${h.kind === 'directory' ? 'd' : 'f'}${n}`);
-    if (h.kind === 'file' && some.length < 3) some.push(h);
-  }
-  const dates = await Promise.all(some.map((h) => h.getFile().then((f) => `${h.name}|${f.size}|${f.lastModified}`, () => h.name)));
-  return names.length ? `${names.sort().join('/')}//${dates.sort().join('/')}` : '';
-}
-
-const LOOP_CHECKS = 4;
-
-/**
- * Windows: is this folder a link (junction) back to a folder above it? The browser follows links and does not tell, so a
- * folder linked to its own parent goes on for as long as a path may be, and its files would be found again each time.
- * It is a link when it lists the same as an ancestor and so does every further step along the same way down: a real copy
- * of a folder inside itself ends after one or two.
- * @param {{sig:string, name:string}[]} above the open folders from the root down, each with its listing
- */
-async function linksUp(dir, sig, name, above) {
-  if (!sig) return false;
-  for (let i = above.length - 1; i >= 0; i--) {
-    if (above[i].sig !== sig) continue;
-    const way = [...above.slice(i + 1).map((a) => a.name), name];
-    let at = dir;
-    let n = 0;
-    for (let same = true; same && n < LOOP_CHECKS; n += same ? 1 : 0) {
-      for (const part of way) {
-        const next = await childHandle(at, part, 'directory').catch(() => null);
-        if (next) { at = next; continue; }
-        // listed but not to be opened: the path got too long for Windows, which only a loop does this regularly
-        const names = await listing(at).catch(() => null);
-        if (names === null || names.split('/').includes(`d${part}`)) return true;
-        same = false;
-        break;
-      }
-      if (same) same = (await listing(at).catch(() => sig)) === sig;
-    }
-    if (n === LOOP_CHECKS) return true;
-  }
-  return false;
-}
-
-/**
- * Walk a directory handle. Returns {files:[{rel, size, mtime, sens, bundle}], failedDirs:[rel], truncated, links:[rel]}
- * (links: with `followsLinks`, folders that lead back to a folder above them; they are left out).
- * @param {{classify:Function, isBundle:Function, settings:object, sensitive:boolean, maxFiles:number,
- *   onProgress?:(n:number)=>void, signal?:AbortSignal, followsLinks?:boolean}} o
- */
-export async function walkHandle(root, o) {
-  const files = [];
-  const failedDirs = [];
-  const links = [];
-  const above = [];                                     // open folders from the root down (followsLinks only)
-  const pending = new Set();
-  let truncated = false;
-  const stop = () => truncated || (o.signal && o.signal.aborted);
-  async function add(rec, getFile) {
-    // no slot left (web.maxFiles, minus the files other roots hold): the walk is truncated, this file is not added
-    if (files.length >= o.maxFiles) { truncated = true; return; }
-    files.push(rec);
-    if (o.onProgress && files.length % 250 === 0) o.onProgress(files.length);
-    if (!getFile) return;
-    const p = getFile().then((f) => { rec.size = f.size; rec.mtime = sec(f.lastModified); }, (e) => { rec.error = e && e.name; })
-      .finally(() => pending.delete(p));
-    pending.add(p);
-    if (pending.size >= SCAN_CONCURRENCY) await Promise.race(pending);
-  }
-  async function walk(dir, prefix, own = '') {
-    let it;
-    try {
-      if (o.followsLinks) {
-        const sig = await listing(dir);
-        if (await linksUp(dir, sig, own, above)) { links.push(prefix.replace(/\/$/, '')); return; }
-        above.push({ sig, name: own });
-      }
-      it = dir.entries();
-      for await (const [rawName, h] of it) {
-        if (stop()) return;
-        const name = nfc(rawName);
-        const rel = prefix + name;
-        if (h.kind === 'directory') {
-          const c = o.classify(rel, true, o.settings, o.sensitive);
-          if (c === 'skip') continue;
-          if (o.isBundle(name)) { await add({ rel, size: 0, mtime: 0, sens: c === 'names_only' ? 1 : 0, bundle: true }, null); continue; }
-          const depth = above.length;
-          await walk(h, rel + '/', name);
-          above.length = depth;
-        } else {
-          const c = o.classify(rel, false, o.settings, o.sensitive);
-          if (c === 'skip') continue;
-          await add({ rel, size: 0, mtime: 0, sens: c === 'names_only' ? 1 : 0 }, () => h.getFile());
-        }
-      }
-    } catch (e) {
-      if (prefix === '') throw e;                       // the root itself: the caller decides (needs_permission)
-      failedDirs.push(prefix.replace(/\/$/, ''));       // §7.6: rows under an unlistable folder keep their state
-    }
-  }
-  await walk(root, '');
-  await Promise.all(pending);
-  return { files: files.filter((f) => !f.error || f.bundle), failedDirs, truncated, links, unreadable: files.filter((f) => f.error && !f.bundle).map((f) => f.rel) };
-}
-
-/** Snapshot entries from File objects (no reads). */
-export function walkFiles(files, paths, o) {
-  const out = [];
-  const seen = new Set();
-  let truncated = false;
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    const rel = relPathOf(f, paths && paths[i]);
-    if (!rel || seen.has(rel)) continue;
-    const parts = rel.split('/');
-    let skip = false;
-    for (let k = 1; k < parts.length; k++) {
-      if (o.classify(parts.slice(0, k).join('/'), true, o.settings, o.sensitive) === 'skip') { skip = true; break; }
-    }
-    if (skip) continue;
-    const c = o.classify(rel, false, o.settings, o.sensitive);
-    if (c === 'skip') continue;
-    if (out.length >= o.maxFiles) { truncated = true; break; }   // no slot left: not added
-    seen.add(rel);
-    out.push({ rel, size: f.size, mtime: sec(f.lastModified), sens: c === 'names_only' ? 1 : 0, file: f });
-  }
-  return { files: out, failedDirs: [], truncated, unreadable: [] };
+/** fn over list, n at a time. */
+async function pool(list, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await fn(list[i++]); }));
 }
 
 /**
@@ -258,6 +141,7 @@ export function createFs(o) {
   const now = o.now || (() => Date.now() / 1000);
   const idb = o.idb || { get: idbGet, put: idbPut, delete: idbDelete };   // injectable for tests
   const K = shared.constants;
+  const confirmFiles = Number((K.scan && K.scan.confirmFiles) ?? 50000);
   const handles = new Map();          // rootId -> FileSystemDirectoryHandle
   const snapshots = new Map();        // rootId -> Map<rel, File>
   // rootId -> {vanished, reason}; persisted in the internal setting 'roots.attention' so Root.attention survives a
@@ -269,12 +153,29 @@ export function createFs(o) {
       for (const [k, v] of Object.entries(saved)) {
         const id = Number(k);
         const row = db.get('SELECT state FROM roots WHERE id = ?', [id]);
-        if (row && row.state === 'needs_attention' && v && typeof v === 'object') attention.set(id, { vanished: Number(v.vanished) || 0, reason: String(v.reason || 'many_vanished') });
+        if (row && row.state === 'needs_attention' && v && typeof v === 'object') attention.set(id, v.reason === 'large_folder' || v.reason === 'many_ignored' ? { reason: v.reason, files: Number(v.files) || 0 }
+          : { vanished: Number(v.vanished) || 0, reason: String(v.reason || 'many_vanished') });
       }
     }
   } catch { /* fresh index */ }
   const persistAttention = (d) => repo.setSetting(d, 'roots.attention', Object.fromEntries(attention));
-  const scanning = new Map();         // rootId -> {found}
+  // rootId -> the last scan: {scannedAt, tookMs, tally, filter, counter, summary, preview}. The last two are kept in the
+  // internal setting 'roots.scans', so the review and a pending large-folder question survive a reload.
+  const scans = new Map();
+  for (const [k, v] of Object.entries(repo.getSetting(db, 'roots.scans', null) || {})) {
+    if (v && v.summary && v.preview) scans.set(Number(k), v);
+  }
+  const persistScans = (d) => repo.setSetting(d, 'roots.scans', Object.fromEntries([...scans].map(([id, x]) => [id,
+    { scannedAt: x.scannedAt, summary: x.summary, preview: x.preview, settled: Boolean(x.settled) }])));
+  const langs = new Map();            // extension -> language, for the projects' language mix
+  const langOf = (name) => {
+    const i = name.lastIndexOf('.');
+    if (i <= 0) return classifyType(name, null, shared).lang;
+    const e = name.slice(i);
+    if (!langs.has(e)) langs.set(e, classifyType(`x${e}`, null, shared).lang);
+    return langs.get(e);
+  };
+  const scanning = new Map();         // rootId -> {found, tally}
   const queue = new Map();            // rootId -> {acceptMissing} pending rescans
   const observers = new Map();
   const holds = new Map();            // rootId -> count: an organize batch is changing this root, scans wait (hold())
@@ -287,14 +188,29 @@ export function createFs(o) {
   const windows = o.windows ?? isWindows();
   const sensitiveDefaults = () => o.settings()['privacy.sensitiveDefaults'] !== false;
 
-  function rootSettings(row) {
-    let s = {};
-    try { s = JSON.parse(row.settings || '{}') || {}; } catch { s = {}; }
-    return { exclude: Array.isArray(s.exclude) ? s.exclude : [], namesOnly: Array.isArray(s.namesOnly) ? s.namesOnly : [] };
+  function storedSettings(row) {
+    try { return JSON.parse(row.settings || '{}') || {}; } catch { return {}; }
   }
 
-  /** The settings core/exclusions.js goes by. */
-  const rules = (row) => ({ ...rootSettings(row), ...(windows ? { windows: true } : {}) });
+  /** The folder's rules (contract RootSettings). */
+  function rootSettings(row) {
+    const s = storedSettings(row);
+    const list = (v) => (Array.isArray(v) ? v : []);
+    return { exclude: list(s.exclude), namesOnly: list(s.namesOnly), include: list(s.include), respectGitignore: s.respectGitignore !== false };
+  }
+
+  /** Internal: sub-folders that were roots of their own with respectGitignore off (scan.js RootFilter). */
+  function ignoreOff(row) {
+    const s = storedSettings(row);
+    return s.respectGitignore !== false && Array.isArray(s.gitignoreOff) ? s.gitignoreOff : [];
+  }
+  const settingsDoc = (s, off, accept) => JSON.stringify({ ...s, ...(off.length && s.respectGitignore ? { gitignoreOff: off } : {}), ...(accept ? { acceptLarge: true } : {}) });
+
+  const filterOf = (row) => new RootFilter({ ...rootSettings(row), gitignoreOff: ignoreOff(row), ...(windows ? { windows: true } : {}) }, sensitiveDefaults(), { rootName: row.name, noReads: windows });
+
+  /** The user agreed to index this folder however large it is. */
+  const acceptedLarge = (row) => storedSettings(row).acceptLarge === true;
+  const isLargePending = (id) => (attention.get(id) || {}).reason === 'large_folder';
 
   /** A folder of online storage (OneDrive, Dropbox ...) starts with names only: reading a file that is only online would
    *  download it, and the browser cannot tell which ones are. The banner offers to read them all the same. */
@@ -311,7 +227,8 @@ export function createFs(o) {
   function toRoot(row) {
     return { id: row.id, kind: row.kind, name: row.name, path: null, state: row.state, fileCount: row.file_count,
       lastScanAt: row.last_scan_at ?? null, snapshotAt: row.snapshot_at ?? null, removable: Boolean(row.removable),
-      volumeName: row.volume_name ?? null, attention: attention.get(row.id) || null, settings: rootSettings(row) };
+      volumeName: row.volume_name ?? null, attention: attention.get(row.id) || null, settings: rootSettings(row),
+      skipped: scans.has(row.id) ? scans.get(row.id).summary.skipped : null };
   }
 
   function listRoots() {
@@ -350,20 +267,9 @@ export function createFs(o) {
     return h || null;
   }
 
-  async function permission(h, mode = 'read') {
-    if (!h || typeof h.queryPermission !== 'function') return 'granted';
-    try { return await h.queryPermission({ mode }); } catch { return 'prompt'; }
-  }
-
   /** Probe a handle root: 'ok' | 'needs_permission' (prompt/denied or NotFoundError on the root itself). */
   async function probe(rootId) {
-    const h = await getRootHandle(rootId);
-    if (!h) return 'needs_permission';
-    if ((await permission(h)) !== 'granted') return 'needs_permission';
-    try { const it = h.keys(); await it.next(); if (it.return) await it.return(); } catch (e) {
-      return 'needs_permission';
-    }
-    return 'ok';
+    return (await readable(await getRootHandle(rootId))) ? 'ok' : 'needs_permission';
   }
 
   function isSnapshotLive(rootId) { return snapshots.has(Number(rootId)); }
@@ -408,13 +314,17 @@ export function createFs(o) {
     let dir;
     try { dir = await dirAt(h, rel); } catch (e) { throw permErr(e, 'That folder'); }
     const out = [];
-    const settings = rules(row);
+    // the scan's rules, read from the disk for this folder; the virtualenvs in it (known by what they hold) from the last scan
+    const filter = filterOf(row);
+    await feedFolders(h, filter, rel);
+    const last = (scans.get(row.id) || {}).filter;
+    const skipped = (r) => filter.classify(r, true)[0] === 'skip' || Boolean(last && last.marked.has(r) && !isIncluded(r, rootSettings(row)));
     try {
       for await (const [rawName, child] of dir.entries()) {
         if (child.kind !== 'directory') continue;
         const name = nfc(rawName);
         const r = rel ? `${rel}/${name}` : name;
-        if (deps.classify(r, true, settings, sensitiveDefaults()) === 'skip' || deps.isBundle(name)) continue;
+        if (skipped(r) || deps.isBundle(name)) continue;
         out.push({ name, rel: r });
       }
     } catch (e) { throw permErr(e, 'That folder'); }
@@ -489,7 +399,27 @@ export function createFs(o) {
     snapshots.get(rootId).__list = { files, paths };
   }
 
+  /** What an absorbed folder was told goes on for that folder only ("index it however large" does not). */
+  async function carrySettings(newId, absorb) {
+    const out = { ...rootSettings(rootRow(newId)) };   // (names only, for a folder of online storage)
+    const off = [];
+    for (const { rootId, prefix } of absorb) {
+      const row = rootRow(rootId);
+      const old = rootSettings(row);
+      off.push(...(old.respectGitignore ? ignoreOff(row).map((p) => `${prefix}/${p}`) : [prefix]));
+      for (const k of ['exclude', 'namesOnly', 'include']) {
+        for (const glob of old[k]) {
+          const g = glob.replace(/^\/+|\/+$/g, '');
+          const one = g.includes('/') || (k === 'include' && glob.trim().startsWith('/'));   // '/data' as an include is one path
+          out[k].push(one ? `${prefix}/${g}` : `${prefix}/**/${g}`);
+        }
+      }
+    }
+    await writer.submit((d) => d.run('UPDATE roots SET settings = ? WHERE id = ?', [settingsDoc(out, off, false), newId]), { urgent: true });
+  }
+
   async function absorbRoots(newId, newName, absorb) {
+    await carrySettings(newId, absorb);
     for (const { rootId, prefix } of absorb) {
       const rows = db.all('SELECT id, rel_path FROM files WHERE root_id = ?', [rootId]);
       for (let i = 0; i < rows.length; i += CHUNK) {
@@ -501,9 +431,13 @@ export function createFs(o) {
           }
         }, { weight: part.length });
       }
-      await writer.submit((d) => d.run('DELETE FROM roots WHERE id = ?', [rootId]), { urgent: true });
+      queue.delete(rootId);
+      attention.delete(rootId);
+      scans.delete(rootId);
+      await writer.submit((d) => { d.run('DELETE FROM roots WHERE id = ?', [rootId]); persistAttention(d); persistScans(d); }, { urgent: true });
       handles.delete(rootId);
       unwatch(rootId);
+      if (o.clearNotice) o.clearNotice(cloudId(rootId));
       try { await idb.delete('handles', rootId); } catch { /* gone */ }
     }
   }
@@ -514,10 +448,12 @@ export function createFs(o) {
     const ids = db.all('SELECT id FROM files WHERE root_id = ?', [row.id]).map((r) => r.id);
     if (o.scheduler) o.scheduler.cancelFiles(ids);
     attention.delete(row.id);
+    scans.delete(row.id);
     await writer.submit((d) => {
       repo.deleteFiles(d, ids);
       d.run('DELETE FROM roots WHERE id = ?', [row.id]);
       persistAttention(d);
+      persistScans(d);
     }, { urgent: true, weight: Math.max(1, ids.length / 10) });
     if (o.onFilesChanged) o.onFilesChanged(ids, 'removed');
     handles.delete(row.id);
@@ -554,18 +490,44 @@ export function createFs(o) {
     return toRoot(rootRow(row.id));
   }
 
+  /** s: any of exclude, namesOnly, include (globs), respectGitignore, acceptLarge (contract RootSettings). */
   async function setRootSettings(rootId, s) {
     const row = rootRow(rootId);
     const cur = rootSettings(row);
-    const clean = (v) => {
-      if (v == null) return undefined;
-      if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !x.trim() || x.length > 300) || v.length > 200) {
-        throw new SiftError(ERR.BAD_REQUEST, 'exclude / namesOnly must be lists of folder patterns');
+    const patch = s || {};
+    const clean = (k) => {
+      const v = patch[k];
+      if (v == null) return cur[k];
+      if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !x.trim() || x.length > MAX_GLOB_LEN)
+        || v.length > (k === 'exclude' ? MAX_EXCLUDES : MAX_GLOBS)) {
+        throw new SiftError(ERR.BAD_REQUEST, 'exclude / namesOnly / include must be lists of folder patterns');
       }
-      return v.map((x) => nfc(x.trim()));
+      return v.map(nfc);                 // not trimmed: a folder name may start or end with a space
     };
-    const next = { exclude: clean(s && s.exclude) ?? cur.exclude, namesOnly: clean(s && s.namesOnly) ?? cur.namesOnly };
-    await writer.submit((d) => d.run('UPDATE roots SET settings = ? WHERE id = ?', [JSON.stringify(next), row.id]), { urgent: true });
+    for (const k of ['respectGitignore', 'acceptLarge']) {
+      if (patch[k] != null && typeof patch[k] !== 'boolean') throw new SiftError(ERR.BAD_REQUEST, `${k} must be true or false`);
+    }
+    const next = { exclude: clean('exclude'), namesOnly: clean('namesOnly'), include: clean('include'),
+      respectGitignore: patch.respectGitignore ?? cur.respectGitignore };
+    const accept = patch.acceptLarge ?? acceptedLarge(row);
+    const answered = accept && isLargePending(row.id);
+    if (answered) attention.delete(row.id);
+    // files the text stage left out as generated, now asked for by name: read them after all. And the other way round:
+    // files no longer asked for by name are looked at again (generated ones lose their text)
+    const textRows = (where) => db.all("SELECT f.id, f.rel_path FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.root_id = ? " +
+      `AND f.sensitivity = 0 AND t.stage = 'text' AND ${where}`, [row.id]);
+    const again = next.include.length ? textRows("t.state = 4 AND t.error IN ('generated', 'longline')")
+      .filter((f) => isIncluded(f.rel_path, next)) : [];
+    if (cur.include.some((g) => !next.include.includes(g))) {
+      again.push(...textRows("t.state = 2 AND f.kind IN ('code', 'text')").filter((f) => isIncluded(f.rel_path, cur) && !isIncluded(f.rel_path, next)));
+    }
+    await writer.submit((d) => {
+      // (a new respectGitignore answers for the whole folder)
+      d.run('UPDATE roots SET settings = ? WHERE id = ?', [settingsDoc(next, next.respectGitignore === cur.respectGitignore ? ignoreOff(row) : [], accept), row.id]);
+      if (answered) d.run("UPDATE roots SET state = 'scanning' WHERE id = ?", [row.id]);
+      persistAttention(d);
+      for (const f of again) repo.enqueue(d, f.id, { text: Number(K.priorities.metaText) }, null, { reset: true });
+    }, { urgent: true });
     if (readsAll(next) && o.clearNotice) o.clearNotice(cloudId(row.id));
     rootsChanged();
     scheduleScan(row.id, {});              // re-evaluates exclusions
@@ -575,7 +537,8 @@ export function createFs(o) {
   // ------------------------------------------------------------------ scan / reconcile
   function scheduleScan(rootId, opts) {
     const prev = queue.get(rootId) || {};
-    queue.set(rootId, { acceptMissing: Boolean(prev.acceptMissing || (opts && opts.acceptMissing)) });
+    const either = (k) => Boolean(prev[k] || (opts && opts[k]));
+    queue.set(rootId, { acceptMissing: either('acceptMissing'), acceptIgnored: either('acceptIgnored') });
     pump();
   }
 
@@ -620,8 +583,11 @@ export function createFs(o) {
   async function rescan(rootId, opts = {}) {
     const ids = rootId == null ? db.all('SELECT id FROM roots ORDER BY id').map((r) => r.id) : [rootRow(rootId).id];
     for (const id of ids) {
-      if (opts && opts.acceptMissing) attention.delete(id);
-      scheduleScan(id, opts || {});
+      if (opts && opts.acceptLarge && rootId != null) { await setRootSettings(id, { acceptLarge: true }); continue; }
+      // the answer is to the question that is open: files that vanished meanwhile are asked about on their own
+      const ignored = Boolean(opts && opts.acceptMissing) && (attention.get(id) || {}).reason === 'many_ignored';
+      if (opts && opts.acceptMissing && !isLargePending(id)) attention.delete(id);
+      scheduleScan(id, ignored ? { acceptIgnored: true } : opts || {});
     }
   }
 
@@ -631,9 +597,13 @@ export function createFs(o) {
     const maxFiles = Number(K.web.maxFiles);
     const warnFiles = Number(K.web.warnFiles);
     const others = db.value("SELECT count(*) FROM files WHERE root_id <> ? AND status IN ('ok', 'offline')", [row.id]) || 0;
-    const settings = rules(row);
-    const walkOpts = { classify: deps.classify, isBundle: deps.isBundle, settings, followsLinks: windows, sensitive: sensitiveDefaults(),
-      maxFiles: Math.max(0, maxFiles - others), onProgress: (n) => { scanning.set(row.id, { found: n }); progress(); } };
+    // only files the index does not have count for the large-folder question (contract.js Root.attention)
+    const accepted = acceptedLarge(row);
+    const known = accepted ? null : new Set(db.all("SELECT rel_path FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]).map((r) => r.rel_path));
+    const walkOpts = { filter: filterOf(row), langOf, followsLinks: windows,
+      maxFiles: Math.max(0, maxFiles - others), confirmOver: accepted ? Infinity : confirmFiles, known,
+      onProgress: (n, tally) => { scanning.set(row.id, { found: n, tally }); progress(); } };
+    const started = Date.now();
     let res;
     scanning.set(row.id, { found: 0 });
     progress();
@@ -650,12 +620,22 @@ export function createFs(o) {
         const m = snapshots.get(row.id);
         if (!m) { await setState(row.id, 'ok'); return; }   // nothing to diff until a re-drop
         if (row.state !== 'scanning') await setState(row.id, 'scanning');
-        res = walkFiles(m.__list.files, m.__list.paths, walkOpts);
+        res = await walkFiles(m.__list.files, m.__list.paths, walkOpts);
       } else return;
       if (holds.has(row.id)) {
         // an organize batch started while this walk ran: its listing is mid-batch, never diff it; scan again after
         scheduleScan(row.id, opts || {});
         await setState(row.id, row.state === 'scanning' ? 'ok' : row.state).catch(() => {});
+        return;
+      }
+      if (!rootExists(row.id)) return;                      // removed while the walk ran
+      noteScan(row, res, Date.now() - started);
+      res.room = walkOpts.maxFiles;
+      if (res.confirm) {
+        // far more files than anyone picks on purpose: show what is in there, index nothing before the OK
+        attention.set(row.id, { reason: 'large_folder', files: res.total });
+        await writer.submit((d) => { d.run("UPDATE roots SET state = 'needs_attention' WHERE id = ?", [row.id]); persistAttention(d); persistScans(d); }, { urgent: true });
+        rootsChanged();
         return;
       }
       await reconcile(row, res, opts || {});
@@ -674,6 +654,73 @@ export function createFs(o) {
       progress();
     }
     if (o.onScanDone) { try { await o.onScanDone(row.id); } catch { /* best effort */ } }
+  }
+
+  /** Remember what the walk kept and skipped (files inside skipped folders: counts of the scan before, if any). */
+  function noteScan(row, res, tookMs) {
+    const prev = scans.get(row.id);
+    if (prev && prev.tally) res.tally.adoptCounts(prev.tally);
+    const h = row.kind === 'handle' ? handles.get(row.id) : null;
+    scans.set(row.id, { settled: Boolean(prev && prev.settled), scannedAt: now(), endedAt: Date.now(), tookMs, tally: res.tally, filter: res.filter,
+      counter: h ? new SkipCounter(h, res.tally, { followsLinks: windows }) : null, counting: null, summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
+  }
+
+  /** Count files in skipped folders for `ms`; s.stuck: what is left cannot be counted now. */
+  async function countSkipped(row, s, ms) {
+    s.counting ||= s.counter.run(ms).then((ok) => { s.stuck = !ok || !s.counter.more; }).finally(() => { s.counting = null; });
+    await s.counting;
+    s.summary = s.tally.summary(s.filter);
+    s.preview.skipped = s.summary.skipped;
+    const left = s.summary.skipped.uncounted;
+    if ((!left || s.stuck) && s.savedLeft !== left && !closed && scans.get(row.id) === s) {
+      s.savedLeft = left;
+      await writer.submit((d) => persistScans(d));
+      rootsChanged();
+    }
+  }
+
+  /** Walk again only to know what is skipped (no file is read, nothing is indexed): the stored report has no counter. */
+  async function listAgain(row, s) {
+    const h = await getRootHandle(row.id);
+    s.stuck = !(await readable(h));
+    if (s.stuck) return;
+    let res;
+    try { res = await walkHandle(h, { filter: filterOf(row), langOf, followsLinks: windows, maxFiles: Infinity, confirmOver: 0 }); } catch { s.stuck = true; return; }
+    if (closed || scans.get(row.id) !== s) return;           // a scan came first
+    Object.assign(s, { tally: res.tally, filter: res.filter, counter: new SkipCounter(h, res.tally, { followsLinks: windows }),
+      summary: res.tally.summary(res.filter), preview: res.tally.preview(res.filter) });
+  }
+
+  /** rootSkipSummary(rootId, {countMs}) -> SkipSummary (contract.js). */
+  async function rootSkipSummary(rootId, opts = {}) {
+    const row = rootRow(rootId);
+    const ms = Math.max(0, Math.min(COUNT_MAX_MS, Number(opts && opts.countMs) || 0));
+    if (ms && scans.has(row.id) && scans.get(row.id).summary.skipped.uncounted) {
+      const waiting = scanning.has(row.id) || queue.has(row.id);
+      const pause = (n) => new Promise((r) => { setTimeout(r, n); });
+      const s = scans.get(row.id);
+      if (s.counter) await countSkipped(row, s, ms);
+      else if (waiting) await pause(Math.min(ms, 250));      // the scan that is coming brings a counter
+      else {
+        // from before a reload, and nothing scans it now (an open large-folder question): list it again, index nothing
+        s.listing ||= listAgain(row, s).finally(() => { s.listing = null; });
+        await Promise.race([s.listing, pause(ms)]);
+      }
+    }
+    const s = scans.get(row.id);
+    return { rootId: row.id, scannedAt: s ? s.scannedAt : null, respectGitignore: rootSettings(row).respectGitignore,
+      included: { files: 0, namesOnly: 0 }, skipped: { ...NO_SKIPS }, byReason: [], topSkipped: [], topIncluded: [], projects: [],
+      ...(s ? s.summary : {}), canCount: !(s && s.stuck && s.summary.skipped.uncounted) };
+  }
+
+  /** scanPreview(rootId) -> ScanPreview (contract.js). */
+  function scanPreview(rootId) {
+    const row = rootRow(rootId);
+    const s = scans.get(row.id);
+    const others = db.value("SELECT count(*) FROM files WHERE root_id <> ? AND status IN ('ok', 'offline')", [row.id]) || 0;
+    return { rootId: row.id, needsConfirm: isLargePending(row.id), scannedAt: s ? s.scannedAt : null, threshold: confirmFiles,
+      maxFiles: Math.max(0, Number(K.web.maxFiles) - others), files: 0, looseFiles: 0, skipped: { ...NO_SKIPS }, folders: [],
+      ...(s ? s.preview : {}) };
   }
 
   /** Windows: folders the browser could not open are said, not left out in silence (too deep, or protected). */
@@ -707,18 +754,38 @@ export function createFs(o) {
     const diff = diffScan(known, res.files, res.failedDirs, res.unreadable || []);
     const prio = Number(K.priorities.metaText);
     const changedIds = [];
+    const reread = new Set();                // rows whose content changed (not only the time): their text is read again
+    // rows now excluded by the (possibly edited) rules and ignore files are deleted, not "vanished". The walk's filter
+    // is exact only where it listed the folders; elsewhere (a removed folder) just the rules that need no listing count
+    const filter = res.filter || filterOf(row);
+    const found = new Set(res.files.map((f) => f.rel));
+    const okCount = known.filter((k) => k.status === 'ok').length;
+    const share = Number(K.missing.massShare);
+    const massMin = Number(K.missing.massMin);
+    const skippedIds = new Set();
+    const ignored = [];
+    for (const k of known) {
+      const why = k.status === 'trashed' || found.has(k.rel_path) ? null : filter.skipReason(k.rel_path, false);
+      if (why) skippedIds.add(k.id);
+      if (k.status === 'ok' && ASKED_REASONS.has(why)) ignored.push(k.id);
+    }
+    // the first time ignore files would take a large part of the index out, those rows stay until the user answers
+    const last = scans.get(row.id);
+    const kept = new Set(last && !last.settled && !opts.acceptIgnored && ignored.length > share * okCount && ignored.length > massMin ? ignored : []);
+    for (const id of kept) skippedIds.delete(id);
+    if (last && !kept.size) last.settled = true;
     // 1. moves: pair new paths with gone rows by (size, quick_hash) among rows already known gone
     const goneBySize = new Map();
     // (a truncated walk did not see every file, so a "gone" row may just lie past web.maxFiles: no pairing then)
-    for (const g of res.truncated ? [] : diff.gone) if (g.quick_hash && g.size > 0) {
+    for (const g of res.truncated ? [] : diff.gone) if (g.quick_hash && g.size > 0 && !skippedIds.has(g.id) && !kept.has(g.id)) {
       if (!goneBySize.has(g.size)) goneBySize.set(g.size, []);
       goneBySize.get(g.size).push(g);
     }
     const moves = [];
-    const added = [];
+    let added = [];
     for (const f of diff.added) {
       const cands = goneBySize.get(f.size);
-      if (cands && cands.length && !f.bundle && readsAll(rootSettings(row))) {
+      if (cands && cands.length && !f.bundle && !(windows && filter.namesAll(f.rel))) {
         let qh = null;
         try { qh = await quickHash(f.file || (await fileForRel(row, f.rel))); } catch { qh = null; }
         f.quick_hash = qh;
@@ -728,28 +795,29 @@ export function createFs(o) {
       added.push(f);
     }
     const movedIds = new Set(moves.map((m) => m.g.id));
-    // rows now excluded by the (possibly edited) rules are deleted, not "vanished"
-    const rs = rules(row);
-    const skippedIds = new Set(known.filter((k) => k.status !== 'trashed' && !movedIds.has(k.id) &&
-      deps.classify(k.rel_path, false, rs, sensitiveDefaults()) === 'skip').map((k) => k.id));
-    const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id));
+    const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id) && !kept.has(g.id));
     // 2. mass-missing guard
-    const okCount = known.filter((k) => k.status === 'ok').length;
-    const share = Number(K.missing.massShare);
-    const massMin = Number(K.missing.massMin);
+    // a truncated walk may see other files than the one before it: the rows it did not see stay, so they count too
+    if (res.truncated && res.room != null) added = added.slice(0, Math.max(0, res.room - (okCount - skippedIds.size)));
     // a walk truncated at web.maxFiles did not see every file: nothing is known to have vanished (and nothing is marked)
-    const mass = !res.truncated && vanished.length > share * okCount && vanished.length > massMin;
+    const mass = !res.truncated && !opts.acceptMissing && vanished.length > share * okCount && vanished.length > massMin;
     let state = 'ok';
-    if (mass && !opts.acceptMissing) { state = 'needs_attention'; attention.set(row.id, { vanished: vanished.length, reason: 'many_vanished' }); }
+    if (kept.size) { state = 'needs_attention'; attention.set(row.id, { reason: 'many_ignored', files: kept.size }); }   // one question at a time
+    else if (mass) { state = 'needs_attention'; attention.set(row.id, { vanished: vanished.length, reason: 'many_vanished' }); }
     else attention.delete(row.id);
 
-    for (const m of moves) {
-      await writer.submit((d) => {
-        repo.moveFileRow(d, m.g.id, row.id, m.f.rel, `/${row.name}/${m.f.rel}`);
-        d.run('UPDATE files SET mtime = ? WHERE id = ?', [m.f.mtime, m.g.id]);
-      });
-    }
+    const inChunks = async (list, fn) => {
+      for (let i = 0; i < list.length; i += CHUNK) {
+        const part = list.slice(i, i + CHUNK);
+        await writer.submit((d) => { for (const x of part) fn(d, x); }, { weight: part.length });
+      }
+    };
+    await inChunks(moves, (d, m) => {
+      repo.moveFileRow(d, m.g.id, row.id, m.f.rel, `/${row.name}/${m.f.rel}`);
+      d.run('UPDATE files SET mtime = ? WHERE id = ?', [m.f.mtime, m.g.id]);
+    });
     // 3. new files: rows + meta (names-only: no content tasks); hash for size collisions
+    const sizes = new Map();
     for (let i = 0; i < added.length; i += CHUNK) {
       const part = added.slice(i, i + CHUNK);
       await writer.submit((d) => {
@@ -757,48 +825,74 @@ export function createFs(o) {
           const rec = rowRecord(row, f, row.name);
           if (f.quick_hash) rec.quick_hash = f.quick_hash;
           const id = repo.upsertFile(d, rec);
-          if (!f.sens && !f.bundle) repo.enqueue(d, id, { meta: prio });
-          if (!f.sens && !f.bundle) repo.enqueueHashes(d, id);
+          if (f.sens || f.bundle) continue;
+          repo.enqueue(d, id, { meta: prio });
+          if (f.size > 0) sizes.set(f.size, id);
         }
       }, { weight: part.length });
     }
+    // hashes for size collisions: one enqueueHashes() per size covers every file of that size. A scan that was cut short
+    // before this point (the root is still 'scanning' at the next start) left rows without: then every size of the root
+    if (row.state === 'scanning' && known.length) {
+      for (const r of db.all("SELECT size, max(id) AS id FROM files WHERE root_id = ? AND status = 'ok' AND sensitivity = 0 AND size > 0 GROUP BY size", [row.id])) sizes.set(r.size, r.id);
+    }
+    await inChunks([...sizes.values()], (d, id) => repo.enqueueHashes(d, id));
     // 4. changed files: same size + quick_hash -> mtime only; else content changed -> tasks reset
-    for (const { row: k, f } of diff.changed) {
-      if (k.status === 'trashed') continue;
-      let qh = null;
-      if (!f.bundle && !f.sens) { try { qh = await quickHash(f.file || (await fileForRel(row, f.rel))); } catch { qh = null; } }
-      const same = qh && k.quick_hash && qh === k.quick_hash && Number(k.size) === Number(f.size);
-      await writer.submit((d) => {
-        if (same) { d.run("UPDATE files SET mtime = ?, status = 'ok', missing_since = NULL WHERE id = ?", [f.mtime, k.id]); repo.setFlags(d, k.id); return; }
-        repo.upsertFile(d, { root_id: row.id, rel_path: f.rel, size: f.size, mtime: f.mtime, quick_hash: qh, content_hash: null, status: 'ok', missing_since: null });
-        d.run("DELETE FROM tasks WHERE file_id = ? AND stage <> 'meta'", [k.id]);
-        if (!f.sens) { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
+    const changed = diff.changed.filter((c) => c.row.status !== 'trashed');
+    for (let i = 0; i < changed.length; i += CHUNK) {
+      const part = changed.slice(i, i + CHUNK);
+      await pool(part.filter(({ f }) => !f.bundle && !f.sens), HASH_CONCURRENCY, async (c) => {
+        try { c.qh = await quickHash(c.f.file || (await fileForRel(row, c.f.rel))); } catch { c.qh = null; }
       });
-      if (!same) changedIds.push(k.id);
+      await writer.submit((d) => {
+        for (const { row: k, f, qh = null } of part) {
+          if (qh && k.quick_hash && qh === k.quick_hash && Number(k.size) === Number(f.size)) {
+            d.run("UPDATE files SET mtime = ?, status = 'ok', missing_since = NULL WHERE id = ?", [f.mtime, k.id]);
+            repo.setFlags(d, k.id);
+            continue;
+          }
+          repo.upsertFile(d, { root_id: row.id, rel_path: f.rel, size: f.size, mtime: f.mtime, quick_hash: qh, content_hash: null, status: 'ok', missing_since: null });
+          d.run("DELETE FROM tasks WHERE file_id = ? AND stage <> 'meta'", [k.id]);
+          reread.add(k.id);
+          if (!f.sens) { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
+          changedIds.push(k.id);
+        }
+      }, { weight: part.length });
     }
-    // 5. names-only rule changes (exclusion settings edited)
-    for (const { row: k, f } of diff.sensChanged) {
-      await writer.submit((d) => {
-        d.run('UPDATE files SET sensitivity = ? WHERE id = ?', [f.sens, k.id]);
-        if (f.sens) {
-          d.run("UPDATE doc_text SET symbols = '', meta = '', content = '', ocr = '', transcript = '' WHERE file_id = ?", [k.id]);
-          d.run('DELETE FROM segments WHERE file_id = ?', [k.id]);
-          d.run('DELETE FROM tasks WHERE file_id = ?', [k.id]);
-          repo.setFlags(d, k.id);
-        } else { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
-      });
+    // 5. names-only rule changes (exclusion settings edited). A file kept private for its content (§7.7) matches no rule:
+    // it was read (files under a rule have no tasks) and stays so until its content changes; a new time alone is not that
+    const byContent = (k) => Number(k.sensitivity) === 1 && !reread.has(k.id)
+      && Boolean(db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 2', [k.id]));
+    await inChunks(diff.sensChanged.filter(({ row: k, f }) => f.sens || !byContent(k)), (d, { row: k, f }) => {
+      d.run('UPDATE files SET sensitivity = ? WHERE id = ?', [f.sens, k.id]);
+      if (f.sens) {
+        d.run("UPDATE doc_text SET symbols = '', meta = '', content = '', ocr = '', transcript = '' WHERE file_id = ?", [k.id]);
+        d.run('DELETE FROM segments WHERE file_id = ?', [k.id]);
+        d.run('DELETE FROM tasks WHERE file_id = ?', [k.id]);
+        repo.setFlags(d, k.id);
+      } else { repo.enqueue(d, k.id, { meta: prio }, null, { reset: true }); repo.enqueueHashes(d, k.id); }
       changedIds.push(k.id);
-    }
+    });
     // 6. reappeared rows
-    const back = diff.reappeared.filter((x) => !diff.changed.some((c) => c.row.id === x.row.id)).map((x) => x.row.id);
+    const changedRows = new Set(diff.changed.map((c) => c.row.id));
+    const back = diff.reappeared.filter((x) => !changedRows.has(x.row.id)).map((x) => x.row.id);
     if (back.length) {
       await writer.submit((d) => { for (const id of back) { d.run("UPDATE files SET status = 'ok', missing_since = NULL WHERE id = ?", [id]); repo.setFlags(d, id); } });
     }
-    // 7. rows excluded by the rules: never indexed -> deleted
-    if (skippedIds.size) await writer.submit((d) => repo.deleteFiles(d, [...skippedIds]), { weight: skippedIds.size });
+    // 7. rows excluded by the rules: never indexed -> deleted; tags and stars wait in import.pending, so including the
+    // folder again brings them back
+    const dropped = [...skippedIds];
+    for (let i = 0; i < dropped.length; i += CHUNK) {
+      const part = dropped.slice(i, i + CHUNK);
+      await writer.submit((d) => {
+        for (const f of d.all('SELECT id, rel_path FROM files f WHERE id IN (' + part.map(() => '?').join(', ') + ') AND (favorite = 1 ' +
+          'OR EXISTS (SELECT 1 FROM file_tags t WHERE t.file_id = f.id))', part)) organizePending({ repo, now }, d, f.id, row.name, f.rel_path);
+        repo.deleteFiles(d, part);
+      }, { weight: part.length });
+    }
     // 8. missing (guarded)
     const missing = vanished.map((g) => g.id);
-    const marked = state !== 'needs_attention' && !res.truncated ? missing.length : 0;
+    const marked = !mass && !res.truncated ? missing.length : 0;
     if (marked) {
       await writer.submit((d) => repo.markMissing(d, missing, t), { weight: missing.length });
     }
@@ -806,6 +900,7 @@ export function createFs(o) {
       const n = d.value("SELECT count(*) FROM files WHERE root_id = ? AND status IN ('ok', 'offline')", [row.id]) || 0;
       d.run('UPDATE roots SET state = ?, last_scan_at = ?, file_count = ? WHERE id = ?', [state, t, n, row.id]);
       persistAttention(d);
+      persistScans(d);
       repo.addActivity(d, 'scan_done', null, { rootId: row.id, added: added.length, changed: diff.changed.length, missing: marked, moved: moves.length });
     }, { urgent: true });
     if (changedIds.length && o.onFilesChanged) o.onFilesChanged(changedIds, 'content');
@@ -824,10 +919,29 @@ export function createFs(o) {
     if (typeof Obs !== 'function' || !handle) return;
     try {
       let t = null;
-      const obs = new Obs(() => { clearTimeout(t); t = setTimeout(() => scheduleScan(rootId, {}), 3000); });
+      const obs = new Obs((records) => {
+        const s = scans.get(rootId);
+        if (isLargePending(rootId) || (s && s.filter && records && records.length && records.every((r) => isNoise(s.filter, r)))) return;
+        clearTimeout(t);
+        // a big folder is not walked back to back while a build runs in it: at most a fifth of the time goes to scans
+        t = setTimeout(() => scheduleScan(rootId, {}), Math.max(3000, s && s.tookMs ? s.endedAt + 4 * s.tookMs - Date.now() : 0));
+      });
       obs.observe(handle, { recursive: true }).catch(() => {});
       observers.set(rootId, obs);
     } catch { /* not supported for this handle */ }
+  }
+  /** A FileSystemObserver record about something the scan skips anyway (node_modules, target/, most of .git ...). */
+  function isNoise(filter, r) {
+    if (!['appeared', 'disappeared', 'modified', 'moved'].includes(r.type)) return false;
+    const skip = (parts) => {
+      if (!Array.isArray(parts) || !parts.length) return false;
+      const rel = parts.map(nfc).join('/');
+      // the branch and the exclude file of a repository the scan walks are read by it, like the .git folder itself
+      const git = GIT_READ.exec(rel);
+      if (git && (git[2] || r.type !== 'modified') && (!git[1] || filter.classify(git[1], true)[0] !== 'skip')) return false;
+      return filter.classify(rel, false)[0] === 'skip';
+    };
+    return skip(r.relativePathComponents) && (r.type !== 'moved' || skip(r.relativePathMovedFrom));
   }
   function unwatch(rootId) {
     const obs = observers.get(rootId);
@@ -839,7 +953,7 @@ export function createFs(o) {
     const min = Number(K.web.rescanMinIntervalSec);
     const t = now();
     for (const r of db.all("SELECT id, last_scan_at, state FROM roots WHERE kind = 'handle'")) {
-      if (r.state === 'scanning') continue;
+      if (r.state === 'scanning' || isLargePending(r.id)) continue;
       if (r.last_scan_at == null || t - r.last_scan_at >= min) scheduleScan(r.id, {});
     }
   }
@@ -851,8 +965,9 @@ export function createFs(o) {
         const st = await probe(r.id);
         if (st !== 'ok') { if (r.state !== 'needs_permission') await setState(r.id, 'needs_permission'); continue; }
         watch(r.id, await getRootHandle(r.id));
-        scheduleScan(r.id, {});
-      } else if (r.kind === 'snapshot' && r.state === 'scanning') {
+        if (!isLargePending(r.id)) scheduleScan(r.id, {});    // still waiting for the user's answer: the preview is stored
+      } else if (r.kind === 'snapshot' && (r.state === 'scanning' || isLargePending(r.id))) {
+        attention.delete(r.id);                               // its files are gone with the page: asked again on the re-drop
         await setState(r.id, 'ok');
       }
     }
@@ -861,7 +976,8 @@ export function createFs(o) {
 
   /**
    * quick_hash for rows that have none (new rows are inserted without reading them; §7.6 move pairing needs the
-   * quick_hash of rows that later disappear). Names-only files are never read. Returns the number written.
+   * quick_hash of rows that later disappear). Files under a names-only rule are never read; one kept private
+   * for its content was read already, and needs the hash so that a new time alone does not reopen it. Returns the number written.
    */
   async function backfillQuickHashes(limit = 100) {
     if (closed) return 0;
@@ -872,7 +988,8 @@ export function createFs(o) {
     if (key !== qh.rootsKey) { qh.rootsKey = key; qh.cursor = 0; }
     if (!live.length) return 0;
     const rows = db.all("SELECT f.id, f.root_id, f.rel_path, f.name, f.size, f.mtime, r.kind AS root_kind FROM files f " +
-      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.sensitivity = 0 AND f.size > 0 " +
+      "JOIN roots r ON r.id = f.root_id WHERE f.id > ? AND f.quick_hash IS NULL AND f.status = 'ok' AND f.size > 0 AND (f.sensitivity = 0 " +
+      "OR (f.sensitivity = 1 AND EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.state = 2))) " +
       `AND f.root_id IN (${live.map(() => '?').join(', ')}) ORDER BY f.id LIMIT ?`, [qh.cursor, ...live, limit]);
     // fewer rows than asked: this pass reached the end; the next call starts over from the first id
     const wrapped = rows.length < limit;
@@ -902,5 +1019,7 @@ export function createFs(o) {
 
   return { getRootHandle, getFile, listDir, isSnapshotLive, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings,
     listRoots, toRoot, rootRow, probe, startup, onFocus, idle, hold, close, reconcile, backfillQuickHashes,
-    scanning: () => [...scanning.entries()].map(([rootId, s]) => ({ rootId, found: s.found })) };
+    rootSkipSummary, scanPreview, settingsOf: (rootId) => rootSettings(rootRow(rootId)),
+    scanning: () => [...scanning.entries()].map(([rootId, s]) => ({ rootId, found: s.found, ...(s.tally ? { skipped: s.tally.skipped(),
+      byReason: Object.fromEntries(s.tally.byReason().map(({ reason, ...n }) => [reason, n])) } : {}) })) };
 }

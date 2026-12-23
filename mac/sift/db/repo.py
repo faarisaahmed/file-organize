@@ -114,6 +114,23 @@ def upsert_file(conn, rec: dict) -> int:
     return fid
 
 
+def insert_file(conn, rec: dict) -> tuple[int, dict]:
+    """upsert_file for a file the scan found for the first time: the same row, text row and derived values, written
+    with one INSERT each instead of a dozen statements (a big folder adds 100,000+ rows). Raises sqlite3.IntegrityError
+    when the path already has a row. -> (id, the row's columns)."""
+    rel = unicodedata.normalize("NFC", rec["rel_path"])
+    f = {k: rec[k] for k in _UPSERT_COLS if k in rec}
+    f.update(rel_path=rel, folder=_folder_of(rec["path"]), name_key=_naming.name_key(rec["name"]),
+             first_seen=rec.get("first_seen", _now()))
+    f.setdefault("ext", "")
+    out = _derive.derive(f, {}, {}, [], None, _tz)
+    f.update({k: out[k] for k in ("best_date", "has_text", "has_ocr", "has_speech", "cats", "junk_name", "smart_title")})
+    fid = int(conn.execute(f"INSERT INTO files({', '.join(f)}) VALUES ({_qs(len(f))})", list(f.values())).lastrowid)
+    conn.execute("INSERT INTO doc_text(file_id, name, path, title, labels) VALUES (?, ?, ?, ?, ?)",
+                 (fid, _ids.name_text(f["name"]), _ids.path_text(_rel_folder(rel)), out["doc_title"], out["doc_labels"]))
+    return fid, f
+
+
 def _name_doc(name: str, rel_path: str) -> dict:
     return {"name": _ids.name_text(name), "path": _ids.path_text(_rel_folder(rel_path))}
 

@@ -91,6 +91,11 @@ class Organizer:
         return self.read(lambda c: [dict(r) for r in c.execute(
             "SELECT id, kind, path, name, settings, volume_uuid FROM roots WHERE kind = 'path' AND path IS NOT NULL")])
 
+    def scan_skips(self, root_id: int, rel: str) -> Optional[bool]:
+        """Would the scan skip a file at root/rel (git-ignored, a build folder ...)? None: not known yet."""
+        f = getattr((getattr(self.state, "services", None) or {}).get("roots"), "skips_path", None)
+        return f(root_id, rel, False) if f is not None else None
+
     def file_rows(self, ids: list) -> dict[int, dict]:
         ids = [int(i) for i in ids if isinstance(i, int)]
         out: dict[int, dict] = {}

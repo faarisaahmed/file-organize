@@ -24,11 +24,13 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 from sift import constants, log, paths
+from sift.core import exclusions
 from sift.db import repo
 from sift.errors import E_CORRUPT, E_DATALESS, E_INTERNAL
 from sift.stages.base import FILES_WHITELIST, FileRow, Stage, StageResult
@@ -105,7 +107,7 @@ def enqueue(conn, file_id: int, prios: dict[str, int], env: Env, args: Optional[
                      (cost, sort_key, file_id, s))
 
 
-def hash_rule(conn, file_id: int, env: Env) -> int:
+def hash_rule(conn, file_id: int, env: Env, f: Optional[dict] = None) -> int:
     """§6.7: after an upsert that sets `size`, enqueue `hash` for the file and every same-size row that has no done
     hash task. Names-only rows are never read, so they are never hashed. Returns the number of rows enqueued.
 
@@ -115,7 +117,7 @@ def hash_rule(conn, file_id: int, env: Env) -> int:
     st = env.stages.get("hash")
     if st is None:
         return 0
-    f = conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
+    f = f or conn.execute("SELECT size, sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()
     if f is None or int(f["size"] or 0) <= 0 or f["sensitivity"] or f["status"] != "ok":
         return 0
     size = int(f["size"])
@@ -219,6 +221,42 @@ def _make_private(conn, file_id: int, keep_stage: str = "") -> None:
     drop_thumbs([file_id])
 
 
+def reread_included(conn, root_id: int, root_settings: dict, env: Env) -> int:
+    """Files the text stage left out as generated (or one long line) that an `include` glob names now: read them."""
+    ids = [int(r["id"]) for r in conn.execute(
+        "SELECT f.id, f.rel_path FROM tasks t JOIN files f ON f.id = t.file_id WHERE f.root_id = ? AND t.stage = 'text' "
+        "AND t.state = 4 AND t.error IN ('generated', 'longline')", (root_id,)).fetchall()
+        if exclusions.is_included(r["rel_path"], root_settings)]
+    for fid in ids:
+        enqueue(conn, fid, {"text": env.stages["text"].priority}, env, reset=True)
+    return len(ids)
+
+
+def generated_with_text(conn, root_id: int, root_settings: dict, after: int = 0, limit: int = 2000) -> tuple[list, int]:
+    """The other way round: files that have their text although they are generated (the stored text says so) and no
+    `include` glob names them. Looks at `limit` files with an id above `after` -> (ids, last id looked at, 0 = that was
+    all). Read only: a big folder takes a while."""
+    rows = conn.execute(
+        "SELECT f.id, f.rel_path, f.name, t.state, substr(d.content, 1, 65536) AS head FROM files f "
+        "JOIN tasks t ON t.file_id = f.id AND t.stage = 'text' JOIN doc_text d ON d.file_id = f.id "
+        "WHERE f.root_id = ? AND f.id > ? AND f.sensitivity = 0 AND f.status = 'ok' AND f.kind IN ('code', 'text', "
+        "'data') AND t.state IN (1, 2) ORDER BY f.id LIMIT ?", (root_id, after, limit))
+    ids, n, last = [], 0, 0
+    for r in rows:
+        n, last = n + 1, int(r["id"])
+        # a running text task may have been started with the old settings: its result must not count
+        if (r["state"] == RUNNING or exclusions.sniff_generated(r["name"], r["head"])) and \
+                not exclusions.is_included(r["rel_path"], root_settings):
+            ids.append(last)
+    return ids, last if n == limit else 0
+
+
+def reread_text(conn, ids: Iterable[int], env: Env) -> None:
+    for fid in ids:
+        if conn.execute("SELECT 1 FROM files WHERE id = ? AND sensitivity = 0", (fid,)).fetchone() is not None:
+            enqueue(conn, fid, {"text": env.stages["text"].priority}, env, reset=True)
+
+
 def _has_private_key(doc: Optional[dict]) -> bool:
     return bool(doc) and any(isinstance(v, str) and _PRIVATE_KEY.search(v) for v in doc.values())
 
@@ -263,6 +301,11 @@ def apply_result(conn, claim: dict, result: StageResult, env: Env) -> dict:
         conn.execute("UPDATE tasks SET state = 4, error = ?, producer = ?, version = ?, updated_at = ? "
                      "WHERE file_id = ? AND stage = ?", (str(result.skip)[:64], result.producer, version, now, fid,
                                                          stage_name))
+        if result.doc:                              # the text stage found a generated file: what it held before goes
+            for col, segs in (result.segments or {}).items():
+                repo.set_segments(conn, fid, col, segs or [], flags=False)
+            doc_changed = bool(repo.set_flags(conn, fid, repo.clean_doc(result.doc)))
+            _clear_file_error(conn, fid)
     else:
         upd = {k: v for k, v in (result.files or {}).items() if k in FILES_WHITELIST}
         if upd:
@@ -618,6 +661,33 @@ def content_changed(conn, file_id: int, env: Env) -> None:
     if "meta" in env.stages:
         enqueue(conn, file_id, {"meta": env.stages["meta"].priority}, env, reset=True)
     hash_rule(conn, file_id, env)
+
+
+def add_new_file(conn, rec: dict, env: Env, read: bool) -> int:
+    """A file the scan found for the first time: its row, and (when `read`: a plain file that is not names-only) the
+    `meta` task and the hash rule. The same result as repo.upsert_file + queue_new_file, in a few statements."""
+    try:
+        fid, f = repo.insert_file(conn, rec)
+    except sqlite3.IntegrityError:                  # the path has a row the scan did not load (trashed ...)
+        fid = repo.upsert_file(conn, rec)
+        if read:
+            queue_new_file(conn, fid, env)
+        return fid
+    if not read:
+        return fid
+    st = env.stages.get("meta")
+    if st is not None:
+        why = blocked_reason(st, env)
+        try:
+            cost = float(st.cost(FileRow.from_row({"id": fid, **f})))
+        except Exception:  # noqa: BLE001 - a plug-in bug must not break the writer
+            cost = 1.0
+        conn.execute("INSERT INTO tasks(file_id, stage, state, priority, version, cost, sort_key, error, updated_at) "
+                     "VALUES (?, 'meta', ?, ?, ?, ?, ?, ?, ?)",
+                     (fid, BLOCKED if why else QUEUED, int(st.priority), int(constants.get("stageVersions.meta", 1)), cost,
+                      -float(f["best_date"] or 0), why, time.time()))
+    hash_rule(conn, fid, env, f)
+    return fid
 
 
 def queue_new_file(conn, file_id: int, env: Env) -> None:

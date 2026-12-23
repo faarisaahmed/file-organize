@@ -1,6 +1,7 @@
 """Folder RPCs (docs/SPEC.md §6.2, §9.3). Owner: P02. Thin wrappers over `services['roots']`.
 
-pickFolders, droppedPaths, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings, listFolders, pickDestination.
+pickFolders, droppedPaths, addRoot, removeRoot, reconnectRoot, rescan, setRootSettings, listFolders, pickDestination,
+rootSkipSummary, scanPreview (docs/progress/CODEFOLDERS-MAC.md).
 """
 from __future__ import annotations
 
@@ -50,7 +51,8 @@ def rescan(ctx: Any, root_id: Any = None, opts: Optional[dict] = None) -> None:
         _int(root_id)
     if opts is not None and not isinstance(opts, dict):
         raise SiftError(E_BAD_REQUEST, "opts must be an object")
-    _svc(ctx).rescan(root_id, accept_missing=bool((opts or {}).get("acceptMissing")))
+    _svc(ctx).rescan(root_id, accept_missing=bool((opts or {}).get("acceptMissing")),
+                     accept_large=bool((opts or {}).get("acceptLarge")))
     return None
 
 
@@ -62,6 +64,14 @@ def list_folders(ctx: Any, root_id: Any, rel: Any = None) -> list:
     return _svc(ctx).list_folders(_int(root_id), rel)
 
 
+def root_skip_summary(ctx: Any, root_id: Any, opts: Optional[dict] = None) -> dict:
+    return _svc(ctx).skip_summary(_int(root_id), opts)
+
+
+def scan_preview(ctx: Any, root_id: Any) -> dict:
+    return _svc(ctx).preview(_int(root_id))
+
+
 def pick_destination(ctx: Any) -> Optional[dict]:
     from sift.shell import native
     p = native.pick_destination()
@@ -70,4 +80,5 @@ def pick_destination(ctx: Any) -> Optional[dict]:
 
 METHODS = {"pickFolders": pick_folders, "droppedPaths": dropped_paths, "addRoot": add_root,
            "removeRoot": remove_root, "reconnectRoot": reconnect_root, "rescan": rescan,
-           "setRootSettings": set_root_settings, "listFolders": list_folders, "pickDestination": pick_destination}
+           "setRootSettings": set_root_settings, "listFolders": list_folders, "pickDestination": pick_destination,
+           "rootSkipSummary": root_skip_summary, "scanPreview": scan_preview}

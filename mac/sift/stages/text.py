@@ -14,6 +14,9 @@ Time: the run gets a deadline (the stage budget, or what is left of ctx.deadline
 Limits.deadline; every system tool an extractor starts gets the remaining time as its limit, and the Spotlight
 fallback only runs when at least FALLBACK_MIN_S are left, so a slow file ends with the extractor's own E_TIMEOUT
 (or its partial result) instead of the worker being killed at the budget.
+Generated code (core.exclusions.sniff_generated: a generator's header, minified or data-table lines): empty text columns
+and skip='generated' | 'longline', so the file is found by name only, like a lockfile, unless the folder's `include`
+globs name it (ctx.settings['root.include'], from the scheduler).
 Private keys: extracted text containing '-----BEGIN' + 'PRIVATE KEY-----' is dropped (§7.7) and the result is
 skip='private' with empty text columns (SPEC-GAP: the writer turns that into files.sensitivity = 1).
 """
@@ -23,6 +26,7 @@ from typing import Any, Optional
 
 from sift import constants
 from sift import extractors as _registry
+from sift.core import exclusions
 from sift.errors import (E_CORRUPT, E_DATALESS, E_ENCRYPTED, E_IO, E_TIMEOUT, E_UNSUPPORTED_FORMAT, SiftError)
 from sift.extractors.base import Extracted, Limits
 from sift.formats import textutil as _tu
@@ -33,6 +37,7 @@ from sift.stages.meta import TEXT_STAGE_KINDS, cues_to_transcript
 PRODUCER = "sift-formats-text"
 PRIVATE_SKIP = "private"
 _DOCLIKE = {"document", "presentation", "spreadsheet", "ebook", "email"}
+SNIFF_CHARS = 65536
 FALLBACK_MIN_S = 3.0        # mdimport takes up to 2.5 s cold (spike): not worth starting with less time left
 _RETRY = {E_TIMEOUT: True, E_IO: True, E_DATALESS: False, E_ENCRYPTED: False, E_CORRUPT: False}
 _EXTRACTED_FIELDS = {"pages", "width", "height", "duration", "taken_at", "gps", "ctime", "camera", "audio_tags",
@@ -96,6 +101,11 @@ class TextStage(Stage):
             if ex.error == E_UNSUPPORTED_FORMAT:
                 return StageResult(skip=E_UNSUPPORTED_FORMAT, producer=_producer(ex))
             return _error(ex.error, f"{ex.method or 'extractor'} failed")
+        gen = exclusions.sniff_generated(f.name, (ex.text or "")[:SNIFF_CHARS])
+        if gen and not contains_private_key(ex.text) and not exclusions.is_included(
+                f.rel_path, {"include": (getattr(ctx, "settings", None) or {}).get("root.include")}):
+            return StageResult(skip=gen, doc={"content": "", "symbols": "", "meta": ""},
+                               segments={"content": [], "symbol": []}, producer=_producer(ex)).validate()
         return to_result(ex, det.ext, producer=_producer(ex))
 
 

@@ -470,6 +470,7 @@ export function startLeader({ port }) {
     const ctxFor = (file, task, signal, clock) => ({
       // §6.7 stage ctx, plus `limits` (constants.limits; read by stages/hash.js for hashMaxBytesWeb)
       getFile: () => fs.getFile(file), extract: clock && typeof extract.forTask === 'function' ? extract.forTask(clock) : extract, ml, host, settings: settingsCache, signal, limits: K.limits,
+      rootSettings: () => fs.settingsOf(file.root_id),
       modelUrl: (id) => (isModelReady(id) ? modelUrl(id) : null),
       // this run is the task's last try (a failure now is final): stages may then keep a partial result (ocr pages)
       lastAttempt: Number((task && task.attempts) || 0) + 1 >= Number((K.retry && K.retry.maxAttempts) ?? 3),
