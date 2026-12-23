@@ -71,7 +71,7 @@ so the page adds about 30 to 80. Before, the wait alone was 120 ms.
 | | Mac (engine) | Browser |
 | --- | --- | --- |
 | as you type, p95 under 50 ms | met without a filter: 31 (55 on harsh); with `is:duplicate` 66 | not met on the hardest library: 96 with messages |
-| submitted, p95 under 100 ms | met, except pages far down on harsh (206) | not met on the hardest library: 132 |
+| submitted, p95 under 100 ms | met on real (54 at most); on harsh 107 with `is:duplicate` and 206 for a later page | not met on the hardest library: 132 |
 | key to rows under 100 ms | about 60 to 110, added up from two measurements, not measured on a Mac | not met at 25k on that library |
 
 Machines: a busy Mac and a 4-core CI runner; nothing was measured on an idle one. What is left there is counting, ranking and sorting every
