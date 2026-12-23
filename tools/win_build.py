@@ -162,6 +162,15 @@ def check(exe: Path) -> None:
             raise SystemExit("the readers do not work in the sandbox")
 
 
+def file_list(d: Path) -> None:
+    """sift-files.txt: what an update may delete (packaging/win/Sift.iss)."""
+    app_id = (ROOT / "packaging/win/Sift.iss").read_text("utf-8").split("AppId={{", 1)[1].split("}", 1)[0]
+    names = sorted(str(f.relative_to(d)) for f in d.rglob("*") if f.is_file())
+    if not all(n.isascii() and ".." not in n for n in names):
+        raise SystemExit("a file name the installer would not delete")
+    (d / "sift-files.txt").write_text("\n".join([f"Sift {app_id}", *names, "sift-files.txt"]) + "\n", "ascii")
+
+
 def app() -> Path:
     import compileall
     from py_compile import PycInvalidationMode
@@ -180,6 +189,7 @@ def app() -> Path:
     for m in (MODEL, "clip-words"):
         shutil.copytree(ROOT / "models" / m, d / "models" / m)
     licences(d / "licenses")
+    file_list(d)
     sizes: dict = {}
     for f in d.rglob("*"):
         if f.is_file():

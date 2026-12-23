@@ -23,6 +23,7 @@ import os
 import plistlib
 import re
 import struct
+import sys
 import time
 from typing import Any, Optional
 
@@ -83,6 +84,9 @@ def exif_time(s: Any, offset: Any = None) -> Optional[float]:
             sign = 1 if om.group(1) == "+" else -1
             delta = sign * (int(om.group(2)) * 3600 + int(om.group(3)) * 60)
             return float(calendar.timegm((y, mo, d, h, mi, min(se, 59), 0, 0, 0)) - delta)
+        if sys.platform == "win32":                       # its mktime knows no year before 1970
+            from sift.win.localtime import timestamp
+            return timestamp(_dt.datetime(y, mo, d, h, mi, min(se, 59)))
         return float(time.mktime((y, mo, d, h, mi, min(se, 59), 0, 0, -1)))
     except (OverflowError, ValueError):
         return None

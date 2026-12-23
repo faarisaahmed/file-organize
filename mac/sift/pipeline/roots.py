@@ -755,6 +755,10 @@ class RootsService:
         if not job.full and not stats.stopped:
             if stats.rules_changed or stats.needs_full or self._projects_moved(rid, row["path"], job.dirs):
                 self._queue(_Job(rid, True))         # .gitignore, package.json ... changed: judge every folder again
+        if stats.state == "offline":
+            self._unwatch(rid)                       # watched again by the full pass that finds it back
+        elif not job.full and self._watch_lost(rid):
+            self._queue(_Job(rid, True))
         lib_changed = stats.changed + stats.moved + stats.back + stats.private + stats.touched
         self.scheduler.notifier.library(added=stats.added, changed=lib_changed, removed=stats.missing + stats.removed,
                                         ids=stats.ids)
@@ -844,6 +848,10 @@ class RootsService:
                 self._watcher.watch(rid, path)
         except Exception as e:  # noqa: BLE001
             _LOG.info("could not watch root %s: %s", rid, log.exc_summary(e))
+
+    def _watch_lost(self, rid: int) -> bool:
+        lost = getattr(self._watcher, "lost", None)
+        return lost is not None and bool(lost(rid))
 
     def _unwatch(self, rid: int) -> None:
         if self._watcher is not None:

@@ -131,6 +131,34 @@ def _n(p: Any) -> Any:
     return s
 
 
+def storable(name: str) -> str:
+    """NTFS takes half a surrogate pair in a name, a database does not: such a sign is shown as U+FFFD (`_decomposed` finds the file)."""
+    if name.isascii():
+        return name
+    return name.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+
+
+def _spelling(name: str) -> str:
+    return unicodedata.normalize("NFC", storable(name))
+
+
+def real(p: Any) -> str:
+    """The path as its names are spelled on the disk (what the shell needs); the same path when nothing is there."""
+    s = _os.fspath(p)
+    if s.isascii() or not s.startswith("/") or _os.path.lexists(path.native(s, long=True)):
+        return s
+    return _decomposed(s) or s
+
+
+def _new(p: Any) -> Any:
+    """A path that is about to exist: its folder as it is spelled on the disk."""
+    s = _os.fspath(p)
+    if not isinstance(s, str) or s.isascii() or not s.startswith("/"):
+        return _n(s)
+    folder, name = path.split(s)
+    return _n(path.join(real(folder), name))
+
+
 def _decomposed(p: Any) -> Optional[str]:
     """The real spelling of a path whose names are stored in another Unicode form, or None."""
     if not isinstance(p, str) or p.isascii() or not p.startswith("/"):
@@ -140,9 +168,9 @@ def _decomposed(p: Any) -> Optional[str]:
     for i, name in enumerate(parts[1:], 1):
         nxt = cur + "/" + name
         if not name.isascii() and not _os.path.lexists(path.native(nxt, long=True)):
-            want = unicodedata.normalize("NFC", name)
+            want = _spelling(name)
             try:
-                found = next((x for x in _os.listdir(path.native(cur, long=True)) if unicodedata.normalize("NFC", x) == want), None)
+                found = next((x for x in _os.listdir(path.native(cur, long=True)) if _spelling(x) == want), None)
             except OSError:
                 return None
             if found is None:
@@ -276,12 +304,12 @@ def listdir(p: Any = ".") -> list:
         names = broker.listdir(p)
         if names is not None:
             return names
-    return _call(_os.listdir, p)
+    return [storable(x) for x in _call(_os.listdir, p)]
 
 
 def access(p: Any, mode: int, **kw: Any) -> bool:
     try:
-        return _os.access(_n(p), mode)
+        return _os.access(_n(real(p)), mode)
     except OSError:
         return False
 
@@ -301,11 +329,11 @@ mkdir, rmdir, unlink, remove, utime, chmod, readlink, makedirs = (
 
 def rename(src: Any, dst: Any, **_kw: Any) -> None:
     """MoveFileEx without flags: never replaces, never copies to another volume (as renamex_np with RENAME_EXCL)."""
-    _call(lambda n: _os.rename(n, _n(dst)), src)
+    _call(lambda n: _os.rename(n, _new(dst)), src)
 
 
 def replace(src: Any, dst: Any, **_kw: Any) -> None:
-    _call(lambda n: _os.replace(n, _n(dst)), src)
+    _call(lambda n: _os.replace(n, _new(dst)), src)
 
 
 def symlink(src: Any, dst: Any, target_is_directory: bool = False, **_kw: Any) -> None:
@@ -346,7 +374,7 @@ def getpriority(which: int, pid: int) -> int:
 def pathconf(p: Any, name: Any) -> int:
     """Only asked for "is this folder case sensitive" (a per-folder switch on NTFS, normally off)."""
     try:
-        h = _handle(_n(p), 0x80, 0x02000000)                             # FILE_READ_ATTRIBUTES, BACKUP_SEMANTICS
+        h = _handle(_n(real(p)), 0x80, 0x02000000)                             # FILE_READ_ATTRIBUTES, BACKUP_SEMANTICS
     except OSError:
         return 0
     try:
@@ -364,7 +392,7 @@ class Entry:
     __slots__ = ("name", "_dir", "_st")
 
     def __init__(self, folder: str, name: str, st: Stat) -> None:
-        self.name, self._dir, self._st = name, folder, st
+        self.name, self._dir, self._st = storable(name), folder, st
 
     @property
     def path(self) -> str:

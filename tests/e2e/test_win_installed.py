@@ -58,12 +58,15 @@ def shot(name: str, pid: int = 0) -> None:
     gui("shot" if pid else "desktop", pid, str(OUT / f"{name}.png"), check=False)
 
 
-def install() -> float:
-    setup = next((ROOT / "setup").glob("Sift-Setup-*.exe"))
-    t0 = time.monotonic()
+def setup(*args: str, log: str = "install.log") -> int:
+    exe = next((ROOT / "setup").glob("Sift-Setup-*.exe"))
     OUT.mkdir(exist_ok=True)
-    r = subprocess.run([str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / 'install.log'}"], timeout=400)
-    assert r.returncode == 0
+    return subprocess.run([str(exe), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / log}", *args], timeout=400).returncode
+
+
+def install() -> float:
+    t0 = time.monotonic()
+    assert setup() == 0
     return round(time.monotonic() - t0, 1)
 
 
@@ -272,6 +275,84 @@ def test_without_webview2_it_works_in_the_browser():
             p.kill()
 
 
+def _windows(pid: int) -> list[int]:
+    """Sift's own window, hidden or not."""
+    import ctypes
+    from ctypes import wintypes as W
+    u, found = ctypes.WinDLL("user32"), []
+    text = ctypes.create_unicode_buffer(64)
+
+    def one(h: int, _l: int) -> bool:
+        n = W.DWORD()
+        u.GetWindowThreadProcessId(W.HWND(h), ctypes.byref(n))
+        u.GetWindowTextW(W.HWND(h), text, 64)
+        if n.value == pid and text.value == "Sift":
+            found.append(h)
+        return True
+    u.EnumWindows(ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)(one), 0)
+    return found
+
+
+def _send(h: int, msg: int, w: int = 0, l: int = 0, ms: int = 20000) -> tuple[bool, int]:   # noqa: E741
+    import ctypes
+    from ctypes import wintypes as W
+    u, res = ctypes.WinDLL("user32"), ctypes.c_size_t()
+    u.SendMessageTimeoutW.argtypes = [W.HWND, W.UINT, ctypes.c_size_t, ctypes.c_ssize_t, W.UINT, W.UINT, ctypes.POINTER(ctypes.c_size_t)]
+    return bool(u.SendMessageTimeoutW(h, msg, w, l, 0, ms, ctypes.byref(res))), res.value
+
+
+def _clean() -> bool:
+    c = sqlite3.connect(f"file:/{(DATA / 'index.sqlite3').as_posix()}?mode=ro", uri=True, timeout=5)
+    try:
+        return str(c.execute("SELECT value FROM settings WHERE key = 'session.clean'").fetchone()[0]) == "1"
+    finally:
+        c.close()
+
+
+def test_sift_never_holds_up_a_shutdown():
+    """While it reads files the X only hides the window; Windows' shutdown and sign-out (the messages Windows sends then) and Task
+    Manager's "End task" get their way at once, and Sift ends in order."""
+    import ctypes
+    u = ctypes.WinDLL("user32")
+    more = Path(os.environ["USERPROFILE"]) / "Documents/Library/many"
+    more.mkdir(parents=True, exist_ok=True)
+    for i in range(6000):
+        (more / f"note {i}.txt").write_text(f"note number {i} about the harbour\n" * 40)
+
+    def start() -> tuple[subprocess.Popen, int]:
+        p = _open()
+        gui("window", p.pid, seconds=60)
+        end = time.monotonic() + 90
+        while _waiting()[1] < 500:                                  # reading
+            assert time.monotonic() < end, _waiting()
+            time.sleep(0.2)
+        hwnd = _windows(p.pid)
+        assert len(hwnd) == 1, hwnd
+        return p, hwnd[0]
+    p, h = start()
+    try:
+        _send(h, 0x0112, 0xF060)                                    # WM_SYSCOMMAND SC_CLOSE: the X
+        time.sleep(1)
+        assert p.poll() is None and not u.IsWindowVisible(h) and _waiting()[1] > 100
+        assert _send(h, 0x0011) == (True, 1)                        # WM_QUERYENDSESSION: "may I?" - yes
+        _send(h, 0x0016, 0)                                         # WM_ENDSESSION: another program said no; Sift goes on
+        time.sleep(1)
+        assert p.poll() is None
+        assert _send(h, 0x0011) == (True, 1)
+        t0 = time.monotonic()
+        _send(h, 0x0016, 1)                                         # now it is meant
+        assert p.wait(15) == 0
+        print("ended", round(time.monotonic() - t0, 1), "s after the shutdown;", _waiting()[1], "tasks left for the next start")
+        assert _clean()
+        p, h = start()
+        u.PostMessageW(h, 0x0010, 0, 0)                             # WM_CLOSE without the X: Task Manager
+        assert p.wait(20) == 0 and _clean()
+    finally:
+        if p.poll() is None:
+            p.kill()
+        shutil.rmtree(more, ignore_errors=True)
+
+
 def test_uninstall_asks_a_running_sift_to_quit_and_keeps_the_data():
     p = _open()
     gui("window", p.pid, seconds=60)
@@ -282,6 +363,54 @@ def test_uninstall_asks_a_running_sift_to_quit_and_keeps_the_data():
         winreg.OpenKey(winreg.HKEY_CURRENT_USER, KEY)
     assert (DATA / "index.sqlite3").is_file() and (DATA / "journal.sqlite3").is_file()
     assert not (LOCAL / "Packages" / "sift.reader").exists()
+
+
+def _tree(d: Path) -> dict:
+    return {str(f.relative_to(d)): f.read_bytes() for f in d.rglob("*") if f.is_file()}
+
+
+def test_a_folder_with_other_files_is_left_alone():
+    """/DIR= is the one way to another folder. Somebody's own "models" there is not Sift's, whatever else the folder has."""
+    ai = LOCAL / "AI things"
+    for name, text in {"models/llama.gguf": "years of downloads", "licenses/README.txt": "mine", "ffmpeg/ffmpeg.exe": "my build"}.items():
+        (ai / name).parent.mkdir(parents=True, exist_ok=True)
+        (ai / name).write_text(text)
+    before = _tree(ai)
+    assert setup(f"/DIR={ai}", log="install-foreign.log") != 0
+    assert _tree(ai) == before
+    (ai / "Sift.exe").write_text("another program of that name")
+    before = _tree(ai)
+    assert setup(f"/DIR={ai}", log="install-foreign-2.log") != 0
+    assert _tree(ai) == before
+    with pytest.raises(OSError):
+        winreg.OpenKey(winreg.HKEY_CURRENT_USER, KEY)
+    shutil.rmtree(ai)
+
+
+def test_an_update_and_the_uninstall_delete_only_what_is_sifts():
+    own = LOCAL / "Tools" / "Search"
+    own.mkdir(parents=True)                                         # an empty folder is fine
+    assert setup(f"/DIR={own}", log="install-own.log") == 0
+    assert (own / "Sift.exe").is_file() and not APP.exists()
+    mine = {own / "models" / "llama.gguf": "years of downloads", own / "licenses" / "mine.txt": "x", own / "notes.txt": "y"}
+    for f, text in mine.items():
+        f.write_text(text)
+    stale = own / "_internal" / "stale.dll"                         # a file of the version before that the new one does not have
+    stale.write_text("old")
+    listed = own / "sift-files.txt"
+    listed.write_text(listed.read_text("ascii") + "_internal\\stale.dll\n..\\outside.txt\n", "ascii")
+    outside = own.parent / "outside.txt"
+    outside.write_text("z")
+    assert setup(log="update-own.log") == 0                         # an update finds the folder by itself
+    assert not APP.exists() and (own / "Sift.exe").is_file() and not stale.exists()
+    assert all(f.read_text() == text for f, text in mine.items()) and outside.exists()
+    subprocess.run([str(own / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={OUT / 'uninstall-own.log'}"], timeout=200)
+    end = time.monotonic() + 60
+    while (own / "unins000.exe").exists() and time.monotonic() < end:
+        time.sleep(0.5)
+    time.sleep(2)
+    assert sorted(_tree(own)) == sorted(str(f.relative_to(own)) for f in mine)
+    shutil.rmtree(own.parent)
 
 
 def test_install_again_and_delete_everything():

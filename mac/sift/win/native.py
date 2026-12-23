@@ -12,6 +12,8 @@ import stat
 from ctypes import wintypes as W
 from typing import Any, Optional
 
+from sift.errors import E_IO, E_NOT_FOUND, E_UNSUPPORTED, SiftError
+from sift.organize import winnames
 from sift.win import recycle, wos, wpath
 
 # what Windows runs, installs, mounts or imports on a double click (Office's own warnings cover macro documents)
@@ -60,23 +62,34 @@ def is_launch_risky(path: str, kind: Optional[str] = None) -> bool:
         return True
 
 
+def shell_path(path: str) -> str:
+    """The path for Windows' own programs: as it is spelled on the disk. They leave out a dot or a space at the end of a name
+    and would take another file, so such names are refused."""
+    s = wos.real(path)
+    if winnames.ends_badly(s):
+        raise SiftError(E_UNSUPPORTED, "Windows can't open a name that ends in a dot or a space. Rename it first.")
+    return wpath.native(s)
+
+
 def open_default(path: str, kind: Optional[str] = None) -> bool:
     if is_launch_risky(path, kind):
         reveal(path)
         return False
-    return (shell32.ShellExecuteW(None, "open", wpath.native(path), None, None, 1) or 0) > 32
+    return (shell32.ShellExecuteW(None, "open", shell_path(path), None, None, 1) or 0) > 32
 
 
 def reveal(path: str) -> None:
     """Open the folder in Explorer with the file selected."""
     ole32.CoInitializeEx(None, 2)
     try:
-        item = shell32.ILCreateFromPathW(wpath.native(path))
-        if item:
-            try:
-                shell32.SHOpenFolderAndSelectItems(item, 0, None, 0)
-            finally:
-                shell32.ILFree(item)
+        item = shell32.ILCreateFromPathW(shell_path(path))
+        if not item:
+            raise SiftError(E_NOT_FOUND, "Windows can't find this file.")
+        try:
+            if shell32.SHOpenFolderAndSelectItems(item, 0, None, 0) < 0:
+                raise SiftError(E_IO, "Explorer could not show this file.")
+        finally:
+            shell32.ILFree(item)
     finally:
         ole32.CoUninitialize()
 

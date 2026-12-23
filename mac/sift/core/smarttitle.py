@@ -7,6 +7,8 @@ import math
 import re
 from typing import Any, Optional
 
+from sift.core import dates as _dates
+
 JUNK_PATTERNS = [re.compile(p, re.I) for p in (
     r"^(?:IMG|DSC|DSCN|DSCF|PXL|MVIMG|VID|MOV|GOPR|DJI|P\d{3,})[_-]?\d{3,}",
     r"^(?:Screen ?Shot|Screenshot|Screen Recording) \d{4}-\d{2}-\d{2}",
@@ -78,14 +80,17 @@ def is_junk(name: str) -> bool:
     return any(p.search(stem) for p in JUNK_PATTERNS)
 
 
+_EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
+
+
 def local_dt(ts: float, tz: Optional[str] = None) -> dt.datetime:
     if tz:
         try:
             from zoneinfo import ZoneInfo
-            return dt.datetime.fromtimestamp(ts, ZoneInfo(tz))
+            return (_EPOCH + dt.timedelta(seconds=ts)).astimezone(ZoneInfo(tz))      # fromtimestamp: no year before 1970 on Windows
         except Exception:
             pass
-    return dt.datetime.fromtimestamp(ts)
+    return _dates._local(ts)
 
 
 def fmt_ymd(ts: float, tz: Optional[str] = None) -> str:

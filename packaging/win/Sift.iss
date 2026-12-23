@@ -16,7 +16,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 DisableProgramGroupPage=yes
-DisableDirPage=auto
+; no page to choose a folder; /DIR= still can (PrepareToInstall looks at it)
+DisableDirPage=yes
 UsePreviousAppDir=yes
 WizardStyle=modern dynamic
 SetupIconFile={#Root}\build\win\Sift.ico
@@ -32,13 +33,6 @@ ShowLanguageDialog=no
 [Files]
 Source: "{#Root}\build\win\dist\Sift\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-[InstallDelete]
-; an update leaves nothing of the old version behind
-Type: filesandordirs; Name: "{app}\_internal"
-Type: filesandordirs; Name: "{app}\ffmpeg"
-Type: filesandordirs; Name: "{app}\models"
-Type: filesandordirs; Name: "{app}\licenses"
-
 [Icons]
 Name: "{autoprograms}\Sift"; Filename: "{app}\Sift.exe"; AppUserModelID: "Sift.Sift"; Comment: "Find any file by what's in it"
 
@@ -49,6 +43,50 @@ Filename: "{app}\Sift.exe"; Description: "Open Sift"; Flags: nowait postinstall 
 WelcomeLabel2=This installs Sift for you only. No administrator password is needed.%n%nSift finds your files by what is in them. Everything stays on this PC.
 
 [Code]
+const
+  FileList = 'sift-files.txt';   // every file of the program, by tools/win_build.py; its first line says whose list it is
+
+var
+  Old: TArrayOfString;        // the list of the version that is there; empty: no Sift in this folder
+
+procedure ReadOld();
+begin
+  SetArrayLength(Old, 0);
+  if FileExists(ExpandConstant('{app}\Sift.exe')) and LoadStringsFromFile(ExpandConstant('{app}\') + FileList, Old) then
+    if (GetArrayLength(Old) = 0) or (Old[0] <> 'Sift 6F0B0E0C-6E5B-4E3F-9C57-7D1E5B1F2A61') then
+      SetArrayLength(Old, 0);
+end;
+
+function HasFiles(Dir: String): Boolean;
+var
+  F: TFindRec;
+begin
+  Result := False;
+  if FindFirst(AddBackslash(Dir) + '*', F) then
+    try
+      repeat
+        Result := (F.Name <> '.') and (F.Name <> '..');
+      until Result or not FindNext(F);
+    finally
+      FindClose(F);
+    end;
+end;
+
+// An update leaves nothing of the old version behind: exactly the files of its list go, never a folder with all that is in it.
+procedure CurStepChanged(Step: TSetupStep);
+var
+  I, N: Integer;
+begin
+  if Step <> ssInstall then
+    exit;
+  N := 0;
+  for I := 1 to GetArrayLength(Old) - 1 do
+    if (Old[I] <> '') and (Pos('..', Old[I]) = 0) and (Pos(':', Old[I]) = 0) and (Copy(Old[I], 1, 1) <> '\') then
+      if DeleteFile(ExpandConstant('{app}\') + Old[I]) then
+        N := N + 1;
+  Log('files of the old version removed: ' + IntToStr(N));
+end;
+
 function AskToQuit(): Boolean;
 var
   Code: Integer;
@@ -64,7 +102,11 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if not AskToQuit() then
+  ReadOld();
+  if (GetArrayLength(Old) = 0) and HasFiles(ExpandConstant('{app}')) and
+     (CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\Sift')) <> 0) then
+    Result := 'There are other files in ' + ExpandConstant('{app}') + '. Sift needs a folder of its own: start its setup with /DIR= and a new or empty folder.'
+  else if not AskToQuit() then
     Result := 'Sift is still running. Quit Sift, then try again.';
 end;
 

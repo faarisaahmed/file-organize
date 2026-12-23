@@ -4,7 +4,8 @@ every updated Windows 10.
 - The page is only ever the local one: other addresses are not opened, host names do not resolve, permissions are refused, and WebView2's
   own services (address checks, password and form saving, component updates) are off. The profile is private and deleted at the end.
 - Dropped files: a script posts them to the program, which learns their paths; the page never sees or supplies a path.
-- Closing while Sift is still reading files hides the window and leaves an icon next to the clock (open again, quit).
+- Closing while Sift is still reading files hides the window and leaves an icon next to the clock (open again, quit). Shutting down,
+  signing out and Task Manager are never held up.
 - Without WebView2: Sift opens in the default browser and a message says so.
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ from sift.win import native, wpath
 
 _LOG = log.get("window")
 MIN_SIZE = (760, 480)
+SHUTDOWN, TASK_MANAGER = "WindowsShutDown", "TaskManagerClosing"         # System.Windows.Forms.CloseReason
 APP_ID = "Sift.Sift"
 ORIGIN = "http://127.0.0.1:"
 ARGS = ("--disable-features=ElasticOverscroll,msSmartScreenProtection,AutofillServerCommunication,OptimizationHints,Translate,msEdgeShopping "
@@ -141,6 +143,34 @@ def _own_webview(dropped_js: str) -> None:
     ec.WebView2 = strict
 
 
+def _hear_why(state: Any, why: dict) -> None:
+    """pywebview's close events come without the reason: keep it in `why`, and end Sift inside Windows' last message about a
+    shutdown, because the process may be gone right after it."""
+    from webview.platforms.winforms import BrowserView  # type: ignore
+    form = BrowserView.BrowserForm
+    on_closing, on_close = form.on_closing, form.on_close
+
+    def closing(self: Any, sender: Any, args: Any) -> None:
+        why["reason"] = str(args.CloseReason)
+        on_closing(self, sender, args)
+
+    def closed(self: Any, *a: Any) -> None:
+        if why.get("reason") == SHUTDOWN:
+            state.quitting = True
+            state.shutdown()
+        on_close(self, *a)
+
+    form.on_closing, form.on_close = closing, closed
+
+
+def _answer(reason: str, quitting: bool, busy: Callable[[], bool]) -> str:
+    """What closing the window does: 'wait' (Windows asks whether it may shut down: yes, and the end comes with a second
+    message, or not at all when another program refuses), 'hide' (go on reading in the background) or 'end'."""
+    if reason == SHUTDOWN:
+        return "wait"
+    return "hide" if not quitting and reason != TASK_MANAGER and busy() else "end"
+
+
 class _Tray:
     """The icon next to the clock while the window is hidden. Used on the window's thread only."""
 
@@ -248,23 +278,27 @@ def run_window(url: str, state: Any) -> None:
             return False
 
     def closing(sender: Any = None) -> Optional[bool]:
-        if not getattr(state, "quitting", False) and busy():
+        does = _answer(why.get("reason", ""), getattr(state, "quitting", False), busy)
+        if does == "hide":
             window.native.Hide()
             tray.append(_Tray(window.native, show, request_quit))
             state.hidden_once = True
             return False
-        while tray:
-            tray.pop().close()
+        if does == "end":
+            while tray:
+                tray.pop().close()
         x, y, w, h = (int(v) for v in (window.x, window.y, window.width, window.height))
         if x > -30000 and w >= MIN_SIZE[0] // 2:        # not while minimised
             try:
                 state.settings.update({"ui.window": {"w": w, "h": h, "x": x, "y": y}})
             except Exception:  # noqa: BLE001
                 pass
-        state.quitting = True
-        state.shutdown()
+        if does == "end":
+            state.quitting = True
+            state.shutdown()
         return True
 
+    why: dict = {}
     window.events.closing += closing
     from sift.shell import signals
     signals.install(request_quit)
@@ -272,4 +306,5 @@ def run_window(url: str, state: Any) -> None:
     from webview.guilib import initialize  # type: ignore
     initialize("edgechromium")                          # start() does it again; the web view's class must be there before
     _own_webview(DROP_JS)
+    _hear_why(state, why)
     webview.start(gui="edgechromium", private_mode=True, debug=os.environ.get("SIFT_DEV") == "1")

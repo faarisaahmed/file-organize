@@ -71,6 +71,8 @@ class _Conn:
         faulthandler.cancel_dump_traceback_later()
         if msg and msg[0] == "err":
             note_error()
+        if msg and msg[0] in ("ok", "err"):
+            self._b.take([])                                        # done with the file: an idle reader keeps no folder and no drive busy
         self._c.send(msg)
 
     def _drain(self) -> Any:

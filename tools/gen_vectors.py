@@ -140,7 +140,8 @@ def query_cases() -> list[tuple[str, dict]]:
     # label / in
     qs += ["label:dog", "label:Dog", "label:whiteboard", "-label:dog", "in:Taxes", "in:~/Documents", "in:~",
            "in:/Users/u/Documents", "in:/Volumes/Archive", "in:Taxes/2023", 'in:"My Files"', "-in:Downloads",
-           "in:../etc", "in:C:\\Users\\u\\Documents", "in:d:/Work", 'in:"C:\\My Files\\"', "in:e:"]
+           "in:../etc", "in:C:\\Users\\u\\Documents", "in:d:/Work", 'in:"C:\\My Files\\"', "in:e:",
+           'in:"\\\\server\\share\\Team files\\"', "in:\\\\NAS\\photos", "in:\\\\nas"]
     # dates
     qs += ["date:2023-05", "date:last-week", "date:2023..2024-06", "date:7d", "date:today", "date:yesterday",
            "date:this-week", "date:this-month", "date:this-year", "date:last-month", "date:last-year", "date:2024",

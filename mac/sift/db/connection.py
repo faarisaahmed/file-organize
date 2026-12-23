@@ -9,6 +9,7 @@ import queue
 import sqlite3
 import threading
 from pathlib import Path
+from urllib.parse import quote
 from typing import Iterator
 
 from sift import paths
@@ -35,7 +36,7 @@ def dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
 
 def _uri_path(path: Path | str) -> str:
     p = Path(path).as_posix()
-    return "/" + p if p[1:2] == ":" else p              # Windows: file:/C:/Users/…
+    return quote("/" + p if p[1:2] == ":" else p, safe="/:")      # Windows: file:/C:/Users/…; a # or % in a folder is part of its name
 
 
 def apply_pragmas(conn: sqlite3.Connection, profile: str) -> None:

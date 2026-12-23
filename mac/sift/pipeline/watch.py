@@ -163,9 +163,19 @@ class DirtyDirWatcher:
         if old is not None:
             self._unschedule(old[1])
 
+    def _alive(self, w: object) -> bool:
+        alive = getattr(self._observer, "alive", None)     # Windows' ends with its drive; FSEvents does not tell
+        return alive is None or bool(alive(w))
+
     def watching(self) -> list[int]:
         with self._lock:
-            return sorted(self._watches)
+            return sorted(rid for rid, (_, w) in self._watches.items() if self._alive(w))
+
+    def lost(self, root_id: int) -> bool:
+        """The folder was watched and the system has stopped telling about it."""
+        with self._lock:
+            old = self._watches.get(root_id)
+        return old is not None and not self._alive(old[1])
 
     def mark(self, root_id: int, rel_dir: str, subtree: bool = False, root: Optional[str] = None) -> None:
         dirs = {rel_dir}

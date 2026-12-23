@@ -690,6 +690,23 @@ def add_new_file(conn, rec: dict, env: Env, read: bool) -> int:
     return fid
 
 
+def add_failed_file(conn, rec: dict, now: float) -> int:
+    """A new file whose row could not be made: it is listed by its name, with an error, instead of not at all."""
+    f = {k: rec.get(k) for k in ("root_id", "path", "name", "ext", "kind", "size", "mtime", "inode", "sensitivity", "first_seen")}
+    fid = repo.insert_plain(conn, {**f, "rel_path": rec["rel_path"]})
+    note_failed(conn, fid, now)
+    return fid
+
+
+def note_failed(conn, file_id: int, now: float) -> None:
+    """Sift could not write what it knows about this file: say so, the same way as for a file that cannot be read."""
+    conn.execute("INSERT INTO tasks(file_id, stage, state, priority, error, updated_at) VALUES (?, 'meta', ?, 0, ?, ?) "
+                 "ON CONFLICT(file_id, stage) DO UPDATE SET state = excluded.state, error = excluded.error, "
+                 "updated_at = excluded.updated_at", (file_id, FAILED, E_INTERNAL, now))
+    conn.execute("UPDATE files SET error = ? WHERE id = ?", (E_INTERNAL, file_id))
+    repo.add_activity(conn, "stage_failed", file_id, {"stage": "meta", "code": E_INTERNAL}, at=now)
+
+
 def queue_new_file(conn, file_id: int, env: Env) -> None:
     """The scan inserts rows and enqueues `meta` only (plus the hash rule); everything after follows rule 2."""
     f = conn.execute("SELECT sensitivity, status FROM files WHERE id = ?", (file_id,)).fetchone()

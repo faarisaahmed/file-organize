@@ -11,7 +11,7 @@ import stat
 import time
 from typing import Any
 
-from sift.errors import E_NOT_FOUND, E_OFFLINE, SiftError
+from sift.errors import E_IO, E_NOT_FOUND, E_OFFLINE, SiftError
 from sift.search import get_search
 from sift.search.service import check_id
 
@@ -56,7 +56,9 @@ def open_(ctx: Any, id: int) -> dict:
     if native.is_launch_risky(path, row.get("kind")):
         native.reveal(path)
         return {"opened": False, "revealed": True}
-    return {"opened": bool(native.open_default(path, row.get("kind"))), "revealed": False}
+    if not native.open_default(path, row.get("kind")):
+        raise SiftError(E_IO, "This file did not open. There may be no app for it on this computer.")
+    return {"opened": True, "revealed": False}
 
 
 def reveal(ctx: Any, id: int) -> None:

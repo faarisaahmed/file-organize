@@ -478,6 +478,8 @@ def _make_filter_unsafe(key: str, value: str, ctx: _Ctx, raw: str, span: tuple[i
         p = rawv.rstrip("/")
         if re.match(r"[A-Za-z]:(?:[\\/]|$)", p):       # a Windows path; the index has it as /C:/Users/…
             p = "/" + p[0].upper() + p[1:].replace("\\", "/").rstrip("/")
+        elif re.match(r"\\\\[^\\/?.]", p):             # a folder of another computer: /UNC/server/share
+            p = "/UNC/" + p[2:].replace("\\", "/").rstrip("/")
         if p.startswith("~"):
             if ctx.home is None:
                 ctx.warnings.append(f"'~' paths are not available here: '{rawv}'")

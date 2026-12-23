@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import time
 from functools import lru_cache
 from typing import Optional
 
@@ -17,13 +18,22 @@ def zone() -> Optional[dt.tzinfo]:
         return None
 
 
+EPOCH = dt.datetime(1970, 1, 1)
+
+
 def fromtimestamp(ts: float) -> dt.datetime:
     z = zone()
     if z is None:
-        return dt.datetime.fromtimestamp(ts)
-    return (dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(seconds=ts)).astimezone(z).replace(tzinfo=None)
+        try:
+            return dt.datetime.fromtimestamp(ts)
+        except OSError:
+            return EPOCH + dt.timedelta(seconds=ts - time.timezone)
+    return (EPOCH.replace(tzinfo=dt.timezone.utc) + dt.timedelta(seconds=ts)).astimezone(z).replace(tzinfo=None)
 
 
 def timestamp(d: dt.datetime) -> float:
     z = zone()
-    return float((d if z is None or d.tzinfo else d.replace(tzinfo=z)).timestamp())
+    try:
+        return float((d if z is None or d.tzinfo else d.replace(tzinfo=z)).timestamp())
+    except OSError:
+        return (d - EPOCH).total_seconds() + time.timezone

@@ -439,6 +439,8 @@ function makeFilterUnsafe(key, value, ctx, raw, span, tagValues) {
     let p = pyRStrip(rawv, '/');
     if (/^[A-Za-z]:(?:[\\/]|$)/.test(p)) {        // a Windows path; the index has it as /C:/Users/…
       p = `/${p[0].toUpperCase()}${pyRStrip(p.slice(1).replaceAll('\\', '/'), '/')}`;
+    } else if (/^\\\\[^\\/?.]/.test(p)) {              // a folder of another computer: /UNC/server/share
+      p = `/UNC/${pyRStrip(p.slice(2).replaceAll('\\', '/'), '/')}`;
     }
     if (p.startsWith('~')) {
       if (ctx.home === null || ctx.home === undefined) {

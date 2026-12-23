@@ -6,13 +6,15 @@ one event ("created": the watcher lists its whole tree). When Windows' buffer ov
 from __future__ import annotations
 
 import ctypes
+import threading
+import time
 from typing import Any, Optional
 
 from watchdog.events import DirCreatedEvent, FileCreatedEvent, FileDeletedEvent, FileModifiedEvent
 from watchdog.observers import winapi
 from watchdog.observers.api import BaseObserver, EventEmitter
 
-from sift.win import wos, wpath
+from sift.win import eject, wos, wpath
 
 # names of files and folders, attributes (online only or not), size, last write, creation; not "last access": reading is no change
 WHAT = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x40
@@ -33,14 +35,25 @@ def parse(raw: bytes, n: int) -> list[tuple[int, str]]:
 
 class Emitter(EventEmitter):
     _h: Any = None
+    _bell: Any = None
+    MIN_LIFE = 60.0                                                 # a drive that never tells anything is not asked again and again
 
     def on_thread_start(self) -> None:
-        self._h = winapi.get_directory_handle(wpath.native(self.watch.path, long=True))
+        self._since, self._gate = time.monotonic(), threading.Lock()
+        self._h = winapi.get_directory_handle(wpath.native(wos.real(self.watch.path), long=True))
+        self._bell = eject.on_remove(self._h, self._let_go)
 
-    def on_thread_stop(self) -> None:
-        h, self._h = self._h, None
+    def _let_go(self) -> None:
+        with self._gate:
+            h, self._h = self._h, None
         if h:
             winapi.close_directory_handle(h)
+
+    def on_thread_stop(self) -> None:
+        bell, self._bell = self._bell, None
+        self._let_go()
+        if bell is not None:
+            bell.close()
 
     def _read(self) -> Optional[list]:
         h = self._h
@@ -56,6 +69,9 @@ class Emitter(EventEmitter):
     def queue_events(self, timeout: float) -> None:
         events = self._read()
         if events is None:
+            # ended by Windows: drive or folder gone, or about to be ejected. One last event has the folder looked at again
+            if self.should_keep_running() and time.monotonic() - self._since >= self.MIN_LIFE:
+                self.queue_event(DirCreatedEvent(self.watch.path))
             self.stop()
             return
         top = self.watch.path.rstrip("/")
@@ -64,7 +80,7 @@ class Emitter(EventEmitter):
                 self.queue_event(DirCreatedEvent(self.watch.path))
                 continue
             action, name = ev
-            path = f"{top}/{name}".replace("\\", "/")
+            path = wos.storable(f"{top}/{name}".replace("\\", "/"))
             if "~" in name:                                         # a short name of an old program
                 try:
                     path = wpath.internal(wos.final_path(path))
@@ -81,3 +97,7 @@ class Emitter(EventEmitter):
 class Observer(BaseObserver):
     def __init__(self) -> None:
         super().__init__(Emitter)
+
+    def alive(self, watch: Any) -> bool:
+        e = self._emitter_for_watch.get(watch)
+        return e is not None and e.is_alive() and e._h is not None

@@ -4176,6 +4176,114 @@
    "out": {
     "chips": [
      {
+      "key": "in",
+      "label": "In Team files",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"\\\\server\\share\\Team files\\\"",
+      "span": [
+       0,
+       31
+      ],
+      "value": "\\\\server\\share\\Team files\\"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/server/share/Team files",
+     "/UNC/server/share/Team files/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"\\\\server\\share\\Team files\\\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In photos",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\\\\NAS\\photos",
+      "span": [
+       0,
+       15
+      ],
+      "value": "\\\\NAS\\photos"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/NAS/photos",
+     "/UNC/NAS/photos/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\\\\NAS\\photos"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In nas",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\\\\nas",
+      "span": [
+       0,
+       8
+      ],
+      "value": "\\\\nas"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/UNC/nas",
+     "/UNC/nas/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\\\\nas"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
       "key": "date",
       "label": "2023-05",
       "natural": false,

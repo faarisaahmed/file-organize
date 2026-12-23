@@ -114,8 +114,23 @@ def _check(hr: int, what: str) -> None:
         raise OSError(errno.EIO, f"Recycle Bin: {what} (0x{hr & 0xFFFFFFFF:08x})")
 
 
+def _same(a: Any, b: Any) -> bool:
+    """One file, before and after a move on its drive (a FAT drive gives it a new id)."""
+    return a.st_ino == b.st_ino or (a.st_size, a.st_mtime_ns, a.st_birthtime) == (b.st_size, b.st_mtime_ns, b.st_birthtime)
+
+
+def _checked(path: str, before: Any, place: str, taken: str) -> str:
+    """`place`, when that is the file that was meant. Another one goes back to where it was."""
+    if _same(before, wos.lstat(place)):
+        return place
+    rename(place, taken)
+    raise OSError(errno.EIO, "Recycle Bin: Windows took another file; it is back in its place")
+
+
 def to_bin(path: str) -> str:
     """Move one file to the Recycle Bin -> its place there. Raises OSError with the file untouched."""
+    from sift.win import native
+    path, target = wos.real(path), native.shell_path(path)
     before = wos.lstat(path)
     started = ole32.CoInitializeEx(None, 2) >= 0               # apartment threaded
     op, item = P(), P()
@@ -123,8 +138,11 @@ def to_bin(path: str) -> str:
     try:
         _check(ole32.CoCreateInstance(ctypes.byref(CLSID_FileOperation), None, 1, ctypes.byref(IID_IFileOperation),
                                       ctypes.byref(op)), "not available")
-        _check(shell32.SHCreateItemFromParsingName(wpath.native(path), None, ctypes.byref(IID_IShellItem),
+        _check(shell32.SHCreateItemFromParsingName(target, None, ctypes.byref(IID_IShellItem),
                                                    ctypes.byref(item)), "file not found")
+        taken = wpath.internal(_item_path(item.value or 0) or target)              # the file the shell means
+        if not _same(before, wos.lstat(taken)):
+            raise OSError(errno.EIO, "Recycle Bin: Windows means another file by this name")
         _check(_method(op, 5, W.DWORD)(FLAGS), "flags")
         _check(_method(op, 18, P, P)(item, sink.ptr), "queue")
         hr = _method(op, 21)()
@@ -138,7 +156,7 @@ def to_bin(path: str) -> str:
         if started:
             ole32.CoUninitialize()
     if sink.result and wpath.lexists(wpath.internal(sink.result)):
-        return wpath.internal(sink.result)
+        return _checked(path, before, wpath.internal(sink.result), taken)
     if wpath.lexists(path):
         raise OSError(errno.EIO, "Recycle Bin: the file was not moved")
     for d in dirs(path):                                       # moved, but the shell did not say where

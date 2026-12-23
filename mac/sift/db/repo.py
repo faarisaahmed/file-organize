@@ -131,6 +131,16 @@ def insert_file(conn, rec: dict) -> tuple[int, dict]:
     return fid, f
 
 
+def insert_plain(conn, rec: dict) -> int:
+    """A files row and its name in the index, without any derived value (sift.pipeline.apply.add_failed_file)."""
+    rel = unicodedata.normalize("NFC", rec["rel_path"])
+    f = {**rec, "rel_path": rel, "folder": _folder_of(rec["path"]), "name_key": _naming.name_key(rec["name"]), "best_date": rec["mtime"]}
+    fid = int(conn.execute(f"INSERT INTO files({', '.join(f)}) VALUES ({_qs(len(f))})", list(f.values())).lastrowid)
+    doc = _name_doc(rec["name"], rel)
+    conn.execute("INSERT INTO doc_text(file_id, name, path) VALUES (?, ?, ?)", (fid, doc["name"], doc["path"]))
+    return fid
+
+
 def _name_doc(name: str, rel_path: str) -> dict:
     return {"name": _ids.name_text(name), "path": _ids.path_text(_rel_folder(rel_path))}
 
