@@ -38,6 +38,18 @@ The pictures show the browser app reading the project's generated test files (wi
 and a few public-domain (CC0) photos. The CI workflow's `screenshots` job takes them. See also
 [Home](docs/screenshots/home.webp).
 
+## Use it on Windows
+
+Sift runs on Windows in Chrome or Edge, with nothing to install: open https://faarisaahmed.github.io/file-organize/app/ and
+choose a folder. To give it its own window and a place in the Start menu, open Settings > About and press **Install Sift**.
+
+- Browsers don't open all of Documents, Desktop or Downloads: pick a folder inside them. Pictures, Music, Videos and OneDrive
+  open as they are.
+- OneDrive folders start with file names only. Reading inside them downloads files that are only online, so Sift asks first.
+- When Sift moves or renames a file on Windows, the browser sets its modified date to today and marks it as downloaded from the
+  internet. Undo does not bring the old date back.
+- Trashed files go to a `_Sift Trash` folder inside your folder, not to the Recycle Bin.
+
 ## Install and run the Mac app
 
 You need:

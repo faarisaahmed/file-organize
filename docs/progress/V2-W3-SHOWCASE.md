@@ -25,23 +25,25 @@ Brief: docs/V2-PLAN.md §4.1 (B2-B4), §11.4 W3-SHOWCASE, §12.
   order (the primary button is on the right, on top on phones); the audit is unchanged.
 - 51164623262 (436b9e0; browsers on Linux, pictures on a Mac): lint, unit-js, build, network-audit (with the CSP audit), web-e2e and
   screenshots green, no failed scene, console error, foreign request or sideways scrolling at 390 and 768 px. `web` was red in the
-  first attempt (`speech.spec.mjs` "only whisper-tiny.en", W3-SPEECH) and green in the second. The pictures in the repository come from it.
-- mac-e2e is green in the second attempt of 51164623262. unit-py has no result yet (no free Mac); no Python file changed here. `tests/audit` in Python passes locally.
+  first attempt (`speech.spec.mjs` "only whisper-tiny.en", W3-SPEECH) and green in the second.
+- mac-e2e is green in the second attempt of 51164623262. unit-py got no Mac there; see 51212565774. `tests/audit` in Python passes locally.
 - Mac runners were scarce: several tries were dropped by GitHub before one started.
 
 - All pictures up to 51164623262 showed the old app icon (4b812b4 changed it).
 - 51200556802 (5ee7aed, every set): the pictures with the new icon. Its one error was this package's own check ("rental contract"
   ends in closest matches while the broken test files are there); that check now holds only for `sets=landing,final`. Set
   `landing`: no failed scene, no foreign request, 0 px sideways scroll.
-- 51211258149 (3e8a5fb, `landing,final`): the clean README set (no broken files, "rental contract" as a real hit, no mountain photo). GitHub had
-  no free Mac and dropped it; to redo: `gh run rerun 51211258149 --failed`, then `make_images.py`. Still old: `meaning-search.webp`, `home.webp`.
-- Code: 51200015900 (7e82a67) has unit-py, mac-e2e, lint, unit-js, build, network-audit (with the CSP audit) and web-e2e green. `web` is
-  red there on model specs of `tests/web/ml`, and in 51204059960 (bd1bd9a) only on `speech.spec.mjs:754` (W3-SPEECH). All seven
-  `v2-demo` specs are green in both.
-- Live audit: red in 51180539254 and 51191433114 (service worker, before cc15afd was deployed); green in 51199153603 after the
-  deploy of c73bdce. The pictures of this note need one more deploy.
+- 51220078025 (528ca52, `landing,final`): **all pictures in the repository come from it.** New icon, no broken files, "rental
+  contract" and "dalmatian by the sea" as real hits. No failed scene, console error or foreign request; 0 px sideways scroll.
+  GitHub dropped three tries before it (no free Mac).
+- 51212565774 (9b9e635, the last commit with code): unit-py, mac-e2e, lint, unit-js, build, network-audit (with the CSP audit), web
+  and web-e2e are green. Its screenshots job got no Mac; 51220078025 stands in for it. In 51213013938 (same commit) `web` is red
+  on `speech.spec.mjs:754` only, a spec that fails now and then (W3-SPEECH).
+- Live audit: red in 51180539254 and 51191433114 (service worker, before cc15afd was deployed); green in 51199153603 and, after the
+  deploy of cfd2451, in 51216073336. The final pictures need one more deploy.
 
 ## Decisions
+- The Windows texts of plan §11 are in the README ("Use it on Windows") and on the landing page, under the comparison.
 - The rename sheet says "Rename N files" in the sample library too; the list carries the note "Sample library: only this list
   changes" and History says "Rename N sample files". The brief had "sample" in the sheet's title; the title belongs to
   `views/organize.js`, which is shared with the real library.
