@@ -135,37 +135,39 @@ def _diskpart(tmp_path, *lines: str) -> str:
     return r.stdout
 
 
+def _make(tmp_path, vhd, letter: str) -> None:
+    _diskpart(tmp_path, f'create vdisk file="{vhd}" maximum=64 type=expandable', f'select vdisk file="{vhd}"', "attach vdisk",
+              "create partition primary", "format fs=ntfs quick label=Stick", f"assign letter={letter}")
+
+
 @pytest.fixture
 def drive(tmp_path):
     """A real drive of its own (a virtual disk) that can be ejected: (letter, its device id, attach again)."""
     if not ctypes.WinDLL("shell32").IsUserAnAdmin():
         pytest.skip("needs an administrator")
-    letter, vhd = "S", tmp_path / "stick.vhdx"
-    _diskpart(tmp_path, f'create vdisk file="{vhd}" maximum=64 type=expandable', f'select vdisk file="{vhd}"', "attach vdisk",
-              "create partition primary", "format fs=ntfs quick label=Stick", f"assign letter={letter}")
+    letter, made = "S", [tmp_path / "stick.vhdx"]
+    _make(tmp_path, made[0], letter)
     dev = _ps("(Get-CimInstance Win32_DiskDrive | ? Model -match 'Virtual Disk' | select -Last 1).PNPDeviceID")
     print("device:", dev)
 
     def again() -> None:
-        end = time.monotonic() + 60
-        while True:                                                                   # Windows takes a moment to let go of the disk's file
-            try:
-                _diskpart(tmp_path, f'select vdisk file="{vhd}"', "attach vdisk")
-                break
-            except AssertionError:
-                if time.monotonic() > end:
-                    raise
-                time.sleep(1)
+        """The drive is back under its letter: found by looking for new devices, or else a second disk stands in for it."""
+        subprocess.run(["pnputil", "/scan-devices"], capture_output=True, timeout=120)
+        end = time.monotonic() + 10
         while not os.path.isdir(f"{letter}:\\") and time.monotonic() < end:
             time.sleep(0.2)
+        same = os.path.isdir(f"{letter}:\\")
+        print("the same disk is back:", same)
+        if not same:
+            made.append(tmp_path / "stick2.vhdx")
+            _make(tmp_path, made[-1], letter)
+        os.makedirs(f"{letter}:\\Library", exist_ok=True)
     yield letter, dev, again
-    subprocess.run(["diskpart", "/s", str(_file(tmp_path, f'select vdisk file="{vhd}"', "detach vdisk"))], capture_output=True, timeout=120)
-
-
-def _file(tmp_path, *lines: str):
-    s = tmp_path / "off.txt"
-    s.write_text("\n".join(lines) + "\n")
-    return s
+    for vhd in made:
+        try:
+            _diskpart(tmp_path, f'select vdisk file="{vhd}"', "detach vdisk")
+        except AssertionError:                                                        # it is off already
+            pass
 
 
 def eject(dev: str) -> tuple[int, int, str]:
