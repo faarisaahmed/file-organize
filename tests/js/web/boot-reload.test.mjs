@@ -32,17 +32,23 @@ test('a first install reloads once; a page that never becomes isolated is not re
   session.clear();
   assert.equal(await load({ controlled: false, isolated: false }), true);
   for (let i = 0; i < 3; i++) assert.equal(await load({ controlled: true, isolated: false }), false);
-  assert.equal(await load({ controlled: false, isolated: false }), false);
 });
 
-test('after "delete everything" (Edge 159): one more page through the old worker does not use up the reload of the new install', async () => {
+test('after "delete everything" (Chrome and Edge 159): a guard this page still sees does not cost the reload of the new install', async () => {
   session.clear();
-  assert.equal(await load({ controlled: true, isolated: false }), true);       // the old worker's last page
-  assert.equal(await load({ controlled: false, isolated: false }), true);      // the new worker is there: reload into the isolated app
-  assert.equal(await load({ controlled: true, isolated: true }), false);
-  assert.equal(session.size, 0);                                               // isolated: the guard is forgotten
-  // and when isolation never comes, both kinds are used up
-  assert.equal(await load({ controlled: true, isolated: false }), true);
   assert.equal(await load({ controlled: false, isolated: false }), true);
-  for (let i = 0; i < 3; i++) for (const controlled of [true, false]) assert.equal(await load({ controlled, isolated: false }), false);
+  assert.equal(session.size, 1);                                               // the wipe removed the guard in the other process, not here
+  assert.equal(await load({ controlled: false, isolated: false }), true);
+  assert.equal(await load({ controlled: true, isolated: true }), false);
+  assert.equal(session.size, 0);
+});
+
+test('no reload loop, also when the service worker is lost again after every install', async () => {
+  session.clear();
+  let n = 0;
+  for (let i = 0; i < 8; i++) if (await load({ controlled: false, isolated: false })) n++;
+  assert.equal(n, 3);
+  session.clear();
+  assert.equal(await load({ controlled: true, isolated: false }), true);
+  assert.equal(await load({ controlled: true, isolated: false }), false);
 });

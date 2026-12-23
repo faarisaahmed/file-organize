@@ -13,7 +13,12 @@ test.describe.configure({ timeout: 6 * 60000 });
 
 let srv; let tmp;
 test.beforeAll(async () => { srv = await startServer(); tmp = tempDir('sift-desk-'); });
-test.afterAll(async () => { if (srv) await srv.close(); fs.rmSync(LONG + tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); });
+test.afterAll(async () => {
+  if (srv) await srv.close();
+  try { fs.rmSync(LONG + tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { console.log(`left behind: ${e.message}`); }
+});
+// closing a window of the test build of Chromium after its folder dialog can hang for good: the checks are done by then
+const close = (context) => Promise.race([context.close().catch(() => {}), new Promise((r) => setTimeout(r, 20000))]);
 
 const launch = (name) => chromium.launchPersistentContext(path.join(tmp, name), { channel: FULL, headless: false, viewport: { width: 1000, height: 600 } });
 /** desktop.ps1 at the same time as the page waits for it. */
@@ -43,7 +48,7 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     if (pick.code) { desktopShot('dialog-failed'); console.log(powershell('desktop.ps1', ['buttons']).out); }
     expect(pick.code, pick.out).toBe(0);
     // Chrome and Edge may ask once more before the page can read the folder
-    const read = desktop('press', '^(View files|Allow)$', '-Seconds', '4');
+    const read = desktop('press', '^(View files|Allow)$', '-Seconds', '40');
     await expect.poll(() => relPaths(page), { timeout: 60000 }).toEqual(['letter.txt']);
     console.log(`reading: ${(await read).out}`);
     const [root] = await page.evaluate(async () => (await __sift.engine.status()).roots);
@@ -77,7 +82,7 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     await page.evaluate(async () => { const a = await import(new URL('ui/actions.js', document.baseURI).href); a.undoLast(); });
     await page.locator('.sheet [data-primary]').click();
     await expect.poll(() => tree(dir), { timeout: 30000 }).toEqual({ 'letter.txt': 'Dear harbour master' });
-  } finally { await context.close().catch(() => {}); }
+  } finally { await close(context); }
 });
 
 test('installed: offered in About, and its own window with the title bar in the colour of Sift', async () => {
@@ -102,10 +107,11 @@ test('installed: offered in About, and its own window with the title bar in the 
     };
     await expect.poll(async () => Boolean(await standalone()), { timeout: 30000 }).toBe(true);
     const app = await standalone();
-    await app.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready, null, { timeout: 60000 });
+    await app.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready, null, { timeout: 60000 })
+      .catch(async (e) => { desktopShot('desktop-installed-late'); console.log(`installed window: ${await app.evaluate(() => `${document.body.innerText.slice(0, 400)} | ${crossOriginIsolated} ${Boolean(navigator.serviceWorker.controller)} ${sessionStorage.getItem('sift.coiReload')}`).catch(String)}`); throw e; });
     desktopShot('desktop-installed');
     await app.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: { section: 'about' } }));
     await expect(app.locator('.settings-sheet')).toContainText('Sift runs in its own window.');
     await expect(app.locator('[data-act="install"]')).toHaveCount(0);
-  } finally { await context.close().catch(() => {}); }
+  } finally { await close(context); }
 });

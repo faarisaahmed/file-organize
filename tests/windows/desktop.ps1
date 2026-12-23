@@ -29,8 +29,13 @@ switch ($Action) {
       foreach ($b in Buttons) {
         if ($b.Current.IsEnabled -and $b.Current.Name -match $Arg) {
           $name = $b.Current.Name
-          $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-          "pressed: $name"; exit 0
+          # a question that has just appeared ignores clicks for a moment: press until it is gone
+          for ($n = 1; $n -le 6; $n++) {
+            try { $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { break }
+            Start-Sleep -Milliseconds 1200
+            if (-not (Buttons | Where-Object { $_.Current.Name -eq $name })) { break }
+          }
+          "pressed: $name ($n)"; exit 0
         }
       }
       Start-Sleep -Milliseconds 400

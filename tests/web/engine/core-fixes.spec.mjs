@@ -159,7 +159,7 @@ test('scheduler claims and counts only tasks of available files (status ok, root
   // the folder gets its permission back: its task runs; then nothing is left queued
   db.run("UPDATE roots SET state = 'ok' WHERE id = ?", [perm]);
   scheduler.wake(0);
-  await until(() => ran.length === 3);
+  await until(() => ran.length === 3 && db.value('SELECT count(*) FROM tasks WHERE state <> 2 AND file_id IN (SELECT id FROM files WHERE status = ?)', ['ok']) === 0);
   scheduler.changed();
   const end = scheduler.status();
   expect(end.stages.meta).toMatchObject({ queued: 0, running: 0, blocked: 0 });
