@@ -95,7 +95,7 @@ test('every engine method is async except on() (§6.2): HttpEngine, WebEngine, F
 // ------------------------------------------------------------------ v2 contract additions (docs/V2-PLAN.md §7.1, W1-CORE)
 const V2_SETTINGS = {
   'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto',
-  'ui.sidebarCollapsed': [], 'organize.rules': [],
+  'ui.sidebarCollapsed': [], 'ui.sidebarHidden': [], 'organize.rules': [],
 };
 
 test('v2 capability flags: appended in order, both false on the Mac', () => {
@@ -133,6 +133,7 @@ test('v2 settings validators (browser)', async () => {
     { 'search.recent': [] }, { 'search.recent': Array.from({ length: 20 }, (_, i) => `q${i}`) },
     { 'search.rememberRecent': false }, { 'search.meaning': false }, { 'saved.seenAt': { 1: 1797700000, 12: 0.5 } },
     { 'ui.sidebar': 'hidden' }, { 'ui.sidebar': 'shown' }, { 'ui.sidebarCollapsed': ['tags', 'saved'] },
+    { 'ui.sidebarHidden': ['place:music', `folder:/${'x'.repeat(4000)}`] },
   ];
   for (const p of ok) assert.deepEqual(validateSettings(p), p);
   const bad = [
@@ -140,13 +141,14 @@ test('v2 settings validators (browser)', async () => {
     { 'search.recent': [1] }, { 'search.meaning': 1 }, { 'search.rememberRecent': null }, { 'saved.seenAt': [] },
     { 'saved.seenAt': { x: 1 } }, { 'saved.seenAt': { 1: -1 } }, { 'saved.seenAt': { 1: true } }, { 'saved.seenAt': null },
     { 'ui.sidebar': 'auto ' }, { 'ui.sidebar': null }, { 'ui.sidebarCollapsed': [''] }, { 'ui.sidebarCollapsed': {} },
+    { 'ui.sidebarHidden': [''] }, { 'ui.sidebarHidden': 'place:music' }, { 'ui.sidebarHidden': [1] },
   ];
   for (const p of bad) assert.throws(() => validateSettings(p), (e) => e.code === 'E_BAD_REQUEST', JSON.stringify(p));
 });
 
 test('search.recent and saved.seenAt are never exported', async () => {
   const S = await import('../../../site/app/engine/web/storage.js');
-  assert.deepEqual([...C.NEVER_EXPORT_SETTINGS], ['search.recent', 'saved.seenAt', 'organize.rules']);
+  assert.deepEqual([...C.NEVER_EXPORT_SETTINGS], ['search.recent', 'saved.seenAt', 'ui.sidebarHidden', 'organize.rules']);
   for (const k of C.NEVER_EXPORT_SETTINGS) {
     assert.ok(!S.EXPORT_SETTINGS.includes(k), k);
     assert.ok(!pyList('mac/sift/search/userdata.py', 'EXPORT_SETTINGS').includes(k), k);

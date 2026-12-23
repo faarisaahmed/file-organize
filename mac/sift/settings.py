@@ -63,10 +63,11 @@ DEFAULTS: dict[str, Any] = {
     "saved.seenAt": {},                          # saved search id (string) -> epoch s the user last opened it
     "ui.sidebar": "auto",
     "ui.sidebarCollapsed": [],                   # sidebar section ids the user folded
+    "ui.sidebarHidden": [],                      # folders the user took out of the sidebar (ui/views/folders/_places.js)
     "organize.rules": [],                        # auto-sort rules (core/folders.py); they name folders by id: never exported
 }
 # local history and what only means something on this device: never written into exportUserData documents
-NEVER_EXPORT = ("search.recent", "saved.seenAt", "organize.rules")
+NEVER_EXPORT = ("search.recent", "saved.seenAt", "ui.sidebarHidden", "organize.rules")
 RECENT_MAX = 20
 BOOT_KEYS = ("ui.window", "log.level")
 INTERNAL_KEYS = ("import.pending", "schema.fts_tokenizer_version", "session.clean")
@@ -113,6 +114,7 @@ VALIDATORS: dict[str, Callable[[Any], bool]] = {
     "saved.seenAt": _seen_at,
     "ui.sidebar": lambda v: v in ("auto", "shown", "hidden"),
     "ui.sidebarCollapsed": lambda v: _str_list(v, 50, 64),
+    "ui.sidebarHidden": lambda v: _str_list(v, 200, 4200),       # some are paths
     "organize.rules": folders.valid_rules,
 }
 assert set(VALIDATORS) == set(DEFAULTS)

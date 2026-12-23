@@ -1657,7 +1657,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 
 | Method | Kind | Args | Returns | Notes / capability |
 |---|---|---|---|---|
-| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}}` | cached as `engine.info`; `limits.maxFiles` is `null` on the Mac (no cap) |
+| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}, places?}` | cached as `engine.info`; `places` (Mac and Windows program): `[{id, name, path}]` of Desktop, Documents, Downloads, Pictures, Movies or Videos, Music, worked out without opening them; `limits.maxFiles` is `null` on the Mac (no cap) |
 | `status()` | rpc | | `{queue:QueueStatus, roots:Root[], models:ModelState[], notices:Notice[], settings:object, storage?:{persisted, usage, quota}}` | |
 | `pickFolders()` | rpc | | `RootSource[]` (`[]` if cancelled) | must be called inside a click (browser user activation; WebEngine runs the picker in the page). Mac: native multi-select dialog |
 | `droppedPaths()` | rpc | | `RootSource[]` | Mac only: after a drop on the window the page calls it with no args; the server reads pywebview's `_dnd_state` (§9.6) |
@@ -1680,7 +1680,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `pageUrl(id, page, opts?)` | page | `{width=1200}` | `string|null` | `pdfPageRender`; Mac `/page/<id>/<n>?w=<px>` |
 | `releaseUrl(url)` | page | | `void` | revokes blob URLs (no-op on Mac) |
 | `open(id)` | rpc | | `{opened:boolean, revealed:boolean, downloaded?:boolean}` | Mac: risky types are revealed instead (§9.7); browser: "Open copy" rules (§3.13) run in the page |
-| `reveal(id)` | rpc | | `void` | `revealInFileManager` |
+| `reveal(id)` | rpc | `id`: a file, or `{rootId, rel}` for a folder (an added folder or one inside it) | `void` | `revealInFileManager` |
 | `quickLook(id)` | rpc | | `void` | `quickLook` |
 | `markOpened(id)` | rpc | | `void` | sets `last_opened` |
 | `prioritize(ids, opts?)` | rpc | `{include?:string[]}` | `void` | P0 for all pending stages of these files; `include` (e.g. `['video']`) also enqueues those stages at P0 ignoring duration limits (§7.1); the task args this writes are Mac `{forced:true}`, browser `{force:true}` (stages accept both, §6.7) |
@@ -2173,7 +2173,7 @@ them for `marks` and segments. Vectors include astral characters (emoji, CJK ext
 #### 6.10.2 Settings keys (`DEFAULTS`; same keys both engines; unknown keys rejected)
 
 > **v2.** New keys: `search.recent` (at most 20, `[]`), `search.rememberRecent` (true), `search.meaning` (true), `saved.seenAt`
-> (`{}`), `ui.sidebar` (`auto`, `shown`, `hidden`), `ui.sidebarCollapsed` (`[]`). `ui.sort` takes the four `SORT_VALUES`.
+> (`{}`), `ui.sidebar` (`auto`, `shown`, `hidden`), `ui.sidebarCollapsed` (`[]`), `ui.sidebarHidden` (`[]`: folders taken out of the sidebar, never exported). `ui.sort` takes the four `SORT_VALUES`.
 > `search.recent` and `saved.seenAt` are never exported.
 
 | Key | Default | Engines |

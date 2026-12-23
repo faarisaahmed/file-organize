@@ -328,3 +328,17 @@ def test_standard_folders_are_where_windows_says():
         assert got.startswith("/") and ":" in got and os.path.isdir(wpath.native(got)), (name, got)
         assert wpath.expanduser(f"~/{name}/sub/a.txt") == got + "/sub/a.txt"
     assert places.known_folder("Documents")
+
+
+def test_the_standard_folders_come_from_windows_and_are_not_opened(monkeypatch):
+    """The sidebar's Desktop, Documents … Videos (rpc/system.py places)."""
+    from sift.rpc import system
+    opened = []
+    for name in ("listdir", "scandir", "open"):
+        monkeypatch.setattr(wos, name, lambda *a, _n=name, **k: opened.append((_n, a)))
+    got = system.places()
+    monkeypatch.undo()
+    assert opened == []
+    assert [p["name"] for p in got] == ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music"]
+    for p in got:
+        assert p["path"] == wos.path.expanduser(f"~/{p['name']}") and p["path"].startswith("/"), p

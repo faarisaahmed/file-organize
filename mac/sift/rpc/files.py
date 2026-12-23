@@ -2,7 +2,8 @@
 
 getFile/getText read through `services['search']` (core.search_flow.run_get_text: raw text, never HTML, with
 code-point `marks`). open/reveal/quickLook act on the path stored in the index for an integer id (never a path
-from the page) through sift.shell.native; risky types are revealed in Finder instead of opened (§9.7).
+from the page; reveal also takes {rootId, rel}, a folder of an added folder) through sift.shell.native; risky types are
+revealed in Finder instead of opened (§9.7).
 """
 from __future__ import annotations
 
@@ -61,8 +62,23 @@ def open_(ctx: Any, id: int) -> dict:
     return {"opened": True, "revealed": False}
 
 
-def reveal(ctx: Any, id: int) -> None:
-    path, _ = _local_path(ctx, id)
+def _local_folder(ctx: Any, place: dict) -> str:
+    """The path of {rootId, rel}: an added folder, or one inside it that is there right now."""
+    from sift.rpc.folders import _place
+    with ctx.read() as c:
+        root, rel, path = _place(c, place.get("rootId"), place.get("rel"))
+        r = c.execute("SELECT state, volume_name FROM roots WHERE id = ?", (root["id"],)).fetchone()
+    if r["state"] == "offline":
+        raise SiftError(E_OFFLINE, "The disk with this folder is not connected.", {"volume": r["volume_name"]})
+    base, real = os.path.realpath(root["path"]), os.path.realpath(path)
+    if not os.path.isdir(real) or (rel and not real.startswith(base.rstrip("/") + "/")):
+        raise SiftError(E_NOT_FOUND, "This folder was moved or deleted.")
+    return path
+
+
+def reveal(ctx: Any, id: Any) -> None:
+    """id: a file, or {rootId, rel} for a folder."""
+    path = _local_folder(ctx, id) if isinstance(id, dict) else _local_path(ctx, id)[0]
     _native().reveal(path)
     return None
 

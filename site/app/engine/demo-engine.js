@@ -295,14 +295,14 @@ const DEFAULT_SETTINGS = {
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': true,
   'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
   'search.recent': [], 'search.rememberRecent': true, 'search.meaning': true, 'saved.seenAt': {}, 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': [],
-  'organize.rules': [],
+  'ui.sidebarHidden': [], 'organize.rules': [],
 };
 const isStrings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const SETTING_CHECKS = {
   'ui.sort': (v) => SORT_VALUES.includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
   'log.level': (v) => ['debug', 'info', 'warning', 'error'].includes(v),
   'reading.ocrLanguages': (v) => Array.isArray(v) && v.length > 0 && v.length <= 20,
-  'organize.rules': validRules, 'search.recent': isStrings, 'ui.sidebarCollapsed': isStrings, 'saved.seenAt': (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v),
+  'organize.rules': validRules, 'search.recent': isStrings, 'ui.sidebarCollapsed': isStrings, 'ui.sidebarHidden': isStrings, 'saved.seenAt': (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v),
 };
 const MIME = { png: 'image/png', jpg: 'image/jpeg', heic: 'image/heic', psd: 'image/vnd.adobe.photoshop', pdf: 'application/pdf',
   m4a: 'audio/mp4', mp3: 'audio/mpeg', mov: 'video/quicktime', mp4: 'video/mp4', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

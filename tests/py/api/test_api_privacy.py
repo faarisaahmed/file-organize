@@ -197,6 +197,48 @@ def test_open_reveal_quicklook(api, native, tmp_path):
     assert _err(api.call, "quickLook", py) == E_NOT_FOUND
 
 
+def test_reveal_takes_a_folder_inside_an_added_one_only(api, native, tmp_path):
+    root, away = tmp_path / "lib", tmp_path / "away"
+    (root / "Trips" / "2026").mkdir(parents=True)
+    away.mkdir()
+    (root / "link").symlink_to(away)
+    (root / "note.txt").write_text("x")
+    add_root(api, root)
+    for rel, want in (("", root), (None, root), ("Trips/2026", root / "Trips" / "2026")):
+        api.call("reveal", {"rootId": 10, "rel": rel})
+        assert native.log[-1] == ("reveal", str(want))
+    n = len(native.log)
+    for place, code in (({"rootId": 10, "rel": "../away"}, E_BAD_REQUEST), ({"rootId": 10, "rel": "link"}, E_NOT_FOUND),
+                        ({"rootId": 10, "rel": "note.txt"}, E_NOT_FOUND), ({"rootId": 10, "rel": "Gone"}, E_NOT_FOUND),
+                        ({"rootId": 77, "rel": ""}, E_NOT_FOUND), ({"path": str(away)}, E_BAD_REQUEST), ({}, E_BAD_REQUEST)):
+        assert _err(api.call, "reveal", place) == code, place
+    api.write(lambda c: c.execute("UPDATE roots SET state = 'offline' WHERE id = 10"))
+    assert _err(api.call, "reveal", {"rootId": 10, "rel": ""}) == E_OFFLINE
+    assert len(native.log) == n
+
+
+def test_places_are_told_without_opening_them(tmp_path, monkeypatch):
+    """The sidebar lists Desktop, Documents … before they are added: on the Mac, opening one would make macOS ask."""
+    from sift.rpc import system
+    home = tmp_path / "home"
+    moved = tmp_path / "Disk" / "Movies"
+    for d in (home / "Documents", moved):
+        d.mkdir(parents=True)
+    (home / "Movies").symlink_to(moved)
+    monkeypatch.setenv("HOME", str(home))
+    opened = []
+    for name in ("listdir", "scandir", "open"):
+        monkeypatch.setattr(os, name, lambda *a, _n=name, **k: opened.append((_n, a)))
+    got = system.places()
+    monkeypatch.undo()
+    assert opened == []
+    assert [p["id"] for p in got] == ["desktop", "documents", "downloads", "pictures", "movies", "music"]
+    paths = {p["name"]: p["path"] for p in got}
+    assert paths["Documents"] == str(home.resolve() / "Documents")
+    assert paths["Music"] == str(home.resolve() / "Music")           # listed without asking whether it is there
+    assert paths["Movies"] == str(moved)
+
+
 def test_mark_opened(api):
     t0 = time.time()
     api.call("markOpened", 1)

@@ -100,7 +100,7 @@ def test_tier_is_total_against_rank_cap_for_every_query(shared):
 
 # ------------------------------------------------------------------ v2 settings (docs/V2-PLAN.md §7.1, W1-CORE)
 V2_SETTINGS = {"search.recent": [], "search.rememberRecent": True, "search.meaning": True, "saved.seenAt": {},
-               "ui.sidebar": "auto", "ui.sidebarCollapsed": []}
+               "ui.sidebar": "auto", "ui.sidebarCollapsed": [], "ui.sidebarHidden": []}
 
 
 def test_v2_settings_defaults_and_validators():
@@ -111,14 +111,14 @@ def test_v2_settings_defaults_and_validators():
         assert settings.DEFAULTS[k] == v, k
     ok = [{"search.recent": ["q%d" % i for i in range(20)]}, {"search.rememberRecent": False}, {"search.meaning": False},
           {"saved.seenAt": {"1": 1797700000, "12": 0.5}}, {"ui.sidebar": "hidden"}, {"ui.sidebar": "shown"},
-          {"ui.sidebarCollapsed": ["tags", "saved"]}]
+          {"ui.sidebarCollapsed": ["tags", "saved"]}, {"ui.sidebarHidden": ["place:music", "folder:/" + "x" * 4000]}]
     for p in ok:
         assert settings.validate(p) == p
     bad = [{"search.recent": [""]}, {"search.recent": ["q%d" % i for i in range(21)]}, {"search.recent": "x"},
            {"search.recent": [1]}, {"search.meaning": 1}, {"search.rememberRecent": None}, {"saved.seenAt": []},
            {"saved.seenAt": {"x": 1}}, {"saved.seenAt": {"1": -1}}, {"saved.seenAt": {"1": True}},
            {"saved.seenAt": {"\u00b2": 1}}, {"saved.seenAt": None}, {"ui.sidebar": "auto "}, {"ui.sidebar": None},
-           {"ui.sidebarCollapsed": [""]}, {"ui.sidebarCollapsed": {}}]
+           {"ui.sidebarCollapsed": [""]}, {"ui.sidebarCollapsed": {}}, {"ui.sidebarHidden": [""]}, {"ui.sidebarHidden": "x"}]
     for p in bad:
         with pytest.raises(SiftError):
             settings.validate(p)
@@ -133,7 +133,8 @@ def test_v2_settings_round_trip_through_the_index(data_dir):
     s = settings.Settings()
     s.attach_db({}, lambda patch: stored.update(patch))
     patch = {"search.recent": ["harbour ferry", "invoice"], "search.rememberRecent": False, "search.meaning": False,
-             "saved.seenAt": {"1": 1797700000.0}, "ui.sidebar": "hidden", "ui.sidebarCollapsed": ["tags"]}
+             "saved.seenAt": {"1": 1797700000.0}, "ui.sidebar": "hidden", "ui.sidebarCollapsed": ["tags"],
+             "ui.sidebarHidden": ["place:music"]}
     out = s.update(patch)
     for k, v in patch.items():
         assert out[k] == v and stored[k] == v
@@ -145,7 +146,7 @@ def test_v2_settings_round_trip_through_the_index(data_dir):
     assert s3.get("ui.sidebar") == "auto" and s3.get("search.recent") == [] and s3.get("saved.seenAt") == {}
     s3.get("search.recent").append("mutated")                     # get() returns a copy
     assert s3.get("search.recent") == [] and settings.DEFAULTS["search.recent"] == []
-    assert settings.NEVER_EXPORT == ("search.recent", "saved.seenAt", "organize.rules")
+    assert settings.NEVER_EXPORT == ("search.recent", "saved.seenAt", "ui.sidebarHidden", "organize.rules")
     assert not set(settings.NEVER_EXPORT) & set(userdata.EXPORT_SETTINGS)
 
 

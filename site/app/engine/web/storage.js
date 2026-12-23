@@ -29,7 +29,7 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   // v2 (docs/V2-PLAN.md §7.1)
   'search.recent': Object.freeze([]), 'search.rememberRecent': true, 'search.meaning': true,
   'saved.seenAt': Object.freeze({}), 'ui.sidebar': 'auto', 'ui.sidebarCollapsed': Object.freeze([]),
-  'organize.rules': Object.freeze([]),
+  'ui.sidebarHidden': Object.freeze([]), 'organize.rules': Object.freeze([]),
 });
 /** Most queries kept in search.recent (constants recent.max). */
 export const RECENT_MAX = 20;
@@ -69,6 +69,7 @@ const VALIDATORS = {
   'saved.seenAt': seenAt,
   'ui.sidebar': (v) => ['auto', 'shown', 'hidden'].includes(v),
   'ui.sidebarCollapsed': (v) => strList(v, 50, 64),
+  'ui.sidebarHidden': (v) => strList(v, 200, 4200),
   'organize.rules': validRules,
 };
 
