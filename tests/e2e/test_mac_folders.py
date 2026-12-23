@@ -35,10 +35,29 @@ def test_folders_through_the_page_on_the_mac_engine(tmp_path):
     try:
         app.add_root(cabinet)
         app.wait_idle(timeout=180)
-        conn = {"port": app.port, "cookie": app.cookie, "dir": str(cabinet)}
-        r = subprocess.run(["node", str(ROOT / "node_modules" / "playwright" / "cli.js"), "test", "tests/web/ui/folders-real.spec.mjs",
-                            "--grep", "Mac engine", "--retries", "0", "--reporter", "list", "--output", str(ROOT / "test-results" / "mac-folders")],
-                           cwd=str(ROOT), env=dict(os.environ, SIFT_MAC_PAGE=json.dumps(conn)), capture_output=True, text=True, timeout=240)
-        assert r.returncode == 0 and "1 passed" in r.stdout, f"{r.stdout[-6000:]}\n{r.stderr[-2000:]}\n{app.stderr()}"
+        _page(app, "Mac engine", {"dir": str(cabinet)})
+    finally:
+        app.stop()
+
+
+def _page(app: MacApp, name: str, more: dict) -> None:
+    """Run the test of folders-real.spec.mjs with this name on the running app."""
+    conn = {"port": app.port, "cookie": app.cookie, **more}
+    r = subprocess.run(["node", str(ROOT / "node_modules" / "playwright" / "cli.js"), "test", "tests/web/ui/folders-real.spec.mjs",
+                        "--grep", name, "--retries", "0", "--reporter", "list", "--output", str(ROOT / "test-results" / "mac-folders")],
+                       cwd=str(ROOT), env=dict(os.environ, SIFT_MAC_PAGE=json.dumps(conn)), capture_output=True, text=True, timeout=240)
+    assert r.returncode == 0 and "1 passed" in r.stdout, f"{r.stdout[-6000:]}\n{r.stderr[-2000:]}\n{app.stderr()}"
+
+
+def test_standard_folders_in_the_sidebar_on_the_mac_engine(tmp_path):
+    """A home folder of its own with some of the standard folders (docs/progress/V2-PLACES.md)."""
+    home = tmp_path / "home"
+    for rel in ("Desktop/a.txt", "Documents/plan.txt", "Documents/Letters/one.txt", "Downloads/b.txt", "Pictures/c.txt", "Movies/d.txt"):
+        p = home / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"The text of {rel}", encoding="utf-8")
+    app = MacApp(tmp_path / "data", env={"HOME": str(home)})
+    try:
+        _page(app, "standard folders on the Mac app", {"home": str(home)})
     finally:
         app.stop()

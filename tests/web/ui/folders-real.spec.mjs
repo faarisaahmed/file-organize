@@ -150,3 +150,44 @@ test('Mac engine: a drop, a new folder and auto-sort change the files, and Undo 
   expect(errors).toEqual([]);
   expect(requests.external()).toEqual([]);
 });
+
+test('standard folders on the Mac app: listed without being read, added with one click, right counts', async ({ page, context }) => {
+  test.skip(!MAC || !MAC.home, 'needs the Mac app: tests/e2e/test_mac_folders.py');
+  test.setTimeout(90000);
+  const origin = `http://127.0.0.1:${MAC.port}`;
+  const [name, value] = MAC.cookie.split('=');
+  await context.addCookies([{ name, value, domain: '127.0.0.1', path: '/', httpOnly: true, sameSite: 'Strict' }]);
+  const errors = collectErrors(page);
+  await page.goto(`${origin}/`);
+  await page.waitForFunction(() => globalThis.__sift && globalThis.__sift.ready === true, null, { timeout: 30000 });
+  await page.evaluate(() => __sift.store.set({ sheet: null }));
+  const row = (n) => page.locator('#view-sidebar .ft-row').filter({ has: page.locator('.ft-name', { hasText: new RegExp(`^${n}$`) }) });
+  const names = page.locator('#view-sidebar .ft-row .ft-name');
+  const roots = () => page.evaluate(async () => (await __sift.engine.status()).roots.map((r) => r.name));
+  await expect(names).toHaveText(['More folders']);
+  await row('More folders').click();
+  await expect(names).toHaveText(['More folders', 'Desktop', 'Documents', 'Downloads', 'Pictures', 'Movies', 'Music']);
+  expect(await roots()).toEqual([]);
+  await row('Documents').click();
+  await page.locator('.add-place').getByRole('button', { name: 'Add' }).click();
+  await expect(page.locator('#view-folders .fb-crumb')).toHaveText(['Documents'], { timeout: 20000 });
+  expect(await roots()).toEqual(['Documents']);
+  await expect(row('Documents').locator('.ft-count')).toHaveText('2', { timeout: 30000 });
+  await expect(row('Letters')).toHaveCount(0);                                             // closed until its arrow is used
+  await row('Documents').locator('.ft-twist').click();
+  await expect(row('Letters')).toHaveAttribute('aria-level', '2');
+  // a folder that is not there (no Music in this home): the panel says so
+  await row('Music').click();
+  await page.locator('.add-place').getByRole('button', { name: 'Add' }).click();
+  await expect(page.locator('.add-place .pop-status.is-error')).not.toBeEmpty({ timeout: 20000 });
+  await page.keyboard.press('Escape');
+  // the whole home folder takes Documents in: its row is the subfolder now, and the others have theirs
+  await page.evaluate((path) => __sift.engine.addRoot({ source: 'path', path }), MAC.home);
+  await expect(names.first()).toHaveText('Desktop', { timeout: 30000 });
+  await expect(row('Documents').locator('.ft-count')).toHaveText('2', { timeout: 30000 });
+  await row('Documents').click();
+  await expect(page.locator('#view-folders .fb-crumb').last()).toHaveText('Documents');
+  await expect(page.locator('#view-folders .fb-crumb')).toHaveCount(2);
+  await expect(row('Documents')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
