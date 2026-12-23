@@ -20,6 +20,8 @@ export const isMac = (() => {
 })();
 
 export const isWindows = !isMac && onWindows();
+/** What looking at a file with Space is called: Quick Look is the Mac's own word for it. */
+export const quickLookName = (caps = {}, windows = isWindows) => (windows && !caps.quickLook ? 'Quick view' : 'Quick Look');
 
 function normKey(k) {
   if (k.length === 1) return k === ' ' ? 'Space' : k.toLowerCase();

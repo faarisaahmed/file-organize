@@ -43,6 +43,8 @@ test('suggested names are valid for Windows', async () => {
   const name = async (windows) => (await W.organizer({ windows }).suggestNames([id]))[0].suggested.replace(/^\S+ /, '');
   expect(await name(true)).toBe('Is this it draft.txt');
   expect(await name(false)).toBe('Is "this" it? <draft>.txt');
+  expect((await W.organizer({ windows: true }).suggestNames([id]))[0].note).toContain('modified date');
+  expect((await W.organizer({ windows: false }).suggestNames([id]))[0].note).toBeUndefined();
 });
 
 test('move: a new folder gets a name Windows takes; extensions no browser can make are refused with the reason', async () => {
@@ -104,6 +106,80 @@ test('long paths: shortened once the real limit is known', async () => {
   expect(u.result.state).toBe('done');
   expect(W.fs.read(`Docs/${plan.items[0].dst}`)).toBe('aa');
   expect(tmpFiles(W.fs)).toEqual([]);
+});
+
+test('long paths: trash and undo of a file so deep that no temp name fits beside it', async () => {
+  const deep = 'd'.repeat(100) + '/' + 'e'.repeat(110);                                 // 211 characters: room for 16
+  W = await winWorld({ [`${deep}/a.txt`]: 'aa', 'b.txt': 'bb' });
+  const org = W.organizer({ windows: true });
+  const t = await planApply(org, { op: 'trash', ids: [W.ids(`${deep}/a.txt`)] });
+  expect(t.result.state).toBe('done');
+  expect(org.journal.ops(t.batchId)[0].resultPath).toBe(`_Sift Trash/${t.batchId}/a.txt`);
+  const u = await planApply(org, { op: 'undo', batchId: t.batchId });
+  expect(u.result.state).toBe('done');
+  expect(userFiles(W.fs)).toEqual(['b.txt', `${deep}/a.txt`]);
+  // the final step fails: the file goes back from the temp name in _Sift Trash
+  W.fs.beforeMove = async (from) => { if (from.startsWith('Docs/_Sift Trash/.')) { W.fs.beforeMove = null; throw new DOMException('', 'NotFoundError'); } };
+  const r = await planApply(org, { op: 'rename', items: [{ id: W.ids(`${deep}/a.txt`), newName: 'short.txt' }] });
+  expect(r.result.state).toBe('failed');
+  expect(userFiles(W.fs)).toEqual(['b.txt', `${deep}/a.txt`]);
+  // a new folder that Windows would not make is refused in the preview
+  const m = await org.plan({ op: 'move', ids: [W.ids('b.txt')], dest: { rootId: W.rootId, rel: `${deep}/more of it` } });
+  expect(m.items[0]).toMatchObject({ status: 'skip', reason: 'the path would be too long for Windows' });
+});
+
+test('long paths: a crash with the file at a temp name in _Sift Trash is recovered', async () => {
+  const deep = 'd'.repeat(100) + '/' + 'e'.repeat(110);
+  for (const action of ['finish', 'undo', 'leave']) {
+    W = await winWorld({ [`${deep}/a.txt`]: 'aa' });
+    const org = W.organizer({ windows: true });
+    W.fs.beforeMove = async (from) => { if (from.startsWith('Docs/_Sift Trash/.') && !from.includes('.sift-probe')) await new Promise(() => {}); };
+    const plan = await org.plan({ op: 'rename', items: [{ id: W.ids(`${deep}/a.txt`), newName: 'short.txt' }] });
+    const { batchId } = await org.apply(plan.planId, plan.planHash);
+    await expect.poll(() => tmpFiles(W.fs).length).toBe(1);
+    org.close();
+    W.fs.beforeMove = null;
+    const org2 = W.organizer({ windows: true });
+    await org2.start();
+    await org2.tick();
+    const p = await org2.recover(batchId, action);
+    if (p && p.planId) await (await org2.apply(p.planId, p.planHash))._done;
+    expect(userFiles(W.fs), action).toEqual([`${deep}/${action === 'finish' ? 'short.txt' : 'a.txt'}`]);
+    W.close();
+  }
+  W = null;
+});
+
+test('dates: the browser dates a moved file now; the preview says so, and a crash is still recovered', async () => {
+  for (const phase of ['temp', 'moved']) for (const action of ['finish', 'undo', 'leave']) {
+    const old = Date.UTC(2024, 2, 3, 10);
+    W = await winWorld({ 'a.txt': { body: 'aa', lastModified: old }, 'b.txt': { body: 'bb', lastModified: old } });
+    const org = W.organizer({ windows: true });
+    const hang = () => new Promise(() => {});
+    if (phase === 'temp') W.fs.beforeMove = async (from) => { if (from.startsWith('Docs/.a2.txt.sift-')) await hang(); };
+    else W.fs.beforeMove = async (from) => { if (from === 'Docs/b.txt') await hang(); };
+    const plan = await org.plan({ op: 'rename', items: [{ id: W.ids('a.txt'), newName: 'a2.txt' }, { id: W.ids('b.txt'), newName: 'b2.txt' }] });
+    expect(plan.warnings).toContainEqual({ code: 'windows_dates', count: 2, message: expect.stringContaining('modified date') });
+    const { batchId } = await org.apply(plan.planId, plan.planHash);
+    if (phase === 'temp') await expect.poll(() => tmpFiles(W.fs).length).toBe(1);
+    else {
+      await expect.poll(() => org.journal.ops(batchId).map((o) => o.state)).toEqual(['done', 'intent']);
+      // the tab closed right after the move: the journal has not heard of it yet
+      org.journal.setIntent(batchId, 1, 'a2.txt', org.journal.ops(batchId)[0].tempPath);
+    }
+    org.close();
+    W.fs.beforeMove = null;
+    const org2 = W.organizer({ windows: true });
+    await org2.start();
+    await org2.tick();
+    expect(org2.journal.ops(batchId).map((o) => [o.state, o.error]), `${phase} ${action}`)
+      .toEqual(phase === 'temp' ? [['intent', 'at_temp'], ['pending', null]] : [['done', null], ['pending', null]]);
+    const p = await org2.recover(batchId, action);
+    if (p && p.planId) await (await org2.apply(p.planId, p.planHash))._done;
+    expect(userFiles(W.fs), `${phase} ${action}`).toEqual(action === 'finish' ? ['a2.txt', 'b2.txt'] : phase === 'moved' && action === 'leave' ? ['a2.txt', 'b.txt'] : ['a.txt', 'b.txt']);
+    W.close();
+  }
+  W = null;
 });
 
 test('a file that is open in another program stays where it is, the others go on, and the result says how many', async () => {

@@ -29,6 +29,8 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
   const dir = path.join(tmp, 'Letters');
   fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, 'letter.txt'), 'Dear harbour master');
+  const old = new Date(Date.UTC(2024, 2, 3, 10));
+  fs.utimesSync(path.join(dir, 'letter.txt'), old, old);
   const context = await launch('p1');
   try {
     const page = context.pages()[0] || await context.newPage();
@@ -65,7 +67,13 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     console.log(`changing: ${a.out}`);
     if (a.code) console.log(powershell('desktop.ps1', ['buttons']).out);
     await expect.poll(() => tree(dir), { timeout: 30000 }).toEqual({ 'Is it done.txt': 'Dear harbour master' });
-    // undo from the toast, through its preview
+    // what the preview of several files and the rename box say about dates must be what this browser does
+    const renamed = path.join(dir, 'Is it done.txt');
+    const mark = fs.existsSync(`${renamed}:Zone.Identifier`);
+    console.log(`FACT dates: modified ${fs.statSync(renamed).mtime.toISOString()}, marked as downloaded: ${mark}`);
+    expect({ dated: Date.now() - fs.statSync(renamed).mtimeMs < 10 * 60000, mark }).toEqual({ dated: true, mark: true });
+    await expect(page.locator('.toast', { hasText: 'Renamed to' })).toBeVisible();        // the change is finished: it can be undone
+    // undo, through its preview
     await page.evaluate(async () => { const a = await import(new URL('ui/actions.js', document.baseURI).href); a.undoLast(); });
     await page.locator('.sheet [data-primary]').click();
     await expect.poll(() => tree(dir), { timeout: 30000 }).toEqual({ 'letter.txt': 'Dear harbour master' });

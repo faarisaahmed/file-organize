@@ -13,7 +13,7 @@ from sift.db import connection, migrate
 
 NOW = 1766400000.0
 PAGE = 1500
-LEN = 90_000
+LEN = 120_000
 # where the first match starts: the very start, inside the first part, at the ends of both parts (6,000 and 64,000 less
 # the spare), just after them, and near the end of the text
 PLACES = [0, 1, 79, 80, 81, 2000, 4200, 4218, 4219, 4220, 5990, 5998, 6000, 6100, 62_200, 62_218, 62_219, 63_995, 64_000, 64_100, 89_900]

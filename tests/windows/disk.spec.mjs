@@ -140,12 +140,20 @@ test.describe('changing', () => {
     const room = 235 - dir.length - 1;                    // a folder path of 235 characters: a file name of 23 still fits
     const folder = `${'f'.repeat(Math.floor(room / 2))}/${'g'.repeat(room - Math.floor(room / 2) - 1)}`;
     make(dir, { [`${folder}/a.txt`]: 'one', 'b.txt': 'two' });
-    await add(dir);
+    const root = await add(dir);
     // the first change measures the limit
     expect((await organize(page, { op: 'rename', items: [{ id: await idOf(page, 'b.txt'), newName: 'c.txt' }] })).end.state).toBe('done');
     const id = await idOf(page, `${folder}/a.txt`);
-    const refused = await organize(page, { op: 'rename', items: [{ id, newName: 'A long title about lighthouses and harbours.txt' }] });
-    expect(refused.plan.items[0]).toMatchObject({ status: 'skip', reason: 'the path would be too long for Windows' });
+    // no temp name fits beside this file: it goes through `_Sift Trash`, and back
+    const tight = await organize(page, { op: 'rename', items: [{ id, newName: 'A long title about lighthouses and harbours.txt' }] });
+    expect(tight.end.state).toBe('done');
+    expect(tight.plan.items[0].note).toBe('Shortened: a whole path can have 259 characters on Windows.');
+    expect(path.join(dir, tight.plan.items[0].dst).length).toBeLessThanOrEqual(259);
+    expect(tree(dir)).toEqual({ [tight.plan.items[0].dst]: 'one', 'c.txt': 'two' });
+    expect((await organize(page, { op: 'undo', batchId: tight.batchId })).end.state).toBe('done');
+    // a new folder that Windows would not make is refused in the preview
+    const deeper = await page.evaluate(([i, rootId, rel]) => __sift.engine.planOrganize({ op: 'move', ids: [i], dest: { rootId, rel } }), [await idOf(page, 'c.txt'), root.id, `${folder}/one more folder`]);
+    expect(deeper.items[0]).toMatchObject({ status: 'skip', reason: 'the path would be too long for Windows' });
     const t = await organize(page, { op: 'trash', ids: [id] });
     expect(t.end.state).toBe('done');
     expect(Object.keys(tree(dir)).filter((p) => p.startsWith('_Sift Trash/'))).toEqual([`_Sift Trash/${t.batchId}/a.txt`]);

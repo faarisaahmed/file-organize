@@ -33,7 +33,7 @@ test.afterAll(async () => {
   if (srv) await srv.close();
 });
 test.beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sift-p10-real-')); });
-test.afterEach(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+test.afterEach(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); });
 
 function writeTree(root, tree) {
   for (const [rel, body] of Object.entries(tree)) {
@@ -127,7 +127,9 @@ test('real folder: rename, move ({yyyy}/{mm}), trash into _Sift Trash, R2 probe,
     expect(rn.end.state).toBe('done');
     expect(read(dir, 'Lighthouse notes.txt')).toBe('alpha');
     expect(fs.existsSync(path.join(dir, 'IMG_0001.txt'))).toBe(false);
-    expect(Math.round(fs.statSync(path.join(dir, 'Lighthouse notes.txt')).mtimeMs)).toBe(Date.UTC(2024, 2, 3, 10, 0, 0));   // move() keeps mtime
+    const dated = Math.round(fs.statSync(path.join(dir, 'Lighthouse notes.txt')).mtimeMs);
+    if (process.platform !== 'win32') expect(dated).toBe(Date.UTC(2024, 2, 3, 10, 0, 0));                 // move() keeps mtime
+    else expect(rn.plan.warnings.map((w) => w.code)).toContain('windows_dates');           // the browser marks the file as downloaded, which dates it now
     const journalDoc = JSON.parse(read(dir, `_Sift Trash/journal/${rn.batchId}.json`));
     expect(journalDoc).toMatchObject({ format: 'sift-journal', batch: { id: rn.batchId, state: 'done' } });
     expect(journalDoc.ops[0]).toMatchObject({ src: 'IMG_0001.txt', resultPath: 'Lighthouse notes.txt', state: 'done' });

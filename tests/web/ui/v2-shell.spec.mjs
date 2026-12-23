@@ -318,7 +318,7 @@ test('context menu per capability: Mac has every item, a browser snapshot only O
   await p2.fill('#search-input', 'invoice');
   await p2.press('#search-input', 'Enter');
   await p2.locator('#results-list [role=option]').first().click({ button: 'right' });
-  await expect(p2.locator('.ctx-menu .menu-item:visible')).toHaveText([/Open in new tab|Download/, /Quick Look/, /Tag…/, /Show everything in/, /Find similar names/]);
+  await expect(p2.locator('.ctx-menu .menu-item:visible')).toHaveText([/Open in new tab|Download/, /Quick (Look|view)/, /Tag…/, /Show everything in/, /Find similar names/]);
   await expect(p2.locator('.ctx-menu .menu-sep:visible')).toHaveCount(2);
   await p2.keyboard.press('Escape');
   await expect(p2.locator('.ctx-menu')).toHaveCount(0);
@@ -491,7 +491,7 @@ test('Quick Look from the context menu opens the preview while Quick Look is the
   const first = page.locator('#results-list [role=option]').first();
   await expect(first).toBeVisible();
   await first.click({ button: 'right' });
-  await page.locator('.ctx-menu').getByRole('menuitem', { name: /Quick Look/ }).click();
+  await page.locator('.ctx-menu').getByRole('menuitem', { name: /Quick (Look|view)/ }).click();
   await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).not.toBeNull();
   expect(await page.evaluate(() => __sift.store.get('quicklook'))).toBe(stub ? null : await page.evaluate(() => __sift.store.get('previewId')));
   expect(app.errors).toEqual([]);
