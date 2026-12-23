@@ -157,6 +157,8 @@ mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; pad
 .promises p { color: var(--text-2); margin: 0; font-size: .97rem; }
 
 .table-wrap { overflow-x: auto; margin-top: 2.2rem; }
+.windows { background: var(--bg-band); border-radius: 16px; padding: 1.1rem 1.4rem; margin: 1.6rem 0 0; color: var(--text-2); text-wrap: pretty; }
+.windows strong { color: var(--text); }
 table { border-collapse: collapse; width: 100%; font-size: .93rem; }
 th, td { text-align: left; padding: .72rem .8rem .72rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th { font-weight: 600; }

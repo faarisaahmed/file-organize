@@ -29,7 +29,7 @@ test('landing: the actions and the sections of §3.15 (v2)', () => {
   assert.match(h, /<section id="mac"/);
   assert.match(h, /href="\.\/privacy\.html"/);
   for (const s of ["Find any file by what's in it.", 'Text in photos', 'Said in recordings', 'On screen in videos', 'Code, by language', 'Never name a file again',
-    'Search by meaning', 'Photo search', 'Private by design', 'Browser or Mac?', 'Get the Mac app']) assert.ok(h.includes(s), s);
+    'Search by meaning', 'Photo search', 'Private by design', 'Browser or Mac?', 'On Windows too.', 'Get the Mac app']) assert.ok(h.includes(s), s);
   assert.equal((h.match(/<h1\b/g) || []).length, 1);
   assert.match(h, /<details>\s*<summary>/);
 });
