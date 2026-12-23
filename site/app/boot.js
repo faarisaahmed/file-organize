@@ -1,7 +1,7 @@
 // Service-worker bootstrap for the browser engine (docs/SPEC.md §10.1, §10.6). Owner: P07.
 // Lifted from docs/spikes/web-deploy/site/app/boot.js ("install-first boot"):
 //   * first visit: register ./sw.js, wait (<= 10 s) until it has precached and verified the shell and claimed the
-//     page, then reload once into the cross-origin-isolated app (sessionStorage guard: at most one automatic reload);
+//     page, then reload once into the cross-origin-isolated app (sessionStorage guard: at most one automatic reload of each kind);
 //   * repeat visit: already controlled -> start at once; an old SW without COI headers -> one reload;
 //   * Shift-reload (page bypasses the SW) -> start without waiting;
 //   * failures (no SW API, storage blocked, hanging registration) -> the app starts online-only, single-threaded.
@@ -22,16 +22,21 @@ function splashText(text) {
 }
 // The guard must be written before the reload; when sessionStorage is blocked it cannot be, so no automatic reload
 // happens at all (the app starts without isolation instead of risking a reload loop).
-function markReload() {
+// `installed`: the reload after a finished first install. It may still happen when only the other kind ('1', a controlled
+// page without isolation) was used: after "delete everything", Edge 159 loads one more page through the old worker, which
+// used up the only reload before the new worker was there, and the app stayed without isolation. Never more than one of each.
+function markReload(installed = false) {
   try {
-    if (globalThis.sessionStorage.getItem(COI_FLAG)) return false;
-    globalThis.sessionStorage.setItem(COI_FLAG, '1');
-    return globalThis.sessionStorage.getItem(COI_FLAG) === '1';
+    const used = globalThis.sessionStorage.getItem(COI_FLAG);
+    if (used && !(installed && used === '1')) return false;
+    const mark = installed ? '2' : '1';
+    globalThis.sessionStorage.setItem(COI_FLAG, mark);
+    return globalThis.sessionStorage.getItem(COI_FLAG) === mark;
   } catch { return false; }
 }
 // Once the page is cross-origin isolated the guard has done its job: forget it, so a later first install in this tab
 // (after wipeAll, which also removes it) gets its one reload again. A page that never becomes isolated keeps it, so
-// there is still at most one automatic reload per tab.
+// there is no reload loop.
 function clearReloadGuard() {
   try { globalThis.sessionStorage.removeItem(COI_FLAG); } catch { /* storage blocked */ }
 }
@@ -138,7 +143,7 @@ export async function setupServiceWorker(opts = {}) {
     new Promise((resolve) => installing && installing.addEventListener('statechange', () => { if (installing.state === 'redundant') resolve('install-failed'); })),
     new Promise((resolve) => setTimeout(() => resolve('timeout'), firstInstallTimeoutMs)),
   ]);
-  if (outcome === 'claimed' && coi && !isolated() && !started && markReload()) {
+  if (outcome === 'claimed' && coi && !isolated() && !started && markReload(true)) {
     reloadOnce();
     return never();
   }
