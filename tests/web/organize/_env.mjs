@@ -83,7 +83,8 @@ export async function world({ files = {}, fsOpts = {}, rootName = 'Docs', fs = n
   };
   const row = (id) => db.get('SELECT * FROM files WHERE id = ?', [id]);
   const tagsOf = (id) => db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name', [id]).map((r) => r.name);
-  const organizer = (opts = {}) => O.createOrganizer(ctx, { pollMs: 0, tz: 'UTC', ...opts });
+  // the same on every computer: a test that is about Windows says so (Node on Windows would switch it on by itself)
+  const organizer = (opts = {}) => O.createOrganizer(ctx, { pollMs: 0, tz: 'UTC', windows: false, ...opts });
   return { fs, ctx, dbs, db, rootId, rootName, handle, ids, row, tagsOf, organizer, events, notices, rescans, settings, clock,
     indexFiles, writer, repo, close: () => dbs.close() };
 }

@@ -13,7 +13,12 @@ test.describe.configure({ timeout: 6 * 60000 });
 
 let srv; let tmp;
 test.beforeAll(async () => { srv = await startServer(); tmp = tempDir('sift-desk-'); });
-test.afterAll(async () => { if (srv) await srv.close(); fs.rmSync(LONG + tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); });
+test.afterAll(async () => {
+  if (srv) await srv.close();
+  try { fs.rmSync(LONG + tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { console.log(`left behind: ${e.message}`); }
+});
+// closing a window of the test build of Chromium after its folder dialog can hang for good: the checks are done by then
+const close = (context) => Promise.race([context.close().catch(() => {}), new Promise((r) => setTimeout(r, 20000))]);
 
 const launch = (name) => chromium.launchPersistentContext(path.join(tmp, name), { channel: FULL, headless: false, viewport: { width: 1000, height: 600 } });
 /** desktop.ps1 at the same time as the page waits for it. */
@@ -77,7 +82,7 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     await page.evaluate(async () => { const a = await import(new URL('ui/actions.js', document.baseURI).href); a.undoLast(); });
     await page.locator('.sheet [data-primary]').click();
     await expect.poll(() => tree(dir), { timeout: 30000 }).toEqual({ 'letter.txt': 'Dear harbour master' });
-  } finally { await context.close().catch(() => {}); }
+  } finally { await close(context); }
 });
 
 test('installed: offered in About, and its own window with the title bar in the colour of Sift', async () => {
@@ -107,5 +112,5 @@ test('installed: offered in About, and its own window with the title bar in the 
     await app.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: { section: 'about' } }));
     await expect(app.locator('.settings-sheet')).toContainText('Sift runs in its own window.');
     await expect(app.locator('[data-act="install"]')).toHaveCount(0);
-  } finally { await context.close().catch(() => {}); }
+  } finally { await close(context); }
 });

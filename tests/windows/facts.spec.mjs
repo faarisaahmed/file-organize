@@ -52,7 +52,7 @@ test('names with a tilde, and paths past the Windows limit', async () => {
 });
 
 test('move(): the modified date and the mark of the web, by extension', async () => {
-  test.skip(FULL === 'msedge', 'headless Edge never answers the question for write access; desktop.spec.mjs does this in a window');
+  test.skip(FULL !== 'chromium', 'a headless installed browser never answers the question for write access; desktop.spec.mjs does this in a window');
   const dir = path.join(tmp, 'Dates');
   fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
   const when = new Date(Date.UTC(2024, 2, 3, 10));
@@ -97,16 +97,29 @@ test('after the page side of "delete everything" and a reload the app is isolate
     const look = () => page.evaluate(async () => ({ isolated: crossOriginIsolated, controller: Boolean(navigator.serviceWorker.controller), guard: sessionStorage.getItem('sift.coiReload'),
       regs: (await navigator.serviceWorker.getRegistrations()).map((r) => [r.installing, r.waiting, r.active].map((w) => w && w.state)), caches: await caches.keys(), nav: performance.getEntriesByType('navigation')[0].type })).catch((e) => String(e).slice(0, 80));
     const ready = () => page.waitForFunction(() => Boolean(navigator.serviceWorker.controller) && crossOriginIsolated, null, { timeout: 30000 }).then(() => true, () => false);
+    // what every page load sees and does, kept across the reloads
+    await page.addInitScript(() => {
+      const log = (x) => { const a = JSON.parse(localStorage.getItem('probe') || '[]'); a.push(`${Math.round(performance.now())} ${x}`); localStorage.setItem('probe', JSON.stringify(a)); };
+      const sw = navigator.serviceWorker;
+      log(`LOAD ${performance.getEntriesByType('navigation')[0].type} isolated=${crossOriginIsolated} controller=${sw.controller && sw.controller.state} guard=${sessionStorage.getItem('sift.coiReload')}`);
+      sw.addEventListener('controllerchange', () => log(`controllerchange ${sw.controller && sw.controller.state}`));
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === 'sift.coiReload') log(`guard := ${v} isolated=${crossOriginIsolated} controller=${sw.controller && sw.controller.state}`); };
+      const reg = ServiceWorkerContainer.prototype.register;
+      ServiceWorkerContainer.prototype.register = async function (...a) { const r = await reg.apply(this, a); log(`registered ${[r.installing, r.waiting, r.active].map((w) => w && w.state)}`); return r; };
+      addEventListener('pagehide', () => log('pagehide'));
+    });
     const out = {};
     for (const how of ['reload', 'location.reload', 'goto']) {
       await page.goto(srv.appUrl);
       const first = await ready();
       await page.evaluate(async () => { const { wipePageSide } = await import(new URL('./engine/web/storage.js', location.href).href); await wipePageSide({ scope: new URL('./', location.href).href }); });
       const wiped = await look();
+      await page.evaluate(() => localStorage.setItem('probe', '[]'));
       if (how === 'reload') await page.reload(); else if (how === 'goto') await page.goto(srv.appUrl); else { await page.evaluate(() => { location.reload(); }); await page.waitForTimeout(500); }
       const soon = await look();
       const again = await ready();
-      out[how] = { first, wiped, soon, again, end: await look() };
+      out[how] = { first, wiped, soon, again, end: await look(), log: await page.evaluate(() => JSON.parse(localStorage.getItem('probe'))) };
     }
     console.log(`FACT isolation (${FULL}): ${JSON.stringify(out, null, 1)}`);
   } finally { await context.close(); await srv.close(); }
@@ -168,7 +181,7 @@ test('online-only files', async () => {
 });
 
 test('names, moves and long paths when writing', async () => {
-  test.skip(FULL === 'msedge', 'headless Edge never answers the question for write access; desktop.spec.mjs does this in a window');
+  test.skip(FULL !== 'chromium', 'a headless installed browser never answers the question for write access; desktop.spec.mjs does this in a window');
   const dir = path.join(tmp, 'Write');
   fs.mkdirSync(dir);
   for (const n of ['a.txt', 'b.txt', 'c.txt', 'locked.txt', 'Case.txt', 'open.txt']) fs.writeFileSync(path.join(dir, n), n);
