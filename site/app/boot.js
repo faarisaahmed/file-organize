@@ -1,7 +1,7 @@
 // Service-worker bootstrap for the browser engine (docs/SPEC.md §10.1, §10.6). Owner: P07.
 // Lifted from docs/spikes/web-deploy/site/app/boot.js ("install-first boot"):
 //   * first visit: register ./sw.js, wait (<= 10 s) until it has precached and verified the shell and claimed the
-//     page, then reload once into the cross-origin-isolated app (sessionStorage guard: at most one automatic reload of each kind);
+//     page, then reload once into the cross-origin-isolated app (sessionStorage guard: at most one automatic reload);
 //   * repeat visit: already controlled -> start at once; an old SW without COI headers -> one reload;
 //   * Shift-reload (page bypasses the SW) -> start without waiting;
 //   * failures (no SW API, storage blocked, hanging registration) -> the app starts online-only, single-threaded.
@@ -22,23 +22,31 @@ function splashText(text) {
 }
 // The guard must be written before the reload; when sessionStorage is blocked it cannot be, so no automatic reload
 // happens at all (the app starts without isolation instead of risking a reload loop).
-// `installed`: the reload after a finished first install. It may still happen when only the other kind ('1', a controlled
-// page without isolation) was used: after "delete everything", Edge 159 loads one more page through the old worker, which
-// used up the only reload before the new worker was there, and the app stayed without isolation. Never more than one of each.
-function markReload(installed = false) {
+function markReload() {
   try {
-    const used = globalThis.sessionStorage.getItem(COI_FLAG);
-    if (used && !(installed && used === '1')) return false;
-    const mark = installed ? '2' : '1';
-    globalThis.sessionStorage.setItem(COI_FLAG, mark);
-    return globalThis.sessionStorage.getItem(COI_FLAG) === mark;
+    if (globalThis.sessionStorage.getItem(COI_FLAG)) return false;
+    globalThis.sessionStorage.setItem(COI_FLAG, '1');
+    return globalThis.sessionStorage.getItem(COI_FLAG) === '1';
   } catch { return false; }
 }
 // Once the page is cross-origin isolated the guard has done its job: forget it, so a later first install in this tab
 // (after wipeAll, which also removes it) gets its one reload again. A page that never becomes isolated keeps it, so
-// there is no reload loop.
+// there is still at most one automatic reload per tab.
 function clearReloadGuard() {
   try { globalThis.sessionStorage.removeItem(COI_FLAG); } catch { /* storage blocked */ }
+}
+/** One-time mark in history.state, set by the page half of the wipe (engine/web/storage.js). A reload keeps it. */
+export const FRESH_KEY = 'siftFresh';
+// Chrome and Edge 159 run the isolated page and the page before it in two processes, each with its own copy of the tab's
+// sessionStorage: the guard that the isolated page (or the wipe in it) removed is still there in the first page after the
+// wipe, which then went without its reload and the app without isolation. The mark is used once, so there is no loop.
+function forgetGuardAfterWipe() {
+  try {
+    const { [FRESH_KEY]: fresh, ...rest } = globalThis.history.state || {};
+    if (!fresh) return;
+    globalThis.history.replaceState(Object.keys(rest).length ? rest : null, '');
+    clearReloadGuard();
+  } catch { /* no history: as before */ }
 }
 const never = () => new Promise(() => {});
 const state = { waiting: null, version: null };
@@ -78,6 +86,7 @@ export function applyUpdate() {
 export async function setupServiceWorker(opts = {}) {
   const { coi = true, onUpdateReady, firstInstallTimeoutMs = 10000 } = opts;
   const isolated = () => globalThis.crossOriginIsolated === true;
+  forgetGuardAfterWipe();
   if (isolated()) clearReloadGuard();
   if (!globalThis.navigator || !('serviceWorker' in navigator)) {
     return { supported: false, isolated: isolated(), controlled: false, reason: 'no serviceWorker API' };
@@ -143,7 +152,7 @@ export async function setupServiceWorker(opts = {}) {
     new Promise((resolve) => installing && installing.addEventListener('statechange', () => { if (installing.state === 'redundant') resolve('install-failed'); })),
     new Promise((resolve) => setTimeout(() => resolve('timeout'), firstInstallTimeoutMs)),
   ]);
-  if (outcome === 'claimed' && coi && !isolated() && !started && markReload(true)) {
+  if (outcome === 'claimed' && coi && !isolated() && !started && markReload()) {
     reloadOnce();
     return never();
   }

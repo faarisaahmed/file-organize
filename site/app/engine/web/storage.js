@@ -473,6 +473,8 @@ export async function wipePageSide({ scope = null, scopeSuffix = '/file-organize
     sessionStorage.removeItem(COI_RELOAD_KEY);
     done.push('sessionStorage');
   } catch { /* storage disabled */ }
+  // the page after the reload may still see the old guard (boot.js forgetGuardAfterWipe): tell it through the history entry
+  try { history.replaceState({ ...(history.state && typeof history.state === 'object' ? history.state : {}), siftFresh: true }, ''); } catch { /* no history */ }
   try {
     for (const k of await caches.keys()) if (k.startsWith('sift-')) await caches.delete(k);
   } catch { /* none */ }

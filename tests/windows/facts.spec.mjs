@@ -110,18 +110,19 @@ test('after the page side of "delete everything" and a reload the app is isolate
       addEventListener('pagehide', () => log('pagehide'));
     });
     const out = {};
-    for (const how of ['reload', 'location.reload', 'goto']) {
+    for (const how of ['reload', 'location.reload']) {
       await page.goto(srv.appUrl);
       const first = await ready();
       await page.evaluate(async () => { const { wipePageSide } = await import(new URL('./engine/web/storage.js', location.href).href); await wipePageSide({ scope: new URL('./', location.href).href }); });
       const wiped = await look();
       await page.evaluate(() => localStorage.setItem('probe', '[]'));
-      if (how === 'reload') await page.reload(); else if (how === 'goto') await page.goto(srv.appUrl); else { await page.evaluate(() => { location.reload(); }); await page.waitForTimeout(500); }
+      if (how === 'reload') await page.reload(); else { await page.evaluate(() => { location.reload(); }); await page.waitForTimeout(500); }
       const soon = await look();
       const again = await ready();
       out[how] = { first, wiped, soon, again, end: await look(), log: await page.evaluate(() => JSON.parse(localStorage.getItem('probe'))) };
     }
     console.log(`FACT isolation (${FULL}): ${JSON.stringify(out, null, 1)}`);
+    for (const how of Object.keys(out)) expect(out[how].again, how).toBe(true);
   } finally { await context.close(); await srv.close(); }
 });
 

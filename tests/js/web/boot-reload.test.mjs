@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const session = new Map();
+const history = { state: null, replaceState(s) { this.state = s; } };
 let n = 0;
 /** One page load. controlled: a service worker controls it; the new worker claims the page during a first install. */
 async function load({ controlled, isolated }) {
@@ -13,6 +14,7 @@ async function load({ controlled, isolated }) {
   const set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   set('crossOriginIsolated', isolated);
   set('sessionStorage', { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, String(v)), removeItem: (k) => session.delete(k) });
+  set('history', history);
   set('location', { reload() { reloaded = true; } });
   set('document', Object.assign(new EventTarget(), { getElementById: () => null, visibilityState: 'visible' }));
   sw.controller = controlled ? worker : null;
@@ -35,14 +37,14 @@ test('a first install reloads once; a page that never becomes isolated is not re
   assert.equal(await load({ controlled: false, isolated: false }), false);
 });
 
-test('after "delete everything" (Edge 159): one more page through the old worker does not use up the reload of the new install', async () => {
+test('after "delete everything" (Chrome and Edge 159): a guard this page still sees does not cost the reload of the new install', async () => {
   session.clear();
-  assert.equal(await load({ controlled: true, isolated: false }), true);       // the old worker's last page
-  assert.equal(await load({ controlled: false, isolated: false }), true);      // the new worker is there: reload into the isolated app
-  assert.equal(await load({ controlled: true, isolated: true }), false);
-  assert.equal(session.size, 0);                                               // isolated: the guard is forgotten
-  // and when isolation never comes, both kinds are used up
-  assert.equal(await load({ controlled: true, isolated: false }), true);
   assert.equal(await load({ controlled: false, isolated: false }), true);
+  history.state = { sift: { n: 3 }, siftFresh: true };                         // the wipe removed the guard in the other process
+  assert.equal(session.size, 1);                                               // and this one still has it
+  assert.equal(await load({ controlled: false, isolated: false }), true);
+  assert.deepEqual(history.state, { sift: { n: 3 } });                         // used once, the rest of the state stays
   for (let i = 0; i < 3; i++) for (const controlled of [true, false]) assert.equal(await load({ controlled, isolated: false }), false);
+  assert.equal(await load({ controlled: true, isolated: true }), false);
+  assert.equal(session.size, 0);
 });
