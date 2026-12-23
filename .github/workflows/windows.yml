@@ -227,10 +227,12 @@ jobs:
         run: |
           set -o pipefail
           read -ra files <<< "$FILES"
-          npx playwright test -c tests/windows/playwright.config.mjs "${files[@]}" --shard "$SHARD" 2>&1 | grep -v ':INFO:CONSOLE'
+          npx playwright test -c tests/windows/playwright.config.mjs "${files[@]}" --shard "$SHARD" --grep-invert "$SKIP" 2>&1 | grep -v ':INFO:CONSOLE'
         env:
           FILES: ${{ matrix.files }}
           SHARD: ${{ matrix.shard }}
+          # headless Edge never answers the question for write access to a real folder: desktop.spec.mjs does that in a window
+          SKIP: ${{ matrix.browser == 'msedge' && '^.*real folder:' || 'nothing is left out' }}
           SIFT_PW_CHANNEL: ${{ matrix.browser == 'msedge' && 'msedge' || '' }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
