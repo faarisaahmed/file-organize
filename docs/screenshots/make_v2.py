@@ -66,6 +66,17 @@ def find(shots: Path, group: str, name: str, theme: str) -> Path:
     return hits[0]
 
 
+def reduce(im: Image.Image, colours: int) -> Image.Image:
+    """Fewer colours, chosen by the root of how often each is there: small coloured things (the lights of a window, a badge)
+    keep their colour next to a large plain background."""
+    counts = im.resize((im.width // 2, im.height // 2), Image.NEAREST).getcolors(1 << 24)
+    flat = b"".join(bytes(c) * max(1, round(n ** 0.5)) for n, c in counts)
+    n = len(flat) // 3
+    side = max(1, int(n ** 0.5))
+    palette = Image.frombytes("RGB", (side, side), flat[:side * side * 3]).quantize(colours)
+    return im.quantize(palette=palette, dither=Image.Dither.NONE)
+
+
 def main(shots: Path) -> None:
     work = {f"{out}-{theme}.png": find(shots, group, name, theme) for out, (group, name, themes) in PICTURES.items() for theme in themes}
     OUT.mkdir(exist_ok=True)
@@ -78,10 +89,10 @@ def main(shots: Path) -> None:
             im = im.resize((widest, round(im.height * widest / im.width)), Image.LANCZOS)
         out = OUT / name
         im.save(out, optimize=True)
-        for colours in (256, 128, 64):
+        for colours in (256, 192, 128, 96, 64):
             if out.stat().st_size < LIMIT:
                 break
-            im.quantize(colours, dither=Image.Dither.FLOYDSTEINBERG).save(out, optimize=True)
+            reduce(im, colours).save(out, optimize=True)
         if out.stat().st_size >= LIMIT:
             raise SystemExit(f"{name} is {out.stat().st_size} bytes")
     sizes = [p.stat().st_size for p in OUT.glob("*.png")]

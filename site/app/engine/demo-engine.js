@@ -240,9 +240,9 @@ const SAMPLE = [
 ];
 
 const SORT_VALUES = ['relevance', 'newest', 'largest', 'name'];
-/** Added to the library most recently, newest first (the rest was there from the start). */
-const ADDED = ['Pictures/2026/IMG_5102.HEIC', 'Documents/Work/final_FINAL_v3.pptx', 'Pictures/IMG_6610.jpg', 'Desktop/Screenshot 2026-11-28 at 21.40.03.png',
-  'Pictures/2026/IMG_5398.jpg', 'Movies/Screen Recording 2026-12-01 at 10.14.22.mov', 'Pictures/IMG_3377.JPG', 'Documents/Receipts/Receipt-Mercado-Azul-2026-12-01.pdf',
+/** Added to the library most recently, newest first (the rest was there from the start): in the order of the dates shown. */
+const ADDED = ['Documents/Work/final_FINAL_v3.pptx', 'Pictures/IMG_6610.jpg', 'Movies/Screen Recording 2026-12-01 at 10.14.22.mov',
+  'Desktop/Screenshot 2026-11-28 at 21.40.03.png', 'Pictures/IMG_3377.JPG', 'Pictures/2026/IMG_5398.jpg', 'Pictures/2026/IMG_5102.HEIC', 'Documents/Receipts/Receipt-Mercado-Azul-2026-12-01.pdf',
   'Design/Untitled-1.psd', 'Pictures/2026/IMG_5103.HEIC', 'Voice Memos/recording.m4a', 'Desktop/Screen Shot 2025-06-03 at 18.20.01.png'];
 
 const SHELVES = [

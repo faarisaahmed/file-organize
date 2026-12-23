@@ -8,6 +8,9 @@ import { pageText, locate, pieceBox, wordBoxes } from '../../../site/app/ui/view
 import { stageSize, neighbour } from '../../../site/app/ui/views/quicklook.js';
 import { openRule } from '../../../site/app/engine/web/web-engine.js';
 import * as fmt from '../../../site/app/ui/format.js';
+import { cueTime } from '../../../site/app/ui/views/preview/video.js';
+import { slidesOf } from '../../../site/app/ui/views/preview/doc.js';
+import { readableQuery } from '../../../site/app/ui/views/suggest.js';
 
 test('Open or Download: the label agrees with the engine\'s open rule (openRule) for every kind of file', () => {
   const cases = [['jpg', 'image'], ['png', 'image'], ['gif', 'image'], ['webp', 'image'], ['avif', 'image'], ['bmp', 'image'], ['ico', 'image'],
@@ -123,4 +126,37 @@ test('text layer: neighbouring words on a line share one outline', () => {
   assert.equal(joins(last, { charStart: 21 }, [0.1, 0.13, 0.07, 0.016]), false);
   assert.equal(joins(last, { charStart: 30 }, [0.39, 0.1, 0.07, 0.016]), false);
   assert.deepEqual(union([0, 0, 1, 1], [2, 0, 1, 1]), [0, 0, 3, 1]);
+});
+
+test('a still film stands at a match on screen, and two seconds before one that is said', () => {
+  const rows = [{ kind: 'speech', t: 4, hit: true }, { kind: 'ocr', t: 10, hit: true }, { kind: 'ocr', t: 30, hit: false }];
+  assert.equal(cueTime(10, rows), 10);
+  assert.equal(cueTime(4, rows), 2);
+  assert.equal(cueTime(30, rows), 28);
+  assert.equal(cueTime(1, []), 0);
+  assert.equal(cueTime(null, rows), null);
+});
+
+test('the slides of a presentation: text and code-point offsets; other texts have none', () => {
+  const text = '# Slide 1\nPlan \u{1F680}\nBuild it\n\n# Slide 2: Costs\nTotal 12';
+  const got = slidesOf(text);
+  assert.deepEqual(got.map((s) => [s.label, s.text]), [['Slide 1', 'Plan \u{1F680}\nBuild it'], ['Slide 2: Costs', 'Total 12']]);
+  const cps = Array.from(text);
+  for (const s of got) assert.equal(cps.slice(s.start, s.start + Array.from(s.text).length).join(''), s.text);
+  assert.deepEqual(slidesOf('Plan\n# Slide 1\nx'), []);
+  assert.deepEqual(slidesOf('just text'), []);
+});
+
+test('a label that two models gave is said once; other snippets stay as they are', () => {
+  assert.equal(fmt.reasonHtml({ kind: 'label', snippetHtml: '<mark>receipt</mark> <mark>receipt</mark>' }), '<mark>receipt</mark>');
+  assert.equal(fmt.reasonHtml({ kind: 'label', snippetHtml: 'beach <mark>sunset</mark>' }), 'beach <mark>sunset</mark>');
+  assert.equal(fmt.reasonHtml({ kind: 'text', snippetHtml: 'had had' }), 'had had');
+  assert.equal(fmt.reasonHtml(null), '');
+});
+
+test('recent searches read as words; what has no plain name stays as typed', () => {
+  assert.equal(readableQuery('type:photo,video'), 'Photos or Videos');
+  assert.equal(readableQuery('in:"/u/Taxes" type:pdf invoice'), 'In Taxes · PDFs · invoice');
+  assert.equal(readableQuery('wifi password'), 'wifi password');
+  for (const q of ['a OR b', '-type:pdf x', 'size:>1gb']) assert.equal(readableQuery(q), q);
 });

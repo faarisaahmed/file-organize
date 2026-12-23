@@ -145,6 +145,40 @@ export function filterSuggestions(text, data = {}) {
     .map(({ c }) => { const r = { ...c }; delete r.rank; delete r.words; return r; });
 }
 
+/**
+ * A search as people read it: 'type:pdf in:"/u/Taxes" invoice' → 'PDFs · In Taxes · invoice'. A filter without a plain name
+ * here (or a query with OR, brackets or a negated filter) stays as it was typed.
+ */
+export function readableQuery(q) {
+  const toks = tokenize(q).filter((t) => t.type !== 'space');
+  if (toks.some((t) => t.type === 'op' || t.type === 'paren' || (t.neg && t.type === 'field'))) return String(q || '');
+  const upper = (s) => s[0].toUpperCase() + s.slice(1);
+  const bare = (s) => String(s || '').replace(/"/g, '');
+  const name = (t) => {
+    const v = bare(t.value);
+    const low = v.toLowerCase();
+    if (!v) return null;
+    if (t.field === 'type' || t.field === 'kind') {
+      const all = low.split(',').map((x) => TYPES.find((y) => y.words.includes(x) || y.raw === `type:${x}`));
+      return all.every(Boolean) ? all.map((y) => upper(y.label.slice(5))).join(' or ') : null;
+    }
+    if (t.field === 'is') return (MARKS.find((m) => m.raw === `is:${low}` || m.words.includes(low)) || {}).label || null;
+    if (t.field === 'date') return (PERIODS.find(([p]) => p === low) || [])[1] || (/^(19|20)\d\d$/.test(low) ? `From ${low}` : null);
+    if (t.field === 'lang') return `${langName(LANG_ALIAS[low] || low)} files`;
+    if (t.field === 'tag') return `Tagged ${v}`;
+    if (t.field === 'in') return `In ${v.split('/').filter(Boolean).pop() || v}`;
+    return null;
+  };
+  const parts = [];
+  const words = [];
+  for (const t of toks) {
+    const n = t.type === 'field' ? name({ ...t, field: String(t.field).toLowerCase() }) : null;
+    if (n) parts.push(n); else words.push(t.raw);
+  }
+  if (words.length) parts.push(words.join(' '));
+  return parts.join(' · ');
+}
+
 /** Commands of the palette, in order. `cap` = the capability an action needs (hidden without it). */
 export function actionList(caps = {}, { recent = 0, installable = false } = {}) {
   const mod = isMac ? '⌘' : 'Ctrl+';
@@ -297,7 +331,7 @@ export function mount(ctx) {
     const fits = (s) => !words || fold(s).includes(words);
     const n = words ? MATCHED : LISTED;
     const recent = ctl.recent().filter((q) => fits(q) && normQuery(q) !== normQuery(text)).slice(0, n)
-      .map((q) => ({ key: `r:${q}`, label: q, icon: 'clock', run: () => ctl.setQuery(q) }));
+      .map((q) => ({ key: `r:${q}`, label: readableQuery(q), title: q, icon: 'clock', run: () => ctl.setQuery(q) }));
     const mine = saved.filter((s) => fits(s.name) || fits(s.query)).slice(0, n)
       .map((s) => ({ key: `s:${s.id}`, label: s.name, icon: 'bookmark', hint: s.count ? fmt.count(s.count) : null, title: s.query, run: () => ctl.setQuery(s.query, { savedId: s.id }) }));
     return { recent, mine };

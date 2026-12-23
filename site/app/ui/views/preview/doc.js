@@ -3,6 +3,7 @@
 // elements only (ui/dom.js markedNodes, never innerHTML). Scrolled to the first mark; [ / ] step through marks.
 
 import { cpLength } from '../../../engine/core/cp.js';
+import { SLIDE_LINE } from '../../thumbfit.js';
 
 /** Sorted, non-overlapping mark ranges exactly as dom.markedNodes renders them (one <mark> per entry). */
 export function effectiveMarks(marks) {
@@ -73,6 +74,36 @@ export function pickCol(file) {
 }
 
 /**
+ * The slides of a presentation's text: [{label:'Slide 1', text, start}] (start = code points before its text), or [] when
+ * the text does not say where slides begin. Pure; exported for tests.
+ */
+export function slidesOf(text) {
+  const out = [];
+  let at = 0;                                      // code points before this line
+  for (const line of String(text || '').split('\n')) {
+    const m = SLIDE_LINE.exec(line);
+    if (m) out.push({ label: m[1], start: at + cpLength(line) + 1, lines: [] });
+    else if (out.length) out[out.length - 1].lines.push(line);
+    else if (line.trim()) return [];
+    at += cpLength(line) + 1;
+  }
+  return out.map((s) => ({ label: s.label, start: s.start, text: s.lines.join('\n').replace(/\s+$/, '') }));
+}
+
+/** A presentation as its slides: one card each, the first line as its heading. */
+function slideCards({ h, dom }, slides, marks) {
+  const piece = (s, a, b) => dom.markedNodes(s, marks.filter(([x, y]) => y > a && x < b).map(([x, y]) => [Math.max(x, a) - a, Math.min(y, b) - a]));
+  return slides.map((s) => {
+    const [head, ...more] = s.text.split('\n');
+    const rest = more.join('\n');
+    const mid = s.start + cpLength(head);
+    return h('section', { class: 'pv-slide', 'aria-label': s.label }, h('span', { class: 'pv-slide-n', 'aria-hidden': 'true' }, s.label),
+      head.trim() ? h('p', { class: 'pv-slide-head' }, piece(head, s.start, mid)) : h('p', { class: 'muted' }, 'No text on this slide.'),
+      rest.trim() ? h('div', { class: 'pv-slide-text' }, piece(rest, mid + 1, mid + 1 + cpLength(rest))) : null);
+  });
+}
+
+/**
  * Reading view of one text column.
  * @returns {Promise<{el:HTMLElement, step(dir):boolean, jump(m):boolean, empty:boolean, first():boolean}>}
  */
@@ -86,7 +117,9 @@ export async function readingView(api, col, opts = {}) {
     return { el, step: () => false, jump: () => false, empty: true, first: () => false };
   }
   const body = h('div', { class: 'pv-read-text pv-scrollbox', tabindex: '0', 'aria-label': opts.label || 'Text' });
-  body.appendChild(dom.markedNodes(text, slice.marks || []));
+  const slides = file.kind === 'presentation' && col === 'content' ? slidesOf(text) : [];
+  if (slides.length) { body.classList.add('pv-slides'); body.append(...slideCards(api, slides, slice.marks || [])); }
+  else body.appendChild(dom.markedNodes(text, slice.marks || []));
   el.appendChild(body);
   // slice.total and marks count code points (§6.9); so does this line
   if (slice.truncated) el.appendChild(h('p', { class: 'muted pv-trunc' }, `Showing the first ${fmt.count(cpLength(text))} characters of ${fmt.count(slice.total)}.`));

@@ -7,6 +7,7 @@
 .view-chips .fb-btn, .view-chips .chip-more { box-shadow: none; color: var(--text-2); font-size: var(--fs-small); }
 .view-chips .chip.fb-btn { border-radius: var(--r-s); padding: 0 var(--s2); }
 .view-chips .chip.chip-more { width: 28px; padding: 0; justify-content: center; border-radius: var(--r-s); }
+.view-chips .chip.chip-more.fb-btn { width: auto; padding: 0 var(--s2); gap: 6px; }
 .view-chips button.fb-btn:hover, .view-chips .chip-more:hover { color: var(--text); }
 .view-chips [aria-expanded="true"]:not(.fb-open) { background: var(--bg-active); color: var(--text); }
 .view-chips .chip .fb-chev { width: 10px; height: 10px; margin-left: -1px; color: var(--text-3); stroke-width: 2; }
@@ -24,7 +25,7 @@
 .view-chips .chip-kindword { background: var(--accent-weak); box-shadow: none; color: var(--accent); }
 
 /* menus */
-.menu.fb-menu { width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); max-height: min(60vh, 460px); overflow-y: auto; }
+.menu.fb-menu { width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); max-height: min(72vh, 620px); overflow-y: auto; }
 .fb-check { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; margin-right: -2px; }
 .fb-check .icon { width: 12px; height: 12px; stroke-width: 2; }
 .fb-item .fb-name { overflow: hidden; text-overflow: ellipsis; }
@@ -46,5 +47,5 @@
 
 @media (pointer: coarse) {
   .view-chips .chip { height: 34px; }
-  .view-chips .chip.chip-more { width: 36px; }
+  .view-chips .chip.chip-more:not(.fb-btn) { width: 36px; }
 }

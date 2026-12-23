@@ -291,8 +291,9 @@ export function mount(ctx) {
     root.hidden = !m;
     if (!m) return;
     for (const b of m.buttons) row.appendChild(button(b));
-    const more = h('button', { type: 'button', class: ['chip', 'chip-more', m.moreOn && 'on'], 'data-fb': 'more', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-      'aria-label': 'More filters', title: 'More filters (F)' }, icon('more'));
+    const alone = !m.buttons.length;                 // a single file: "Filters" in words, not three dots on their own
+    const more = h('button', { type: 'button', class: ['chip', 'chip-more', alone && 'fb-btn', m.moreOn && 'on'], 'data-fb': 'more', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+      'aria-label': 'More filters', title: 'More filters (F)' }, alone ? [icon('sliders'), h('span', null, 'Filters')] : icon('more'));
     more.addEventListener('click', (ev) => { ev.stopPropagation(); toggle('more', more); });
     row.appendChild(more);
     if (current.length) {
