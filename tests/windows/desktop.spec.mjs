@@ -48,7 +48,7 @@ test('a folder from the Windows dialog, a rename allowed in the browser\u2019s q
     if (pick.code) { desktopShot('dialog-failed'); console.log(powershell('desktop.ps1', ['buttons']).out); }
     expect(pick.code, pick.out).toBe(0);
     // Chrome and Edge may ask once more before the page can read the folder
-    const read = desktop('press', '^(View files|Allow)$', '-Seconds', '4');
+    const read = desktop('press', '^(View files|Allow)$', '-Seconds', '40');
     await expect.poll(() => relPaths(page), { timeout: 60000 }).toEqual(['letter.txt']);
     console.log(`reading: ${(await read).out}`);
     const [root] = await page.evaluate(async () => (await __sift.engine.status()).roots);
