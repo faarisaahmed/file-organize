@@ -235,7 +235,7 @@ export function mount(ctx) {
   }
 
   /** Reason label for a row: the code line itself carries the number and the symbol, so the label stays short. */
-  function shortLabel(r) { return r.kind === 'code' ? 'In code' : fmt.reasonLabel(r); }
+  function shortLabel(r) { return r.kind === 'code' ? 'In code' : fmt.reasonLead(r); }
 
   function reasonLine(hit, terms, inTile) {
     const r = hit.reason;

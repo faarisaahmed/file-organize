@@ -130,7 +130,9 @@ export async function run(t) {
         await lp.setViewportSize({ width, height: 844 });
         await settle();
         t.data.overflow[width] = await lp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        await t.shoot(`page-${width}`, { page: lp, fullPage: true, themes: width === 390 ? ['light', 'dark'] : ['light'], settleMs: 1200 });
+        const tall = await lp.evaluate(() => document.documentElement.scrollHeight);
+        // Chrome draws at most 16,384 px (8,192 at 2x); a taller picture starts again at the top
+        await t.shoot(`page-${width}`, { page: lp, fullPage: true, clip: { x: 0, y: 0, width, height: Math.min(tall, 8190) }, themes: width === 390 ? ['light', 'dark'] : ['light'], settleMs: 1200 });
       }
       await lp.setViewportSize({ width: 1000, height: 844 });
       await lp.goto(new URL('privacy.html', t.env.srv.url).href);

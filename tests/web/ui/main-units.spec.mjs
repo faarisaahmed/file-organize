@@ -64,6 +64,9 @@ test.describe('format.js (§3.14)', () => {
     expect(L({ kind: 'title' })).toBe('Title');
     expect(L({ kind: 'tag', tag: 'receipts' })).toBe('Tag: receipts');
     expect(L({ kind: 'label', label: 'receipt' })).toBe('Looks like: receipt');
+    expect(fmt.reasonLead({ kind: 'label', label: 'dog', snippetHtml: '<mark>dog</mark>' })).toBe('Looks like');
+    expect(fmt.reasonLead({ kind: 'label', label: 'dog', snippetHtml: '' })).toBe('Looks like: dog');
+    expect(fmt.reasonLead({ kind: 'tag', tag: 'Taxes', snippetHtml: 'work <mark>taxes</mark>' })).toBe('Tag');
     expect(L({ kind: 'folder', folder: '/Users/u/Taxes/2023' })).toBe('Folder: Taxes/2023');
     expect(L({ kind: 'code', symbol: 'parse_invoice', line: 12 })).toBe('In code: parse_invoice');
     expect(L({ kind: 'code', line: 42 })).toBe('In code, line 42');

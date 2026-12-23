@@ -145,7 +145,7 @@ export function whyItem(ui, m, onPick, name = '') {
   dom.setMarkedHtml(snip, m.snippetHtml || '');
   if (m.kind === 'filename') onlyName(snip, name); else centreMark(snip);
   return h('button', { type: 'button', class: ['pv-why-item', !snip.textContent.trim() && 'bare'], 'data-kind': m.kind, onclick: onPick },
-    reasonIcon(m.kind, { class: 'pv-why-icon' }), h('span', { class: 'pv-why-label' }, fmt.reasonLabel(m)), snip);
+    reasonIcon(m.kind, { class: 'pv-why-icon' }), h('span', { class: 'pv-why-label' }, fmt.reasonLead(m)), snip);
 }
 
 /** Facts of a file as [key, value] pairs, in display order. */

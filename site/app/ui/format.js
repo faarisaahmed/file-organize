@@ -102,6 +102,13 @@ export function folderLabel(folder, parts = 1) {
   return segs.slice(-Math.max(1, parts)).join('/');
 }
 
+/** The label next to a snippet: "Looks like: dog" + "dog" says the same word twice, so the snippet keeps it. */
+export function reasonLead(reason) {
+  const said = String((reason && reason.snippetHtml) || '').replace(/<[^>]*>/g, '').toLowerCase();
+  const word = reason && { label: reason.label, tag: reason.tag }[reason.kind];
+  return word && said.includes(String(word).toLowerCase()) ? { label: 'Looks like', tag: 'Tag' }[reason.kind] : reasonLabel(reason);
+}
+
 /** Reason label (§3.5 table) for a Reason or Match. */
 export function reasonLabel(reason) {
   if (!reason || !reason.kind) return '';

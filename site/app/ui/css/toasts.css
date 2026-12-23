@@ -128,6 +128,8 @@
   .sheet-head { padding: var(--s4) var(--s4) var(--s2); }
   .sheet-body { padding: var(--s1) var(--s4) var(--s3); }
   .sheet-foot { padding: var(--s3) var(--s4); }
+  .sheet-foot:has(> .sheet-footnote) { flex-wrap: wrap; justify-content: flex-end; gap: var(--s2) var(--s4); }
+  .sheet-foot > .sheet-footnote:not(:empty) { flex: 1 0 100%; }
   /* sheets reach the bottom edge here: a toast goes to the top, off their buttons */
   body:has(.p12-scrim) #view-toasts.p12-toasts { top: var(--s3); bottom: auto; }
 }
