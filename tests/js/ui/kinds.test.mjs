@@ -1,7 +1,7 @@
 // site/app/ui/kinds.js (docs/V2-PLAN.md §3.5.2): kind tints, language and extension badges, kind tiles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tintOf, iconOf, badgeOf, langAbbr, langName, sizeClass, kindTile, TINTS, LANG_ABBR, LANG_NAMES } from '../../../site/app/ui/kinds.js';
+import { tintOf, iconOf, badgeOf, langAbbr, langName, sizeClass, kindTile, fileOfName, TINTS, LANG_ABBR, LANG_NAMES } from '../../../site/app/ui/kinds.js';
 import { ICON_NAMES } from '../../../site/app/ui/dom.js';
 
 test('tintOf: every kind maps to one of the ten tints (§3.5.2 table)', () => {
@@ -134,4 +134,17 @@ test('langName: display names match languages.json; unknown ids are capitalised'
   for (const id of ['python', 'go', 'kotlin', 'rust', 'swift', 'ruby', 'shell', 'java', 'c', 'r', 'cpp', 'csharp', 'markdown', 'emacs-lisp']) assert.equal(langName(id), byId.get(id), id);
   assert.equal(langName(''), '');
   assert.equal(langName(null), '');
+});
+
+test('fileOfName: the kind of a file of which only the name is known, as shared/filetypes.json has it', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const table = JSON.parse(await readFile(new URL('../../../site/app/shared/filetypes.json', import.meta.url), 'utf8')).ext_kind;
+  for (const [name, kind] of [['Desktop/Screenshot 1.png', 'image'], ['a/IMG_5102 copy.HEIC', 'image'], ['x.psd', 'design'], ['x.mov', 'video'],
+    ['x.m4a', 'audio'], ['x.pdf', 'pdf'], ['x.docx', 'document'], ['x.xlsx', 'spreadsheet'], ['x.key', 'presentation'], ['x.zip', 'archive'], ['x.eml', 'email']]) {
+    const f = fileOfName(name);
+    assert.equal(f.kind, kind, name);
+    assert.equal(table['.' + f.ext], kind, name);
+  }
+  assert.deepEqual(fileOfName('src/main.py'), { kind: 'code', ext: 'py' });
+  for (const n of ['README', '.gitignore', 'v1.2/notes', '', null]) assert.equal(fileOfName(n).kind, 'other', String(n));
 });

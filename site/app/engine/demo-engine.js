@@ -382,6 +382,13 @@ function buildFile(s, id, now, rootName, relToId) {
   let date = Math.round(now - s.ago * DAY);
   const added = ADDED.indexOf(s.rel);
   if (s.ago >= 1) { const d = new Date(date * 1000); d.setHours(8 + ((id * 7) % 13), (id * 17) % 60, (id * 31) % 60, 0); date = Math.floor(d.getTime() / 1000); }
+  // a name that says its day is right: the file is from then
+  const said = /(20\d\d)-(\d\d)-(\d\d)(?: at (\d\d)\.(\d\d)\.(\d\d))?/.exec(name);
+  if (said) {
+    const [y, mo, day, hh = 12, mi = 0, sec = 0] = said.slice(1).map((x) => (x == null ? undefined : Number(x)));
+    const t = Math.floor(new Date(y, mo - 1, day, hh, mi, sec).getTime() / 1000);
+    if (t < now) date = t;
+  }
   const [w, h] = s.dims || [null, null];
   const aspect = w && h ? w / h : (s.kind === 'video' ? 16 / 9 : 4 / 3);
   const text = { content: '', ocr: '', transcript: '' };
