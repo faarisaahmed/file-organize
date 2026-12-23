@@ -57,9 +57,11 @@ def _check(out: str) -> int:
         except (EOFError, OSError) as e:
             answer = ("err", type(e).__name__, str(e))
         proc.join(0.2)
-        res[lane] = {"answer": answer, "sec": round(time.monotonic() - t0, 1), "exit": proc.exitcode,
-                     "notes": [f.read_text("utf-8", "replace") for f in paths.tmp_dir().glob("reader-*.log")]}
+        code = proc.exitcode
         proc.kill()
+        proc.join(5)
+        res[lane] = {"answer": answer, "sec": round(time.monotonic() - t0, 1), "exit": code,
+                     "notes": [f.read_text("utf-8", "replace") for f in paths.tmp_dir().glob("reader-*.log")]}
         for f in paths.tmp_dir().glob("reader-*.log"):
             f.unlink()
     ok = bool(res["sandbox"]) and all((res[x]["answer"] or ("", {}))[0] == "ok" and res[x]["answer"][1].get("ok") and
