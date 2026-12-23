@@ -5,7 +5,7 @@
 //     SIFT_MAC_PAGE={port, cookie, dir}
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, expect } from 'playwright/test';
+import { test, expect, devices } from 'playwright/test';
 import { startServer, openApp, collectErrors, requestLog } from '../lib.mjs';
 
 const MAC = process.env.SIFT_MAC_PAGE ? JSON.parse(process.env.SIFT_MAC_PAGE) : null;
@@ -13,6 +13,10 @@ const NAME = 'Cabinet';
 // test_mac_folders.py writes the same tree
 const TREE = { 'Inbox/letter.txt': 'Dear harbour master', 'Inbox/notes.txt': 'Notes about the lighthouse', 'Inbox/list.txt': 'rope, paint, lamp', 'Inbox/tool.py': 'print("lamp")\n',
   'Papers/old.txt': 'An old paper' };
+
+// Playwright's desktop Chrome says it is on Windows, where the browser cannot keep a moved file's date: every drop then opens the
+// preview with that warning. A Mac moves at once.
+test.use({ userAgent: devices['Desktop Chrome'].userAgent.replace(/\([^)]*\)/, '(Macintosh; Intel Mac OS X 10_15_7)') });
 
 /** @param disk () -> every file of the folder {path: text} and `dirs`, read past the engine */
 async function flow(page, disk) {
@@ -34,6 +38,7 @@ async function flow(page, disk) {
   await expect.poll(kinds).toEqual({ documents: 3, code: 1 });
 
   // drop a file on a folder of the tree: moved on the disk, gone from the list, the counts follow
+  await row('letter.txt').hover();                       // waits until it stands still
   const a = await row('letter.txt').boundingBox();
   await page.mouse.move(a.x + 60, a.y + a.height / 2);
   await page.mouse.down();

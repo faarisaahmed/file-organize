@@ -159,6 +159,15 @@ test('files that leave the open folder leave the list in place', async () => {
   assert.deepEqual(names(), ['Screenshot 2026-11-02 at 14.03.11.png']);
   assert.equal(store.get('selection').size, 0);
   assert.equal(store.get('result').__derived, true, 'the list keeps its place');
+  // nothing changed: the same list; one file changed: only its row is new
+  const before = store.get('result');
+  await ctl.refreshFolder();
+  assert.equal(store.get('result'), before);
+  await ctl.openFolder({ rootId: 1, rel: 'Documents' });
+  const rows = store.get('result').hits;
+  engine.state.files.find((f) => f.id === rows[1].id).favorite = true;
+  await ctl.refreshFolder();
+  assert.deepEqual(store.get('result').hits.map((x, i) => x === rows[i]), rows.map((_, i) => i !== 1));
   ctl.goHome();
 });
 

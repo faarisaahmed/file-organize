@@ -180,10 +180,13 @@ function createController(ctx) {
     if (!samePlace(folderOn(), f) || !now || !samePlace(now.folder, f)) return;
     const ids = new Set(fresh.hits.map((x) => x.id));
     const more = fresh.hits.length >= fresh.total ? [] : now.hits.slice(depth).filter((x) => !ids.has(x.id));
-    const hits = [...fresh.hits, ...more].slice(0, fresh.total);
+    // rows that say the same stay the same objects: the list does not build them again under the pointer or a drag
+    const old = new Map(now.hits.map((x) => [x.id, x]));
+    const same = (x) => { const o = old.get(x.id); return o && JSON.stringify(o) === JSON.stringify(x) ? o : x; };
+    const hits = [...fresh.hits.map(same), ...more].slice(0, fresh.total);
     const left = new Set(hits.map((x) => x.id));
     const gone = new Set(now.hits.filter((x) => !left.has(x.id)).map((x) => x.id));
-    store.set({ result: { ...now, hits, total: fresh.total, __derived: true } });
+    if (fresh.total !== now.total || hits.length !== now.hits.length || hits.some((x, i) => x !== now.hits[i])) store.set({ result: { ...now, hits, total: fresh.total, __derived: true } });
     if (gone.size) dropFromSelection(gone);
     runFacets({ quiet: true });                              // the filter buttons count the same files as the list
   }
