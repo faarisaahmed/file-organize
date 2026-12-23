@@ -27,15 +27,25 @@ changes files follows `organize` and `moveFiles`.
 
 ## Tests
 
-`tests/web/ui/folders.test.mjs` (Node: decisions, words, controller), `tests/web/ui/folders.spec.mjs` (Playwright, in CI),
-screenshots: `gh workflow run ci.yml --ref main -f sets=folders -f shots_only=true`.
+- `tests/web/ui/folders.test.mjs` (Node: decisions, words, controller), `tests/web/ui/folders.spec.mjs` (Playwright, in CI).
+- `tests/web/ui/folders-real.spec.mjs`: the same flow through the page on the real engines, checked against the files themselves (tree, a
+  drop, Undo, a new folder, a rule, Undo). The browser engine runs with the other specs; the Mac engine through
+  `tests/e2e/test_mac_folders.py` (CI job mac-e2e; it opens a browser, so only with SIFT_PAGE_TEST=1).
+- Screenshots: `gh workflow run ci.yml --ref main -f sets=folders -f shots_only=true`.
 
 ## State (2026-12-23)
 
-Done. On 86590f3 (dispatch 51282826822) the Playwright suite, web-e2e, the network audit, lint, build and the Node tests pass; the
-screenshots (dispatch 51288202754) were looked at in light and dark. Push runs often ended without a result that day, because GitHub had
-no free macOS runner: the Python tests were run locally with CI's command (1853 passed).
+Done, and a review's findings are fixed (c51fa0b, 26d45cf):
 
+- the filter buttons count again when files leave the open folder (`refreshFolder` asks for the facets, without a flicker);
+- a folder below the first 60 is drawn, shown and focused when it was just made or just left (`showTile` in `views/folders.js`);
+- in the browser a rule stays in one added folder: the "Look in" picker follows "Move to", and a rule across two cannot be saved;
+- a level of the tree that could not be read says "Couldn't open. Try again" and is read again when it is opened;
+- found by the new page test: rows were built again on every refresh while Sift reads files, which could end a drag before it began.
+  Rows that did not change now stay (`refreshFolder` keeps their objects).
+
+- On Windows the browser gives a moved file today's date, so a drop there always opens the preview with that warning.
 - An auto-sort rule leaves files alone that are already in a folder below its destination. With the added folder itself as the
   destination only loose files move, and the editor says so; the starters therefore begin with Pictures, Documents or Archive when there is one.
 - Left as is: the preview of a sort shows a general icon for files that are not in the list on screen (plan items carry no kind).
+- GitHub often has no free macOS runner (jobs end as "cancelled" after 15 minutes): `gh run rerun <id> --failed` until one is there.
