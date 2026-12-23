@@ -3,6 +3,7 @@
 import { put, bind, bindSheet, typingIn } from './toasts.js';
 import { kitSheet } from './helpers.js';
 import { quickLookName } from '../keys.js';
+import { WINDOWS } from '../words.js';
 
 export const KEYS = [{ combo: '?', scope: 'global', label: 'Shortcuts' }];
 
@@ -52,7 +53,7 @@ export function tableFor(caps = {}, { mac = true, windows = false } = {}) {
     if (what === 'Quick Look') return [keysOf, quickLookName(caps, windows)];
     if (what.startsWith('Move to Trash') && !mac) keysOf = [['Del']];
     return [keysOf, sift ? what.replace('Move to Trash', 'Move to Sift Trash')
-      : windows ? what.replace('Trash', 'Recycle Bin').replace('Finder (Mac app)', 'Explorer') : what];
+      : windows ? what.replace('Trash', WINDOWS.BIN).replace('Finder (Mac app)', WINDOWS.FILE_MANAGER) : what];
   })]);
 }
 
