@@ -168,9 +168,13 @@ export function errorLabel(code) {
 
 const PENDING_WORDS = [['text', 'document'], ['ocr', 'photo'], ['speech', 'recording'], ['video', 'video']];
 
-/** 'Still reading: 1,240 photos, 6 recordings. Results will update.' or '' when nothing is pending (§3.5). */
-export function pendingLine(pending) {
+/**
+ * 'Still reading: 1,240 photos, 6 recordings. Results will update.' or '' when nothing is pending (§3.5). `stages`
+ * (QueueStatus.stages): files that wait for something, such as a helper nobody downloaded, are not being read.
+ */
+export function pendingLine(pending, stages = null) {
   if (!pending) return '';
-  const parts = PENDING_WORDS.filter(([k]) => Number(pending[k]) > 0).map(([k, w]) => plural(pending[k], w));
+  const left = (k) => (Number(pending[k]) || 0) - (Number(stages && stages[k] && stages[k].blocked) || 0);
+  const parts = PENDING_WORDS.filter(([k]) => left(k) > 0).map(([k, w]) => plural(left(k), w));
   return parts.length ? `Still reading: ${parts.join(', ')}. Results will update.` : '';
 }

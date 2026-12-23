@@ -508,7 +508,7 @@ export function mount(ctx) {
     if (!res || !(res.total > 0)) return;
     if (namesOnly(res)) { hint.hidden = false; hint.textContent = 'Keep typing to search inside files'; }
     else if (res.tier === 'recent') { hint.hidden = false; hint.textContent = 'Too many matches to rank, so the newest come first. Add a word to narrow down.'; }
-    const line = res.terms && res.terms.length ? fmt.pendingLine(res.pending) : '';
+    const line = res.terms && res.terms.length ? fmt.pendingLine(res.pending, (store.get('queue') || {}).stages) : '';
     if (line) { pending.hidden = false; pending.textContent = line; }
   }
 
@@ -561,7 +561,7 @@ export function mount(ctx) {
     if (words.length && scoped) actions.push(h('button', { type: 'button', class: 'btn', 'data-suggest': 'everywhere', onclick: () => ctl.setScope(null) }, 'Search everywhere'));
     else if (words.length) actions.push(h('button', { type: 'button', class: 'btn', 'data-suggest': 'names', onclick: () => ctl.setScope('name') }, 'Search names only'));
     if (actions[0]) actions[0].classList.add('primary');
-    const line = fmt.pendingLine(res.pending);
+    const line = fmt.pendingLine(res.pending, (store.get('queue') || {}).stages);
     empty.append(...emptyState('search', title, text, actions, [
       line ? h('p', { class: 'res-pending' }, line) : null,
       h('button', { type: 'button', class: 'link empty-tips', onclick: () => act(ctx, 'openSheet', 'shortcuts') }, 'Search tips'),

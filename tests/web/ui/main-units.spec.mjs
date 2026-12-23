@@ -102,6 +102,9 @@ test.describe('format.js (§3.14)', () => {
     expect(fmt.pendingLine({ text: 0, ocr: 1240, speech: 6, video: 0 })).toBe('Still reading: 1,240 photos, 6 recordings. Results will update.');
     expect(fmt.pendingLine({ text: 1, ocr: 0, speech: 0, video: 1 })).toBe('Still reading: 1 document, 1 video. Results will update.');
     expect(fmt.pendingLine({ text: 0, ocr: 0, speech: 0, video: 0 })).toBe('');
+    // recordings that wait for a helper nobody downloaded are not being read
+    expect(fmt.pendingLine({ text: 0, ocr: 0, speech: 6, video: 0 }, { speech: { blocked: 6 } })).toBe('');
+    expect(fmt.pendingLine({ text: 0, ocr: 3, speech: 6, video: 0 }, { ocr: { blocked: 0 }, speech: { blocked: 4 } })).toBe('Still reading: 3 photos, 2 recordings. Results will update.');
   });
 });
 
