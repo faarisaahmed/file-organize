@@ -40,7 +40,6 @@ body.preview-home .view-preview .pv .pv-close { display: inline-grid; }
 @media (max-width: 999px) { .view-preview .pv .pv-close { display: inline-grid; } }
 
 .pv-meta { margin-top: -6px; padding-left: 38px; font-size: var(--fs-meta); color: var(--text-2); display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; }
-.pv-fname { overflow-wrap: anywhere; }
 .pv-crumbs { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px; }
 .view-preview .pv .pv-crumb { color: var(--text-2); font-size: var(--fs-meta); }
 .view-preview .pv .pv-crumb:hover { color: var(--accent); }
@@ -261,12 +260,7 @@ h3.pv-h, h4.pv-h { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-
 /* ---------------------------------------------------------------- facts, tags, rename, duplicates, all text */
 .pv-about { display: grid; gap: var(--s3); }
 .pv-about > * { min-width: 0; }
-.pv-rename:empty, .pv-factsbox:empty { display: none; }
-.pv-rename { display: flex; align-items: center; gap: var(--s1); }
-.pv-rename-go { display: flex; align-items: baseline; gap: var(--s15); min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-2); font-size: var(--fs-small); text-align: left; cursor: pointer; border-radius: var(--r-s); }
-.pv-rename-go .icon { flex: none; width: 14px; height: 14px; align-self: center; color: var(--accent); }
-.pv-rename-go em { font-style: normal; font-weight: var(--fw-medium); color: var(--accent); overflow-wrap: anywhere; }
-.pv-rename-go:hover em { text-decoration: underline; }
+.pv-factsbox:empty { display: none; }
 .pv-factsbox { display: grid; gap: var(--s2); }
 .pv-facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px var(--s4); font-size: var(--fs-meta); }
 .pv-fact { display: contents; }
@@ -323,8 +317,7 @@ h3.pv-h, h4.pv-h { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-
 
 .pv-empty { margin: auto; }
 
-:is(.pv, .ql) :is(.pv-why-item, .pv-seg, .pv-sym, .pv-sheetrow, .pv-big, .pv-play, .pv-scrub, .pv-why-more, .pv-rename-go):focus-visible { outline: none; box-shadow: var(--focus); }
-
+:is(.pv, .ql) :is(.pv-why-item, .pv-seg, .pv-sym, .pv-sheetrow, .pv-big, .pv-play, .pv-scrub, .pv-why-more, 
 @media (prefers-reduced-motion: reduce) {
   .pv-swap, .pv-box::before, .pv-box.pulse::before, .pv-line.flash, .pv-stack-item { animation: none; }
   .pv-line.flash { background: var(--bg-selected); }

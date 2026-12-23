@@ -3225,6 +3225,9 @@ counting all but one per group.
 
 ### 11.5 Smart titles and rename suggestions
 
+> **2026-12-22, decided by the user:** files are always shown under their own names; smart titles are for searching only, and a new name is
+> suggested only when asked for (V2-PLAN.md section 11, "No forced renaming").
+
 > **v2.** A title never holds a secret: a line with a password, PIN, card number, IBAN or the like gives only its label ("Wi-Fi
 > password card"). Photo titles have the day, suggested file names also the time.
 

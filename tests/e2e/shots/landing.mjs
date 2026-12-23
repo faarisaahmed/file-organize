@@ -100,6 +100,7 @@ export async function run(t) {
       .filter((h) => ['IMG_4821.jpg', 'recording.m4a', 'download.pdf', 'final_v2.py', 'IMG_5102.HEIC', 'Untitled 3.docx', 'scan_0002.pdf'].includes(h.name)).map((h) => h.id));
     await page.evaluate(async (list) => { const a = await import(new URL('ui/actions.js', document.baseURI).href); await a.rename(list); }, ids);
     await page.locator('.organize-sheet .plan-row').first().waitFor({ timeout: 10000 });
+    await page.locator('.organize-sheet .plan-tick').click();          // the sheet opens with nothing ticked
     await page.evaluate(() => document.activeElement.blur());
     await page.waitForTimeout(1500);
     await t.shoot('crop-rename', { clip: await clipOf('.organize-sheet', { h: 560 }) });

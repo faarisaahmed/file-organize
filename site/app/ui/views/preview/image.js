@@ -47,7 +47,7 @@ export function pulse(el) {
 
 export async function render(api) {
   const { h, engine, file, dom } = api;
-  const img = h('img', { class: 'pv-img', alt: file.smartTitle || file.name, draggable: 'false', decoding: 'async' });
+  const img = h('img', { class: 'pv-img', alt: file.name, draggable: 'false', decoding: 'async' });
   if (file.width && file.height) { img.width = file.width; img.height = file.height; }     // reserves the space
   const { overlay, byMatch } = boxOverlay(api, api.matches);
   const wrap = h('div', { class: 'pv-imgwrap' }, img, overlay);

@@ -62,13 +62,18 @@ test('the sidebar is full: counts for every type, languages, tags, saved searche
   await expect(side).toContainText('Screenshots');
 });
 
-test('"Name them for me" plans N > 0 renames, applies them, and Undo puts the names back', async ({ page }) => {
+test('Home never asks for renames; "Suggest names" from the palette, all ticked, applies and Undo puts the names back', async ({ page }) => {
   const app = await demo(page);
-  await page.locator('.home-rename').scrollIntoViewIfNeeded();
-  await page.locator('.home-rename').click();
+  await expect(page.locator('.home')).not.toContainText(/unclear name|Name them for me|Names Sift fixed/);
+  await page.evaluate(async () => {
+    const a = await import(new URL('ui/actions.js', document.baseURI).href);
+    const r = await __sift.engine.search('is:unnamed', { mode: 'submit', limit: 50 });
+    await a.rename(r.hits.map((x) => x.id));
+  });
   const sheet = page.locator('.organize-sheet');
   await expect(sheet).toBeVisible();
   const primary = sheet.locator('[data-primary]');
+  await sheet.getByRole('button', { name: 'Tick all' }).click();
   await expect(primary).toHaveText(/^Rename \d+ files$/);
   const n = Number((await primary.textContent()).replace(/\D/g, ''));
   expect(n).toBeGreaterThan(0);

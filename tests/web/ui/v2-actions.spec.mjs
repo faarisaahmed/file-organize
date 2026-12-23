@@ -408,9 +408,15 @@ test('dedupe: the button says how much it frees, per strategy, and reuses that p
   await expect(go).toBeDisabled();
 });
 
+/** The rename sheet with every suggestion ticked (it opens with none ticked). */
+const renameAll = async (page, ids) => {
+  await page.evaluate((x) => __p12.actions.rename(x), ids);
+  await page.locator('.organize-sheet').getByRole('button', { name: 'Tick all' }).click();
+};
+
 test('rename preview: old name struck through, new name beside it; typing survives a new plan; a late edit is applied', async ({ page }) => {
   const app = await boot(page);
-  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  await renameAll(page, [1, 2, 3]);
   const sheet = page.locator('.organize-sheet');
   const rows = sheet.locator('.plan-row');
   await expect(rows).toHaveCount(3);
@@ -442,7 +448,7 @@ const typeAndPress = (page, i, text) => page.evaluate(([n, t]) => {
 
 test('rename preview: the name in the field is the one applied, also when it is typed back after Enter', async ({ page }) => {
   const app = await boot(page);
-  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  await renameAll(page, [1, 2, 3]);
   const sheet = page.locator('.organize-sheet');
   const field = sheet.locator('.name-input').first();
   const go = sheet.getByRole('button', { name: 'Rename 3 files' });
@@ -459,9 +465,26 @@ test('rename preview: the name in the field is the one applied, also when it is 
   expect(app.errors).toEqual([]);
 });
 
+test('rename preview: opens with nothing ticked; typing a name ticks that file only', async ({ page }) => {
+  const app = await boot(page);
+  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  const sheet = page.locator('.organize-sheet');
+  await expect(sheet.locator('.plan-row')).toHaveCount(3);
+  await expect(sheet.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await expect(sheet.locator('[data-primary]')).toBeDisabled();
+  const before = await fileName(page, 1);
+  await sheet.locator('.name-input').nth(1).fill('My own name.png');
+  await expect(sheet.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await sheet.getByRole('button', { name: 'Rename 1 file' }).click();
+  await expect(toast(page)).toContainText('Renamed to “My own name.png”');
+  expect(await fileName(page, 2)).toBe('My own name.png');
+  expect(await fileName(page, 1)).toBe(before);
+  expect(app.errors).toEqual([]);
+});
+
 test('rename preview: a name typed while the preview is being made is not lost', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  await renameAll(page, [1, 2, 3]);
   const sheet = page.locator('.organize-sheet');
   const field = sheet.locator('.name-input').first();
   const go = sheet.getByRole('button', { name: 'Rename 3 files' });
@@ -487,7 +510,7 @@ test('rename preview: a late edit is applied at once beside a refused row; when 
   const sheet = page.locator('.organize-sheet');
   const go = sheet.locator('[data-primary]');
   const refuseThird = async (ids) => {
-    await page.evaluate((x) => __p12.actions.rename(x), ids);
+    await renameAll(page, ids);
     await expect(go).toHaveText('Rename 3 files');
     const third = sheet.locator('.name-input').nth(2);
     await third.fill(await fileName(page, ids[2]));       // the name it has already: skipped
@@ -513,7 +536,7 @@ test('rename preview: a late edit is applied at once beside a refused row; when 
 test('rename preview is still with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await boot(page);
-  await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
+  await renameAll(page, [1, 2, 3]);
   const first = page.locator('.organize-sheet .plan-row').first();
   await expect(first).toBeVisible();
   await expect(first.locator('.plan-new')).toHaveCSS('animation-name', 'none');

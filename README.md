@@ -11,7 +11,7 @@ you remember, such as "wifi password", "spare key" or "rental contract", and Sif
 - what it means, even when the file uses other words,
 - what a photo shows, such as "dog on a beach" (browser app; the Mac app knows about 1,300 kinds of things).
 
-It gives every badly named file a readable title. It can also tag, star, rename, move, trash and deduplicate files, and
+Your file names stay as they are; Sift suggests a better one only when you ask. It can also tag, star, rename, move, trash and deduplicate files, and
 every change can be undone.
 
 ![Searching "wifi password" finds the photo of the card and outlines the matching line](docs/screenshots/text-in-photo.webp)
@@ -31,7 +31,7 @@ Sift comes in two versions that share the same interface:
 | ![Searching "spare key" finds the voice memo and the sentence, with its time](docs/screenshots/said-in-recording.webp) | ![Searching "disk quota" finds the screen recording and the moment](docs/screenshots/on-screen-in-video.webp) |
 | **Code, by language** | **Search by meaning** |
 | ![Searching "lang:python berth allocation" finds the Python function](docs/screenshots/code-search.webp) | ![Searching "rental contract" finds the lease agreement](docs/screenshots/meaning-search.webp) |
-| **Photo search** | **Readable names, previewed first** |
+| **Photo search** | **Name suggestions, only when you ask** |
 | ![Searching "dalmatian by the sea" finds the photo of the dog on the beach](docs/screenshots/photo-search.webp) | ![A list of old and new file names to check before renaming](docs/screenshots/readable-names.webp) |
 
 The pictures show the browser app reading the project's generated test files (without the ones that are broken on purpose)

@@ -149,9 +149,12 @@ test('single rename popover suggests a name, selects the stem, plans and applies
   const input = page.locator('.popover input.pop-input');
   await expect(input).toBeFocused();
   const v = await input.inputValue();
-  expect(v).toMatch(/\.png$/);
+  expect(v).toBe(await page.evaluate(() => __siftFake.state.files.find((f) => f.id === 1).name));     // the present name, not Sift's idea
   const selected = await input.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
   expect(selected).toBe(v.replace(/\.png$/, ''));
+  await page.locator('.popover .pop-suggest').click();                                                 // a suggestion comes when asked for
+  await expect(input).not.toHaveValue(v);
+  await expect(input).toBeFocused();
   await input.fill('WiFi password.png');
   await input.press('Enter');
   await expect(toast(page)).toContainText('Renamed to “WiFi password.png”', { timeout: 5000 });
@@ -164,6 +167,12 @@ test('organize preview: batch rename with editable rows → apply → Undo toast
   await page.evaluate(() => __p12.actions.rename([1, 2, 3]));
   const sheet = page.locator('.organize-sheet');
   await expect(sheet).toBeVisible();
+  // suggestions only: nothing is ticked, nothing can be applied
+  await expect(sheet.locator('.plan-row')).toHaveCount(3);
+  await expect(sheet.locator('.plan-row input[type="checkbox"]:checked')).toHaveCount(0);
+  await expect(sheet.locator('[data-primary]')).toBeDisabled();
+  await expect(sheet.locator('[data-primary]')).toHaveText('Rename');
+  await sheet.getByRole('button', { name: 'Tick all' }).click();
   await expect(sheet.getByRole('button', { name: 'Rename 3 files' })).toBeEnabled();
   // untick one row → re-plan with an empty name for it → 2 files
   await sheet.locator('.plan-row input[type="checkbox"]').nth(1).uncheck();

@@ -71,7 +71,7 @@ export async function render(api) {
     box.prepend(im);
   }
   if (url) {
-    video = h('video', { controls: true, preload: 'metadata', class: 'pv-player', playsinline: true, 'aria-label': file.smartTitle || file.name });
+    video = h('video', { controls: true, preload: 'metadata', class: 'pv-player', playsinline: true, 'aria-label': file.name });
     if (file.width && file.height) { video.width = file.width; video.height = file.height; }
     video.addEventListener('error', () => {
       if (!video) return;

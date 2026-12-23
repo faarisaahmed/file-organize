@@ -65,15 +65,6 @@ export function maskSecret(text) {
   if (!/\d/.test(words) && words.trim().split(/\s+/).length <= 3) return before + m[0];
   return m[0].replace(/^./, (c) => c.toUpperCase());
 }
-/** The same for a file name: "WiFi Password lighthouse4821.png" → "WiFi Password….png". */
-export function maskName(name) {
-  const s = String(name || '');
-  const ext = (/\.[A-Za-z0-9]{1,8}$/.exec(s) || [''])[0];
-  const stem = ext ? s.slice(0, -ext.length) : s;
-  const label = maskSecret(stem);
-  return label === stem ? s : `${label}…${ext}`;
-}
-
 /** The caption of a picture: its first line that reads like words, without secrets (nor a value under its label). */
 export function captionLine(text) {
   const lines = String(text || '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
@@ -113,7 +104,6 @@ export function comingShelves(home, stages) {
   const reads = (id) => ['run', 'helper', 'done'].includes(state(id));
   if (state('ocr') === 'wait') return null;
   return {
-    names: Boolean(home && home.unnamed && home.unnamed.files > 0),
     shots: reads('ocr') && ((home && home.shelves) || []).some((s) => s.query === 'is:screenshot' && s.count > 0),
     said: reads('speech'),
   };
@@ -324,11 +314,11 @@ export function mount(ctx) {
   }
 
   // ------------------------------------------------------------------------------------------ 2 story shelves
-  const ORDER = ['added', 'names', 'shots', 'said'];
-  const TITLES = { added: 'Recently added', names: 'Names Sift fixed', shots: 'Screenshots with text', said: 'Things you said' };
+  const ORDER = ['added', 'shots', 'said'];
+  const TITLES = { added: 'Recently added', shots: 'Screenshots with text', said: 'Things you said' };
   const shelves = new Map(ORDER.map((id) => [id, makeShelf(id, TITLES[id])]));
   let shownShelves = new Set();
-  let story = { names: [], shots: [], said: [] };      // [{id, hit, …}] from the last look-up
+  let story = { shots: [], said: [] };      // [{id, hit, …}] from the last look-up
   let storyLoaded = false;
   let storySig = null;
   let storyAt = 0;
@@ -385,11 +375,10 @@ export function mount(ctx) {
       const box = thumbBox(engine, hit, 256, 'thumb hc-thumb');
       kids.push(h('span', { class: 'hc-media' }, box, hit.kind === 'video' ? h('span', { class: 'hc-play', 'aria-hidden': 'true' }, icon('play')) : null,
         hit.kind === 'video' && hit.duration ? h('span', { class: 'hc-dur', 'aria-hidden': 'true' }, fmt.duration(hit.duration)) : null));
-      if (it.old) kids.push(h('s', { class: 'hc-old' }, it.old));
       kids.push(h('span', { class: 'hc-title' }, it.title), it.sub ? h('span', { class: 'hc-sub' }, it.sub) : null);
     }
     const el = h('button', { type: 'button', class: 'hcard', 'data-id': String(hit.id), title: hit.name,
-      'aria-label': it.old ? `${it.old}, suggested name ${it.title}` : (shelf === 'said' ? `Play from ${fmt.duration(it.t || 0)}: ` : '') + [it.title, it.sub].filter(Boolean).join(', ') }, kids);
+      'aria-label': (shelf === 'said' ? `Play from ${fmt.duration(it.t || 0)}: ` : '') + [it.title, it.sub].filter(Boolean).join(', ') }, kids);
     el.addEventListener('click', () => (shelf === 'said' ? playFrom(hit.id, it.t || 0) : preview(hit.id)));
     el.addEventListener('dblclick', () => {
       if (shelf === 'said') pausePreview();                       // it opens in its own app: not twice
@@ -436,7 +425,7 @@ export function mount(ctx) {
   }
 
   const addedItems = (home) => ((home && home.added && home.added.length ? home.added : (home && home.recent) || [])).slice(0, CARDS_MAX)
-    .map((hit) => ({ id: hit.id, hit, title: hit.junkName && hit.smartTitle ? maskSecret(hit.smartTitle) : hit.name, sub: fmt.relDate(hit.date) }));
+    .map((hit) => ({ id: hit.id, hit, title: hit.name, sub: fmt.relDate(hit.date) }));
 
   function renderShelves() {
     const home = store.get('home');
@@ -461,22 +450,12 @@ export function mount(ctx) {
       s.el.hidden = !on;
       if (!on) continue;
       drawShelf(s, items[id], isBusy);
-      const ids = id === 'names' ? s.order : [];
-      const can = Boolean(caps().renameFiles);
-      const sig = JSON.stringify([id, ids, can]);
-      if (sig === s.actionSig) continue;
-      s.actionSig = sig;
+      if (s.actionSig === id) continue;
+      s.actionSig = id;
       dom.clear(s.actions);
       if (id === 'added') s.actions.appendChild(link('Show all', () => ctl.setQuery('', { showAll: true, sort: 'newest' }), 'home-all'));
       if (id === 'shots') s.actions.appendChild(link('Show all', () => run('is:screenshot has:ocr')));
       if (id === 'said') s.actions.appendChild(link('Show all', () => run('has:speech')));
-      if (id === 'names') {
-        s.actions.appendChild(link('Show all', () => run('is:unnamed')));
-        if (can && ids.length) {
-          s.actions.appendChild(h('button', { type: 'button', class: 'btn sm home-rename-these', 'data-cap': 'renameFiles', onclick: () => act(ctx, 'rename', ids) },
-            ids.length === 1 ? 'Rename this one' : `Rename these ${fmt.count(ids.length)}`));
-        }
-      }
     }
   }
 
@@ -496,12 +475,12 @@ export function mount(ctx) {
   const find = (q, channel) => Promise.resolve().then(() => engine.search(q, { mode: 'submit', sort: 'newest', offset: 0, limit: CARDS_MAX, channel }))
     .then((r) => (r && r.hits) || []);
 
-  /** Look the three story shelves up again (only when Home's counts changed, and not too often while busy). */
+  /** Look the two story shelves up again (only when Home's counts changed, and not too often while busy). */
   async function loadStories(force = false) {
     const home = store.get('home');
     if (!home || !visible()) return;
     const cov = (store.get('queue') || {}).coverage || {};
-    const sig = JSON.stringify([(store.get('libraryTick') || {}).n, home.unnamed && home.unnamed.files, cov.files, cov.ocr, cov.speech, (home.recent || []).map((x) => [x.id, x.mtime])]);
+    const sig = JSON.stringify([(store.get('libraryTick') || {}).n, cov.files, cov.ocr, cov.speech, (home.recent || []).map((x) => [x.id, x.mtime])]);
     if (!force && sig === storySig) return;
     if (storyBusy || storyTimer) return;
     const wait = storyLoaded && busy() ? storyAt + STORY_WAIT_MS - Date.now() : 0;
@@ -510,23 +489,15 @@ export function mount(ctx) {
     storySig = sig;
     storyAt = Date.now();
     try {
-      const [unnamed, shots, said] = await Promise.all([
-        home.unnamed && home.unnamed.files > 0 ? find('is:unnamed', 'home-names') : [],
+      const [shots, said] = await Promise.all([
         find('is:screenshot has:ocr', 'home-shots'), find('has:speech', 'home-said').then((l) => l.filter((x) => x.kind === 'audio' || x.kind === 'video')),
       ]);
-      const titled = unnamed.filter((x) => x.smartTitle && x.status === 'ok');
-      let names = [];
-      if (titled.length) {
-        const sugg = await engine.suggestNames(titled.map((x) => x.id)).catch(() => []);
-        const to = new Map((sugg || []).filter((s) => s && s.suggested && s.suggested !== s.current).map((s) => [s.id, s.suggested]));
-        names = titled.filter((x) => to.has(x.id)).map((hit) => ({ id: hit.id, hit, old: hit.name, title: maskName(to.get(hit.id)) }));
-      }
       const withText = async (list, col, make) => (await Promise.all(list.filter((x) => x.status === 'ok').map(async (hit) => make(hit, await caption(hit, col))))).filter(Boolean);
       const [a, b] = await Promise.all([
         withText(shots, 'ocr', (hit, c) => { const line = captionLine(c.text); return line ? { id: hit.id, hit, title: line, sub: fmt.relDate(hit.date) } : null; }),
-        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: maskSecret(line), sub: hit.junkName && hit.smartTitle ? fmt.relDate(hit.date) : hit.name, t: c.t } : null; }),
+        withText(said, 'transcript', (hit, c) => { const line = firstSentence(c.text); return /\S\s+\S/.test(line) ? { id: hit.id, hit, title: maskSecret(line), sub: hit.name, t: c.t } : null; }),
       ]);
-      story = { names, shots: a, said: b };
+      story = { shots: a, said: b };
       storyLoaded = true;
     } catch (e) {
       if (!(e && ['E_SUPERSEDED', 'E_CANCELLED', 'E_NOT_IMPLEMENTED'].includes(e.code))) console.warn('home shelves', e);
@@ -641,28 +612,13 @@ export function mount(ctx) {
 
   function renderTidy(home) {
     const d = home.duplicates || {};
-    const u = home.unnamed || {};
-    const can = Boolean(caps().renameFiles);
-    tidy.set([d, u, can], d.files > 0 || u.files > 0 ? (body) => {
+    tidy.set([d], d.files > 0 ? (body) => {
       const card = (ic, title, text, button) => h('div', { class: 'tidy-card card cont' }, h('span', { class: 'tidy-icon', 'aria-hidden': 'true' }, icon(ic)),
         h('div', { class: 'tidy-text' }, h('p', { class: 'tidy-title' }, title), h('p', { class: 'tidy-sub' }, text)), button);
       body.appendChild(h('div', { class: 'tidy-cards' },
-        d.files > 0 ? card('copy', `${fmt.plural(d.files, 'duplicate')} · ${fmt.bytes(d.bytes)}`, d.files === 1 ? 'A second copy of a file you have' : 'Second copies of files you have',
-          h('button', { type: 'button', class: 'btn', 'data-query': d.query || 'is:duplicate', onclick: () => run(d.query || 'is:duplicate') }, 'Review')) : null,
-        u.files > 0 ? card('sparkle', u.files === 1 ? '1 file has an unclear name' : `${fmt.count(u.files)} files have unclear names`, 'Sift can name them after what is inside',
-          can ? h('button', { type: 'button', class: 'btn home-rename', 'data-cap': 'renameFiles', onclick: () => giveReadableNames(u.query || 'is:unnamed') }, u.files === 1 ? 'Name it for me' : 'Name them for me')
-            : h('button', { type: 'button', class: 'btn', 'data-query': u.query || 'is:unnamed', onclick: () => run(u.query || 'is:unnamed') }, 'Show')) : null));
+        card('copy', `${fmt.plural(d.files, 'duplicate')} · ${fmt.bytes(d.bytes)}`, d.files === 1 ? 'A second copy of a file you have' : 'Second copies of files you have',
+          h('button', { type: 'button', class: 'btn', 'data-query': d.query || 'is:duplicate', onclick: () => run(d.query || 'is:duplicate') }, 'Review'))));
     } : null);
-  }
-
-  async function giveReadableNames(query) {
-    // §3.4: run is:unnamed, select all loaded rows and call actions.rename(ids)
-    const res = await ctl.setQuery(query);
-    const r = res || store.get('result');
-    const ids = r ? r.hits.map((x) => x.id) : [];
-    if (!ids.length) return;
-    store.set({ selection: new Set(ids) });
-    act(ctx, 'rename', ids);
   }
 
   const dirInput = h('input', { type: 'file', class: 'sr-only', webkitdirectory: '', multiple: '', tabindex: '-1', 'aria-hidden': 'true' });

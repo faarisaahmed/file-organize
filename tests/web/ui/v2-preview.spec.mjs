@@ -141,7 +141,7 @@ test('several files: summary, partial tags, actions; back to one file', async ({
   await expect(partial).toContainText('1');
   await partial.click();
   await expect(page.locator('.pv-multi .chip.tag', { hasText: 'receipts' })).toBeVisible();
-  await expect(page.locator('.pv-big[data-act=rename]')).toHaveText('Rename with readable names');
+  await expect(page.locator('.pv-big[data-act=rename]')).toHaveText('Rename…');
   await page.locator('.pv-big[data-act=tag]').click();
   await expect.poll(() => page.evaluate(() => (__sift.store.get('popover') || {}).kind)).toBe('tag');
   await page.keyboard.press('Escape');
@@ -151,21 +151,14 @@ test('several files: summary, partial tags, actions; back to one file', async ({
   expect(app.errors).toEqual([]);
 });
 
-test('junk name: "Rename to …?" opens the rename field for the file; dismissing it lasts for the session', async ({ page }) => {
+test('a file with an unclear name keeps it: no made-up title, no question about renaming', async ({ page }) => {
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   await search(page, 'wifi password');
   await row(page, 1).click();
-  const go = page.locator('#view-preview .pv-rename-go');
-  await expect(go).toContainText(/Rename to .+\.png\?/);
-  await go.click();
-  await expect.poll(() => page.evaluate(() => { const p = __sift.store.get('popover'); return p && { kind: p.kind, ids: p.args.ids }; })).toEqual({ kind: 'rename', ids: [1] });
-  await page.keyboard.press('Escape');
-  await page.locator('.pv-rename-x').click();
-  await expect(go).toHaveCount(0);
-  await search(page, 'invoice');
-  await row(page, 4).click();
-  await expect(page.locator('#pv-title')).toContainText('Invoice');
-  await expect(go).toHaveCount(0);           // a real name gets no suggestion
+  const name = await page.evaluate(() => __siftFake.state.files.find((f) => f.id === 1).name);
+  await expect(page.locator('#pv-title')).toHaveText(name);
+  await expect(page.locator('#view-preview')).not.toContainText(/Rename to/);
+  expect(await page.evaluate(() => __siftFake.calls.filter((c) => c.method === 'suggestNames').length)).toBe(0);
   expect(app.errors).toEqual([]);
 });
 

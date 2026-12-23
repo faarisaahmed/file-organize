@@ -24,20 +24,9 @@ export const REASON_ICON = Object.freeze({
 export function kindIcon(kind, opts) { return icon(KIND_ICON[kind] || 'doc', opts); }
 export function reasonIcon(kind, opts) { return icon(REASON_ICON[kind] || 'search', opts); }
 
-/** True when the shown title was made by Sift (a junk file name with a smart title). */
-export function isSmart(hit) { return Boolean(hit && hit.junkName && hit.smartTitle); }
-
-/** Line 1 of a hit: the smart title for junk names (no quotes; smartMark() marks it), else the file name. */
-export function titleOf(hit) {
-  return isSmart(hit) ? hit.smartTitle : (hit && hit.name) || '';
-}
-
-export const SMART_TIP = "Sift named this from what's inside";
-/** The small sparkle that marks a smart title, with its tooltip. Null for a file shown under its own name. */
-export function smartMark(hit) {
-  if (!isSmart(hit)) return null;
-  return h('span', { class: 'smart-mark', role: 'img', 'aria-label': SMART_TIP, title: SMART_TIP }, icon('sparkle'));
-}
+/** Line 1 of a hit: always the file's own name. The title Sift works out from the inside is searchable, but it never
+ *  stands in for the name (the user's decision, 2026-12-22: no forced renaming, also not in what is shown). */
+export function titleOf(hit) { return (hit && hit.name) || ''; }
 
 function foldChar(ch) {
   return ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

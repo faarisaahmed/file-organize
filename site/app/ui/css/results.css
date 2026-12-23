@@ -72,13 +72,11 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
   font-size: var(--fs-meta); white-space: nowrap; overflow: hidden;
 }
 .hit-l2 > * { flex: none; }
-.hit-l2 > .hit-file, .hit-l2 > .hit-folder { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hit-l2 > .hit-folder { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hit-sep { padding: 0 5px; color: var(--text-3); }
 .hit-folder { color: inherit; font-size: inherit; line-height: inherit; }
 .hit-folder:hover { color: var(--accent); }
 .hit-dur { font-variant-numeric: tabular-nums; }
-.smart-mark { display: inline-flex; margin-right: 3px; color: var(--accent); vertical-align: -1px; }
-.smart-mark .icon { width: 11px; height: 11px; vertical-align: 0; }
 .hit-l3 { display: flex; align-items: center; gap: 5px; min-width: 0; line-height: 18px; }
 .hit-ricon { width: 13px; height: 13px; color: var(--text-2); }
 .hit-rlabel { flex: none; color: var(--text-2); font-size: var(--fs-meta); font-weight: var(--fw-medium); }
@@ -206,7 +204,6 @@ body.mode-results .view-results { flex: 1; min-height: 0; display: flex; flex-di
 }
 .tile:hover .hit-star, .tile .hit-star.on, .tile .hit-star:focus-visible { opacity: 1; }
 .tile-cap { display: flex; align-items: center; min-width: 0; margin-top: var(--s15); padding: 0 2px; line-height: 18px; font-size: var(--fs-small); font-weight: var(--fw-medium); }
-.tile-cap .smart-mark { flex: none; }
 .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-sub { padding: 0 2px; line-height: 16px; color: var(--text-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
 

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, open, calls } from './sheets-util.mjs';
-import { visibleShelves, stableOrder, comingShelves, captionLine, maskSecret, maskName, firstSentence } from '../../../site/app/ui/views/home.js';
+import { visibleShelves, stableOrder, comingShelves, captionLine, maskSecret, firstSentence } from '../../../site/app/ui/views/home.js';
 import { examplesVisible, queueIdle, firstRunStages, firstRunCounts } from '../../../site/app/ui/homedata.js';
 import { featureChoices, downloadLine, helpersDefaultOn, addSources, addedText, failedText, saidByDemo, sourcesFromDrop } from '../../../site/app/ui/views/welcome.js';
 
@@ -78,11 +78,7 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   expect(maskSecret('hunter2 is my password')).toBe('Password');
   expect(maskSecret('correct horse battery staple is the passphrase')).toBe('Passphrase');
   expect(maskSecret('Secretary of the club, pinned notes')).toBe('Secretary of the club, pinned notes');
-  expect(maskName('Screenshot WiFi Password lighthouse4821.png')).toBe('Screenshot WiFi Password….png');
-  expect(maskName('2026-11-02 Screenshot- WiFi Password- lighthouse4821.png')).toBe('2026-11-02 Screenshot- WiFi Password….png');
   expect(maskSecret('4821-99 is my PIN')).toBe('PIN');
-  expect(maskName('Reset password.pdf')).toBe('Reset password.pdf');
-  expect(maskName('Dog on the beach, Aug 21, 2026.jpg')).toBe('Dog on the beach, Aug 21, 2026.jpg');
   expect(captionLine('  \n12\nQuota exceeded for project')).toBe('Quota exceeded for project');
   expect(firstSentence('The passport is in the blue drawer. Then more.')).toBe('The passport is in the blue drawer.');
   expect(firstSentence('word '.repeat(60)).length).toBeLessThanOrEqual(90);
@@ -91,9 +87,9 @@ test('helpers: shelves never move while busy, card order is stable, captions kee
   const lib = { unnamed: { files: 3 }, shelves: [{ query: 'is:screenshot', count: 2 }] };
   const st = (ocr, speech) => [{ id: 'ocr', state: ocr }, { id: 'speech', state: speech }];
   expect(comingShelves(lib, st('wait', 'helper'))).toBe(null);
-  expect(comingShelves(lib, st('run', 'helper'))).toEqual({ names: true, shots: true, said: true });
-  expect(comingShelves({ unnamed: { files: 0 }, shelves: [] }, st('done', 'off'))).toEqual({ names: false, shots: false, said: false });
-  expect(comingShelves(lib, st('off', 'run'))).toEqual({ names: true, shots: false, said: true });
+  expect(comingShelves(lib, st('run', 'helper'))).toEqual({ shots: true, said: true });
+  expect(comingShelves({ unnamed: { files: 0 }, shelves: [] }, st('done', 'off'))).toEqual({ shots: false, said: false });
+  expect(comingShelves(lib, st('off', 'run'))).toEqual({ shots: false, said: true });
 
   const roots = [{ id: 1, state: 'ok', lastScanAt: 5 }];
   expect(queueIdle(IDLE, roots, [])).toBe(true);
@@ -396,33 +392,27 @@ test('Home: examples show although ui.firstRunAt is null, and go after five sear
 });
 
 // ------------------------------------------------------------------------------------------------ shelves
-test('Home shelves: fixed order, 120 × 90 pictures, captions without secrets, and Rename these opens the preview', async ({ page }) => {
+test('Home shelves: fixed order, 120 × 90 pictures, captions without secrets, real file names and no offer to rename', async ({ page }) => {
   const app = await open(page, srv, { kind: 'web', queue: IDLE });
   await v2Home(page);
   const shelf = (id) => page.locator(`.home-shelf[data-shelf="${id}"]`);
   await expect(shelf('said')).toBeVisible();
-  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Names Sift fixed', 'Screenshots with text', 'Things you said']);
+  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Screenshots with text', 'Things you said']);
   const media = await shelf('added').locator('.hc-media').first().boundingBox();
   expect([Math.round(media.width), Math.round(media.height)]).toEqual([120, 90]);
-  // names: the old one struck through, the suggested one below
-  const names = shelf('names').locator('.hcard');
-  await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('s')).toHaveText('IMG_4821.JPG');
-  await expect(names.filter({ hasText: 'IMG_4821.JPG' }).first().locator('.hc-title')).toContainText('Dog on the beach');
+  // every file goes by its own name, never by a title Sift made up; nothing asks for a rename
+  const real = await page.evaluate(() => __siftFake.state.files.map((f) => f.name));
+  for (const t of await shelf('added').locator('.hc-title').allTextContents()) expect(real).toContain(t);
+  await expect(page.locator('.home')).not.toContainText(/unclear name|Rename these|Name them/);
+  expect(await args(page, 'suggestNames')).toEqual([]);
   await expect(shelf('shots').locator('.hc-title')).toHaveText(['WiFi Password']);
-  // the same screenshot in the other shelves: a label, never the password (text, tooltip and screen-reader name)
-  await expect(names.filter({ hasText: 'WiFi Password….png' })).toHaveCount(1);
+  // never the password (text, tooltip and screen-reader name)
   expect(await page.locator('.home-shelf').evaluateAll((els) => els.filter((e) => /lighthouse4821/.test(e.outerHTML)).map((e) => e.dataset.shelf))).toEqual([]);
   await expect(shelf('said').locator('.hc-title').filter({ hasText: 'The passport is in the blue drawer' })).toHaveCount(1);
   // opening one shows its preview
   await shelf('added').locator('.hcard').first().click();
   await expect.poll(() => page.evaluate(() => __sift.store.get('previewId'))).not.toBeNull();
   await page.evaluate(() => __sift.store.set({ previewId: null }));
-  const n = await names.count();
-  await shelf('names').getByRole('button', { name: `Rename these ${n}` }).click();
-  await expect(page.locator('.organize-sheet')).toBeVisible();
-  const reqs = await args(page, 'planOrganize');
-  expect(reqs[0][0].op).toBe('rename');
-  expect(reqs[0][0].items.length).toBe(n);
   expect(app.errors).toEqual([]);
 });
 
@@ -467,11 +457,11 @@ test('the first index: a helper download that ends in the middle moves nothing, 
     await (await import(new URL('ui/homedata.js', document.baseURI).href)).refreshHome({ now: true });
   });
   await emit(page, 'queue', queue({ text: lane(4, 1, 5), speech: lane(0, 0, 0, 2) }));
-  await expect.poll(async () => (await args(page, 'suggestNames')).length).toBeGreaterThan(0);                     // the cards are known…
+  await expect.poll(async () => (await args(page, 'getText')).length).toBeGreaterThan(0);                     // the cards are known…
   await page.waitForTimeout(300);                                                                                  // …and still held back
   await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added']);
   await emit(page, 'queue', queue({ text: lane(4, 1, 5), ocr: lane(5, 1, 0), speech: lane(0, 0, 0, 2) }));
-  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Names Sift fixed', 'Screenshots with text', 'Things you said']);
+  await expect(page.locator('.home-shelf:visible .home-title')).toHaveText(['Recently added', 'Screenshots with text', 'Things you said']);
   const ys = () => page.locator('.home-shelf:visible, .home-first').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
   const before = await ys();
   // the download ends while files are still being read
@@ -515,11 +505,10 @@ test('Home: browse chips, tidy-up cards and folders, with correct plurals', asyn
   await expect(browse.locator('.chip').filter({ hasText: 'Python' })).toBeVisible();
   const tidy = page.locator('[data-section="cleanup"]');
   await expect(tidy).toContainText('1 duplicate · 3');
-  await expect(tidy).toContainText('1 file has an unclear name');
+  await expect(tidy).not.toContainText('unclear name');
   await v2Home(page, { duplicates: { files: 63, bytes: 1.2e9, query: 'is:duplicate' }, unnamed: { files: 12, query: 'is:unnamed' } });
   await expect(tidy).toContainText('63 duplicates · 1.2 GB');
-  await expect(tidy).toContainText('12 files have unclear names');
-  await expect(tidy.getByRole('button', { name: 'Name them for me' })).toBeVisible();
+  await expect(tidy).not.toContainText('unclear name');
   const folders = page.locator('[data-section="folders"]');
   await expect(folders).toContainText('My files');
   await folders.getByRole('button', { name: /Add folder/ }).click();
@@ -572,7 +561,6 @@ test('Home on an engine without v2 Home fields and without rename: still complet
   await expect(page.locator('[data-section="browse"] .chip').first()).toBeVisible();
   await expect(page.locator('.home-shelf[data-shelf="added"] .hcard').first()).toBeVisible();
   await expect(page.locator('.home-rename, .home-rename-these')).toHaveCount(0);
-  await expect(page.locator('[data-section="cleanup"]').getByRole('button', { name: 'Show' })).toBeVisible();
   expect(app.errors).toEqual([]);
 });
 

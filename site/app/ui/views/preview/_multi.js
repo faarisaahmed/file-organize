@@ -37,7 +37,7 @@ export async function renderMulti(ctx, ids, { onTags } = {}) {
   const big = (name, label, ic, run, cap, ok = true) => h('button', { type: 'button', class: ['pv-big', name === 'trash' && 'danger'], 'data-act': name, 'data-cap': cap, hidden: !ok, onclick: (ev) => run(ev.currentTarget) }, icon(ic), h('span', null, label));
   el.appendChild(h('div', { class: 'pv-bigs' },
     big('tag', 'Tag', 'tag', (b) => act(ctx, 'tag', ids, b)),
-    big('rename', 'Rename with readable names', 'sparkle', (b) => act(ctx, 'rename', ids, b), 'renameFiles', caps.renameFiles),
+    big('rename', 'Rename…', 'text', (b) => act(ctx, 'rename', ids, b), 'renameFiles', caps.renameFiles),
     big('move', 'Move', 'folder', () => act(ctx, 'move', ids), 'moveFiles', caps.moveFiles),
     big('trash', caps.systemTrash ? 'Move to Trash' : 'Move to Sift Trash', 'trash', (b) => act(ctx, 'trash', ids, b), 'organize', caps.organize)));
   return el;

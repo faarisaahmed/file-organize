@@ -80,7 +80,7 @@ export function mount(ctx) {
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
     button('tag', 'Tag', 'tag', 'Tag (T)', (ev) => actions.tag(selected(), ev.currentTarget)),
     starBtn,
-    button('rename', 'Rename', 'sparkle', 'Rename with readable names (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
+    button('rename', 'Rename', 'text', 'Rename (R)', (ev) => actions.rename(selected(), ev.currentTarget), { cap: 'renameFiles' }),
     button('move', 'Move', 'folder', 'Move to a folder (M)', () => actions.move(selected()), { cap: 'moveFiles' }),
     button('trash', 'Trash', 'trash', `${trashTitle} (${delKey})`, (ev) => actions.trash(selected(), ev.currentTarget), { cap: 'organize', danger: true }),
     h('span', { class: 'selbar-sep', 'aria-hidden': 'true' }),
@@ -286,17 +286,23 @@ export function mount(ctx) {
         cur = s ? s.current : '';
         dom.clear(current);
         put(current, 'Now: ', h('bdi', null, cur));
-        input.value = (s && s.suggested) || cur;
+        input.value = cur;                                                     // the name stays the user's own…
+        const pick = () => { const dot = input.value.lastIndexOf('.'); input.focus(); input.setSelectionRange(0, dot > 0 ? dot : input.value.length); };
         dom.clear(reason);
-        const better = Boolean(s && s.suggested && s.suggested !== cur);
-        put(reason, better ? dom.icon('sparkle') : null, better ? s.reason || 'Suggested from what is inside the file.' : 'Sift has no better name to suggest.');
+        if (s && s.suggested && s.suggested !== cur) {                         // …a suggestion only comes when it is asked for
+          const ask = h('button', { type: 'button', class: 'link pop-suggest', onclick: () => {
+            input.value = s.suggested;
+            dom.clear(reason);
+            put(reason, dom.icon('sparkle'), s.reason || 'Suggested from what is inside the file.');
+            pick();
+          } }, 'Suggest a name');
+          put(reason, ask);
+        }
         about.textContent = (s && s.note) || '';
         about.hidden = !about.textContent;
         reposition(frame, store.get('popover') && store.get('popover').anchor);
         input.disabled = false; ok.disabled = false;
-        input.focus();
-        const dot = input.value.lastIndexOf('.');
-        input.setSelectionRange(0, dot > 0 ? dot : input.value.length);
+        pick();
       } catch (e) {
         if (!isAlive()) return;
         status.textContent = errorText(e);

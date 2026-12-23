@@ -395,7 +395,10 @@ export function mount(ctx) {
       e.input = h('input', { type: 'text', class: 'name-input', 'aria-label': `New name for ${old}`, spellcheck: 'false', autocomplete: 'off' });
       e.meta = h('div', { class: 'plan-metaslot' });
       e.cb.addEventListener('change', () => { e.on = e.cb.checked; e.touched = true; paint(e); dirty(); });
-      e.input.addEventListener('input', () => { e.name = e.input.value; });
+      e.input.addEventListener('input', () => {
+        e.name = e.input.value;
+        if (!e.on) { e.on = true; e.touched = true; e.cb.checked = true; e.el.classList.remove('is-off'); dirty(); }     // typing a name ticks its file
+      });
       // not `change`: it does not fire when the text is back to what it was before the edit, though Enter planned another
       e.input.addEventListener('blur', () => { e.name = e.input.value; if (edited(e)) dirty(); });
       e.input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.name = e.input.value; dirty(true); } });
@@ -410,7 +413,6 @@ export function mount(ctx) {
     };
     function paint(e) {
       e.cb.checked = e.on;
-      e.input.disabled = !e.on;
       if (document.activeElement !== e.input && e.input.value !== e.name) e.input.value = e.name;
       const skip = e.on || !e.touched ? e.item.status === 'skip' : false;
       e.el.classList.toggle('is-off', !e.on);
@@ -437,15 +439,24 @@ export function mount(ctx) {
           if (e.el) paint(e);
         }
       } else {
-        const rows = plan.items.filter((i) => i.id != null).map((i) => ({ ...planned(i), on: i.status !== 'skip', touched: false }));
-        for (const e of rows) e.at = { on: e.on, name: e.name };
+        const rows = plan.items.filter((i) => i.id != null).map((i) => ({ ...planned(i), on: false, touched: false }));
+        for (const e of rows) e.at = { on: false, name: '' };
+        noneTicked();                                                          // the names are suggestions: each is the user's to tick
         const list = h('ol', { class: 'plan-list is-editable is-intro', 'aria-label': 'Changes' }, rows.slice(0, MAX_ROWS).map(renameRow));
         roster = { rows, top: h('div', { class: 'plan-top' }), list };
         dom.clear(frame.body);
         put(frame.body, roster.top, list, rows.length > MAX_ROWS ? h('p', { class: 'plan-more' }, `+ ${local(rows.length - MAX_ROWS)} more`) : null, status);
       }
       dom.clear(roster.top);
-      put(roster.top, totalsLine(h, plan, F), warningsBlock(h, dom.icon, plan));
+      const shown = roster.rows.filter((e) => e.el);
+      const all = shown.every((e) => e.on);
+      const tick = h('button', { type: 'button', class: 'link plan-tick', onclick: () => { for (const e of shown) { e.on = !all; e.touched = true; paint(e); } dirty(true); } }, all ? 'Untick all' : 'Tick all');
+      put(roster.top, plan.totals.count || plan.totals.skipped ? totalsLine(h, plan, F) : h('p', { class: 'plan-pick' }, 'These are only suggestions. Tick the ones you like, or type your own.'),
+        shown.length > 1 ? tick : null, warningsBlock(h, dom.icon, plan));
+    };
+    const noneTicked = () => {
+      req = { op: 'rename', items: [] };
+      plan = { ...plan, items: [], totals: { ...plan.totals, count: 0, bytes: 0, skipped: 0 }, warnings: [] };
     };
     let dirtyTimer = null;
     /** Ask for a new plan with the ticked files and the names as they are now. */
@@ -454,8 +465,7 @@ export function mount(ctx) {
       if (!alive || !roster || !isRename()) return false;
       const items = roster.rows.filter((e) => e.on).map((e) => ({ id: e.item.id, newName: e.name.trim() }));
       if (!items.length) {
-        asked += 1; busy = false; req = { op: 'rename', items };
-        plan = { ...plan, items: [], totals: { ...plan.totals, count: 0, bytes: 0, skipped: 0 }, warnings: [] };
+        asked += 1; busy = false; noneTicked();
         setStatus(''); render();
         return true;
       }
@@ -468,7 +478,6 @@ export function mount(ctx) {
 
     const renderPlan = () => {
       const c = caps();
-      frame.setTitle(isRename() ? primaryLabel(plan, c) : plan.title || primaryLabel(plan, c));
       if (isRename()) renderRename();
       else {
         dom.clear(frame.body);
@@ -488,11 +497,12 @@ export function mount(ctx) {
         }
         put(frame.body, totalsLine(h, plan, F), warningsBlock(h, dom.icon, plan), dated, list, more, status);
       }
+      frame.setTitle(isRename() ? (plan.totals.count ? primaryLabel(plan, c) : 'Rename files') : plan.title || primaryLabel(plan, c));
       const danger = plan.op === 'trash' || plan.op === 'dedupe';
       const note = plan.op === 'undo' ? 'Files changed since Sift moved them are left alone.'
         : danger ? `The space is free once ${trashWord(c)} is emptied. You can undo this from History.` : 'You can undo this from History.';
       const freed = plan.op === 'dedupe' && plan.totals && plan.totals.count && plan.totals.bytes ? ` · frees ${F.bytes(plan.totals.bytes)}` : '';
-      footer(primaryLabel(plan, c) + freed, apply, { disabled: !(plan.totals && plan.totals.count > 0), danger, note });
+      footer((isRename() && !plan.totals.count ? 'Rename' : primaryLabel(plan, c)) + freed, apply, { disabled: !(plan.totals && plan.totals.count > 0), danger, note });
     };
     const focusPrimary = () => queueMicrotask(() => { const pb = frame.foot.querySelector('[data-primary]'); if (alive && pb && !pb.disabled) pb.focus(); });
 
