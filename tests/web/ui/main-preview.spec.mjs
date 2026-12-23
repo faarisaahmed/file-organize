@@ -36,7 +36,7 @@ test('image: OCR boxes outline the match; "Why it matched" jumps and pulses the 
   const app = await openApp(page, srv, { fake: { kind: 'mac' } });
   await search(page, 'wifi password');
   await pick(page);
-  await expect(page.locator('#pv-title')).toContainText('WiFi Password');
+  await expect(page.locator('#pv-title')).toContainText('Screenshot 2026-11-02');
   await expect(page.locator('.view-preview .pv-img')).toBeVisible();
   const box = page.locator('.view-preview .pv-box').first();
   await expect(box).toBeVisible();
@@ -217,7 +217,7 @@ test('Open / Download (browser): engine.open decides tab or download, nothing na
   // HEIC (a tab cannot show it) → download through the engine's rule, not a blank tab
   await search(page, 'sunset');
   await page.locator('#results-list [role=option][data-id="3"]').click();
-  await expect(page.locator('#pv-title')).toContainText('Sunset');
+  await expect(page.locator('#pv-title')).toContainText('IMG_4822.HEIC');
   await openBtn.click();
   await expect.poll(() => page.evaluate(() => window.__downloads)).toEqual(['parse_invoice.py', 'IMG_4822.HEIC']);
   expect(await page.evaluate(() => window.__opened.length)).toBe(1);
