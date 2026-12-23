@@ -16,6 +16,12 @@ changes files follows `organize` and `moveFiles`.
 - `views/folders.js`: path bar (enclosing folder, crumbs, "This folder | All inside", New folder, more), folder status with its action,
   subfolder tiles in `#results-lead` (inside the results' scroller: 60 first, then 200 at a time; pictures are read for tiles in view, two
   folders at a time), empty states, the New folder popover, drop targets. Keys: Mod+Up, N; arrows go field -> folders -> files.
+- **Files that take long** (`All inside` at the top of a huge library): rows belong to a folder *and* its mode (`sameView`). After
+  150 ms without them the controller sets `result` to null, and `renderLead()` shows the subfolders at once and "Loading 12,345
+  files…" with placeholders below. The number of files and "This folder is empty" are only said by the folder's own rows. Changes that
+  arrive meanwhile are read afterwards (`folderMissed`).
+- Where the path bar is 460 px or narrower (a phone, a small window with the preview open) its menu has "Files in this folder" and
+  "All files inside" instead of the control. Auto-sort is also an action of the search field (`>auto`).
 - `views/folders/_tree.js`: ARIA tree for the sidebar and the destination picker. One level per call, 100 rows of a level with "Show more".
 - `views/folders/_drag.js`: files dropped on a tree row, a tile or a crumb become a normal move plan. It runs at once only when there is
   nothing to decide (`isCleanMove`: no renamed or skipped file, no warning, at most 1,000 files), with Undo in the toast. Everything else,

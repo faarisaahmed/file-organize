@@ -22,6 +22,8 @@ export async function run(t) {
   const withFolders = (names.find((n) => n[2]) || names[0])[0];
   const withFiles = (names.slice().sort((a, b) => b[1] - a[1])[0])[0];
 
+  const withBoth = (names.find((n) => n[2] && n[1]) || names.find((n) => n[2]) || names[0])[0];
+
   await t.step('top', async () => { await quiet(); await open(''); await settle(); await t.shoot('folder-top'); });
   await t.step('inside', async () => {
     await open(withFolders); await settle(); await t.shoot('folder-inside');
@@ -31,7 +33,7 @@ export async function run(t) {
   });
   await t.step('loading', async () => {
     // a library so large that the files of a folder take a while
-    await quiet(); await open(withFolders); await settle();
+    await quiet(); await open(withBoth); await settle();
     await page.evaluate(() => { const e = globalThis.__sift.engine; const ask = e.folderFiles; globalThis.__ask = ask; e.folderFiles = async (...a) => { await new Promise((r) => { globalThis.__go = [...(globalThis.__go || []), r]; }); return ask.apply(e, a); }; });
     const go = () => page.evaluate(() => { globalThis.__sift.engine.folderFiles = globalThis.__ask; for (const f of globalThis.__go || []) f(); });
     try {
@@ -150,7 +152,7 @@ export async function run(t) {
     await page.evaluate(() => globalThis.__sift.store.set({ previewId: globalThis.__sift.store.get('result').hits[0].id }));
     await page.waitForTimeout(500); await settle();
     await t.shoot('folder-small-preview');
-    await open(withFolders);
+    await open(withBoth);
     await settle();
     await page.evaluate(() => { const r = globalThis.__sift.store.get('result'); if (r.hits[0]) globalThis.__sift.store.set({ previewId: r.hits[0].id }); });
     await page.waitForTimeout(500);
