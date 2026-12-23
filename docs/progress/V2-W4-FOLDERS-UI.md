@@ -29,3 +29,13 @@ changes files follows `organize` and `moveFiles`.
 
 `tests/web/ui/folders.test.mjs` (Node: decisions, words, controller), `tests/web/ui/folders.spec.mjs` (Playwright, in CI),
 screenshots: `gh workflow run ci.yml --ref main -f sets=folders -f shots_only=true`.
+
+## State (2026-12-23)
+
+Done. On 86590f3 (dispatch 51282826822) the Playwright suite, web-e2e, the network audit, lint, build and the Node tests pass; the
+screenshots (dispatch 51288202754) were looked at in light and dark. Push runs often ended without a result that day, because GitHub had
+no free macOS runner: the Python tests were run locally with CI's command (1853 passed).
+
+- An auto-sort rule leaves files alone that are already in a folder below its destination. With the added folder itself as the
+  destination only loose files move, and the editor says so; the starters therefore begin with Pictures, Documents or Archive when there is one.
+- Left as is: the preview of a sort shows a general icon for files that are not in the list on screen (plan items carry no kind).
