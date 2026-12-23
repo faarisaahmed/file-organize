@@ -32,3 +32,10 @@ change. The sheet of CODEFOLDERS-UI.md was the start; it is now the view `skips`
 
 ## Not done
 - Safari and Firefox drops still hand over every file before the engine filters them (CODEFOLDERS-WEB.md).
+
+## CI (web on Ubuntu, dispatched by hand)
+- Run 51280484514 (3b8e2e3, the last code change here): all of `skips.spec.mjs` passes; lint, unit-js, build, web-e2e and network-audit are green.
+  The `web` job is red for two specs of `folders.spec.mjs` (the folder browser), not for this feature. 86590f3 changes that spec; its run had not finished.
+- Run 51280451202 (a179bdf, one commit earlier): mac-e2e and the pictures are green.
+- Pictures looked at: run 51278054230 (b7b12f9), light, dark and phone. The one change after it only scrolls the review to its top.
+- `unit-py` had not finished in any of these runs when this was written. No Python file was changed here.
