@@ -41,6 +41,8 @@ function file(name, body, st, path) {
   const f = new File([body], name, { lastModified: 1700000000000 });
   const slice = f.slice.bind(f);
   f.slice = (...a) => { (st.read ||= []).push(path); return slice(...a); };
+  const text = f.text.bind(f);
+  f.text = () => { (st.read ||= []).push(path); return text(); };
   f.arrayBuffer = () => { (st.read ||= []).push(path); return slice().arrayBuffer(); };
   return f;
 }
@@ -141,6 +143,62 @@ test('a file moved inside a OneDrive folder is not read to recognize it', async 
   await fs.rescan(root.id);
   await fs.idle();
   expect(st.read || []).toEqual([]);
+});
+
+test('a OneDrive folder: no ignore file is read before the person asks for the contents, then its rules count', async () => {
+  const st = {};
+  const { fs, rels, add, notices } = mkFs(true);
+  const root = await add(folder('OneDrive', () => ({ '.gitignore': 'out/\n', 'a.txt': 'a', out: { 'b.txt': 'b' } }), st));
+  expect(st.read || []).toEqual([]);
+  expect(rels()).toEqual(['.gitignore', 'a.txt', 'out/b.txt']);
+  const n = notices.get(`cloud_folder:${root.id}`);
+  await fs[n.actions[0].method](...n.actions[0].args);
+  await fs.idle();
+  expect(st.read).toEqual(['OneDrive\\.gitignore']);
+  expect(rels()).toEqual(['.gitignore', 'a.txt']);
+});
+
+test('a OneDrive folder that takes in a folder added before stays names only; one that is taken in does too', async () => {
+  const st = {};
+  const docs = folder('Docs', () => ({ 'a.txt': 'a' }), st);
+  const drive = folder('OneDrive', () => ({ Docs: { 'a.txt': 'a' }, 'b.txt': 'b' }), st);
+  const home = folder('me', () => ({ OneDrive: { '.gitignore': 'x', Docs: { 'a.txt': 'a' }, 'b.txt': 'b' }, 'c.txt': 'c' }), st);
+  drive.resolve = async (h) => (h === docs ? ['Docs'] : null);
+  home.resolve = async (h) => (h === drive ? ['OneDrive'] : null);
+  const { db, fs, add, notices } = mkFs(true);
+  await add(docs);
+  const root = await add(drive);
+  expect(fs.settingsOf(root.id).namesOnly).toEqual(['*']);
+  expect(db.all('SELECT DISTINCT sensitivity FROM files').map((r) => r.sensitivity)).toEqual([1]);
+  st.read = [];
+  const all = await add(home);
+  expect(fs.settingsOf(all.id).namesOnly).toEqual(['OneDrive/**/*']);
+  expect(db.all('SELECT rel_path FROM files WHERE sensitivity = 0').map((r) => r.rel_path)).toEqual(['c.txt']);
+  expect(st.read).toEqual([]);
+  expect([...notices.keys()]).toEqual([]);              // the question was about a folder that is no longer one of its own
+});
+
+test('packages that link to each other inside a skipped folder are counted once', async () => {
+  const app = { 'app.js': '1' }; const lib = { 'lib.js': '2' };
+  app.node_modules = { lib: () => lib };
+  lib.node_modules = { app: () => app };
+  const { fs, rels, add } = mkFs(true);
+  const root = await add(folder('Work', () => ({ 'package.json': '{}', app })));
+  expect(rels()).toEqual(['app/app.js', 'package.json']);
+  let s = await fs.rootSkipSummary(root.id, { countMs: 2000 });
+  for (let i = 0; i < 5 && s.skipped.uncounted; i++) s = await fs.rootSkipSummary(root.id, { countMs: 2000 });
+  expect(s.skipped.uncounted).toBe(0);
+  expect(s.byReason).toEqual([expect.objectContaining({ reason: 'deps', folders: 1 })]);
+  expect(s.byReason[0].files).toBeLessThanOrEqual(4);
+});
+
+test('the folders and files Windows keeps for itself: hard skips, also for a path nobody listed', async () => {
+  const [S, X] = await Promise.all([mod('engine/web/scan.js'), mod('engine/core/exclusions.js')]);
+  const include = ['/AppData', 'Thumbs.db'];
+  expect(X.classifyWhy('AppData/x.txt', false, { windows: true, include })).toEqual(['skip', 'system']);
+  expect(X.classifyWhy('Photos/Thumbs.db', false, { windows: true, include })).toEqual(['skip', 'junk']);
+  expect(new S.RootFilter({ windows: true }).skips('AppData/x.txt', false)).toBe(true);
+  expect(new S.RootFilter({}).skips('AppData/x.txt', false)).toBe(false);
 });
 
 test('elsewhere a folder called OneDrive is read like any other', async () => {

@@ -8,6 +8,7 @@
 // Offsets from the worker are code points: the result says offsets: 'cp' (P07 writer). A private key block in the
 // text is handled by the writer (§7.7). E_UNSUPPORTED_FORMAT -> skip; E_ENCRYPTED / E_CORRUPT fail without retry;
 // E_TIMEOUT / E_IO retry. Constants mirror shared/constants.json (tests/web/formats checks they match).
+import { isIncluded, sniffGenerated } from '../../core/exclusions.js';
 import { TEXT_STAGE_KINDS, cuesToTranscript, errorResult, infoOf } from './meta.js';
 
 export const K = Object.freeze({ textSec: 30, maxChars: 2000000, ocrMaxPagesPerPdf: 200, priorityOcrScreens: 2 });
@@ -64,7 +65,7 @@ export const stage = {
   cost(file) { return Math.max(0.01, Number(file.size || 0) / 50e6); },
   timeoutMs(file) { return K.textSec * 1000; },
   async run(file, ctx, args) {
-    if (Number(file.sensitivity || 0) === 1) return { skip: 'private' };
+    if (Number(file.sensitivity || 0)) return { skip: 'private' };
     let blob;
     try { blob = await ctx.getFile(); } catch (e) {
       const code = e && typeof e.code === 'string' && e.code.startsWith('E_') ? e.code : 'E_IO';
@@ -81,6 +82,11 @@ export const stage = {
     if (ex.error === 'E_UNSUPPORTED_FORMAT') return { skip: 'E_UNSUPPORTED_FORMAT', producer: 'sift-web-text' };
     if (ex.error) {
       return { error: { code: ex.error, message: `${ex.method || 'extractor'} failed${ex.message ? ': ' + ex.message : ''}`.slice(0, 300), retry: RETRY.has(ex.error) } };
+    }
+    // generated and minified code is found by name only, like a lockfile, unless the folder's `include` names the file
+    const gen = sniffGenerated(String(file.name || ''), String(ex.text || '').slice(0, 65536));
+    if (gen && !isIncluded(file.rel_path, ctx.rootSettings ? ctx.rootSettings() : null)) {
+      return { skip: gen, doc: { content: '', symbols: '', meta: '' }, segments: { content: [], symbol: [] }, offsets: 'cp', producer: 'sift-web-text' };
     }
     return toResult(ex, String(file.ext || '').toLowerCase().replace(/^\./, ''));
   },

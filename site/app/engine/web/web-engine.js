@@ -334,7 +334,7 @@ export class WebEngine {
   async mediaUrl(id) {
     try {
       const o = await this._call('_original', [id]);
-      if (!o || !o.file || o.sensitivity === 1) return null;
+      if (!o || !o.file || o.sensitivity) return null;
       const rule = openRule(o);
       const url = URL.createObjectURL(new Blob([o.file], { type: rule.type }));
       this._urls.add(url);

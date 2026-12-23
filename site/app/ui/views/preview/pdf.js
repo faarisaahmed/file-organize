@@ -51,7 +51,7 @@ async function pdfBlob(api) {
   if (!info || info.engine !== 'web' || typeof engine._call !== 'function') return null;
   try {
     const o = await engine._call('_original', [file.id]);
-    return o && o.file && o.sensitivity !== 1 ? o.file : null;
+    return o && o.file && !o.sensitivity ? o.file : null;
   } catch { return null; }
 }
 

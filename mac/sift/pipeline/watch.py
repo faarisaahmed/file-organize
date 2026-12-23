@@ -5,6 +5,8 @@ Event types are not trusted (FSEvents coalesces; an atomic save looks like creat
 event per child; an unmount gives no event at all). Every event only marks its PARENT directory dirty; dirty sets
 are debounced (`mac.fsevents.quietMs` 750 ms quiet, `maxMs` 5 s max) and handed to `on_dirty(root_id, rel_dirs)`,
 which runs a partial reconcile of exactly those directories. A periodic full reconcile catches anything missed.
+What the scan skips (the root's own rules, ignore files included: `skips`) never makes anything dirty, except a file
+that decides what is skipped (`RULE_NAMES`, .git/info/exclude) or a new branch (.git/HEAD): its folder is listed again.
 """
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ import unicodedata
 from typing import Callable, Optional
 
 from sift import constants, log
-from sift.core import exclusions
+from sift.core import exclusions, ignore
 
 _LOG = log.get("pipeline.watch")
 
@@ -43,12 +45,28 @@ def ignored(rel: str) -> bool:
     return parts[-1].casefold() in exclusions.SKIP_DIRS
 
 
+# files and folders that change what the scan skips (ignore files, folder markers, a new repository)
+RULE_NAMES = frozenset((*ignore.IGNORE_FILES, ".git", *(m.rstrip("/") for m in exclusions.DIR_MARKERS)))
+
+
+def _repo_of(rel: str) -> Optional[str]:
+    """The repository folder when `rel` is a file in its .git that the scan reads (the branch, the exclude file)."""
+    for end in (".git/HEAD", ".git/info/exclude"):
+        if rel == end:
+            return ""
+        if rel.endswith("/" + end):
+            return rel[:-len(end) - 1]
+    return None
+
+
 class DirtyDirWatcher:
     """watchdog Observer -> debounced dirty directories per root -> on_dirty(root_id, set_of_rel_dirs)."""
 
     def __init__(self, on_dirty: Callable[[int, set[str]], None], *, quiet_s: Optional[float] = None,
-                 max_wait_s: Optional[float] = None) -> None:
+                 max_wait_s: Optional[float] = None,
+                 skips: Optional[Callable[[int, str, bool], Optional[bool]]] = None) -> None:
         self._on_dirty = on_dirty
+        self._skips = skips
         self._quiet = quiet_s if quiet_s is not None else float(constants.get("mac.fsevents.quietMs", 750)) / 1000
         self._max_wait = max_wait_s if max_wait_s is not None else float(constants.get("mac.fsevents.maxMs", 5000)) / 1000
         self._dirty: dict[int, set[str]] = {}
@@ -60,6 +78,33 @@ class DirtyDirWatcher:
         self._thread: Optional[threading.Thread] = None
         self._watches: dict[int, tuple[str, object]] = {}
         self.raw_events = 0
+
+    def _ignored(self, root_id: int, rel: str, is_dir: bool) -> bool:
+        """The scan would skip this path (the root's own rules when they are known, else the folder names)."""
+        s = self._skips(root_id, rel, is_dir) if self._skips is not None and rel else None
+        return ignored(rel) if s is None else s
+
+    def _event(self, root_id: int, root: str, path: str, is_dir: bool, type_: str) -> None:
+        rel = rel_of(root, path)
+        if rel is None:
+            return
+        parent, _, name = rel.rpartition("/")
+        repo = _repo_of(rel)
+        if repo is not None:
+            if not repo or not self._ignored(root_id, repo, True):
+                self.mark(root_id, repo)
+            return
+        if self._ignored(root_id, rel, is_dir):
+            # a commit touches .git itself all the time: only a new or deleted one counts
+            if name.casefold() not in RULE_NAMES or (name == ".git" and type_ == "modified") or \
+                    (parent and ignored(parent)):
+                return
+            self.mark(root_id, parent)
+            return
+        self.mark(root_id, parent)
+        if is_dir:
+            # a created / moved-in directory brings a whole tree with ONE event: list it too
+            self.mark(root_id, rel, subtree=type_ in ("moved", "created"), root=root)
 
     def _ensure_observer(self) -> None:
         if self._observer is None:
@@ -84,15 +129,7 @@ class DirtyDirWatcher:
                 for p in (ev.src_path, getattr(ev, "dest_path", "") or ""):
                     if not p:
                         continue
-                    p = os.fsdecode(p)
-                    rel = rel_of(root, p)
-                    if rel is None or ignored(rel):
-                        continue
-                    parent = rel.rsplit("/", 1)[0] if "/" in rel else ""
-                    outer.mark(root_id, parent)
-                    if ev.is_directory:
-                        # a created / moved-in directory brings a whole tree with ONE event: list it too
-                        outer.mark(root_id, rel, subtree=ev.event_type in ("moved", "created"), root=root)
+                    outer._event(root_id, root, os.fsdecode(p), bool(ev.is_directory), ev.event_type)
 
         with self._lock:
             old = self._watches.pop(root_id, None)
@@ -131,10 +168,13 @@ class DirtyDirWatcher:
         if subtree and root is not None:
             base = os.path.join(root, rel_dir) if rel_dir else root
             for dp, dns, _ in os.walk(base):            # os.walk never follows symlinks by default
-                dns[:] = [x for x in dns if x.casefold() not in exclusions.SKIP_DIRS and not exclusions.is_bundle(x)]
                 r = rel_of(root, dp)
-                if r is not None:
-                    dirs.add(r)
+                if r is None:
+                    dns[:] = []
+                    continue
+                dirs.add(r)
+                dns[:] = [x for x in dns if not exclusions.is_bundle(x)
+                          and not self._ignored(root_id, f"{r}/{x}" if r else x, True)]
         with self._lock:
             self._dirty.setdefault(root_id, set()).update(dirs)
             now = time.monotonic()

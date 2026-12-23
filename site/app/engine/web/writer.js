@@ -260,7 +260,7 @@ export function createRepo(env) {
     if (!inp) return new Set();
     const { f, segs, labels } = inp;
     // a private (names-only) file keeps no meaning vectors, whoever made it private (§7.7, fs.js rule changes)
-    if (Number(f.sensitivity) === 1) db.run('DELETE FROM embeddings WHERE file_id = ?', [fileId]);
+    if (Number(f.sensitivity)) db.run('DELETE FROM embeddings WHERE file_id = ?', [fileId]);
     const o = deps.derive(f, text, segs, labels, shared, env.tz);
     const derived = FILE_DERIVED.map((k) => o[k] ?? null);
     if (FILE_DERIVED.some((k, i) => f[k] !== derived[i])) {
@@ -325,7 +325,7 @@ export function createRepo(env) {
     let n = 0;
     for (const id of [fileId, ...others]) {
       const row = db.get('SELECT f.sensitivity, t.state FROM files f LEFT JOIN tasks t ON t.file_id = f.id AND t.stage = ? WHERE f.id = ?', ['hash', id]);
-      if (!row || row.sensitivity === 1 || row.state === T.DONE || row.state === T.RUNNING || row.state === T.SKIPPED) continue;
+      if (!row || row.sensitivity || row.state === T.DONE || row.state === T.RUNNING || row.state === T.SKIPPED) continue;
       enqueue(db, id, { hash: prio });
       n++;
     }
@@ -411,7 +411,7 @@ export function createRepo(env) {
     if (!s) return false;
     let f;
     try { f = fileRow(db, fileId); } catch { return false; }
-    if ((f.status !== 'ok' && f.status !== 'offline') || Number(f.sensitivity) === 1) return false;
+    if ((f.status !== 'ok' && f.status !== 'offline') || Number(f.sensitivity)) return false;
     const row = db.get('SELECT state FROM tasks WHERE file_id = ? AND stage = ?', [fileId, s.name]);
     const blocked = blockFor(s, f);
     let prio = s.priority;
@@ -431,7 +431,7 @@ export function createRepo(env) {
   function backfillEmbed(db, limit = 500) {
     const s = embedStage();
     if (!s) return 0;
-    const ids = db.all("SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') AND coalesce(f.sensitivity, 0) <> 1 " +
+    const ids = db.all("SELECT f.id FROM files f WHERE f.status IN ('ok', 'offline') AND coalesce(f.sensitivity, 0) = 0 " +
       'AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.file_id = f.id AND t.stage = ?) ORDER BY f.id LIMIT ?',
     [s.name, Math.max(1, Math.trunc(Number(limit)) || 500)]).map((r) => r.id);
     let n = 0;
@@ -446,7 +446,7 @@ export function createRepo(env) {
     let f;
     try { f = fileRow(db, fileId); } catch { return []; }
     if (f.status !== 'ok' && f.status !== 'offline') return [];
-    if (f.sensitivity === 1) return [];
+    if (f.sensitivity) return [];
     const taskStates = new Map(db.all('SELECT stage, state FROM tasks WHERE file_id = ?', [fileId]).map((r) => [r.stage, r.state]));
     const out = [];
     for (const s of stages) {

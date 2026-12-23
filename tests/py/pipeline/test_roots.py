@@ -28,9 +28,10 @@ def test_add_root_shape_and_first_run(pstate, lib):
     assert pstate.settings.get("ui.firstRunAt") is None
     r = roots.add({"source": "path", "path": str(lib)})
     assert set(r) == {"id", "kind", "name", "path", "state", "fileCount", "lastScanAt", "snapshotAt", "removable",
-                      "volumeName", "attention", "settings"}
+                      "volumeName", "attention", "settings", "skipped"}
     assert r["kind"] == "path" and r["name"] == "Library Folder" and r["state"] == "scanning"
-    assert r["settings"] == {"exclude": [], "namesOnly": []}
+    assert r["settings"] == {"exclude": [], "namesOnly": [], "include": [], "respectGitignore": True}
+    assert r["skipped"] is None
     assert isinstance(pstate.settings.get("ui.firstRunAt"), float)
     roots.run_pending()
     r2 = roots.list()[0]
@@ -150,7 +151,7 @@ def test_set_settings_validation(pstate, lib):
             roots.set_settings(r["id"], bad)
         assert ei.value.code == "E_BAD_REQUEST"
     out = roots.set_settings(r["id"], {"exclude": ["a", "a", " b "]})
-    assert out["settings"] == {"exclude": ["a", "b"], "namesOnly": []}
+    assert out["settings"] == {"exclude": ["a", " b "], "namesOnly": [], "include": [], "respectGitignore": True}
 
 
 def test_list_folders(pstate, lib):
@@ -177,7 +178,7 @@ def test_rpc_handlers(pstate, lib):
     sched, roots = make_pipeline(pstate, stages())
     ctx = Ctx(pstate)
     assert set(rr.METHODS) == {"pickFolders", "droppedPaths", "addRoot", "removeRoot", "reconnectRoot", "rescan",
-                               "setRootSettings", "listFolders", "pickDestination"}
+                               "setRootSettings", "listFolders", "pickDestination", "rootSkipSummary", "scanPreview"}
     assert set(rq.METHODS) == {"prioritize", "retry", "pause", "resume"}
     root = rr.add_root(ctx, {"source": "path", "path": str(lib)})
     roots.run_pending()

@@ -51,6 +51,8 @@ export const handlers = {
   reconnectRoot: async (ctx, rootId, src) => ctx.fs.reconnectRoot(int(rootId, 'rootId'), src || null),
   rescan: async (ctx, rootId, opts) => { await ctx.fs.rescan(rootId == null ? null : int(rootId, 'rootId'), opts || {}); },
   setRootSettings: async (ctx, rootId, s) => ctx.fs.setRootSettings(int(rootId, 'rootId'), s || {}),
+  rootSkipSummary: async (ctx, rootId, opts) => ctx.fs.rootSkipSummary(int(rootId, 'rootId'), opts || {}),
+  scanPreview: async (ctx, rootId) => ctx.fs.scanPreview(int(rootId, 'rootId')),
   listFolders: async (ctx, rootId, rel) => ctx.fs.listDir(int(rootId, 'rootId'), typeof rel === 'string' ? rel.replace(/^\/+|\/+$/g, '') : ''),
 
   search: async (ctx, q, opts) => ctx.search.search(q, opts || {}),

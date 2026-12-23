@@ -167,8 +167,10 @@ def _link_under(base: str, parts: list[str]) -> bool:
     return False
 
 
-def is_indexed_dest(path: str, roots: list[dict], sensitive: bool) -> Optional[tuple[dict, str]]:
-    """(root, rel) when a file at `path` would be indexed (inside a root and not excluded), else None."""
+def is_indexed_dest(path: str, roots: list[dict], sensitive: bool,
+                    skips: Optional[Callable[[int, str], Optional[bool]]] = None) -> Optional[tuple[dict, str]]:
+    """(root, rel) when a file at `path` would be indexed (inside a root and not excluded), else None. `skips`: what the
+    root's last scan says about the path, ignore files and build folders included (None: it does not know)."""
     hit = root_for(path, roots)
     if hit is None or not hit[1]:
         return None
@@ -177,7 +179,7 @@ def is_indexed_dest(path: str, roots: list[dict], sensitive: bool) -> Optional[t
         rs = json.loads(r.get("settings") or "{}")
     except ValueError:
         rs = {}
-    if exclusions.classify(rel, False, rs, sensitive) == "skip":
+    if exclusions.classify(rel, False, rs, sensitive) == "skip" or (skips is not None and skips(int(r["id"]), rel)):
         return None
     return hit
 
@@ -604,7 +606,8 @@ class Planner:
                 o.display_dst = display(o.dst or (os.path.join(o.folder, o.want) if o.folder and o.want else None),
                                         self.roots)
             if o.runs and o.kind in ("move", "restore", "rename") and o.dst:
-                o.outside_root = is_indexed_dest(o.dst, self.roots, self.sensitive) is None
+                o.outside_root = is_indexed_dest(o.dst, self.roots, self.sensitive,
+                                                 self.env.scan_skips) is None
         files = [o for o in ops if o.kind != "mkdir"]
         run = [o for o in files if o.runs]
         warnings = []

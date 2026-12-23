@@ -55,13 +55,57 @@ export const savedSort = (v) => (SORT_VALUES.includes(v) ? v : 'relevance');
 /** @typedef {{id:number, kind:'path'|'handle'|'snapshot', name:string, path:string|null,
  *   state:'ok'|'scanning'|'needs_permission'|'needs_attention'|'offline'|'removed', fileCount:number,
  *   lastScanAt:number|null, snapshotAt:number|null, removable:boolean, volumeName:string|null,
- *   attention:null|{vanished:number, reason:'many_vanished'|'volume_changed'}, settings:{exclude:string[], namesOnly:string[]}}} Root */
+ *   attention:null|{vanished:number, reason:'many_vanished'|'volume_changed'}|{reason:'large_folder'|'many_ignored', files:number},
+ *   settings:RootSettings, skipped?:SkipCounts|null}} Root
+ *  attention 'large_folder' (code folders): the scan found more than constants.scan.confirmFiles files to add, so nothing
+ *  was indexed yet; the UI shows scanPreview(rootId) and answers with setRootSettings(rootId, {..., acceptLarge:true}) or
+ *  rescan(rootId, {acceptLarge:true}). 'many_ignored': ignore files (.gitignore ...) would take `files` files, a large part
+ *  of what is indexed, out of the index for the first time; they stay until rescan(rootId, {acceptMissing:true}) (take them
+ *  out) or setRootSettings(rootId, {respectGitignore:false}) (keep them). skipped: what the last scan left out (null before the first one). */
+/** @typedef {{exclude:string[], namesOnly:string[], include?:string[], respectGitignore?:boolean}} RootSettings
+ *  include: folders/files (globs) brought back although a built-in rule or an ignore file skips them ('/data' = the one at
+ *  the top of the folder, 'data' = every folder or file of that name, 'a/data' = that one); respectGitignore
+ *  (default true): .gitignore, .ignore and .git/info/exclude hide files (.siftignore always does). setRootSettings also
+ *  takes acceptLarge:true (index the folder however large it is; remembered for this root, never asked again). */
+/** @typedef {'vcs'|'system'|'bundle-inner'|'junk'|'excluded'|'deps'|'venv'|'cache'|'build'|'build-ambiguous'|'gitignore'|
+ *   'git-exclude'|'ignorefile'|'siftignore'} SkipReason  (core/exclusions REASONS) */
+/** @typedef {{files:number, folders:number, uncounted:number}} SkipCounts
+ *  files: skipped files known so far; folders: skipped folders (never opened by the scan); uncounted: how many of those
+ *  have files that were not counted yet, so `files` is "at least" while uncounted > 0. */
+/** @typedef {{root:string, name:string, kind:string, kinds:string[], branch:string|null, parent:string|null,
+ *   files:number, langs:string[]}} CodeProject
+ *  root = folder relative to the root ('' = the root itself); parent = enclosing project's root (monorepo packages). */
+/** rootSkipSummary(rootId, {countMs?}) -> what the last scan of a folder skipped and kept, for the review sheet.
+ *  countMs (default 0, at most 10000): also spend up to that long counting the files inside skipped folders (the scan
+ *  prunes them unopened); call again until skipped.uncounted is 0 or canCount is false. Lists hold the biggest first, at most
+ *  100 entries; up to 50 of topSkipped are kept for 'build-ambiguous' folders (a committed vendor/ or target/), however small.
+ * @typedef {{rootId:number, scannedAt:number|null, respectGitignore:boolean, included:{files:number, namesOnly:number},
+ *   skipped:SkipCounts, byReason:(SkipCounts & {reason:SkipReason})[],
+ *   topSkipped:{rel:string, reason:SkipReason, files:number|null, direct:boolean, project:string|null,
+ *     include:string|null, source?:string, line?:number, pattern?:string}[],
+ *   topIncluded:{rel:string, files:number, exclude:string}[], projects:CodeProject[], canCount?:boolean}} SkipSummary
+ *  canCount false: the folders still uncounted cannot be counted now (the folder is not connected, or they are not readable):
+ *  do not ask again before the next scan, show "at least". Absent = true.
+ *  topSkipped: direct false = the folder `rel` is skipped whole (files null until counted); direct true = single files
+ *  in `rel` are skipped, the folder itself is not. include = the glob to add to settings.include to bring it back
+ *  ('/rel' for a top-level folder; 'rel/*' for a direct row: the loose files only, never the skipped folders beside them; null: cannot be, e.g. .git or
+ *  loose *.pyc); reason 'excluded' is undone by editing settings.exclude. source/line/pattern: the ignore-file rule. topIncluded[].exclude = the glob to add to settings.exclude (a top-level folder needs 'name/**': a glob without '/'
+ *  names every folder of that name). */
+/** scanPreview(rootId) -> the last scan by top-level folder, for the large-folder confirmation.
+ * @typedef {{rootId:number, needsConfirm:boolean, scannedAt:number|null, files:number, looseFiles:number,
+ *   threshold:number, maxFiles:number|null, skipped:SkipCounts,
+ *   folders:{rel:string, name:string, files:number, skippedFolders:number, exclude:string, project:string|null,
+ *     kind:string|null}[]}} ScanPreview
+ *  files = files the scan would index (looseFiles of them directly in the folder); folders: biggest first, every
+ *  top-level folder with files (unticking one = add its `exclude` glob to settings.exclude). maxFiles: how many of them this engine
+ *  can take (browser; null = no limit). kind = the project kind when the folder is a code project. */
 /** @typedef {{queued:number, running:number, done:number, failed:number, blocked:number, ratePerMin:number|null, etaSec:number|null}} LaneStatus */
 /** @typedef {{paused:boolean, pauseReason:null|'user'|'lowpower'|'battery'|'thermal'|'disk', pausedUntil:number|null,
  *   throttled:boolean, lanes:Object<string,LaneStatus>, stages:Object<string,LaneStatus>,
  *   coverage:{files:number, text:number, ocr:number, speech:number, video:number, labels:number, embed:number}, failed:number,
  *   failedByReason:Object<string,number>, blockedByReason:Object<string,number>,
- *   current:{lane:string, fileId:FileId, name:string}|null, scanning:{rootId:number, found:number}[], keptPrivate:number}} QueueStatus
+ *   current:{lane:string, fileId:FileId, name:string}|null,
+ *   scanning:{rootId:number, found:number, skipped?:SkipCounts, byReason?:Object<string,SkipCounts>}[], keptPrivate:number}} QueueStatus
  *  blockedByReason keys: a model id (needs_model) or, v2, 'unavailable:<stage>' (the stage's model is not offered by
  *  this engine: never shown as a download). coverage.embed (v2): files with meaning vectors. */
 /** @typedef {{id:string, label:string, purpose:string, bytes:number, downloadBytes:number, host:string, licence:string,
@@ -198,6 +242,8 @@ export const RPC_METHODS = Object.freeze([
   'deleteSaved', 'suggestNames', 'planOrganize', 'applyPlan', 'listBatches', 'recoverBatch', 'emptySiftTrash',
   'listModels', 'downloadModels', 'cancelDownload', 'removeModel', 'getSettings', 'setSettings', 'privacyReport',
   'exportUserData', 'importUserData', 'exportIndex', 'wipeAll', 'dismissNotice',
+  // code folders (docs/progress/CODEFOLDERS-WEB.md)
+  'rootSkipSummary', 'scanPreview',
 ]);
 
 /** Kind 'page' methods: implemented in the page by each engine, never sent over RPC. */

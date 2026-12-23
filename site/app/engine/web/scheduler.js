@@ -290,7 +290,7 @@ export function createScheduler(o) {
     return t - again.busyAt < againIdleMs;
   }
 
-  const AGAIN_FILES = (dead) => "f.kind = ? AND f.status = 'ok' AND coalesce(f.sensitivity, 0) <> 1 AND r.state <> 'needs_permission' " +
+  const AGAIN_FILES = (dead) => "f.kind = ? AND f.status = 'ok' AND coalesce(f.sensitivity, 0) = 0 AND r.state <> 'needs_permission' " +
     `AND f.root_id NOT IN (${inList(dead)})`;
 
   /** Queue the next few done tasks for the installed helper (called by tick). */

@@ -186,7 +186,7 @@ export function createSemanticProvider() {
     const again = [];
     const list = ids.map((id) => {
       const f = files.get(id);
-      if (!f || Number(f.sensitivity) === 1) return { id, rows: null, title: null };
+      if (!f || Number(f.sensitivity)) return { id, rows: null, title: null };
       if (f.embed == null && f.text === 3) again.push(id);
       return { id, rows: f.rows, title: f.embed === 2 ? titleText(f, f.title) : null };   // done rows only: others will run
     });
