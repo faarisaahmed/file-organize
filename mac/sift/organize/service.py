@@ -31,6 +31,7 @@ from sift.organize.trash import NativeTrash
 
 _LOG = log.get("organize")
 DAY_S = 86400.0
+WRAP_UP_S = 10.0                 # how long a request waits for a finished batch to be wrapped up
 FILE_COLS = ("id, root_id, rel_path, path, folder, name, ext, kind, size, mtime, best_date, inode, status, "
              "sensitivity, favorite, content_hash, quick_hash, smart_title, junk_name, embedded_title, duration, "
              "camera, cats, lang")
@@ -161,6 +162,18 @@ class Organizer:
             t = self._threads.get(batch_id)
             return t is not None and t.is_alive()
 
+    def _wrapped_up(self) -> None:
+        """A finished batch is announced a moment before its thread ends (folders of an undo, events). Undo clicked in that moment
+        waits for it instead of being refused; a batch that still changes files is refused at once."""
+        with self._lock:
+            bid = self._running
+            t = self._threads.get(bid) if bid else None
+        if t is None or t is threading.current_thread() or not t.is_alive():
+            return
+        b = self.journal.batch(bid)
+        if b is not None and b["state"] != "applying":
+            t.join(WRAP_UP_S)
+
     def userdata_changed(self) -> None:
         """Tags/star moved by organize (dedupe union): schedule the debounced userdata snapshot (§11.1, 5 s)."""
         ud = (getattr(self.state, "services", None) or {}).get("userdata")
@@ -191,6 +204,8 @@ class Organizer:
         return rec.to_json()
 
     def plan(self, req: Any) -> dict:
+        if isinstance(req, dict) and req.get("op") == "undo":
+            self._wrapped_up()
         now = self.clock()
         p = Planner(self, now)
         rec = p.build(req)
@@ -199,6 +214,7 @@ class Organizer:
     def apply(self, plan_id: Any, plan_hash: Any) -> str:
         if not isinstance(plan_id, str) or not isinstance(plan_hash, str):
             raise SiftError(E_BAD_REQUEST, "applyPlan needs planId and planHash")
+        self._wrapped_up()
         now = self.clock()
         with self._lock:
             self._gc_plans(now)
@@ -295,6 +311,7 @@ class Organizer:
         b = self.journal.batch(batch_id)
         if b is None:
             raise SiftError(E_NOT_FOUND, "no such batch", {"batchId": batch_id})
+        self._wrapped_up()
         if self.is_running(batch_id):
             raise SiftError(E_CONFLICT, "Sift is still changing these files", {"reason": "batch_running"})
         if action == "undo":

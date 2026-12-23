@@ -96,6 +96,8 @@ test('createFolder asks for readwrite inside the click; a refusal makes nothing'
     /** createFolder from a real click handler. */
     const button = document.body.appendChild(document.createElement('button'));
     button.id = 'new-folder';
+    button.textContent = 'New folder';                                   // the harness has the app's styles: no size without text
+    Object.assign(button.style, { position: 'fixed', top: '0', left: '0', zIndex: '9999' });       // above its splash
     window.__click = (a) => {
       answer = a;
       calls = [];
