@@ -71,8 +71,8 @@ def page_shown(pid: int):
     return im if blue > 1500 else None
 
 
-def probe(pid: int) -> str:
-    r = subprocess.run(["pwsh", "-NoProfile", "-File", str(HERE / "gui.ps1"), "probe", str(pid), "", "90"], capture_output=True, text=True, timeout=400)
+def probe(pid: int, action: str = "probe") -> str:
+    r = subprocess.run(["pwsh", "-NoProfile", "-File", str(HERE / "gui.ps1"), action, str(pid), "", "90"], capture_output=True, text=True, timeout=400)
     return r.stdout[-1500:] + r.stderr[-300:]
 
 
@@ -80,14 +80,14 @@ def main() -> int:
     exe, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(HERE.parent / "e2e"))
-    from test_win_installed import Online
-    for turn in ("alone", "asked at once", "sampled", "sampled and asked at once"):
+    from test_win_installed import SYSTEM_ONLY, Online
+    for turn in ("bare environment, front, asked at once", "front, asked at once", "bare environment, asked at once", "bare environment, front, sampled, asked at once"):
         online = Online() if "sampled" in turn else None
         if online:
             online.start()
             time.sleep(6)
         t0 = time.monotonic()
-        p = subprocess.Popen([exe])
+        p = subprocess.Popen([exe], env=SYSTEM_ONLY if "bare" in turn else None)
         pulse = Pulse(p.pid, t0)
         pulse.start()
         early: list = []
@@ -97,12 +97,13 @@ def main() -> int:
             if seen_window is None and window_of(p.pid):
                 seen_window = round(time.monotonic() - t0, 1)
                 if "asked" in turn:
-                    asker = threading.Thread(target=lambda: early.append((round(time.monotonic() - t0, 1), probe(p.pid), round(time.monotonic() - t0, 1))))
+                    asker = threading.Thread(target=lambda: early.append((round(time.monotonic() - t0, 1), probe(p.pid, "window") if "front" in turn else "",
+                                                                          round(time.monotonic() - t0, 1), probe(p.pid), round(time.monotonic() - t0, 1))))
                     asker.start()
             im = page_shown(p.pid)
             if im:
                 shown = round(time.monotonic() - t0, 1)
-                im.save(out / f"pulse-{turn.replace(' ', '-')}.png")
+                im.save(out / f"pulse-{turn.replace(' ', '-').replace(',', '')}.png")
             time.sleep(0.2)
         if asker:
             asker.join()
