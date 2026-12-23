@@ -181,6 +181,17 @@ export const savedSort = (v) => (SORT_VALUES.includes(v) ? v : 'relevance');
  *  The browser stages' result (§6.7; the Mac twin is the StageResult dataclass). offsets 'cp': segment char offsets
  *  are already code points (every browser stage sets it), so the writer does not convert UTF-16 offsets.
  *  embeddings (v2): the writer replaces all rows of that file + model (+ col set). */
+/** Open with another app (capabilities openWith, openWithList; docs/SPEC.md §9.7). The page never sees or sends the path of an app.
+ *
+ * openWithApps(ids) -> AppList: the apps that open all these files (at most 100), the one a plain Open uses first.
+ * @typedef {{apps:{id:string, name:string, default:boolean}[], other:boolean, ext:string|null, always:string|null}} AppList
+ *  id: good for these files for ten minutes; other: Sift can show the system's dialog for any other app; ext: the type a choice can be
+ *  kept for; always: the name of the app kept for it now.
+ * appIcons(appIds) -> {[id]: string|null}: data: addresses.
+ * openWith(ids, appId | 'other', {always?:boolean}) -> {opened:number, skipped:number, cancelled:boolean, app:string|null,
+ *  remembered:boolean}. Windows: only 'other', one file, nothing is remembered.
+ * openWithRules() -> {ext:string, app:string, missing:boolean, icon:string|null}[]; forgetOpenWith(ext) -> void.
+ * open(id) adds appGone (a name) when the app kept for this type is gone and the default app opened the file. */
 /** Thumbnail sizes (px, longest side) engines render; a request is clamped to the nearest size >= it (v2). */
 export const THUMB_SIZES = Object.freeze([96, 256, 512, 1024]);
 /** @typedef {96|256|512|1024} ThumbSize */
@@ -194,7 +205,7 @@ export const THUMB_SIZES = Object.freeze([96, 256, 512, 1024]);
 export const CAPABILITY_FLAGS = Object.freeze([
   'fileInput', 'directoryPicker', 'nativeFolderDialog', 'persistentFolderAccess', 'watchFolders', 'snapshotRoots',
   'organize', 'renameFiles', 'moveFiles', 'systemTrash', 'siftTrash', 'revealInFileManager', 'openWithDefaultApp',
-  'quickLook', 'ocrImages', 'imageLabels', 'videoText', 'transcribeAudio', 'pdfPageRender', 'frameExtraction',
+  'openWith', 'openWithList', 'quickLook', 'ocrImages', 'imageLabels', 'videoText', 'transcribeAudio', 'pdfPageRender', 'frameExtraction',
   'threads', 'webgpu', 'offline', 'serviceWorker', 'jobsSurviveReload', 'privacyNetLog', 'exportIndex',
   'autoBackupFile', 'semanticSearch', 'imageSearch',
 ]);
@@ -287,6 +298,8 @@ export const RPC_METHODS = Object.freeze([
   'rootSkipSummary', 'scanPreview',
   // folders (docs/progress/V2-W4-FOLDERS-ENGINE.md)
   'browseFolder', 'folderFiles', 'suggestDestinations', 'createFolder',
+  // open files in another app (docs/SPEC.md §9.7)
+  'openWithApps', 'appIcons', 'openWith', 'openWithRules', 'forgetOpenWith',
 ]);
 
 /** Kind 'page' methods: implemented in the page by each engine, never sent over RPC. */
@@ -294,7 +307,8 @@ export const PAGE_METHODS = Object.freeze(['on', 'close', 'releaseUrl', 'mediaUr
 
 /** Answered with E_UNSUPPORTED by the engine itself, without a request. */
 export const MAC_UNSUPPORTED = Object.freeze(['emptySiftTrash']);
-export const WEB_UNSUPPORTED = Object.freeze(['pickDestination', 'droppedPaths', 'reveal', 'quickLook']);
+export const WEB_UNSUPPORTED = Object.freeze(['pickDestination', 'droppedPaths', 'reveal', 'quickLook',
+  'openWithApps', 'appIcons', 'openWith', 'openWithRules', 'forgetOpenWith']);
 
 /** Settings keys (§6.10.2). */
 export const SETTINGS_KEYS = Object.freeze([

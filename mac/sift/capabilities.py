@@ -7,7 +7,7 @@ from typing import Any
 CAPABILITY_FLAGS = (
     "fileInput", "directoryPicker", "nativeFolderDialog", "persistentFolderAccess", "watchFolders", "snapshotRoots",
     "organize", "renameFiles", "moveFiles", "systemTrash", "siftTrash", "revealInFileManager", "openWithDefaultApp",
-    "quickLook", "ocrImages", "imageLabels", "videoText", "transcribeAudio", "pdfPageRender", "frameExtraction",
+    "openWith", "openWithList", "quickLook", "ocrImages", "imageLabels", "videoText", "transcribeAudio", "pdfPageRender", "frameExtraction",
     "threads", "webgpu", "offline", "serviceWorker", "jobsSurviveReload", "privacyNetLog", "exportIndex",
     "autoBackupFile", "semanticSearch", "imageSearch",
 )
@@ -16,6 +16,7 @@ MAC_STATIC = {
     "fileInput": False, "directoryPicker": False, "nativeFolderDialog": True, "persistentFolderAccess": True,
     "watchFolders": True, "snapshotRoots": False, "organize": True, "renameFiles": True, "moveFiles": True,
     "systemTrash": True, "siftTrash": False, "revealInFileManager": True, "openWithDefaultApp": True,
+    "openWith": True, "openWithList": True,         # another app; the list is macOS', Windows has its own dialog
     "quickLook": True, "ocrImages": True, "imageLabels": True, "pdfPageRender": True, "threads": True,
     "webgpu": False, "offline": True, "serviceWorker": False, "jobsSurviveReload": True, "privacyNetLog": True,
     "exportIndex": True, "autoBackupFile": False,
