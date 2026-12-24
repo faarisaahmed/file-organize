@@ -141,7 +141,13 @@ def licences(dest: Path) -> None:
     for f in (ROOT / "LICENSE", *(ROOT / "LICENSES").glob("*-MIT.txt"), ROOT / "LICENSES/models/ppocr-v5.txt", ROOT / "LICENSES/models/tinyclip-39m.txt", ROOT / "LICENSES/models/silero-vad.txt"):
         shutil.copyfile(f, dest / (f.name if f.suffix else "Sift.txt"))
     (dest / "README.txt").write_text(
-        "Sift is MIT licensed (Sift.txt). It comes with these programs and packages; their licences are in this folder.\n\n"
+        "Sift's own source is MIT licensed (Sift.txt). It comes with these programs and packages; their licences are in this folder.\n"
+        "Two of them are under the GNU General Public License, so its terms apply when you pass on this program as a whole.\n"
+        "They are not changed; their source:\n"
+        "  mutagen (GPL-2.0-or-later): https://github.com/quodlibet/mutagen\n"
+        "  pillow_heif, with libheif, libde265 and x265 (GPL-2.0 as a whole): https://github.com/bigcat88/pillow_heif,\n"
+        "    https://github.com/strukturag/libheif, https://github.com/strukturag/libde265, https://bitbucket.org/multicoreware/x265_git\n"
+        "Sift's source: https://github.com/faarisaahmed/file-organize\n\n"
         f"Python {sys.version.split()[0]} (Python.txt)\n"
         "FFmpeg 9.1, a separate program in the folder ffmpeg, under the LGPL (FFmpeg.txt). It is not changed and can be replaced by another build.\n"
         f"  Build: {FFMPEG['url']}\n  Source: https://github.com/FFmpeg/FFmpeg (commit b19b76de55), build scripts: https://github.com/BtbN/FFmpeg-Builds\n"

@@ -3485,8 +3485,8 @@ numpy==2.2.6
 Transitive pins (requests, tqdm, platformdirs from pywhispercpp; onnxruntime's deps) are resolved once by P00 (step
 1) with `pip-compile --generate-hashes` into `requirements.lock.txt`, which install uses with `--require-hashes
 --only-binary :all:`. Licence notes: `mutagen` is GPL-2.0-or-later and `pillow_heif` bundles LGPL/GPL codecs; both
-are used as unmodified, separately installed libraries in the user's venv (not redistributed by us) — recorded in
-`LICENSES/THIRD_PARTY.md`. ffmpeg/ffprobe: Homebrew (`/opt/homebrew/bin`), not bundled.
+are used unmodified. The Mac app does not redistribute them (the user's own venv); the Windows program contains them, so
+the GPL applies to passing it on — recorded in `LICENSES/THIRD_PARTY.md`. ffmpeg/ffprobe: Homebrew (`/opt/homebrew/bin`), not bundled.
 
 **npm** (`package.json`, P00; exact versions, `npm ci`; nothing from npm runs in the shipped app except the vendored
 files):

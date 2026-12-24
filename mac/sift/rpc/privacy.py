@@ -260,6 +260,7 @@ def wipe_now(state: Any) -> list[str]:
                 shutdown("wipe")
         except Exception as e:  # noqa: BLE001
             _LOG.error("shutdown before wipe failed: %s", log.exc_summary(e))
+    log.close()
     removed = []
     for t in targets:
         if os.path.lexists(t):

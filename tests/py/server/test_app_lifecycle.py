@@ -220,6 +220,39 @@ def test_wipe_deletes_everything_before_exit_even_when_shutdown_is_slow(data_dir
     assert no_exit == []                                           # and none is left armed
 
 
+def test_wipe_closes_the_log_before_it_is_deleted(data_dir, no_exit, monkeypatch):
+    """Windows does not delete a file that is open, and the shutdown before the wipe still writes to it."""
+    import logging
+    from sift import log
+    from sift.rpc import privacy
+    root = logging.getLogger(log.LOGGER_NAME)
+    before = list(root.handlers), root.level, root.propagate
+    monkeypatch.delenv("SIFT_DEV", raising=False)
+    monkeypatch.setattr(log, "_configured", False)
+    file = paths.log_dir() / "sift.log"
+    open_when_removed = []
+    try:
+        log.setup()
+        st = _real_state()
+        st.request_quit = lambda: None
+        writer = next(h for h in root.handlers if isinstance(h, logging.FileHandler))
+        log.get("test").error("the last words")
+        assert writer.stream is not None and "the last words" in file.read_text("utf-8")
+        real = privacy._remove
+        monkeypatch.setattr(privacy, "_remove", lambda p: (open_when_removed.append((p.name, writer.stream is not None)), real(p)))
+        privacy.wipe_now(st)
+        assert open_when_removed[-1][1] is False
+        log.get("test").error("nobody hears this")                 # must not make the file again
+        assert not file.exists()
+    finally:
+        for h in list(root.handlers):
+            root.removeHandler(h)
+        for h in before[0]:
+            root.addHandler(h)
+        root.setLevel(before[1])
+        root.propagate = before[2]
+
+
 def test_normal_quit_still_arms_the_watchdog(data_dir, no_exit, monkeypatch):
     monkeypatch.setattr(app, "SHUTDOWN_BUDGET_S", 0.1)
     st = app.AppState()

@@ -40,6 +40,15 @@ def setup(level: str = "info") -> logging.Logger:
     return root
 
 
+def close() -> None:
+    """Before "Delete all Sift data" removes the log: Windows does not delete a file that is open. Nothing is logged after it."""
+    root = logging.getLogger(LOGGER_NAME)
+    for h in list(root.handlers):
+        root.removeHandler(h)
+        h.close()
+    root.addHandler(logging.NullHandler())
+
+
 def get(name: str = "") -> logging.Logger:
     return logging.getLogger(LOGGER_NAME + ("." + name if name else ""))
 
