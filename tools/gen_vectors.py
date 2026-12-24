@@ -145,6 +145,8 @@ def query_cases() -> list[tuple[str, dict]]:
     # a quote in a folder's name is doubled, in in:"…" only; without an ending quote the first one ends it as ever
     qs += ['in:"/L/5"" disks"', 'in:"5"" disks" invoice', 'in:"Monitors 27"""', 'IN:"a""b"', '-in:"5"" disks"', 'in:""', 'in:""""',
            'in:"Taxes"" invoice', 'in:"Taxes""', 'in:"Taxes" "invoice"', 'name:"a""b"', 'path:"a""b c"', 'in:"5"" disks" OR in:Taxes']
+    # an apostrophe finds both kinds in a folder's name
+    qs += ["in:Bob's", "in:Bob\u2019s", 'in:"/L/Bob\u2019s files"', "-in:\"Bob's files/Rock 'n' Roll\"", "in:~/Bob's"]
     # dates
     qs += ["date:2023-05", "date:last-week", "date:2023..2024-06", "date:7d", "date:today", "date:yesterday",
            "date:this-week", "date:this-month", "date:this-year", "date:last-month", "date:last-year", "date:2024",

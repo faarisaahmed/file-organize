@@ -53,7 +53,7 @@ def test_browse_counts_files_in_and_below(env):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="no quotes in Windows names")
-@pytest.mark.parametrize("name", ['5" disks', 'Monitors 27"', '"quoted"', "plain"])
+@pytest.mark.parametrize("name", ['5" disks', 'Monitors 27"', '"quoted"', "plain", "Bob\u2019s files", "Bob's files"])
 def test_the_query_of_a_folder_finds_its_files(env, name):
     env.add(f"{name}/a.txt", "a")
     env.add(f"{name}/sub/b.txt", "b")

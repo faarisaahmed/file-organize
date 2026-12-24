@@ -2631,7 +2631,7 @@ parser (`docs/spikes/search/query_parser.py`, 43 tests) is extended by P00 with 
 | `lang:` | programming language (Linguist aliases) | `lang:py` |
 | `tag:a,b` | **always a filter**: has any of the tags (exact name, case-insensitive); repeat = all; quote names containing spaces, commas or punctuation | `tag:receipts tag:"tax 2023" tag:taxes-2024` |
 | `label:` | machine label ≥ `minIndexConfidence` (filter on `file_labels`) | `label:dog` |
-| `in:` | folder component anywhere, or absolute/`~` prefix (Mac) / `/<root>/…` (browser). In `in:"…"` a quote that belongs to the folder's name is doubled (`""`); when no quote ends the value that way, the first one does | `in:Taxes`, `in:~/Documents`, `in:"5"" disks"` |
+| `in:` | folder component anywhere, or absolute/`~` prefix (Mac) / `/<root>/…` (browser). In `in:"…"` a quote that belongs to the folder's name is doubled (`""`); when no quote ends the value that way, the first one does. A straight or curly apostrophe finds both | `in:Taxes`, `in:~/Documents`, `in:"5"" disks"` |
 | `date:` `on:` | `best_date` within period; ranges with `..` | `date:2023-05`, `date:last-week`, `date:2023..2024-06`, `date:7d` |
 | `modified:` | same, on `mtime` | `modified:today` |
 | `before:` `after:` | `best_date` before start / on-or-after start | `before:2024-01` |

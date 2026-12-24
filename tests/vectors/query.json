@@ -4722,6 +4722,190 @@
    "out": {
     "chips": [
      {
+      "key": "in",
+      "label": "In Bob's",
+      "natural": false,
+      "negated": false,
+      "raw": "in:Bob's",
+      "span": [
+       0,
+       8
+      ],
+      "value": "Bob's"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/Bob's/%",
+     "%/Bob’s/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.folder || '/') LIKE ? ESCAPE '\\' OR (f.folder || '/') LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:Bob's"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Bob's",
+      "natural": false,
+      "negated": false,
+      "raw": "in:Bob's",
+      "span": [
+       0,
+       8
+      ],
+      "value": "Bob's"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/Bob's/%",
+     "%/Bob’s/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.folder || '/') LIKE ? ESCAPE '\\' OR (f.folder || '/') LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:Bob’s"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Bob's files",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"/L/Bob's files\"",
+      "span": [
+       0,
+       19
+      ],
+      "value": "/L/Bob's files"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/L/Bob's files",
+     "/L/Bob's files/%",
+     "/L/Bob’s files",
+     "/L/Bob’s files/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.folder = ? OR f.folder LIKE ? ESCAPE '\\') OR (f.folder = ? OR f.folder LIKE ? ESCAPE '\\')) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"/L/Bob’s files\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "Not In Rock 'n' Roll",
+      "natural": false,
+      "negated": true,
+      "raw": "-in:\"Bob's files/Rock 'n' Roll\"",
+      "span": [
+       0,
+       31
+      ],
+      "value": "Bob's files/Rock 'n' Roll"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/Bob's files/Rock 'n' Roll/%",
+     "%/Bob’s files/Rock ’n’ Roll/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT (((f.folder || '/') LIKE ? ESCAPE '\\' OR (f.folder || '/') LIKE ? ESCAPE '\\')) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "-in:\"Bob's files/Rock 'n' Roll\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Bob's",
+      "natural": false,
+      "negated": false,
+      "raw": "in:~/Bob's",
+      "span": [
+       0,
+       10
+      ],
+      "value": "~/Bob's"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/Users/u/Bob's",
+     "/Users/u/Bob's/%",
+     "/Users/u/Bob’s",
+     "/Users/u/Bob’s/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.folder = ? OR f.folder LIKE ? ESCAPE '\\') OR (f.folder = ? OR f.folder LIKE ? ESCAPE '\\')) AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:~/Bob's"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
       "key": "date",
       "label": "2023-05",
       "natural": false,

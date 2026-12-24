@@ -346,6 +346,10 @@ def like_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _any_of(cond: str, values: list) -> str:
+    return cond if len(values) == 1 else "(" + " OR ".join([cond] * len(values)) + ")"
+
+
 def _in_list(col: str, values: list) -> str:
     if len(values) == 1:
         return f"{col} = ?"
@@ -510,14 +514,16 @@ def _make_filter_unsafe(key: str, value: str, ctx: _Ctx, raw: str, span: tuple[i
                 p = "/"
             else:
                 return None
+        # an apostrophe came here straight, whichever was typed (_QUOTES); a folder's name may have the curly one ("Bob’s")
+        names = [p, p.replace("'", "\u2019")] if "'" in p else [p]
         label = "In " + (rawv.rstrip("\\/").replace("\\", "/").rsplit("/", 1)[-1] or rawv)
         if p.startswith("/"):
             if p == "/":
                 return Filter("in", "f.folder LIKE ? ESCAPE '\\'", ["/%"], _chip("in", rawv, label, raw, span))
-            return Filter("in", "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\')", [p, like_escape(p) + "/%"],
-                          _chip("in", rawv, label, raw, span))
-        return Filter("in", "(f.folder || '/') LIKE ? ESCAPE '\\'", ["%/" + like_escape(p) + "/%"],
-                      _chip("in", rawv, label, raw, span))
+            return Filter("in", _any_of("(f.folder = ? OR f.folder LIKE ? ESCAPE '\\')", names),
+                          [x for s in names for x in (s, like_escape(s) + "/%")], _chip("in", rawv, label, raw, span))
+        return Filter("in", _any_of("(f.folder || '/') LIKE ? ESCAPE '\\'", names),
+                      ["%/" + like_escape(s) + "/%" for s in names], _chip("in", rawv, label, raw, span))
 
     if key in ("before", "after", "date", "modified", "on"):
         col = "f.mtime" if key == "modified" else "f.best_date"

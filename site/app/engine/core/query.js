@@ -308,6 +308,8 @@ function parseSize(s) {
   return Math.min(Math.trunc(x), 2 ** 62);
 }
 
+const anyOf = (cond, values) => (values.length === 1 ? cond : `(${values.map(() => cond).join(' OR ')})`);
+
 export function likeEscape(s) {
   return s.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
 }
@@ -470,13 +472,15 @@ function makeFilterUnsafe(key, value, ctx, raw, span, tagValues) {
       if (rawv.startsWith('/')) p = '/';
       else return null;
     }
+    // an apostrophe came here straight, whichever was typed (QUOTES); a folder's name may have the curly one ("Bob’s")
+    const names = p.includes("'") ? [p, p.replaceAll("'", '\u2019')] : [p];
     const tail = pyRStrip(rawv, '\\/').replaceAll('\\', '/');
     const label = 'In ' + (tail.slice(tail.lastIndexOf('/') + 1) || rawv);
     if (p.startsWith('/')) {
       if (p === '/') return new Filter('in', "f.folder LIKE ? ESCAPE '\\'", ['/%'], chip('in', rawv, label, raw, span));
-      return new Filter('in', "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\')", [p, likeEscape(p) + '/%'], chip('in', rawv, label, raw, span));
+      return new Filter('in', anyOf("(f.folder = ? OR f.folder LIKE ? ESCAPE '\\')", names), names.flatMap((s) => [s, likeEscape(s) + '/%']), chip('in', rawv, label, raw, span));
     }
-    return new Filter('in', "(f.folder || '/') LIKE ? ESCAPE '\\'", ['%/' + likeEscape(p) + '/%'], chip('in', rawv, label, raw, span));
+    return new Filter('in', anyOf("(f.folder || '/') LIKE ? ESCAPE '\\'", names), names.map((s) => '%/' + likeEscape(s) + '/%'), chip('in', rawv, label, raw, span));
   }
 
   if (['before', 'after', 'date', 'modified', 'on'].includes(key)) {
