@@ -33,9 +33,9 @@ async function skipFolder(ctx, place) {
 /**
  * place: {rootId, rel, name}. here: the folder is the one on screen (its own "Open" is left out). modes: also offer "This
  * folder" and "All inside" (place.deep says which is on), for a path bar without room for that control. side: {label, run}, the
- * sidebar's own last entry (hide or show the row).
+ * sidebar's own last entry (hide or show the row). back: puts the focus back (menu()). onOpen: a folder is opened from here.
  */
-export function folderMenu(ctx, place, anchor, { here = false, modes = false, alignRight = false, side = null } = {}) {
+export function folderMenu(ctx, place, anchor, { here = false, modes = false, alignRight = false, side = null, back, onOpen = () => {} } = {}) {
   const { engine, store, actions } = ctx;
   const caps = engine.capabilities || {};
   const root = (store.get('roots') || []).find((r) => r.id === place.rootId) || {};
@@ -45,10 +45,10 @@ export function folderMenu(ctx, place, anchor, { here = false, modes = false, al
     { label: 'Files in this folder', checked: !place.deep, hidden: !modes, run: mode(false) },
     { label: 'All files inside', checked: Boolean(place.deep), hidden: !modes, run: mode(true) },
     ...(modes ? ['sep'] : []),
-    { label: 'Open', icon: 'folder', hidden: here, run: () => openPlace(ctx, place) },
-    { label: 'Show all files inside', icon: 'stack', hidden: here, run: () => openPlace(ctx, { ...place, deep: true }) },
+    { label: 'Open', icon: 'folder', hidden: here, run: () => { openPlace(ctx, place); onOpen(); } },
+    { label: 'Show all files inside', icon: 'stack', hidden: here, run: () => { openPlace(ctx, { ...place, deep: true }); onOpen(); } },
     { label: `Show in ${FILE_MANAGER}`, icon: 'reveal', hidden: !caps.revealInFileManager || root.state === 'offline', run: () => Promise.resolve(engine.reveal({ rootId: place.rootId, rel: place.rel || '' })).catch((e) => { if (!quiet(e)) pushToast(store, errorText(e)); }) },
-    { label: 'New folder…', icon: 'folder-plus', hidden: !canOrganize(ctx), key: here ? 'N' : '', run: () => askNewFolder(ctx, place, anchor) },
+    { label: 'New folder…', icon: 'folder-plus', hidden: !canOrganize(ctx), key: here ? 'N' : '', run: () => askNewFolder(ctx, place, anchor, back) },
     { label: 'Auto-sort…', icon: 'sparkle', hidden: !canOrganize(ctx), run: () => actions.openSheet('rules', {}) },
     'sep',
     { label: 'Check for changes', icon: 'undo', hidden: !top || root.state === 'scanning' || root.kind === 'snapshot', run: () => Promise.resolve(engine.rescan(place.rootId)).catch((e) => { if (!quiet(e)) pushToast(store, errorText(e)); }) },
@@ -57,7 +57,7 @@ export function folderMenu(ctx, place, anchor, { here = false, modes = false, al
     { label: 'Copy path', icon: 'copy', hidden: !caps.revealInFileManager || !root.path, run: async () => { if (await copyText(folderPath(root, place.rel))) pushToast(store, 'Path copied'); } },
     { label: 'Leave this folder out…', icon: 'x', hidden: top, run: () => skipFolder(ctx, place) },
     ...(side ? ['sep', side] : []),
-  ], { label: `Folder ${place.name}`, alignRight });
+  ], { label: `Folder ${place.name}`, alignRight, back });
 }
 
 /** The engine makes it (journaled, with Undo); its name may get a number. Resolves {rootId, rel, name} or null. */
@@ -71,23 +71,30 @@ let onMade = () => {};
 /** The folder view shows the new folder (views/folders.js). */
 export function whenMade(fn) { onMade = fn; return () => { if (onMade === fn) onMade = () => {}; }; }
 
-/** The name field for a new folder in `place`, next to `anchor`. */
-export function askNewFolder(ctx, place, anchor) {
+/** The name field for a new folder in `place`, next to `anchor`. back: puts the focus back when what had it is gone by then. */
+export function askNewFolder(ctx, place, anchor, back = null) {
   if (!canOrganize(ctx)) return;
   const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
-  ctx.store.set({ popover: { kind: 'newfolder', anchor: r && r.width ? r : null, args: { rootId: place.rootId, rel: place.rel || '', name: place.name } } });
+  ctx.store.set({ popover: { kind: 'newfolder', anchor: r && r.width ? r : null, args: { rootId: place.rootId, rel: place.rel || '', name: place.name, back } } });
 }
 
 /** Renders popover 'newfolder' into `host`. */
 export function bindNewFolder(ctx, host) {
   const { store } = ctx;
   let unmount = null;
-  const close = () => { if (unmount) unmount(); unmount = null; };
+  let back = null;
+  const close = () => {
+    if (!unmount) return;
+    unmount();
+    unmount = null;
+    if (back && document.activeElement === document.body) back();
+  };
   const sync = () => {
     close();
     const p = store.get('popover');
     if (!p || p.kind !== 'newfolder') return;
     const place = p.args;
+    back = place.back;
     const input = h('input', { type: 'text', class: 'field', maxlength: '255', 'data-autofocus': '', 'aria-label': 'Name of the new folder', placeholder: 'Folder name', autocomplete: 'off', spellcheck: 'false' });
     const status = h('p', { class: 'pop-status is-error', role: 'status' });
     const make = h('button', { type: 'submit', class: 'btn primary', disabled: true }, 'Create');

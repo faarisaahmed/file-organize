@@ -262,8 +262,9 @@ export function mount(ctx) {
     const row = tree.rowOf(n.key) || el;
     const side = n.side === 'hide' ? { label: 'Hide from sidebar', icon: 'sidebar', run: () => hideFolder(n) }
       : n.side === 'show' ? { label: 'Show in sidebar', icon: 'sidebar', run: () => showFolder(n) } : null;
-    if (n.missing) menu(el, [{ label: 'Add to Sift…', icon: 'plus', run: () => askAdd(n, row) }, ...(side ? ['sep', side] : [])], { label: `Folder ${n.name}` });
-    else folderMenu(ctx, n.link ? { ...n.link, name: n.name } : n, el, { side });
+    const back = () => tree.focus(n.key);                    // the rows may have been drawn again meanwhile
+    if (n.missing) menu(el, [{ label: 'Add to Sift…', icon: 'plus', run: () => askAdd(n, row) }, ...(side ? ['sep', side] : [])], { label: `Folder ${n.name}`, back });
+    else folderMenu(ctx, n.link ? { ...n.link, name: n.name } : n, el, { side, back, onOpen: closeDrawer });
   }
   if (typeof engine.browseFolder === 'function') {
     tree = folderTree(ctx, { label: 'Folders', className: 'sb-tree', roots: () => store.get('roots'), current: () => store.get('folder'), glyph: rootGlyph, layout,

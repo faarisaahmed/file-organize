@@ -576,3 +576,35 @@ test('narrow window: the tree is in the drawer, the path bar keeps the last fold
   await expect(crumbs(page).last()).toHaveText('Code');
   expect(app.errors).toEqual([]);
 });
+
+test('the menu of an auto-sort rule by keyboard, over its sheet', async ({ page }) => {
+  const rule = (id, name) => ({ id, name, enabled: true, match: { kinds: ['photos'] }, from: null, dest: { rootId: 1, rel: 'Pictures' }, template: '{yyyy}' });
+  const app = await boot(page, { settings: { 'organize.rules': [rule('a', 'First'), rule('b', 'Second')] } });
+  await page.evaluate(async () => { (await import(new URL('ui/actions.js', document.baseURI).href)).openSheet('rules', {}); });
+  const sheet = page.locator('.rules-sheet');
+  const more = sheet.getByRole('button', { name: 'More for Second' });
+  const item = (name) => page.getByRole('menuitem', { name });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(item('Edit…')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(item('Edit…')).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(item('Move up')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sheet.locator('.rule-name')).toHaveText(['Second', 'First']);
+  // Tab leaves the menu and goes on in the sheet; the menu goes with the sheet
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(item('Edit…')).toHaveCount(0);
+  expect(await sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await more.click();
+  await expect(item('Edit…')).toBeVisible();
+  await page.evaluate(() => __sift.store.set({ sheet: null }));
+  await expect(item('Edit…')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});

@@ -322,7 +322,8 @@ export function place(el, rect, opts = {}) {
 /**
  * A small menu anchored to a button (the kit's .menu, §3.5.1): items [{label, run, icon?, danger?, hidden?, checked?,
  * disabled?, title?, key?}] or 'sep'. Items with `checked` are radio items with a check mark column.
- * Arrow keys move, Enter runs, Esc / outside click close; focus returns to the anchor.
+ * Arrow keys move, Enter runs, Esc / outside click close; focus returns to the anchor (opts.back: how, when the anchor may
+ * have been drawn again meanwhile) before an item runs, so an item can still put it elsewhere.
  */
 export function menu(anchor, items, opts = {}) {
   if (openMenu && openMenu.anchor === anchor) { closeMenu(); return null; }      // a second click closes it
@@ -330,6 +331,7 @@ export function menu(anchor, items, opts = {}) {
   const list = items.filter((it) => it === 'sep' || (it && !it.hidden));
   const el = h('div', { class: 'menu cm-menu', role: 'menu', 'aria-label': opts.label || 'Menu' });
   const buttons = [];
+  const back = opts.back || (() => { if (anchor.isConnected) anchor.focus({ preventScroll: true }); });
   for (const it of list) {
     if (it === 'sep') { el.appendChild(h('div', { class: 'menu-sep', role: 'separator' })); continue; }
     const radio = it.checked !== undefined;
@@ -338,7 +340,7 @@ export function menu(anchor, items, opts = {}) {
       'aria-checked': radio ? String(Boolean(it.checked)) : null, tabindex: '-1', disabled: Boolean(it.disabled), title: it.title || null,
     }, radio ? h('span', { class: 'menu-check', 'aria-hidden': 'true' }, it.checked ? icon('check') : null) : null,
     it.icon ? icon(it.icon) : null, h('span', null, it.label), it.key ? h('span', { class: 'menu-key' }, it.key) : null);
-    b.addEventListener('click', (ev) => { ev.stopPropagation(); closeMenu(); try { it.run && it.run(anchor); } catch (e) { console.warn(e); } });
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); closeMenu(); back(); try { it.run && it.run(anchor); } catch (e) { console.warn(e); } });
     if (!it.disabled) buttons.push(b);
     el.appendChild(b);
   }
@@ -351,8 +353,8 @@ export function menu(anchor, items, opts = {}) {
       const j = ev.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n;
       if (buttons[j]) buttons[j].focus();
     } else if (ev.key === 'Escape') {
-      ev.preventDefault(); ev.stopPropagation(); closeMenu(); anchor.focus();
-    } else if (ev.key === 'Tab') { closeMenu(); }
+      ev.preventDefault(); ev.stopPropagation(); closeMenu(); back();
+    } else if (ev.key === 'Tab') { closeMenu(); back(); }           // and on from there
   });
   el.style.setProperty('--origin', opts.alignRight ? 'top right' : 'top left');
   document.body.appendChild(el);

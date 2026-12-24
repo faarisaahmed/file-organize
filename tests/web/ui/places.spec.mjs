@@ -330,3 +330,17 @@ test('drawer on a phone: the question fits, and the folder opens after Add', asy
   await expect(crumbs(page)).toHaveText(['Movies']);
   expect(app.errors).toEqual([]);
 });
+
+test('drawer: Open and Show all files inside in the menu of a folder close it, as a click on the folder does', async ({ page }) => {
+  const app = await boot(page, { added: ['Desktop', 'Documents'] }, { width: 900, height: 800 });
+  for (const [name, item, files] of [['Documents', 'Open', 4], ['Desktop', 'Show all files inside', 2]]) {
+    await page.locator('#sidebar-toggle').click();
+    await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'shown');
+    await row(page, name).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: item, exact: true }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-sidebar', 'hidden');
+    await expect(crumbs(page)).toHaveText([name]);
+    await expect(page.locator('#results-list .tile')).toHaveCount(files);
+  }
+  expect(app.errors).toEqual([]);
+});
