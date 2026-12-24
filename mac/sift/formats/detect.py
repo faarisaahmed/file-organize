@@ -491,6 +491,8 @@ def _extra_magic(head: bytes) -> tuple[Optional[str], Optional[str]]:
     for off, sig, mime, kind in _SIGS:
         if head[off:off + len(sig)] == sig:
             return mime, kind
+    if head[:4] == b"RIFF" and head[8:12] == b"RMID":
+        return "audio/midi", "audio"
     if head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
         return "audio/aiff", "audio"
     if head[:4] == b"\xca\xfe\xba\xbe" and len(head) >= 8:

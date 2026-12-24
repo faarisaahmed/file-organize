@@ -582,6 +582,8 @@ def gen_categories() -> list:
         (_file(kind="audio", ext="opus", name="Voice Memo 3.opus"), [], _doc()),
         (_file(kind="audio", ext="wav", name="REC0001.wav"), [], _doc()),
         (_file(kind="audio", ext="flac", name="track01.flac", audio_tags="x"), [], _doc()),
+        (_file(kind="audio", ext="mid", name="Recording 2.mid", mime="audio/midi"), [], _doc()),
+        (_file(kind="audio", ext="mid", name="really.mid", mime="audio/mpeg"), [], _doc()),
         (_file(kind="video", ext="mov", name="Screen Recording 2024-06-02.mov", audio_track=1), [], _doc(video_ocr_ratio=0.5)),
         (_file(kind="video", ext="mov", name="clip.mov", width=2880, height=1800), [], _doc(video_ocr_ratio=0.8)),
         (_file(kind="video", ext="mov", name="clip.mov", width=1920, height=1080, camera="Apple iPhone 13"), [], _doc()),
@@ -1078,7 +1080,7 @@ def gen_filetypes() -> list:
              "a.vtt", "a.log", "a.ini", "a.cfg", "Makefile", "Dockerfile", "README", ".bashrc", ".gitignore", "noext",
              "a.unknownext", "archive.tar.bz2", "a.tar.xz", "UPPER.PDF", "dots.in.name.txt", "a.", ".", "",
              "folder/sub/a.png", "C:\\x\\a.png", "a.sketch", "a.fig", "a.ai", "a.eps", "a.raw", "a.cr2", "a.dng",
-             "a.aiff", "a.amr", "a.3gp", "a.m4v", "a.wmv", "a.flv", "a.mpg"]
+             "a.aiff", "a.amr", "a.mid", "a.MIDI", "a.kar", "a.rmi", "a.3gp", "a.m4v", "a.wmv", "a.flv", "a.mpg"]
     for n in names:
         res.append({"name": n, "headB64": None, "out": filetypes.classify(n, None, SH)})
     heads = [
@@ -1605,7 +1607,8 @@ EXTRA = {"derive.json": lambda: {"videoOcrRatio": gen_video_ocr_ratio()}}   # ex
 MINIMUMS = {"search.json": 120, "facets.json": 40, "home.json": 4, "matches.json": 40, "gettext.json": 30, "fuse.json": 25}
 # vector files written by other generators (checked by their own tests; accepted by the presence checks here)
 EXTERNAL = {"embed.json": "tools/gen_vectors_embed.py", "ignore.json": "tools/gen_vectors_codefolders.py",
-            "projects.json": "tools/gen_vectors_codefolders.py", "folders.json": "tools/gen_vectors_folders.py"}
+            "projects.json": "tools/gen_vectors_codefolders.py", "folders.json": "tools/gen_vectors_folders.py",
+            "midi.json": "tools/gen_vectors_midi.py"}
 
 
 def generate() -> dict[str, str]:

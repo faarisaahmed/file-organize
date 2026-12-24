@@ -78,7 +78,8 @@ export function computeCats(file, labels, doc, shared) {
     const head = String(doc.ocr_text_head || '');
     if (RECEIPT_PATTERNS.filter((p) => p.test(head)).length >= 2) cats |= 8;
   }
-  if (kind === 'audio') {
+  if (kind === 'audio' && file.mime === 'audio/midi') cats |= 32;                  // written music, never a recording
+  else if (kind === 'audio') {
     if (words >= 20 || RECORDING_NAME.test(name) || (RECORDING_EXTS.has(ext) && !truthy(file.audio_tags))) cats |= 16;
     const dur = file.duration;
     if (truthy(file.audio_tags)) cats |= 32;

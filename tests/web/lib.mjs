@@ -848,6 +848,7 @@ export class FakeEngine {
   }
 
   async mediaUrl(id) { const f = this._get(id); return f.status === 'ok' && ['image'].includes(f.kind) ? this._svg(f.name, 800, 600, f.id * 37 % 360) : null; }
+  async mediaBytes() { return null; }
   async thumbnailUrl(id, opts = {}) {
     const f = this._get(id);
     if (!THUMB_KINDS.includes(f.kind) || f.namesOnly) return null;

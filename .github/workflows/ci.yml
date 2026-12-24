@@ -11,8 +11,9 @@
 #   web-e2e        tests/e2e/web-e2e.mjs: every fixture findable by content in the real browser engine, in Google
 #                  Chrome (H.264/AAC decoders), models from the build's cache
 #   mac-e2e        tests/e2e/test_mac_e2e.py + test_mac_meaning.py (installs the pinned meaning model through the app's own
-#                  download) + test_offline.py on macos-15 (real headless Mac engine), then test_mac_folders.py (the folder
-#                  views in Chromium on that engine), test_mac_openwith.py (starts other apps) and test_mac_window.py (the real
+#                  download) + test_offline.py on macos-15 (real headless Mac engine), then test_mac_folders.py and
+#                  test_mac_midi.py (the folder views and a MIDI file in Chromium on that engine), test_mac_openwith.py
+#                  (starts other apps) and test_mac_window.py (the real
 #                  window, light and dark; uploads its screenshots as `mac-window`)
 #   screenshots    workflow_dispatch only: the tests/e2e/screenshots.mjs runner (docs/V2-PLAN.md §10) with the `sets`
 #                  input (default `all` = every non-legacy tests/e2e/shots/<set>.mjs; `legacy` = the v1 audit sets) in
@@ -478,7 +479,7 @@ jobs:
           SIFT_REQUIRE_MODELS: "1"
           SIFT_TEST_POTION: ${{ runner.temp }}/potion
         run: .venv/bin/python -m pytest tests/py/pipeline/test_embed_stage.py -k "potion or published_table" -q -p no:cacheprovider
-      - name: Folders through the page (drop, new folder, auto-sort, undo) in Chromium
+      - name: Folders (drop, new folder, auto-sort, undo) and a MIDI file (found, played) through the page in Chromium
         if: ${{ !cancelled() }}
         env:
           SIFT_PAGE_TEST: "1"
@@ -486,7 +487,7 @@ jobs:
           npm ci --no-audit --no-fund
           node tools/vendor.mjs
           npx playwright install chromium
-          .venv/bin/python -m pytest tests/e2e/test_mac_folders.py -q -p no:cacheprovider
+          .venv/bin/python -m pytest tests/e2e/test_mac_folders.py tests/e2e/test_mac_midi.py -q -p no:cacheprovider
       - name: Open with, really starting other apps, and the system's dialogs
         if: ${{ !cancelled() }}
         env:

@@ -1311,6 +1311,50 @@
   },
   {
    "headB64": null,
+   "name": "a.mid",
+   "out": {
+    "ext": "mid",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/midi"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.MIDI",
+   "out": {
+    "ext": "midi",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/midi"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.kar",
+   "out": {
+    "ext": "kar",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/midi"
+   }
+  },
+  {
+   "headB64": null,
+   "name": "a.rmi",
+   "out": {
+    "ext": "rmi",
+    "group": "audio",
+    "kind": "audio",
+    "lang": null,
+    "mime": "audio/midi"
+   }
+  },
+  {
+   "headB64": null,
    "name": "a.3gp",
    "out": {
     "ext": "3gp",

@@ -1522,6 +1522,7 @@ export class DemoEngine {
     return null;
   }
   async mediaUrl(id) { const f = this._get(id); return f.kind === 'image' || f.kind === 'design' ? this._art(f, 1600) : null; }
+  async mediaBytes() { return null; }                    // sample files have no bytes
   async thumbnailUrl(id, opts = {}) {
     const f = this._get(id);
     if (!THUMB_KINDS.includes(f.kind) || f.error) return null;

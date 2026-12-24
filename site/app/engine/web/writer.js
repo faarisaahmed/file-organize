@@ -439,6 +439,32 @@ export function createRepo(env) {
     return n;
   }
 
+  /**
+   * §7.2, at start: done rows of a bumped stage version run again at P7. A version that changed the result for some types
+   * of file only (constants.stageChanges: {<stage>: {<version>: {mimes, exts, drop}}}) reads just those: their rows of the
+   * `drop` stages, which no longer apply, go, and every other done row gets the new number. Twin: apply.py requeue_versions.
+   */
+  function requeueVersions(db) {
+    for (const [stage, ver] of Object.entries(versions())) {
+      for (let v = 2; v <= Number(ver); v++) {
+        const c = C(`stageChanges.${stage}.${v}`, null);
+        if (!c) continue;
+        const { mimes = [], exts = [], drop = [] } = c;
+        const these = `SELECT id FROM files WHERE mime IN (${qs(mimes.length)}) OR (mime IS NULL AND ext IN (${qs(exts.length)}))`;
+        const old = 'stage = ? AND state = 2 AND version = ?';
+        db.run(`UPDATE tasks SET version = ? WHERE ${old} AND file_id NOT IN (${these})`, [v, stage, v - 1, ...mimes, ...exts]);
+        for (const { file_id: id } of db.all(`SELECT file_id FROM tasks WHERE ${old} AND file_id IN (${these})`, [stage, v - 1, ...mimes, ...exts])) {
+          for (const s of drop) db.run('DELETE FROM tasks WHERE file_id = ? AND stage = ?', [id, s]);
+          if (!db.get('SELECT 1 AS x FROM tasks WHERE file_id = ? AND state = 3', [id])) db.run('UPDATE files SET error = NULL WHERE id = ? AND error IS NOT NULL', [id]);
+        }
+      }
+      // done rows, and rows a stub skipped as 'not ready' (stages/embed.js until W2-MEANING), run again
+      db.run("UPDATE tasks SET state = 0, priority = 7, attempts = 0, not_before = 0, error = NULL WHERE stage = ? " +
+        "AND (state = 2 OR (state = 4 AND error = 'not ready')) AND version < ? " +
+        'AND file_id IN (SELECT id FROM files WHERE coalesce(sensitivity, 0) = 0)', [stage, Number(ver)]);
+    }
+  }
+
   /** Rule 2 of §6.7: enqueue every applicable stage that has no task row yet. Returns the stages enqueued. */
   function enqueueApplicable(db, fileId) {
     const stages = env.stages || [];
@@ -737,7 +763,7 @@ export function createRepo(env) {
     return out;
   }
 
-  return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, backfillEmbed, blockFor, deriveInputs,
+  return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, backfillEmbed, requeueVersions, blockFor, deriveInputs,
     enqueue, enqueueHashes, enqueueApplicable,
     sizeCollisions, markMissing, deleteFiles, moveFileRow, fileRow, applyResult, validateTag, tagFiles, untagFiles,
     listTags, renameTag, deleteTag, setFavorite, dismissLabel, savedList, savedCreate, savedRename, savedDelete,

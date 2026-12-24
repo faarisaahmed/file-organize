@@ -60,6 +60,13 @@ export class HttpEngine {
 
   // ------------------------------------------------------------------ page methods
   async mediaUrl(id) { return new URL(`media/${encodeURIComponent(id)}`, this.base).href; }
+  /** The first `max` bytes of the original (Uint8Array), or null when it is not available. */
+  async mediaBytes(id, max) {
+    try {
+      const res = await this._fetch(await this.mediaUrl(id), { credentials: 'same-origin', cache: 'no-store', headers: { Range: `bytes=0-${max - 1}` } });
+      return res.ok ? new Uint8Array(await res.arrayBuffer()).subarray(0, max) : null;
+    } catch { return null; }
+  }
   async thumbnailUrl(id, opts = {}) {
     const size = THUMB_SIZES.includes(opts.size) ? opts.size : 256;
     return new URL(`thumb/${encodeURIComponent(id)}?s=${size}`, this.base).href;

@@ -3,6 +3,7 @@ names-only.
 
 Output (StageResult, §6.7): files.kind/mime/lang (content beats the extension), ctime (birth time), and per kind
     image   width, height, taken_at (EXIF DateTimeOriginal), gps (flag only), camera, embedded_title; meta text
+    midi    duration, embedded_title; meta text (track names, lyrics, instruments, tempo, key ...: sift.core.midi)
     audio   duration, audio_tags (artist or album present), embedded_title; meta text (artist, album, ...)
     video   duration, width, height, audio_track, taken_at, gps, camera, embedded_title; meta text; the first text
             subtitle track (embedded, else a sidecar <stem>.srt/.vtt) -> doc.transcript + time-coded segments +
@@ -22,6 +23,7 @@ import time
 from typing import Any, Optional
 
 from sift import constants
+from sift.core import midi
 from sift.errors import E_DATALESS, E_IO, SiftError
 from sift.formats import media_meta
 from sift.formats.detect import detect
@@ -86,6 +88,9 @@ class MetaStage(Stage):
                 _put(files, width=meta.get("width"), height=meta.get("height"), taken_at=meta.get("taken_at"),
                      gps=1 if meta.get("gps") else 0, camera=meta.get("camera"),
                      embedded_title=_title(meta.get("title") or meta.get("description")))
+            elif det.mime == midi.MIME and not is_dir:       # ffprobe and mutagen cannot read these
+                meta = media_meta.midi_meta(path)
+                _put(files, duration=meta.get("duration_s"), audio_tags=0, embedded_title=meta.get("title"))
             elif det.kind == "audio" and not is_dir:
                 meta = media_meta.audio_meta(path)
                 if not meta.get("duration_s"):
@@ -130,7 +135,7 @@ class MetaStage(Stage):
             # damaged media: the file keeps its detection result and stays findable by name/date/tags
             meta = {}
         if files.get("kind") not in TEXT_STAGE_KINDS:
-            doc["meta"] = media_meta.meta_text(meta)
+            doc["meta"] = meta["text"] if "text" in meta else media_meta.meta_text(meta)
         files = {k: v for k, v in files.items() if k in FILES_WHITELIST}
         return StageResult(doc=doc or None, files=files, segments=segments or None, producer=PRODUCER).validate()
 
