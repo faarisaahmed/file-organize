@@ -377,7 +377,21 @@
     "/R/a\"b"
    ],
    "fn": "folder_query",
-   "out": "in:/R/ab"
+   "out": "in:\"/R/a\"\"b\""
+  },
+  {
+   "args": [
+    "/R/5\" disks"
+   ],
+   "fn": "folder_query",
+   "out": "in:\"/R/5\"\" disks\""
+  },
+  {
+   "args": [
+    "/R/27\""
+   ],
+   "fn": "folder_query",
+   "out": "in:\"/R/27\"\"\""
   },
   {
    "args": [

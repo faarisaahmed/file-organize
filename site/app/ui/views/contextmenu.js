@@ -5,6 +5,7 @@
 // stands for the whole selection. Items whose capability is false are hidden (data-cap); what they do goes through
 // ui/actions.js and the search controller.
 import { applyCapabilities } from '../../engine/contract.js';
+import { quotedIn } from '../../engine/core/folders.js';
 import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
 import { appMenu, askApps, itemsOf, moveInMenu, openWith, openWithKind } from './preview/_openwith.js';
@@ -57,7 +58,7 @@ export function similarQuery(name) {
 /** The search behind "Show everything in <folder>" for a file's folder path, or null at the top of the disk. */
 export function folderQuery(folder) {
   const name = String(folder || '').split('/').filter(Boolean).pop();
-  return name ? { name, q: `in:"${name.replace(/"/g, '')}"` } : null;
+  return name ? { name, q: quotedIn(name) } : null;
 }
 
 /** Where a file is on the Mac: its folder is an absolute path there. '' when unknown. */

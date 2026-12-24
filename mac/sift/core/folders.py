@@ -90,8 +90,12 @@ def rel_of(folder: str, base: str) -> Optional[str]:
 
 def folder_query(base: str) -> str:
     """The search text that keeps a search inside this folder."""
-    p = base.replace('"', "")
-    return f"in:{p}" if _SAFE_QUERY.fullmatch(p) else f'in:"{p}"'
+    return f"in:{base}" if _SAFE_QUERY.fullmatch(base) else quoted_in(base)
+
+
+def quoted_in(folder: str) -> str:
+    """`in:"…"` for a folder's name or path; a quote in it is doubled (§8.1)."""
+    return 'in:"' + folder.replace('"', '""') + '"'
 
 
 # ------------------------------------------------------------------------------------------------- folder view

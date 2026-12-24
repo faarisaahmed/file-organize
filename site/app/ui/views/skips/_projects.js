@@ -3,6 +3,7 @@
 // The list comes from store `skips` (rootSkipSummary of every folder, kept by ../skips.js). views/chips.js shows
 // projectMenu() behind its "Project" button, views/suggest.js offers projects while typing.
 import { composeQ } from '../preview/_query.js';
+import { folderQuery } from '../../../engine/core/folders.js';
 import { shownPath } from '../../words.js';
 
 const COUNTED = 24;                // projects a search is counted in, biggest first
@@ -19,8 +20,7 @@ export const kindText = (k) => KIND_TEXT[k] || 'Code project';
 
 /** The filter for one project: its folder in this root ('' = the root itself). */
 export function projectQuery(rootName, rel) {
-  const p = (rel ? `${rootName}/${rel}` : rootName).replace(/"/g, '');
-  return /^[\p{L}\p{N}._\-/]+$/u.test(p) ? `in:${p}` : `in:"${p}"`;
+  return folderQuery(rel ? `${rootName}/${rel}` : rootName);
 }
 
 const norm = (raw) => String(raw || '').replace(/"/g, '').toLowerCase();

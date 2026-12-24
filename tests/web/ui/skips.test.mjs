@@ -39,7 +39,7 @@ test('questionOf: only the two questions of code folders', () => {
 
 test('projects: one filter each, biggest first; folders of one name are told apart; nested ones only by name', () => {
   assert.equal(projectQuery('Code', 'acme-web'), 'in:Code/acme-web');
-  assert.equal(projectQuery('My "Code"', ''), 'in:"My Code"');
+  assert.equal(projectQuery('My "Code"', ''), 'in:"My ""Code"""');
   const list = projectsOf([{ id: 1, name: 'Code', state: 'ok' }], { 1: SCAN.summary });
   assert.deepEqual(list.map((p) => p.name), ['work-app', 'My Shop', 'game-prototype', 'thesis', 'ui']);
   assert.equal(list[1].raw, 'in:"Code/client-sites/My Shop"');

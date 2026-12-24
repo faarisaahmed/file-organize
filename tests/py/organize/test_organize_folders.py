@@ -11,7 +11,7 @@ import pytest
 
 from org_helpers import listing, tree_hashes
 from sift import settings as settings_mod
-from sift.core import folders
+from sift.core import folders, query_parser
 from sift.errors import SiftError
 from sift.organize import executor as ex_mod
 from sift.rpc import folders as rpc_folders
@@ -50,6 +50,19 @@ def test_browse_counts_files_in_and_below(env):
     assert d["query"] == f"in:{env.root}/Docs" or d["query"] == f'in:"{env.root}/Docs"'
     lost = call(env, "browseFolder", 1, "Nope")
     assert lost["exists"] is False and lost["total"] == 0 and lost["folders"] == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no quotes in Windows names")
+@pytest.mark.parametrize("name", ['5" disks', 'Monitors 27"', '"quoted"', "plain"])
+def test_the_query_of_a_folder_finds_its_files(env, name):
+    env.add(f"{name}/a.txt", "a")
+    env.add(f"{name}/sub/b.txt", "b")
+    env.add("5 disks/other.txt", "c")
+    d = call(env, "browseFolder", 1, name)
+    for q in (d["query"], folders.quoted_in(name)):
+        f = query_parser.parse(q, time.time()).tree
+        got = env.state.writer.run(lambda c: [r["name"] for r in c.execute(f"SELECT f.name FROM files f WHERE {f.sql} ORDER BY f.name", f.params)])
+        assert got == ["a.txt", "b.txt"], q
 
 
 def test_folder_queries_never_read_the_whole_library(env):

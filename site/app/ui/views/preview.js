@@ -15,6 +15,7 @@ import { moduleFor, loadModule, wordRanges, hasAnyText, openLabel, queryOf, whyM
 import { openWith, openWithKind, openWithMenu } from './preview/_openwith.js';
 import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
+import { quotedIn } from '../../engine/core/folders.js';
 import { hitNeeds } from '../waiting.js';
 import { quickLookName } from '../keys.js';
 import { BIN, FILE_MANAGER, shownPath } from '../words.js';
@@ -127,7 +128,7 @@ export function mount(ctx) {
     const out = [];
     all.forEach((s, i) => {
       if (i) out.push(h('span', { class: 'pv-crumb-sep', 'aria-hidden': 'true' }, '›'));
-      out.push(h('button', { type: 'button', class: 'link pv-crumb', title: `Show everything in ${s}`, onclick: () => ctl.addFilter(`in:"${s.replace(/"/g, '')}"`, `In ${s}`) }, s));
+      out.push(h('button', { type: 'button', class: 'link pv-crumb', title: `Show everything in ${s}`, onclick: () => ctl.addFilter(quotedIn(s), `In ${s}`) }, s));
     });
     return out;
   }

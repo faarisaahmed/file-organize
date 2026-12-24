@@ -123,8 +123,9 @@ class Organizer:
         return out
 
     def names_in_folder(self, folder: str) -> list[tuple[int, str]]:
+        """The names the index knows there. A file the scan found gone does not hold its name (executor.index_moved)."""
         return self.read(lambda c: [(int(r["id"]), r["name"]) for r in c.execute(
-            "SELECT id, name FROM files WHERE folder = ?", (folder,))])
+            "SELECT id, name FROM files WHERE folder = ? AND status <> 'missing'", (folder,))])
 
     def tags_of(self, ids: list[int]) -> dict[int, list[str]]:
         out: dict[int, list[str]] = {}

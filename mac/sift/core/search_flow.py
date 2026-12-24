@@ -29,6 +29,7 @@ from sift.core import rank as _rank
 from sift.core import segments as _segments
 from sift.core import shared as _shared
 from sift.core import snippet as _snippet
+from sift.core.folders import quoted_in
 from sift.errors import E_BAD_REQUEST, E_NOT_FOUND, SiftError
 
 OPEN, CLOSE = "\x02", "\x03"
@@ -759,7 +760,7 @@ def _folder_raw(folder: str) -> tuple[str, str]:
         return "/", 'in:"/"'
     last = parts[-1]
     tail = "/".join(parts[-2:]) if len(parts) >= 2 else last
-    return last, 'in:"' + tail.replace('"', "") + '"'
+    return last, quoted_in(tail)
 
 
 def run_facets(db: Any, q: str, now: float, shared: Optional[dict] = None, opts: Optional[dict] = None) -> dict:

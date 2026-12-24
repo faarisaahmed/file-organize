@@ -7,6 +7,8 @@ import time
 import pytest
 
 from org_helpers import listing, tree_hashes
+from sift.db import repo
+from sift.organize import fsops
 from sift.words import say
 from sift.errors import SiftError
 
@@ -195,3 +197,28 @@ def test_recover_leave_and_errors(env):
     assert ei.value.code == "E_NOT_FOUND"
     plan = env.org.recover(b["id"], "undo")
     assert plan["op"] == "undo"
+
+
+def test_undo_restores_both_names_after_a_rename_onto_a_name_of_the_same_batch(env):
+    a, c = env.add("report.pdf", "A"), env.add("report (2).pdf", "B")
+    p, b = env.run({"op": "rename", "items": [{"id": a, "newName": "report old.pdf"}, {"id": c, "newName": "report.pdf"}]})
+    assert [os.path.basename(i["dst"]) for i in p["items"]] == ["report old.pdf", "report (3).pdf"]
+    assert listing(env.root) == ["report (3).pdf", "report old.pdf"]        # what the preview said
+    env.run({"op": "undo", "batchId": b["id"]})
+    assert open(env.path("report.pdf")).read() == "A" and open(env.path("report (2).pdf")).read() == "B"
+    assert listing(env.root) == ["report (2).pdf", "report.pdf"]
+
+
+def test_undo_updates_the_index_when_the_folder_is_spelled_otherwise(env):
+    """A rule or a move that says "docs" for the folder "Docs": the scan writes the row as the disk spells it."""
+    if fsops.is_case_sensitive(env.root):
+        pytest.skip("two different folders here")
+    os.makedirs(env.path("Docs"))
+    a, c = env.add("In/a.txt", "a"), env.add("In/c.txt", "c")
+    _, b = env.run({"op": "move", "ids": [a, c], "dest": {"rootId": 1, "rel": "docs"}})
+    env.state.writer.run(lambda cn: [repo.move_file_row(cn, i, 1, f"Docs/{n}", env.path(f"Docs/{n}")) for i, n in ((a, "a.txt"), (c, "c.txt"))])
+    _, ub = env.run({"op": "undo", "batchId": b["id"]})
+    assert ub["state"] == "done" and listing(env.root) == ["In/a.txt", "In/c.txt"]
+    assert [env.row(i)["rel_path"] for i in (a, c)] == ["In/a.txt", "In/c.txt"]
+    _, rb = env.run({"op": "undo", "batchId": ub["id"]})                 # redo: the names in Docs are free again
+    assert rb["state"] == "done" and sorted(os.listdir(env.path("Docs"))) == ["a.txt", "c.txt"]

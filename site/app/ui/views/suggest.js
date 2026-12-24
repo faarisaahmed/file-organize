@@ -166,7 +166,10 @@ export function readableQuery(q) {
     if (t.field === 'date') return (PERIODS.find(([p]) => p === low) || [])[1] || (/^(19|20)\d\d$/.test(low) ? `From ${low}` : null);
     if (t.field === 'lang') return `${langName(LANG_ALIAS[low] || low)} files`;
     if (t.field === 'tag') return `Tagged ${v}`;
-    if (t.field === 'in') return `In ${v.split('/').filter(Boolean).pop() || v}`;
+    if (t.field === 'in') {
+      const f = /^"[^]*"$/.test(t.value) ? t.value.slice(1, -1).replace(/""/g, '"') : v;
+      return `In ${f.split('/').filter(Boolean).pop() || f}`;
+    }
     return null;
   };
   const parts = [];

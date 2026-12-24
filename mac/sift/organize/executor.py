@@ -356,16 +356,18 @@ class Executor:
                 return "gone"
             if row["path"] == result and row["status"] == "ok":
                 return "same"
-            if row["path"] != src:
+            if not _same_path(row["path"], src):
                 return "elsewhere"
             if dest is None:
                 _copy_to_pending(conn, file_id, result)
                 repo.delete_files(conn, [file_id])
                 return "removed"
             root, rel = dest
-            other = conn.execute("SELECT id, inode, first_seen FROM files WHERE path = ? AND id <> ?",
+            other = conn.execute("SELECT id, inode, first_seen, status FROM files WHERE path = ? AND id <> ?",
                                  (result, file_id)).fetchone()
-            if other is not None:
+            if other is not None and other["status"] == "missing":
+                retire_row(conn, int(other["id"]))           # a file that was gone before this one took its name
+            elif other is not None:
                 st = fsops.lstat(result)
                 if st is not None and other["inode"] == st.st_ino and float(other["first_seen"]) >= batch_started:
                     repo.delete_files(conn, [other["id"]])   # the scanner indexed our file as new meanwhile
@@ -397,7 +399,7 @@ class Executor:
                 return "gone"
             if row["status"] == "trashed" and row["path"] == result:
                 return "same"
-            if row["path"] != src:
+            if not _same_path(row["path"], src):
                 return "elsewhere"
             rel = f"_Sift Trash/{batch_id}/{row['rel_path']}"
             repo.move_file_row(conn, file_id, int(row["root_id"]), rel, result, status="trashed")
@@ -465,11 +467,28 @@ class Executor:
                 fsops.rmdir_if_empty(j["src"])
 
 
-def _copy_to_pending(conn: sqlite3.Connection, file_id: int, new_path: str) -> None:
+def _same_path(a: str, b: str) -> bool:
+    """One place on the disk: a volume may take "docs" and "Docs" for the same folder, and the scan stores the disk's own
+    spelling while the journal has the one that was asked for."""
+    if a == b:
+        return True
+    keyf = fsops.key_func(fsops.is_case_sensitive(os.path.dirname(b)))
+    return keyf(a) == keyf(b)
+
+
+def retire_row(conn: sqlite3.Connection, file_id: int) -> None:
+    """Another file now has the path of this 'missing' row: the row goes. Its user data waits in 'import.pending' for the
+    rest of the row's 30 days, known by the content alone: never by the path, which is the other file's now."""
+    from sift.pipeline import apply
+    _copy_to_pending(conn, file_id, None)
+    apply.delete_files(conn, [file_id])
+
+
+def _copy_to_pending(conn: sqlite3.Connection, file_id: int, new_path: Optional[str]) -> None:
     """§5.6: a file moved outside every root keeps its user data in settings 'import.pending'
-    (origin 'organize', never expires), so adding that folder later brings tags back."""
-    f = conn.execute("SELECT id, root_id, rel_path, size, quick_hash, content_hash, favorite FROM files WHERE id = ?",
-                     (file_id,)).fetchone()
+    (origin 'organize', never expires), so adding that folder later brings tags back. new_path None: retire_row."""
+    f = conn.execute("SELECT id, root_id, rel_path, size, quick_hash, content_hash, favorite, missing_since FROM files "
+                     "WHERE id = ?", (file_id,)).fetchone()
     if f is None:
         return
     tags = [r["name"] for r in conn.execute("SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
@@ -477,9 +496,12 @@ def _copy_to_pending(conn: sqlite3.Connection, file_id: int, new_path: str) -> N
     dismissed = repo.dismissed_labels(conn, file_id)
     if not tags and not f["favorite"] and not dismissed:
         return
-    entry = {"relPath": os.path.basename(new_path), "rootName": None, "path": new_path, "size": int(f["size"] or 0),
-             "quickHash": f["quick_hash"], "contentHash": f["content_hash"], "tags": tags,
-             "favorite": bool(f["favorite"]), "dismissedLabels": dismissed, "origin": "organize", "at": time.time()}
+    if new_path is None and not (f["size"] and f["quick_hash"]):
+        return                                                  # nothing to know it by
+    entry = {"relPath": os.path.basename(new_path) if new_path else None, "rootName": None, "path": new_path,
+             "size": int(f["size"] or 0), "quickHash": f["quick_hash"], "contentHash": f["content_hash"], "tags": tags,
+             "favorite": bool(f["favorite"]), "dismissedLabels": dismissed, "origin": "organize" if new_path else "import",
+             "at": time.time() if new_path else float(f["missing_since"] or time.time())}
     pending = repo.get_setting(conn, "import.pending", []) or []
     if not isinstance(pending, list):
         pending = []

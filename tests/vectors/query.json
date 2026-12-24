@@ -4284,6 +4284,444 @@
    "out": {
     "chips": [
      {
+      "key": "in",
+      "label": "In 5\" disks",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"/L/5\"\" disks\"",
+      "span": [
+       0,
+       17
+      ],
+      "value": "/L/5\" disks"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "/L/5\" disks",
+     "/L/5\" disks/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder = ? OR f.folder LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"/L/5\"\" disks\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In 5\" disks",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"5\"\" disks\"",
+      "span": [
+       0,
+       14
+      ],
+      "value": "5\" disks"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "%/5\" disks/%"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"5\"\" disks\" invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Monitors 27\"",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"Monitors 27\"\"\"",
+      "span": [
+       0,
+       18
+      ],
+      "value": "Monitors 27\""
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/Monitors 27\"/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"Monitors 27\"\"\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In a\"b",
+      "natural": false,
+      "negated": false,
+      "raw": "IN:\"a\"\"b\"",
+      "span": [
+       0,
+       9
+      ],
+      "value": "a\"b"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/a\"b/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "IN:\"a\"\"b\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "Not In 5\" disks",
+      "natural": false,
+      "negated": true,
+      "raw": "-in:\"5\"\" disks\"",
+      "span": [
+       0,
+       15
+      ],
+      "value": "5\" disks"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/5\" disks/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "NOT ((f.folder || '/') LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "-in:\"5\"\" disks\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [
+     "ignored empty filter 'in:'"
+    ],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In \"",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"\"\"\"",
+      "span": [
+       0,
+       7
+      ],
+      "value": "\""
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/\"/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"\"\"\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Taxes",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"Taxes\"",
+      "span": [
+       0,
+       10
+      ],
+      "value": "Taxes"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "%/Taxes/%"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"Taxes\"\" invoice"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Taxes",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"Taxes\"",
+      "span": [
+       0,
+       10
+      ],
+      "value": "Taxes"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/Taxes/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"Taxes\"\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In Taxes",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"Taxes\"",
+      "span": [
+       0,
+       10
+      ],
+      "value": "Taxes"
+     }
+    ],
+    "match": "\"invoice\"",
+    "namesMatch": "\"invoice\"",
+    "namesPrefix": null,
+    "params": [
+     "%/Taxes/%"
+    ],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "invoice"
+    ],
+    "warnings": [],
+    "where": "(f.folder || '/') LIKE ? ESCAPE '\\' AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"Taxes\" \"invoice\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "{name}: \"a\" AND \"b\"",
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "a",
+     "b"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "name:\"a\"\"b\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [],
+    "match": "{path}: \"a\" AND \"b c\"",
+    "namesMatch": "\"b c\"",
+    "namesPrefix": null,
+    "params": [],
+    "scope": null,
+    "sortHint": "relevance",
+    "terms": [
+     "a",
+     "b c"
+    ],
+    "warnings": [],
+    "where": "f.status IN ('ok', 'offline')"
+   },
+   "q": "path:\"a\"\"b c\""
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
+      "key": "in",
+      "label": "In 5\" disks",
+      "natural": false,
+      "negated": false,
+      "raw": "in:\"5\"\" disks\"",
+      "span": [
+       0,
+       14
+      ],
+      "value": "5\" disks"
+     },
+     {
+      "key": "in",
+      "label": "In Taxes",
+      "natural": false,
+      "negated": false,
+      "raw": "in:Taxes",
+      "span": [
+       18,
+       26
+      ],
+      "value": "Taxes"
+     }
+    ],
+    "match": null,
+    "namesMatch": null,
+    "namesPrefix": null,
+    "params": [
+     "%/5\" disks/%",
+     "%/Taxes/%"
+    ],
+    "scope": null,
+    "sortHint": "newest",
+    "terms": [],
+    "warnings": [],
+    "where": "((f.folder || '/') LIKE ? ESCAPE '\\' OR (f.folder || '/') LIKE ? ESCAPE '\\') AND f.status IN ('ok', 'offline')"
+   },
+   "q": "in:\"5\"\" disks\" OR in:Taxes"
+  },
+  {
+   "opts": {
+    "home": "/Users/u",
+    "naturalDates": true,
+    "prefixLast": false
+   },
+   "out": {
+    "chips": [
+     {
       "key": "date",
       "label": "2023-05",
       "natural": false,

@@ -205,6 +205,20 @@ function lexTagValue(Q, i) {
   return [items, i];
 }
 
+/** in:"…" from the character after the first quote: `""` is a quote in the folder's name. Returns [value, end index], or
+ * null when no quote ends it (then the first quote does, as for every other field). */
+function lexFolderValue(Q, i) {
+  let value = '';
+  for (;;) {
+    const k = Q.indexOf('"', i);
+    if (k === -1) return null;
+    value += Q.slice(i, k).join('');
+    if (Q[k + 1] !== '"') return [value, k + 1];
+    value += '"';
+    i = k + 2;
+  }
+}
+
 const isNd = (c) => c !== undefined && /^\p{Nd}$/u.test(c);
 
 function lex(Q, typing = false) {
@@ -254,9 +268,12 @@ function lex(Q, typing = false) {
       let fld = null;
       while (j < n && !WORD_END.has(Q[j]) && !isSpace(Q[j])) {
         if (Q[j] === ':' && fld === null && j > i && j + 1 < n && Q[j + 1] === '"') {
+          const key = S(i, j);
+          const folder = key.toLowerCase() === 'in' ? lexFolderValue(Q, j + 2) : null;
+          if (folder) { fld = [key, folder[0]]; j = folder[1]; break; }
           let k = Q.indexOf('"', j + 2);
           if (k === -1) k = n;
-          fld = [S(i, j), S(j + 2, k)];
+          fld = [key, S(j + 2, k)];
           j = Math.min(k + 1, n);
           break;
         }

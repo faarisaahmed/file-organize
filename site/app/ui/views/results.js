@@ -18,6 +18,7 @@ import { centreMark, onlyName } from './preview/_inspector.js';
 import { badgeOf, langName, tintOf } from '../kinds.js';
 import { miniMode, miniLines, miniTokens, firstSlide, MINI_CHARS } from '../thumbfit.js';
 import { applyCapabilities } from '../../engine/contract.js';
+import { quotedIn } from '../../engine/core/folders.js';
 import { hitNeeds, waitingOnModel } from '../waiting.js';
 import { FILE_MANAGER } from '../words.js';
 
@@ -227,7 +228,7 @@ export function mount(ctx) {
       if (here && f.kind === 'folder') continue;
       if (f.kind === 'folder') {
         const fb = h('button', { type: 'button', class: 'hit-folder', tabindex: '-1', title: `Show everything in ${f.text}`, 'data-folder': f.text }, f.text);
-        fb.addEventListener('click', (ev) => { ev.stopPropagation(); ctl.addFilter(`in:"${f.text.replace(/"/g, '')}"`, `In ${f.text}`); });
+        fb.addEventListener('click', (ev) => { ev.stopPropagation(); ctl.addFilter(quotedIn(f.text), `In ${f.text}`); });
         parts.push(fb);
       } else parts.push(h('span', { class: f.kind === 'lang' ? 'hit-lang' : 'hit-dur' }, f.text));
     }

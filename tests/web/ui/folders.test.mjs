@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../site/app/ui/store.js';
 import { controller, cleanFolder } from '../../../site/app/ui/views/preview/_search.js';
-import { ruleProblem } from '../../../site/app/engine/core/folders.js';
+import { folderQuery, ruleProblem } from '../../../site/app/engine/core/folders.js';
 import { crumbsOf, dropProblem, foldCrumbs, folderFromQuery, folderSub, isCleanMove, matchWords, newRuleId, placeWords, rootNote } from '../../../site/app/ui/views/folders/_model.js';
 import { skipRule } from '../../../site/app/ui/views/folders/_menu.js';
 import { accessAction } from '../../../site/app/ui/words.js';
@@ -17,6 +17,8 @@ test('a search for the full path of a folder is that folder', () => {
   assert.deepEqual(folderFromQuery('in:/Users/u', ROOTS), { rootId: 1, rel: '' });
   assert.deepEqual(folderFromQuery(' in:"/Users/u/My Docs/2026" ', ROOTS), { rootId: 1, rel: 'My Docs/2026' });
   assert.deepEqual(folderFromQuery('in:"/My files/Pictures"', ROOTS), { rootId: 2, rel: 'Pictures' });
+  assert.deepEqual(folderFromQuery(folderQuery('/Users/u/5" disks/27"'), ROOTS), { rootId: 1, rel: '5" disks/27"' });
+  assert.deepEqual(folderFromQuery(folderQuery('/My "files"/a'), [{ id: 9, name: 'My "files"', path: null, state: 'ok' }]), { rootId: 9, rel: 'a' });
   assert.deepEqual(folderFromQuery('in:/Users/u/old/a', ROOTS), { rootId: 3, rel: 'a' }, 'the added folder closest to it');
   for (const q of ['', 'in:Invoices', 'in:"Invoices"', 'in:/Users/u type:pdf', 'in:/Users/uma', '-in:/Users/u', 'in:/Users/u in:/Users/u/old']) assert.equal(folderFromQuery(q, ROOTS), null, q);
 });

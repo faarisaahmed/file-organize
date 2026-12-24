@@ -19,12 +19,12 @@ export const shownRoots = (roots) => (roots || []).filter((r) => r && r.state !=
 
 /** {rootId, rel} when the whole query is one `in:` filter with the full path of an added folder or of one inside it. */
 export function folderFromQuery(q, roots) {
-  const m = /^\s*in:(?:"([^"]+)"|([^\s"]+))\s*$/.exec(String(q || ''));
-  const path = m && (m[1] || m[2]).replace(/\/+$/, '');
+  const m = /^\s*in:(?:"((?:[^"]|"")+)"|([^\s"]+))\s*$/.exec(String(q || ''));
+  const path = m && (m[1] ? m[1].replace(/""/g, '"') : m[2]).replace(/\/+$/, '');
   if (!path || !path.startsWith('/')) return null;
   let best = null;
   for (const r of shownRoots(roots)) {
-    const base = String(r.path || `/${r.name}`).replace(/"/g, '');
+    const base = String(r.path || `/${r.name}`);
     const rel = relOf(path, base);
     if (rel !== null && cleanRel(rel) !== null && (!best || base.length > best.base.length)) best = { base, rootId: r.id, rel };
   }

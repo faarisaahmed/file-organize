@@ -9,6 +9,7 @@
 // a new one only appears below the ones already there, and cards keep their place (new cards join at the end).
 
 import { applyCapabilities } from '../../engine/contract.js';
+import { quotedIn } from '../../engine/core/folders.js';
 import { controller } from './preview/_search.js';
 import { thumbBox, fillThumb, act, openFile, invalidateThumbnails, menu, reasonIcon } from './preview/_common.js';
 import { seek } from './preview/_media.js';
@@ -650,7 +651,7 @@ export function mount(ctx) {
       const state = { scanning: 'Finding files…', needs_permission: 'Needs permission', needs_attention: 'Needs a look', offline: 'Not connected' };
       body.appendChild(h('div', { class: 'folder-cards', role: 'list' }, roots.map((r) => {
         const trouble = r.state === 'needs_permission' || r.state === 'needs_attention';
-        const q = `in:"${shownPath(r.path || r.name).replace(/"/g, '')}"`;
+        const q = quotedIn(shownPath(r.path || r.name));
         return h('div', { role: 'listitem' }, h('button', { type: 'button', class: ['hfolder', `is-${r.state}`], 'data-root': String(r.id), title: shownPath(r.path || r.name),
           onclick: () => (questionOf(r) ? store.set({ sheet: 'skips', sheetArgs: { rootId: r.id } }) : trouble ? act(ctx, 'openSheet', 'settings', { section: 'sources' }) : openRoot(r, q)) },
         icon('folder'), h('span', { class: 'hfolder-text' }, h('span', { class: 'hfolder-name' }, r.name), h('span', { class: 'hfolder-sub' }, (questionOf(r) && 'Waiting for your OK') || state[r.state] || fmt.plural(r.fileCount || 0, 'file')))));

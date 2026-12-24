@@ -6,10 +6,15 @@ from engine_helper import own
 import os
 import shutil
 import time
+from types import SimpleNamespace
+
+import pytest
 
 import pipeline_fakes as F
 from pl_helpers import FakeVolumes, add_and_scan, drain, make_pipeline, q, q1, write
 from sift import fsutil
+from sift.db import repo
+from sift.pipeline import reconcile
 from sift.stages.hash import STAGE as HASH
 from pl_helpers import pstate, lib  # noqa: F401 (fixtures)
 
@@ -350,3 +355,139 @@ def test_private_key_content_is_never_stored(pstate, lib):
 
 def r_id(st):
     return q1(st, "SELECT id FROM roots ORDER BY id LIMIT 1")["id"]
+
+
+# ------------------------------------------------------------------ a file moved onto a path the index already has
+
+def tags_at(st, fid):
+    return [t["name"] for t in q(st, "SELECT t.name FROM tags t JOIN file_tags ft ON ft.tag_id = t.id WHERE ft.file_id = ? "
+                                     "ORDER BY t.name", (fid,))]
+
+
+def tag(st, fid, name):
+    st.writer.run(lambda c: repo.tag_files(c, [fid], [name]))
+
+
+def pending(st):
+    return st.writer.run(lambda c: repo.get_setting(c, "import.pending", [])) or []
+
+
+def two_reports(st, lib):
+    """In/report.pdf and Docs/report.pdf, both tagged. -> (roots, root id, id of In's, id of Docs's)"""
+    write(lib / "In" / "report.pdf", "the new report", mtime=1_700_000_000)
+    write(lib / "Docs" / "report.pdf", "old", mtime=1_600_000_000)
+    write(lib / "keep.txt", "k")
+    _, roots = make_pipeline(st, stages())
+    r = add_and_scan(roots, lib)
+    ids = {k: v["id"] for k, v in files(st).items()}
+    tag(st, ids["In/report.pdf"], "new")
+    tag(st, ids["Docs/report.pdf"], "old")
+    return roots, r["id"], ids["In/report.pdf"], ids["Docs/report.pdf"]
+
+
+@pytest.mark.parametrize("passes", ["full", "both", "to first", "from first"])
+def test_a_file_moved_onto_the_name_of_a_gone_file_keeps_its_row(pstate, lib, passes):
+    roots, rid, new, old = two_reports(pstate, lib)
+    os.unlink(lib / "Docs" / "report.pdf")
+    rescan(roots, rid)
+    assert files(pstate)["Docs/report.pdf"]["status"] == "missing"
+    os.rename(lib / "In" / "report.pdf", lib / "Docs" / "report.pdf")
+    for dirs in {"full": [None], "both": [{"In", "Docs"}], "to first": [{"Docs"}, {"In"}], "from first": [{"In"}, {"Docs"}]}[passes]:
+        roots.rescan(rid) if dirs is None else roots.on_dirty(rid, dirs)
+        roots.run_pending()
+    rows = files(pstate)
+    assert set(rows) == {"Docs/report.pdf", "keep.txt"}
+    assert (rows["Docs/report.pdf"]["id"], rows["Docs/report.pdf"]["status"]) == (new, "ok")
+    assert tags_at(pstate, new) == ["new"]
+    # the tag of the gone file waits for that file: by content, for the 30 days it had
+    assert [(e["tags"], e["size"], e.get("path"), e.get("relPath"), e["origin"]) for e in pending(pstate)] == [(["old"], 3, None, None, "import")]
+    rescan(roots, rid)                                              # and nothing changes any more
+    assert {k: v["id"] for k, v in files(pstate).items()} == {k: v["id"] for k, v in rows.items()}
+
+
+def test_a_file_moved_onto_another_one_loses_neither_ones_tags(pstate, lib):
+    """Finder's "Replace". An editor that saves by rename looks the same, so the row of the path stays; the tags of the
+    file that was moved there come along."""
+    roots, rid, new, old = two_reports(pstate, lib)
+    pstate.writer.run(lambda c: repo.set_favorite(c, [new], True))
+    os.replace(lib / "In" / "report.pdf", lib / "Docs" / "report.pdf")
+    rescan(roots, rid)
+    rows = files(pstate)
+    assert rows["Docs/report.pdf"]["id"] == old and rows["Docs/report.pdf"]["favorite"] == 1
+    assert rows["Docs/report.pdf"]["size"] == len("the new report")
+    assert tags_at(pstate, old) == ["new", "old"]
+    assert "In/report.pdf" not in rows and pending(pstate) == []        # it is not missing: it is Docs/report.pdf now
+    os.replace(lib / "Docs" / "report.pdf", lib / "keep.txt")           # and once more: nothing in the way of the next move
+    rescan(roots, rid)
+    rows = files(pstate)
+    assert set(rows) == {"keep.txt"} and tags_at(pstate, rows["keep.txt"]["id"]) == ["new", "old"]
+
+
+def test_save_by_rename_keeps_the_row_and_tags_of_the_path(pstate, lib):
+    roots, rid, new, old = two_reports(pstate, lib)
+    write(lib / "Docs" / "report.pdf.sb-1", "old, edited")
+    rescan(roots, rid)                                              # the editor's working file was seen by a scan
+    os.replace(lib / "Docs" / "report.pdf.sb-1", lib / "Docs" / "report.pdf")
+    rescan(roots, rid)
+    rows = files(pstate)
+    assert rows["Docs/report.pdf"]["id"] == old and tags_at(pstate, old) == ["old"]
+    write(lib / "Docs" / "never seen", "old, edited again")
+    os.replace(lib / "Docs" / "never seen", lib / "Docs" / "report.pdf")
+    rescan(roots, rid)
+    assert files(pstate)["Docs/report.pdf"]["id"] == old and tags_at(pstate, old) == ["old"]
+
+
+@pytest.mark.parametrize("why", ["hard link", "reused inode", "edited too", "came back", "other volume"])
+def test_only_a_proven_move_takes_over_the_name_of_a_gone_file(pstate, lib, why, monkeypatch):
+    roots, rid, new, old = two_reports(pstate, lib)
+    src, dst = lib / "In" / "report.pdf", lib / "Docs" / "report.pdf"
+    os.unlink(dst)
+    rescan(roots, rid)
+    if why == "hard link":                                          # the same file is still at its own place
+        os.link(src, dst)
+    elif why == "reused inode":                                     # a new file got the number of a deleted one
+        os.unlink(src)
+        write(dst, "something else")
+        ino = os.lstat(dst).st_ino
+        pstate.writer.run(lambda c: c.execute("UPDATE files SET inode = ? WHERE id = ?", (ino, new)))
+    elif why == "edited too":
+        os.rename(src, dst)
+        write(dst, "the new report, edited", mtime=1_700_000_500)
+    elif why == "came back":                                        # the gone file itself, from a backup
+        write(dst, "old", mtime=1_600_000_000)
+    else:
+        os.rename(src, dst)
+        real = os.lstat
+
+        def lstat(p, *a, **k):
+            st = real(p, *a, **k)
+            if str(p) != own(dst):
+                return st
+            return SimpleNamespace(**{n: getattr(st, n) for n in dir(st) if n.startswith("st_")} | {"st_dev": st.st_dev + 1})
+        monkeypatch.setattr(reconcile.os, "lstat", lstat)
+    rescan(roots, rid)
+    monkeypatch.undo()
+    rows = files(pstate)
+    assert (rows["Docs/report.pdf"]["id"], rows["Docs/report.pdf"]["status"]) == (old, "ok")
+    assert rows["In/report.pdf"]["id"] == new
+    assert rows["In/report.pdf"]["status"] == ("ok" if why in ("hard link", "came back") else "missing")
+    assert (tags_at(pstate, new), tags_at(pstate, old), pending(pstate)) == (["new"], ["old"], [])
+
+
+def test_a_folder_restored_from_a_backup_keeps_every_row(pstate, lib):
+    """Every file is back at its place with another inode: nothing was moved."""
+    for i in range(300):
+        write(lib / "d" / f"f{i:03}.txt", f"file {i}", mtime=1_700_000_000 + i)
+    write(lib / "keep.txt", "k")
+    _, roots = make_pipeline(pstate, stages())
+    r = add_and_scan(roots, lib)
+    before = {k: v["id"] for k, v in files(pstate).items()}
+    shutil.copytree(lib / "d", lib.parent / "backup")
+    shutil.rmtree(lib / "d")
+    rescan(roots, r["id"], accept=True)
+    assert files(pstate)["d/f000.txt"]["status"] == "missing"
+    shutil.copytree(lib.parent / "backup", lib / "d")
+    roots.on_dirty(r["id"], {"d"})
+    roots.run_pending()
+    rows = files(pstate)
+    assert {k: v["id"] for k, v in rows.items()} == before and {v["status"] for v in rows.values()} == {"ok"}

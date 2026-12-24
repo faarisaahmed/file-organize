@@ -7,7 +7,8 @@ import unicodedata
 import pytest
 
 from engine_helper import WINDOWS
-from org_helpers import Env
+from org_helpers import Env, listing
+from sift.db import repo
 from sift.words import say
 from sift.errors import SiftError
 from sift.organize import fsops, planner
@@ -45,13 +46,33 @@ def test_conflicts_inside_one_plan_get_increasing_suffixes(env):
     assert all(i["status"] == "renamed" for i in p["items"])
 
 
+def test_rename_onto_a_taken_name_previews_the_name_it_gets(env):
+    """The file's own name is not free: "report (2).pdf" -> "report.pdf" (taken) is "(3)", never its own old name."""
+    env.add("report.pdf", "A")
+    b = env.add("report (2).pdf", "B")
+    p, batch = env.run({"op": "rename", "items": [{"id": b, "newName": "report.pdf"}]})
+    assert (p["items"][0]["status"], os.path.basename(p["items"][0]["dst"])) == ("renamed", "report (3).pdf")
+    assert batch["state"] == "done" and listing(env.root) == ["report (3).pdf", "report.pdf"]
+    assert env.row(b)["name"] == "report (3).pdf"
+
+
 def test_index_names_count_as_taken(env):
+    """A file the index still lists but the disk does not (deleted or moved a moment ago): its name is not taken over
+    before the next scan has settled where it went."""
     a = env.add("a.txt", "a")
-    ghost = env.add("ghost.txt", "g")
-    os.unlink(env.path("ghost.txt"))                 # still in the index (e.g. missing), not on disk
-    env.state.writer.run(lambda c: c.execute("UPDATE files SET status = 'missing' WHERE id = ?", (ghost,)))
+    env.add("ghost.txt", "g")
+    os.unlink(env.path("ghost.txt"))
     p = env.plan({"op": "rename", "items": [{"id": a, "newName": "ghost.txt"}]})
     assert os.path.basename(p["items"][0]["dst"]) == "ghost (2).txt"
+
+
+def test_the_name_of_a_file_known_to_be_gone_is_free(env):
+    a = env.add("a.txt", "a")
+    ghost = env.add("Ghost.txt", "g")
+    os.unlink(env.path("Ghost.txt"))
+    env.state.writer.run(lambda c: repo.mark_missing(c, [ghost], 1.0))
+    p = env.plan({"op": "rename", "items": [{"id": a, "newName": "Ghost.txt"}]})
+    assert (p["items"][0]["status"], p["items"][0]["dst"]) == ("ok", env.path("Ghost.txt"))
 
 
 def test_case_only_rename_is_not_a_conflict(env):

@@ -198,3 +198,48 @@ test('a walk truncated at web.maxFiles neither marks rows missing nor flags many
   expect(db.value("SELECT count(*) FROM files WHERE status = 'missing'")).toBe(0);
   expect(again.notices.map((n) => n.code)).toContain('too_many_files');
 });
+
+/** In/r.txt ('new', body `body`) and Docs/r.txt ('old'), hashed; then `edit(tree)` and a rescan. Returns rows, tags and pending. */
+async function movedOnto(steps, body = 'the new report') {
+  const tree = { In: { 'r.txt': body }, Docs: { 'r.txt': 'old' }, 'keep.txt': 'k' };
+  const { db, fs } = mkFs({ perm: 'granted' });
+  const root = await fs.addRoot({ source: 'handle', handle: dirHandle('D', tree, { perm: 'granted' }) });
+  await fs.idle();
+  await fs.backfillQuickHashes();
+  const id = (rel) => db.value('SELECT id FROM files WHERE rel_path = ?', [rel]);
+  const [a, old] = [id('In/r.txt'), id('Docs/r.txt')];
+  const repo = W.createRepo({ deps, shared });
+  repo.tagFiles(db, [a], ['new']);
+  repo.setFavorite(db, [a], true);
+  repo.tagFiles(db, [old], ['old']);
+  for (const step of steps) { step(tree); await fs.rescan(root.id); await fs.idle(); }
+  const p = db.value("SELECT value FROM settings WHERE key = 'import.pending'");
+  return { a, old, rows: Object.fromEntries(db.all('SELECT id, rel_path, status, favorite FROM files').map((r) => [r.rel_path, r])), pending: p ? JSON.parse(p) : [],
+    tags: (x) => db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name', [x]).map((r) => r.name) };
+}
+const drop = (dir) => (t) => { delete t[dir]['r.txt']; };
+const move = (t) => { t.Docs['r.txt'] = t.In['r.txt']; delete t.In['r.txt']; };
+
+test('a file moved onto the name of a gone file keeps its row and tags; onto a file that was there, both keep their tags', async () => {
+  let r = await movedOnto([drop('Docs'), move]);
+  expect(Object.keys(r.rows).sort()).toEqual(['Docs/r.txt', 'keep.txt']);
+  expect(r.rows['Docs/r.txt']).toMatchObject({ id: r.a, status: 'ok', favorite: 1 });
+  expect(r.tags(r.a)).toEqual(['new']);
+  expect(r.pending).toEqual([expect.objectContaining({ relPath: null, rootName: null, size: 3, tags: ['old'], origin: 'import' })]);
+  dbs.close(); dbs = await memoryDbs();
+  r = await movedOnto([move]);
+  expect(r.rows['Docs/r.txt']).toMatchObject({ id: r.old, status: 'ok', favorite: 1 });
+  expect(r.rows['In/r.txt']).toBe(undefined);
+  expect([r.tags(r.old), r.pending]).toEqual([['new', 'old'], []]);
+});
+
+test('no proven move, no other row: the gone file came back, another file came, the file is still at its place', async () => {
+  let r = await movedOnto([drop('Docs'), (t) => { t.Docs['r.txt'] = 'old'; delete t.In['r.txt']; }]);
+  expect([r.rows['Docs/r.txt'].id, r.tags(r.old), r.tags(r.a), r.pending]).toEqual([r.old, ['old'], ['new'], []]);
+  dbs.close(); dbs = await memoryDbs();
+  r = await movedOnto([drop('Docs'), (t) => { t.Docs['r.txt'] = 'the New report'; delete t.In['r.txt']; }]);
+  expect([r.rows['Docs/r.txt'].id, r.tags(r.old), r.tags(r.a), r.pending]).toEqual([r.old, ['old'], ['new'], []]);
+  dbs.close(); dbs = await memoryDbs();
+  r = await movedOnto([drop('Docs'), (t) => { t.Docs['r.txt'] = t.In['r.txt']; }]);
+  expect([r.rows['Docs/r.txt'].id, r.rows['In/r.txt'].status, r.tags(r.old), r.tags(r.a)]).toEqual([r.old, 'ok', ['old'], ['new']]);
+});
