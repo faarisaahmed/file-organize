@@ -205,7 +205,7 @@ test('file menu by mouse: Mac items; a selected file stands for the selection; a
   await plain(page);
   await row(page, 4).click({ button: 'right' });
   await expect(menu(page)).toBeVisible();
-  expect(await labels(page)).toEqual(['Open', 'Quick Look', 'Show in Finder', 'Tag…', 'Rename…', 'Move…', 'Move to Trash', 'Copy path', 'Show everything in Invoices', 'Find similar names']);
+  expect(await labels(page)).toEqual(['Open', 'Open with', 'Quick Look', 'Show in Finder', 'Tag…', 'Rename…', 'Move…', 'Move to Trash', 'Copy path', 'Show everything in Invoices', 'Find similar names']);
   await expect(menu(page).locator('.menu-sep:visible')).toHaveCount(2);
   await expect(row(page, 4)).toHaveAttribute('data-context', '');
   // inside the window
@@ -221,7 +221,7 @@ test('file menu by mouse: Mac items; a selected file stands for the selection; a
   await select(page, two);
   await row(page, two[1]).click({ button: 'right' });
   await expect(menu(page).locator('.menu-label')).toHaveText('2 files');
-  expect(await labels(page)).toEqual(['Open 2 files', 'Show in Finder', 'Tag…', 'Rename…', 'Move…', 'Move to Trash', 'Copy 2 paths']);
+  expect(await labels(page)).toEqual(['Open 2 files', 'Open with', 'Show in Finder', 'Tag…', 'Rename…', 'Move…', 'Move to Trash', 'Copy 2 paths']);
   await menu(page).getByRole('menuitem', { name: 'Tag…' }).click();
   await expect(page.locator('.popover').getByRole('heading', { name: 'Tag 2 files' })).toBeVisible();
   expect(app.errors).toEqual([]);
@@ -252,7 +252,9 @@ test('file menu by keyboard: Shift+F10 and the Menu key, arrows, first letters, 
   await page.locator('#results-list').focus();
   await page.keyboard.press('Shift+F10');
   await expect(menu(page)).toBeVisible();
-  await expect(menu(page).getByRole('menuitem', { name: 'Open' })).toBeFocused();
+  await expect(menu(page).getByRole('menuitem', { name: 'Open', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu(page).getByRole('menuitem', { name: 'Open with' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(menu(page).getByRole('menuitem', { name: /^Quick (Look|view)$/ })).toBeFocused();
   await page.keyboard.press('End');

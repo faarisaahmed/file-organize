@@ -70,7 +70,7 @@ DEFAULTS: dict[str, Any] = {
 NEVER_EXPORT = ("search.recent", "saved.seenAt", "ui.sidebarHidden", "organize.rules")
 RECENT_MAX = 20
 BOOT_KEYS = ("ui.window", "log.level")
-INTERNAL_KEYS = ("import.pending", "schema.fts_tokenizer_version", "session.clean")
+INTERNAL_KEYS = ("import.pending", "schema.fts_tokenizer_version", "session.clean", "open.apps")   # open.apps: rpc/openwith.py
 
 
 def _is_num(v: Any) -> bool:

@@ -1,7 +1,8 @@
 // View 'settings' (docs/V2-PLAN.md §3.5.1, §4.1 D3, §4.2, §5.2; docs/SPEC.md §3.8, §3.13, §5.5, §5.6, §10.8, §10.9).
 // Owner: W3-SHEETS (was P12). A macOS-preferences sheet: the sections on the left, one panel of grouped cards on the
-// right. Sources · Search · Tags · Helpers · Reading · Privacy · History · About. ⌘, opens it.
+// right. Sources · Search · Tags · Helpers · Reading · Opening (Mac app) · Privacy · History · About. ⌘, opens it.
 import { applyCapabilities } from '../../engine/contract.js';
+import { forget } from './preview/_openwith.js';
 import { questionOf, skipText, GIT_SWITCH } from './skips.js';
 import { put, bind, bindSheet, fx, plural, pushToast, errorText, quiet, toggle, copyText, downloadBlob, isoDay, uid, trapFocus, runQuery } from './toasts.js';
 import { renderModelList, onStarting, kitSheet, featureOf, liveCaps } from './helpers.js';
@@ -17,10 +18,10 @@ import { isWindowsApp, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
-/** [id, label, icon] in nav order. */
+/** [id, label, icon, capability it needs] in nav order. */
 export const SECTIONS = [
   ['sources', 'Sources', 'folder'], ['search', 'Search', 'search'], ['tags', 'Tags', 'tag'], ['helpers', 'Helpers', 'download'],
-  ['reading', 'Reading', 'text'], ['privacy', 'Privacy', 'lock'], ['history', 'History', 'clock'], ['about', 'About', 'info'],
+  ['reading', 'Reading', 'text'], ['opening', 'Opening', 'open', 'openWithList'], ['privacy', 'Privacy', 'lock'], ['history', 'History', 'clock'], ['about', 'About', 'info'],
 ];
 const MARK_URL = new URL('../../icons/icon.svg', import.meta.url).href;
 const TAG_FILTER_FROM = 12;        // a "Find a tag" field from this many tags
@@ -76,7 +77,8 @@ export function mount(ctx) {
     let caps = liveCaps(ctx);        // replaced when the engine's flags change while the sheet is open
     const isMac = (engine.info && engine.info.engine) === 'mac';
     const winApp = isWindowsApp(engine.info);
-    let section = SECTIONS.some(([k]) => k === args.section) ? args.section : 'sources';
+    const sections = SECTIONS.filter(([, , , cap]) => !cap || caps[cap]);
+    let section = sections.some(([k]) => k === args.section) ? args.section : 'sources';
     const frame = kitSheet(ctx, { name: 'settings', title: 'Settings', size: 'lg', className: 'settings-sheet', keepFocus: true });
     let alive = true;
     const cleanups = [];
@@ -402,6 +404,24 @@ export function mount(ctx) {
       return out;
     };
 
+    // ----------------------------------------------------------- Opening (the Mac app: another app for a type of file)
+    const renderOpening = () => {
+      const box = h('div', { class: 'open-rules' });
+      const load = async () => {
+        let list;
+        try { list = await engine.openWithRules(); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); return; }
+        if (!alive || section !== 'opening') return;
+        dom.clear(box);
+        if (!list.length) { put(box, emptyState('open', 'No apps chosen', 'Right-click a file, choose “Open with”, and tick “Always use” to pick an app for its type.')); return; }
+        put(box, h('ul', { class: 'card cont set-card', 'aria-label': 'Apps chosen for a type of file' }, list.map((r) => h('li', { class: 'setting-row open-rule', 'data-ext': r.ext },
+          h('span', { class: 'ow-icon', 'aria-hidden': 'true' }, r.icon ? h('img', { src: r.icon, alt: '', width: '16', height: '16' }) : dom.icon('open')),
+          h('span', { class: 'setting-name' }, `.${r.ext} files open in `, h('bdi', null, r.app), r.missing ? h('span', { class: 'setting-hint' }, 'This app is gone; the default app is used.') : null),
+          h('button', { type: 'button', class: 'btn btn-sm', 'aria-label': `Use the default app for .${r.ext} files`, onclick: async () => { if (await forget(ctx, r.ext)) { await load(); panel.focus({ preventScroll: true }); } } }, 'Use default')))));
+      };
+      load();
+      return [group(null, h('p', { class: 'section-lede' }, 'Sift opens a file in your Mac’s default app, unless you chose another one here. The choice counts only in Sift.'), box)];
+    };
+
     // ----------------------------------------------------------- Privacy
     const renderPrivacy = () => {
       const s = settings();
@@ -607,15 +627,15 @@ export function mount(ctx) {
       return out;
     };
 
-    const RENDER = { sources: renderSources, search: renderSearch, tags: renderTags, helpers: renderHelpers, reading: renderReading, privacy: renderPrivacy, history: renderHistory, about: renderAbout };
+    const RENDER = { sources: renderSources, search: renderSearch, tags: renderTags, helpers: renderHelpers, reading: renderReading, opening: renderOpening, privacy: renderPrivacy, history: renderHistory, about: renderAbout };
     const tabs = {};
-    for (const [key, label, icon] of SECTIONS) {
+    for (const [key, label, icon] of sections) {
       const t = h('button', { type: 'button', role: 'tab', class: 'settings-tab', id: `settings-tab-${key}`, 'aria-selected': 'false', 'data-section': key, tabindex: '-1' }, dom.icon(icon), h('span', null, label));
       t.addEventListener('click', () => show(key));
       t.addEventListener('keydown', (ev) => {
-        const i = SECTIONS.findIndex(([k]) => k === key);
-        const n = SECTIONS.length;
-        const next = { ArrowDown: SECTIONS[(i + 1) % n][0], ArrowRight: SECTIONS[(i + 1) % n][0], ArrowUp: SECTIONS[(i + n - 1) % n][0], ArrowLeft: SECTIONS[(i + n - 1) % n][0], Home: SECTIONS[0][0], End: SECTIONS[n - 1][0] }[ev.key];
+        const i = sections.findIndex(([k]) => k === key);
+        const n = sections.length;
+        const next = { ArrowDown: sections[(i + 1) % n][0], ArrowRight: sections[(i + 1) % n][0], ArrowUp: sections[(i + n - 1) % n][0], ArrowLeft: sections[(i + n - 1) % n][0], Home: sections[0][0], End: sections[n - 1][0] }[ev.key];
         if (next) { ev.preventDefault(); show(next); tabs[next].focus(); }
       });
       tabs[key] = t;

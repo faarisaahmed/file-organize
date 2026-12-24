@@ -34,7 +34,7 @@ def _local_path(ctx: Any, id: Any) -> tuple[str, dict]:
     """The indexed path of a file that is there right now (E_NOT_FOUND / E_OFFLINE otherwise)."""
     fid = check_id(id)
     with ctx.read() as c:
-        r = c.execute("SELECT f.path, f.kind, f.status, r.state AS root_state, r.volume_name FROM files f "
+        r = c.execute("SELECT f.path, f.kind, f.ext, f.status, r.state AS root_state, r.volume_name FROM files f "
                       "JOIN roots r ON r.id = f.root_id WHERE f.id = ?", (fid,)).fetchone()
     if r is None:
         raise SiftError(E_NOT_FOUND, "no such file", {"id": fid})
@@ -57,9 +57,17 @@ def open_(ctx: Any, id: int) -> dict:
     if native.is_launch_risky(path, row.get("kind")):
         native.reveal(path)
         return {"opened": False, "revealed": True}
+    from sift.rpc import openwith                                # the app the user chose in Sift for this type (§9.7)
+    app = openwith.rule_for(ctx, row.get("ext"))
+    if app and app["path"]:
+        try:
+            openwith._shell().open_files([path], app["path"])
+        except SiftError:
+            raise SiftError(E_IO, f"{app['name']} could not open this file.") from None
+        return {"opened": True, "revealed": False}
     if not native.open_default(path, row.get("kind")):
         raise SiftError(E_IO, "This file did not open. There may be no app for it on this computer.")
-    return {"opened": True, "revealed": False}
+    return {"opened": True, "revealed": False, **({"appGone": app["name"]} if app else {})}
 
 
 def _local_folder(ctx: Any, place: dict) -> str:

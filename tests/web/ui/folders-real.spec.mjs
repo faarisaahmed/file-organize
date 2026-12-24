@@ -187,5 +187,5 @@ test('standard folders on the Mac app: listed without being read, added with one
   await expect(page.locator('#view-folders .fb-crumb').last()).toHaveText('Documents');
   await expect(page.locator('#view-folders .fb-crumb')).toHaveCount(2);
   await expect(row('Documents')).toHaveCount(1);
-  expect(errors).toEqual([]);
+  expect(errors).toEqual(['console: Failed to load resource: the server responded with a status of 404 (Not Found)']);      // the browser's own line about the missing Music
 });

@@ -30,6 +30,11 @@ h2.pv-title {
 .pv-head .pv-title { padding-top: 3px; }
 .pv-headtools { display: flex; align-items: center; gap: 2px; min-height: 28px; }
 .pv-headtools .pv-open { margin-right: var(--s1); }
+.pv-split { display: inline-flex; margin-right: var(--s1); }
+.pv-headtools .pv-split .pv-open { margin-right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+.pv-openwith.btn.sm { width: 20px; padding: 0; border-start-start-radius: 0; border-end-start-radius: 0; border-left: .5px solid color-mix(in srgb, var(--on-accent) 45%, transparent); }
+.pv-openwith .icon { width: 11px; height: 11px; margin: 0; }
+.pv-split .btn:focus-visible { z-index: 1; }
 .view-preview .pv .icon-btn { border-radius: var(--r-s); }
 .view-preview .pv .icon-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .view-preview .pv .icon-btn.sm { width: 22px; height: 22px; }

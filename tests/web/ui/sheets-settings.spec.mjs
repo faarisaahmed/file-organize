@@ -13,13 +13,13 @@ const sheet = (page) => page.locator('.settings-sheet');
 const panel = (page) => page.getByRole('tabpanel');
 const mod = async (page) => ((await page.evaluate(async () => (await import(new URL('ui/keys.js', document.baseURI).href)).isMac)) ? 'Meta' : 'Control');
 
-test('eight sections, arrow-key navigation, opened with ⌘, (Ctrl+,)', async ({ page }) => {
+test('nine sections on the Mac, arrow-key navigation, opened with ⌘, (Ctrl+,)', async ({ page }) => {
   const app = await open(page, srv, { kind: 'mac' });
   await page.locator('body').click({ position: { x: 5, y: 400 } });
   await page.keyboard.press(`${await mod(page)}+Comma`);
   await expect(sheet(page)).toBeVisible();
   const tabs = page.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab');
-  await expect(tabs).toHaveText(['Sources', 'Search', 'Tags', 'Helpers', 'Reading', 'Privacy', 'History', 'About']);
+  await expect(tabs).toHaveText(['Sources', 'Search', 'Tags', 'Helpers', 'Reading', 'Opening', 'Privacy', 'History', 'About']);
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
   await tabs.first().focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');

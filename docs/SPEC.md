@@ -744,6 +744,8 @@ Every control that depends on a capability carries `data-cap="<flag>"`; `applyCa
 | `systemTrash` vs `siftTrash` | wording "Trash" vs "Sift Trash folder"; "Empty Sift Trash" only with `siftTrash` |
 | `revealInFileManager` | Reveal, ⌘↵ |
 | `openWithDefaultApp` | Open says "Open copy" (browser): images except SVG, audio, video, PDF and plain text open in a new tab from a blob created with that explicit type; **every other type downloads** (`<a download>` of an `application/octet-stream` blob) and is never navigated to (an HTML/SVG/XML file opened in a tab would run inside Sift's origin) |
+| `openWithList` | the "Open with" submenu, the arrow beside Open and Settings › Opening |
+| `openWith` | with `openWithList` false: one item "Open with…" for the system's dialog; both false: nothing |
 | `quickLook` | Space opens in-app large preview instead |
 | `transcribeAudio` / `videoText` / `ocrImages` / `imageLabels` | related Activity rows and Helpers entries |
 | `snapshotRoots` | snapshot wording and "Drop the folder again" |
@@ -1651,7 +1653,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 - `PAGE_METHODS`: Kind `page` — implemented in the page by each engine, never sent over RPC
   (`on`, `close`, `releaseUrl`, `mediaUrl`, `thumbnailUrl`, `frameUrl`, `pageUrl`).
 - `MAC_UNSUPPORTED = ['emptySiftTrash']` and `WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal',
-  'quickLook']`: the engine answers `E_UNSUPPORTED` without a request (HttpEngine) or in the page (WebEngine).
+  'quickLook', 'openWithApps', 'appIcons', 'openWith', 'openWithRules', 'forgetOpenWith']`: the engine answers `E_UNSUPPORTED` without a request (HttpEngine) or in the page (WebEngine).
 - The Mac dispatch test asserts `set(handlers) == set(RPC_METHODS) − set(MAC_UNSUPPORTED)`; the browser test
   asserts the same for the leader's merged handler table with `WEB_UNSUPPORTED`.
 
@@ -1679,7 +1681,11 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `frameUrl(id, t)` | page | seconds | `string|null` | `frameExtraction`; Mac `/frame/<id>?t=<ms>` |
 | `pageUrl(id, page, opts?)` | page | `{width=1200}` | `string|null` | `pdfPageRender`; Mac `/page/<id>/<n>?w=<px>` |
 | `releaseUrl(url)` | page | | `void` | revokes blob URLs (no-op on Mac) |
-| `open(id)` | rpc | | `{opened:boolean, revealed:boolean, downloaded?:boolean}` | Mac: risky types are revealed instead (§9.7); browser: "Open copy" rules (§3.13) run in the page |
+| `open(id)` | rpc | | `{opened:boolean, revealed:boolean, downloaded?:boolean}` | Mac: risky types are revealed instead (§9.7); the app the user chose in Sift for this type is used, and when that is gone the default app, with its name in `appGone`; browser: "Open copy" rules (§3.13) run in the page |
+| `openWithApps(ids)` | rpc | 1 to 100 ids | `{apps:{id, name, default}[], other:boolean, ext:string|null, always:string|null}` | `openWithList`. Apps that open all of the files, the one a plain Open uses first. `id`: random, good for these files for 10 minutes; never a path. `ext`: the type a choice can be kept for; `always`: the app kept for it |
+| `appIcons(appIds)` | rpc | ids of a list | `{[id]: string|null}` | `openWithList`; `data:` addresses. Apart from the list because the first icon of an app is slow |
+| `openWith(ids, appId, opts?)` | rpc | an id of a list made for these files, or `'other'` = the system's dialog; `{always?:boolean}` | `{opened, skipped, cancelled, app, remembered}` | `openWith`. Rules in §9.7. Windows: `'other'` and one file only |
+| `openWithRules()` / `forgetOpenWith(ext)` | rpc | | `{ext, app, missing, icon}[]` / `void` | the choices for a type (Settings › Opening) |
 | `reveal(id)` | rpc | `id`: a file, or `{rootId, rel}` for a folder (an added folder or one inside it) | `void` | `revealInFileManager` |
 | `quickLook(id)` | rpc | | `void` | `quickLook` |
 | `markOpened(id)` | rpc | | `void` | sets `last_opened` |
@@ -1790,6 +1796,7 @@ still needs a model download (model state is separate).
 | `systemTrash` | true | false | false |
 | `siftTrash` | false | true | false |
 | `revealInFileManager` / `openWithDefaultApp` / `quickLook` | true | false | false |
+| `openWith` / `openWithList` | true (Windows program: `openWith` only) | false | false |
 | `ocrImages` | true | true | true |
 | `imageLabels` | true | true | true |
 | `videoText` | true if ffmpeg present | true (WebCodecs) | true if `VideoDecoder` exists |
@@ -2194,7 +2201,7 @@ them for `marks` and segments. Vectors include astral characters (emoji, CJK ext
 | `backup.autoExport` | `false` (Chromium: rewrite a user-chosen backup file, §10.8) | browser |
 | `log.level` | `"info"` | Mac |
 
-`import.pending` and `schema.fts_tokenizer_version` are internal keys of the `settings` table, not settings:
+`import.pending`, `open.apps` (§9.7) and `schema.fts_tokenizer_version` are internal keys of the `settings` table, not settings:
 `getSettings`/`setSettings` neither return nor accept them.
 
 `setSettings` side effects (both engines): changing `privacy.sensitiveDefaults` starts a full rescan that
@@ -2866,6 +2873,7 @@ Python handler modules (`mac/sift/rpc/*.py`) export `METHODS = {"search": search
 | `rpc/queue.py` | P02 | prioritize, retry, pause, resume |
 | `rpc/search.py` | P05 | search, facets, home, matches (thin wrappers over `search/service.py` → `core.search_flow`) |
 | `rpc/files.py` | P05 | getFile, getText (`core.search_flow.run_get_text`), open, reveal, quickLook, markOpened |
+| `rpc/openwith.py` | | openWithApps, appIcons, openWith, openWithRules, forgetOpenWith |
 | `rpc/tags.py` | P05 | listTags, tagFiles, untagFiles, renameTag, deleteTag, setFavorite, dismissLabel |
 | `rpc/saved.py` | P05 | listSaved, saveSearch, renameSaved, deleteSaved |
 | `rpc/settings_rpc.py` | P05 | getSettings, setSettings |
@@ -2925,6 +2933,17 @@ paths pywebview recorded in its `_dnd_state` hook), devtools only with `SIFT_DEV
 - Open: `NSWorkspace openURL` for safe kinds. Risky types (`app command tool sh bash zsh py rb pl js jar pkg dmg
   workflow scpt terminal webloc inetloc fileloc url desktop exe bat msi`, and any file with the executable bit
   not in a document kind) are **revealed** instead (`{opened:false, revealed:true}` → toast "Shown in Finder").
+- Open with (`sift.shell.openwith`, `rpc/openwith.py`): the list is `NSWorkspace URLsForApplicationsToOpenURL:`, opening is
+  `openURLs:withApplicationAtURL:configuration:completionHandler:`; no shell.
+  - The page never sends or receives the path of an app. An app is named by a random id from a list the engine made for the same
+    files; "Other…" is an `NSOpenPanel` for apps only.
+  - Files: the checks of Open, and also: the real path lies in the added folder, no link on the way, not an online-only file.
+  - A risky type (above) is opened only after an `NSAlert`, which the page cannot answer, and an app is never remembered for it; a
+    plain Open still reveals it. More than 10 files at once are asked about in the same way; more than 100 are refused. `--headless`
+    has no dialogs, so these calls answer `E_UNSUPPORTED` there.
+  - "Always use" is a choice inside Sift; macOS' default apps are never changed. It is kept under the internal settings key
+    `open.apps`, which `getSettings`/`setSettings` neither return nor accept, and is not exported.
+  - Windows (`sift.win.openwith`): `SHOpenWithDialog`, one file at a time; nothing is remembered.
 - Reveal: `NSWorkspace activateFileViewerSelectingURLs`. Quick Look: `qlmanage -p` in a subprocess (no shell).
 - Trash: `NSFileManager trashItemAtURL:resultingItemURL:` (records the resulting URL for undo). **No fallback**
   (Send2Trash returns no resulting path, so undo would be impossible). `trash_supported(path) -> bool` probes a
