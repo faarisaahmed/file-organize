@@ -234,7 +234,11 @@ export function mount(ctx) {
   function startTree() {
     if (!tree || treeStarted || collapsed().has('folders') || !shownRoots(store.get('roots')).length) return;
     treeStarted = true;
-    setTimeout(() => { const f = store.get('folder'); tree.fill().catch(() => {}); (f ? tree.reveal(f.rootId, f.rel) : tree.openFirst()).catch(() => {}); }, 0);
+    setTimeout(() => {
+      tree.fill().catch(() => {});
+      // the only folder opens also when it is on screen already: one that was just added may be shown before this runs, or after it
+      tree.openFirst().then(() => { const f = store.get('folder'); return f && tree.reveal(f.rootId, f.rel); }).catch(() => {});
+    }, 0);
   }
   const layout = () => sidebarPlaces(store.get('roots'), engine.info && engine.info.places, hiddenFolders());
   function setHidden(list) {

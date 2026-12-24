@@ -104,6 +104,28 @@ test('first start: no folder is read and the section is one row', async ({ page 
   expect(app.errors).toEqual([]);
 });
 
+for (const late of [false, true]) {
+  test(`the first folder that is added opens in the tree, its row ${late ? 'after' : 'before'} the folder is on screen`, async ({ page }) => {
+    const app = await boot(page, { empty: true });
+    await page.evaluate((wait) => {
+      __sift.store.set({ sheet: null });
+      const e = __siftFake;
+      const browse = e.browseFolder.bind(e);
+      e.browseFolder = async (id, rel) => ({ ...(await browse(id, rel)), ...(rel ? {} : { total: 2, folders: [{ name: 'Letters', rel: 'Letters', total: 1, hasFolders: false }] }) });
+      const emit = e.emit.bind(e);
+      if (wait) e.emit = (type, v) => { if (type === 'roots') setTimeout(emit, 1000, type, v); else emit(type, v); };
+    }, late);
+    await row(page, 'More folders').click();
+    await row(page, 'Documents').click();
+    await panel(page).getByRole('button', { name: 'Add' }).click();
+    await expect(crumbs(page)).toHaveText(['Documents']);
+    await expect(row(page, 'Documents')).toHaveAttribute('aria-expanded', 'true');
+    await expect(row(page, 'Letters')).toHaveAttribute('aria-level', '2');
+    await expect(row(page, 'Documents')).toHaveAttribute('aria-current', 'page');
+    expect(app.errors).toEqual([]);
+  });
+}
+
 test('the home folder is added: a standard folder opens its subfolder and is listed once', async ({ page }) => {
   const app = await boot(page);
   await expect(names(page)).toHaveText([...ALL, 'u']);
