@@ -13,6 +13,10 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
   GONE (this pass's vanished rows and `status='missing'` rows); the pair keeps its files.id (tags, favorites,
   text survive) via repo.move_file_row. quick_hash is computed for an appeared file only when a gone row of the
   same size exists.
+- A file moved onto a path that has a row already (`_moved_onto`, proven by inode, size and time): when that row was
+  'missing', the moved file's row takes the path over and the old one goes (its tags wait in import.pending for its
+  content); when a file was there until now, the path keeps its row (a save by rename looks the same) and gets the tags
+  of the file that came.
 - Missing, guarded: rows under a directory that could not be listed keep their state; if the pass would mark more
   than `missing.massShare` (20%) AND more than `missing.massMin` (50) of the root's files missing, nothing is
   marked: the root goes to `needs_attention` ('many_vanished') until `rescan(rootId, {acceptMissing:true})`.
@@ -223,6 +227,57 @@ def _displaced(known: dict[str, Known], entries: Iterable[Entry]) -> dict[str, K
     return {rel: k for rel, (k, _dest) in cand.items()}
 
 
+def _moved_onto(env: ReconcileEnv, rid: int, rpath: str, known: dict[str, Known], wr: WalkResult,
+                displaced: dict[str, Known], partial: bool) -> dict[str, Known]:
+    """Files that were moved onto a path the index already has a row for: rel_path -> the row of the moved file.
+    Only what is proven: the same inode, size and time as that row, on the volume of the root, under one name (no hard
+    link), and nothing at the row's own path any more. Everything else stays what it is: a new content of the path."""
+    new: dict[int, Entry] = {}
+    dup: set[int] = set()
+    for e in wr.entries:
+        k = known.get(e.rel)
+        if k is None or not e.inode or e.kind != "file" or e.names_only or e.dataless or e.rel in displaced:
+            continue
+        if k.inode is not None and int(k.inode) != e.inode:
+            if e.inode in new:
+                dup.add(e.inode)
+            new[e.inode] = e
+    if not new:
+        return {}
+    rows: dict[int, dict[int, Known]] = {}
+    for k in known.values():
+        if k.inode is not None and int(k.inode) in new:
+            rows.setdefault(int(k.inode), {})[k.id] = k
+    if partial:                                         # the folder it came from may not be part of this pass
+        def more(c: Any) -> list[dict]:
+            out: list[dict] = []
+            inos = list(new)
+            for i in range(0, len(inos), CHUNK):
+                part = inos[i:i + CHUNK]
+                out += c.execute(f"SELECT {_KNOWN_COLS} FROM files WHERE root_id = ? AND inode IN "
+                                 f"({', '.join('?' * len(part))}) AND status IN ('ok', 'missing', 'offline')",
+                                 (rid, *part)).fetchall()
+            return out
+        for k in _known_from(env.read(more)).values():
+            rows.setdefault(int(k.inode), {})[k.id] = k
+    out: dict[str, Known] = {}
+    for ino, found in rows.items():
+        e = new[ino]
+        if ino in dup or len(found) != 1:
+            continue
+        k = next(iter(found.values()))
+        if (k.size != e.size or abs(k.mtime - e.mtime) > 1e-6 or under(k.folder_rel, wr.unlisted)
+                or wr.rules.classify(k.rel_path, False)[0] == "skip"):
+            continue
+        try:
+            st, home = os.lstat(_abs(rpath, e.rel)), os.stat(rpath)
+        except OSError:
+            continue
+        if (st.st_ino, st.st_nlink, st.st_dev) == (ino, 1, home.st_dev) and not os.path.lexists(_abs(rpath, k.rel_path)):
+            out[e.rel] = k
+    return out
+
+
 def under(rel_dir: str, dirs: set[str]) -> bool:
     """True if rel_dir or one of its ancestors is in dirs."""
     if not dirs:
@@ -349,9 +404,18 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
     appeared: list[Entry] = []
     seen: set[str] = set()
     displaced = _displaced(known, wr.entries)
+    # (after a change of the volume an inode says nothing)
+    moved_onto = _moved_onto(env, rid, rpath, known, wr, displaced, rel_dirs is not None) if probe == "ok" else {}
+    taken_over: set[int] = set()
     for e in wr.entries:
         seen.add(e.rel)
         k = known.get(e.rel)
+        src = moved_onto.get(e.rel)
+        if src is not None and k.status == "missing":
+            # the file that was here is gone, and this one was moved to its name: the row follows the file
+            taken_over.add(src.id)
+            ops.append(("takeover", src.id, e, k.id))
+            continue
         if k is None or e.rel in displaced:
             # displaced: the known file was renamed and another file now has its old name; the row follows the
             # file (paired by inode in phase 3) and this path is a new file
@@ -385,13 +449,17 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
             ops.append(("touch", k.id, e))
         else:
             ops.append(("changed", k.id, e, qh))
+        if src is not None:
+            # moved onto a file that was there until now, or an editor's save by rename: the path keeps its row, and
+            # what the user said about the file that came is added to it
+            ops.append(("adopt", k.id, e, src.id))
 
     # ---- phase 2: what is gone (never below a directory that could not be listed)
     vanished: dict[str, Known] = {}
     excluded: list[int] = []
     ignored: list[int] = []
     for rel, k in known.items():
-        if rel in seen and rel not in displaced:
+        if (rel in seen and rel not in displaced) or k.id in taken_over:
             continue
         is_dir = exclusions.is_bundle(k.name)
         verdict, why = wr.rules.classify(rel, is_dir)
@@ -618,6 +686,14 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         if changed:
             A.content_changed(c, fid, aenv)
         stats.moved += 1
+    elif kind == "takeover":
+        from sift.organize.executor import retire_row
+        retire_row(c, op[3])
+        repo.move_file_row(c, fid, rid, e.rel, _abs(rpath, e.rel), "ok")
+        _upd_stat(c, fid, e)
+        stats.moved += 1
+    elif kind == "adopt":
+        repo.add_user_data(c, op[3], fid)
     elif kind == "private":
         A._make_private(c, fid)
         _upd_stat(c, fid, e, {"sensitivity": int(e.names_only)})
@@ -635,6 +711,8 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
 
 def _apply_failed(c: Any, op: tuple, rid: int, rpath: str, now: float, stats: Stats) -> None:
     """The row operation failed: the file stays in the list, by name and with an error."""
+    if op[0] == "adopt":
+        return                                          # the file itself was read
     if op[0] == "insert":
         fid = A.add_failed_file(c, _new_record(rid, rpath, op[1], now), now)
         stats.added += 1

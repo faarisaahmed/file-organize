@@ -459,6 +459,18 @@ def set_favorite(conn, ids: list[int], on: bool) -> None:
         conn.execute(f"UPDATE files SET favorite = ? WHERE id IN ({_qs(len(ids))})", [1 if on else 0] + ids)
 
 
+def add_user_data(conn, src: int, dst: int) -> None:
+    """Add the tags, the star and the dismissed suggestions of file `src` to those of file `dst`."""
+    names = [r["name"] for r in conn.execute("SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE "
+                                             "ft.file_id = ? ORDER BY ft.added_at, t.name", (src,))]
+    if names:
+        tag_files(conn, [dst], names)
+    if conn.execute("SELECT 1 FROM files WHERE id = ? AND favorite = 1", (src,)).fetchone():
+        set_favorite(conn, [dst], True)
+    for label in dismissed_labels(conn, src):
+        dismiss_label(conn, dst, label)
+
+
 def dismiss_label(conn, file_id: int, label: str) -> None:
     """Hide a tag suggestion: an existing label row gets dismissed = 1; a rule/folder suggestion name is stored as
     a source='rule' row with confidence 0."""
