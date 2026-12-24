@@ -240,9 +240,9 @@ const SAMPLE = [
 ];
 
 const SORT_VALUES = ['relevance', 'newest', 'largest', 'name'];
-/** Added to the library most recently, newest first (the rest was there from the start). */
-const ADDED = ['Pictures/2026/IMG_5102.HEIC', 'Documents/Work/final_FINAL_v3.pptx', 'Pictures/IMG_6610.jpg', 'Desktop/Screenshot 2026-11-28 at 21.40.03.png',
-  'Pictures/2026/IMG_5398.jpg', 'Movies/Screen Recording 2026-12-01 at 10.14.22.mov', 'Pictures/IMG_3377.JPG', 'Documents/Receipts/Receipt-Mercado-Azul-2026-12-01.pdf',
+/** Added to the library most recently, newest first (the rest was there from the start): in the order of the dates shown. */
+const ADDED = ['Documents/Work/final_FINAL_v3.pptx', 'Pictures/IMG_6610.jpg', 'Movies/Screen Recording 2026-12-01 at 10.14.22.mov',
+  'Desktop/Screenshot 2026-11-28 at 21.40.03.png', 'Pictures/IMG_3377.JPG', 'Pictures/2026/IMG_5398.jpg', 'Pictures/2026/IMG_5102.HEIC', 'Documents/Receipts/Receipt-Mercado-Azul-2026-12-01.pdf',
   'Design/Untitled-1.psd', 'Pictures/2026/IMG_5103.HEIC', 'Voice Memos/recording.m4a', 'Desktop/Screen Shot 2025-06-03 at 18.20.01.png'];
 
 const SHELVES = [
@@ -382,6 +382,13 @@ function buildFile(s, id, now, rootName, relToId) {
   let date = Math.round(now - s.ago * DAY);
   const added = ADDED.indexOf(s.rel);
   if (s.ago >= 1) { const d = new Date(date * 1000); d.setHours(8 + ((id * 7) % 13), (id * 17) % 60, (id * 31) % 60, 0); date = Math.floor(d.getTime() / 1000); }
+  // a name that says its day is right: the file is from then
+  const said = /(20\d\d)-(\d\d)-(\d\d)(?: at (\d\d)\.(\d\d)\.(\d\d))?/.exec(name);
+  if (said) {
+    const [y, mo, day, hh = 12, mi = 0, sec = 0] = said.slice(1).map((x) => (x == null ? undefined : Number(x)));
+    const t = Math.floor(new Date(y, mo - 1, day, hh, mi, sec).getTime() / 1000);
+    if (t < now) date = t;
+  }
   const [w, h] = s.dims || [null, null];
   const aspect = w && h ? w / h : (s.kind === 'video' ? 16 / 9 : 4 / 3);
   const text = { content: '', ocr: '', transcript: '' };

@@ -206,7 +206,15 @@ footer a:hover { color: var(--text); }
   .feature.flip .feature-text { order: 0; }
   .band { border-radius: 22px; }
   .promises { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
-  table { min-width: 36rem; }
+  /* the comparison: a block per line, one column a row, nothing to scroll sideways */
+  table, tbody, tr, tbody th, tbody td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody tr { padding: .9rem 0 .8rem; border-bottom: 1px solid var(--line); }
+  tbody tr:first-child { padding-top: 0; }
+  tbody th { padding: 0 0 .35rem; border: 0; font-weight: 600; }
+  tbody td { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); padding: .16rem 0; border: 0; }
+  tbody td::before { content: attr(data-on); color: var(--text-2); }
+  tbody td > * { justify-self: start; }
 }
 @media (max-width: 480px) {
   .hero .cta { flex-wrap: wrap-reverse; }   /* the primary button on top */

@@ -28,7 +28,7 @@
 .sheet-body > * + * { margin-top: var(--s3); }
 .sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--s5); }
 .sheet-footnote { min-width: 0; color: var(--text-2); font-size: var(--fs-meta); }
-.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); margin-left: auto; }
+.sheet-actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); margin-left: auto; }
 .sheet-actions.is-stacked { flex-direction: column; align-items: stretch; width: 100%; }
 .sheet-actions.is-stacked .btn { height: var(--h-control-lg); }
 .sheet-lede { color: var(--text-2); }

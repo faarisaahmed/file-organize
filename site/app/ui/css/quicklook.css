@@ -60,6 +60,7 @@
 .ql-stage :is(.pv-read-text, .pv-code, .pv-tablewrap, .pv-members, .pv-sheetrows) { max-height: none; }
 .ql-stage .pv-read { justify-self: center; }
 .ql-stage .pv-read-text { font-size: var(--fs-headline); }
+.ql-stage .pv-read-text.pv-slides { width: min(720px, 80vw); }
 .ql-stage .pv-cover { max-height: 56vh; }
 .ql-panel[data-kind="code"] .pv-codewell { border-radius: 0; }
 .ql-panel[data-kind="code"] .pv-codehead { position: sticky; top: 0; z-index: 1; background: var(--bg-sunk); }

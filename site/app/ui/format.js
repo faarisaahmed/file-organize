@@ -102,6 +102,14 @@ export function folderLabel(folder, parts = 1) {
   return segs.slice(-Math.max(1, parts)).join('/');
 }
 
+/** The snippet of a Reason or Match, as shown. Two models can give a photo the same label: "receipt receipt" says it once. */
+export function reasonHtml(reason) {
+  const html = String((reason && reason.snippetHtml) || '');
+  if (!reason || reason.kind !== 'label') return html;
+  const bare = (w) => w.replace(/<\/?mark>/g, '').toLowerCase();
+  return html.split(' ').filter((w, i, all) => !i || bare(w) !== bare(all[i - 1])).join(' ');
+}
+
 /** The label next to a snippet: "Looks like: dog" + "dog" says the same word twice, so the snippet keeps it. */
 export function reasonLead(reason) {
   const said = String((reason && reason.snippetHtml) || '').replace(/<[^>]*>/g, '').toLowerCase();

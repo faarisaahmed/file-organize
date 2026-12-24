@@ -1,7 +1,7 @@
 // site/app/ui/thumbfit.js: which grid tiles fit their picture inside (contain) and which fill (cover).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tileFit, plainEdges, isPage, miniMode, miniLines, miniTokens, SAMPLE } from '../../../site/app/ui/thumbfit.js';
+import { tileFit, plainEdges, isPage, miniMode, miniLines, miniTokens, firstSlide, SAMPLE } from '../../../site/app/ui/thumbfit.js';
 
 test('tileFit: documents and text matches contain, screenshots by name contain, other pictures and videos auto', () => {
   assert.equal(tileFit({ kind: 'pdf', name: 'Invoice.pdf' }), 'contain');
@@ -57,6 +57,9 @@ test('isPage and miniMode: documents are pages, code and text files preview as t
   assert.equal(miniMode({ kind: 'text' }), 'doc');
   assert.equal(miniMode({ kind: 'document' }), 'doc');
   for (const kind of ['image', 'video', 'audio', 'archive', 'pdf', 'other']) assert.equal(miniMode({ kind }), null, kind);
+  assert.equal(miniMode({ kind: 'presentation' }), 'slide');
+  assert.equal(firstSlide('# Slide 1\n\n# Slide 2: Plan\nKestrel\nReview\n\n# Slide 3\nx'), 'Kestrel\nReview');
+  assert.equal(firstSlide('Kestrel\nReview'), 'Kestrel\nReview');
   assert.equal(miniMode(null), null);
 });
 

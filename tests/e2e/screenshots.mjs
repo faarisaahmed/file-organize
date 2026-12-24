@@ -186,6 +186,9 @@ async function main(argv) {
         for (const theme of themes) {
           await page.emulateMedia({ colorScheme: theme });
           await page.waitForTimeout(o.settleMs ?? 400);
+          // a <picture> takes another file for the other theme: wait until every picture that loads is drawn
+          await page.evaluate(() => Promise.race([Promise.all([...document.images].filter((im) => im.loading !== 'lazy').map((im) => im.decode().catch(() => {}))),
+            new Promise((r) => setTimeout(r, 4000))])).catch(() => {});
           const rel = shotFile(set.name, n, name, theme);
           const file = path.join(opts.out, rel);
           if (o.selector) await page.locator(o.selector).first().screenshot({ path: file });
