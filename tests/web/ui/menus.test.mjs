@@ -12,7 +12,9 @@ const { escape } = await import('../../../site/app/ui/app.js');
 const { bindRules } = await import('../../../site/app/ui/views/folders/_rules.js');
 const { bindNewFolder, folderMenu } = await import('../../../site/app/ui/views/folders/_menu.js');
 const { folderTree } = await import('../../../site/app/ui/views/folders/_tree.js');
-const { closeMenu, menu } = await import('../../../site/app/ui/views/preview/_common.js');
+const { closeMenu, menu, openFile } = await import('../../../site/app/ui/views/preview/_common.js');
+const { openWith } = await import('../../../site/app/ui/views/preview/_openwith.js');
+const { player } = await import('../../../site/app/ui/views/preview/_media.js');
 
 const page = document.body;
 const $ = (sel) => document.querySelector(sel);
@@ -150,4 +152,37 @@ test('a menu whose button is gone does not fail', () => {
   b.remove();
   item('x').click();
   assert.equal(ran, 1);
+});
+
+test('a file that opens in another app stops playing here; the others go on', async () => {
+  fresh();
+  class Media extends EventTarget { paused = false; currentTime = 1; duration = 9; play() { this.paused = false; } pause() { this.paused = true; } }
+  const [mine, quick, other] = [new Media(), new Media(), new Media()];
+  const api = (id) => ({ h: dom.h, icon: dom.icon, dom, fmt, file: { id } });
+  const raf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    const ctl = [player(api(7), mine), player(api(7), quick), player(api(8), other)];
+    const again = () => { for (const m of [mine, quick, other]) m.play(); };
+    let answer = { opened: true, revealed: false };
+    const engine = { capabilities: { openWithDefaultApp: true }, open: async () => { if (!answer) throw new Error('no'); return answer; }, markOpened: async () => {}, openWith: async () => answer };
+    const ctx = { engine, fmt, store: createStore(), actions: { toast() {} } };
+    const state = () => [mine, quick, other].map((m) => m.paused);
+    await openFile(ctx, 7, { name: 'a.mid' });
+    assert.deepEqual(state(), [true, true, false]);
+    again();
+    await openWith(ctx, [7, 9], 'app');
+    assert.deepEqual(state(), [true, true, false]);
+    // nothing opened: shown in Finder, the dialog cancelled, an error, a download
+    for (const [a, how] of [[{ opened: false, revealed: true }, 'open'], [{ cancelled: true }, 'with'], [null, 'open'], [{ downloaded: true }, 'open']]) {
+      again();
+      answer = a;
+      await (how === 'open' ? openFile(ctx, 7, { name: 'a.mid' }) : openWith(ctx, [7], 'other'));
+      assert.deepEqual(state(), [false, false, false], JSON.stringify(a));
+    }
+    answer = { opened: true };
+    ctl[1].destroy();
+    await openFile(ctx, 7, { name: 'a.mid' });
+    assert.deepEqual(state(), [true, false, false], 'a player that was taken down is forgotten');
+  } finally { globalThis.requestAnimationFrame = raf; }
 });

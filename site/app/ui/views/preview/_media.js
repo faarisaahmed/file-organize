@@ -3,7 +3,7 @@
 // (Chrome plays the QuickTime fixture although canPlayType('video/quicktime') is '').
 
 import { stepper, reveal } from './doc.js';
-import { openFile } from './_common.js';
+import { addPlayer, openFile } from './_common.js';
 
 /** Media starts this many seconds before a match, so the words are heard in context. */
 export const PRE_ROLL = 2;
@@ -230,9 +230,10 @@ export function player(api, media, opts = {}) {
   for (const t of ['play', 'pause', 'ended']) media.addEventListener(t, state);
   for (const t of ['timeupdate', 'seeked', 'durationchange', 'loadedmetadata']) media.addEventListener(t, sync);
   sync();
+  const forget = addPlayer(api.file.id, media);
   return {
     el, sync, toggle,
     setTicks(list) { ticks = (list || []).slice(); ticksFor = -1; sync(); },
-    destroy() { if (raf) cancelAnimationFrame(raf); raf = 0; },
+    destroy() { forget(); if (raf) cancelAnimationFrame(raf); raf = 0; },
   };
 }

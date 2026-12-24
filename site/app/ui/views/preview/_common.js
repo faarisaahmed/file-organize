@@ -428,6 +428,7 @@ export async function openFile(ctx, id, file) {
     toast(ctx, (e && e.message && e.message !== e.code) ? e.message : `Couldn't open ${name}.`);
     return 'failed';
   }
+  if (!(r && (r.downloaded || r.revealed))) pausePlaying([id]);
   if (caps.openWithDefaultApp) {
     Promise.resolve().then(() => engine.markOpened(id)).catch(() => {});
     if (r && r.revealed) { toast(ctx, `Shown in ${FILE_MANAGER}`); return 'revealed'; }
@@ -436,6 +437,18 @@ export async function openFile(ctx, id, file) {
   }
   if (r && r.downloaded) return 'download';
   return r && r.opened ? 'tab' : 'opened';
+}
+
+const players = new Set();             // {id, media} of every player on screen (_media.js player())
+/** Know a player of file `id` while it is there. Returns the function that forgets it. */
+export function addPlayer(id, media) {
+  const p = { id, media };
+  players.add(p);
+  return () => players.delete(p);
+}
+/** Files that open in another app do not go on playing here as well. */
+export function pausePlaying(ids) {
+  for (const p of players) if (ids.includes(p.id) && !p.media.paused) p.media.pause();
 }
 
 /** Shared filetypes.json (groups, typeAliases) — fetched once, same origin. */
