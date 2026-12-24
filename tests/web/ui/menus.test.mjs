@@ -73,6 +73,28 @@ test('Escape closes only the menu of a sheet, and a menu goes with its sheet', a
   } finally { document.removeEventListener('keydown', doc); }
 });
 
+test('rules that could not be saved say so: switch, move and delete', async () => {
+  const no = async () => { throw Object.assign(new Error('The disk is full.'), { code: 'E_IO' }); };
+  const { host, more, status, names } = await rulesSheet({ setSettings: no });
+  const says = (what) => { assert.notEqual(status(), '', what); assert.match(host.querySelector('.sheet-status').className, /is-error/); };
+  const sw = host.querySelector('.rule .switch');
+  sw.checked = false;
+  sw.dispatchEvent(new Event('change'));
+  await tick();
+  says('switch');
+  assert.equal(host.querySelector('.rule .switch').checked, true);
+  more(1).click();
+  item('Move up').click();
+  await tick();
+  says('move');
+  assert.deepEqual(names(), ['First', 'Second']);
+  more(1).click();
+  item('Delete').click();
+  await tick();
+  says('delete');
+  assert.deepEqual(names(), ['First', 'Second']);
+});
+
 test('after a choice in the menu of a folder the focus is on that folder again, also when the tree was drawn again', async () => {
   const host = fresh();
   const store = createStore({ roots: ROOTS });
