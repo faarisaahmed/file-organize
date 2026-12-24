@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addLine, MANY, placeOf, rootIcon, sidebarPlaces, stillHidden } from '../../../site/app/ui/views/folders/_places.js';
+import { folderPath } from '../../../site/app/ui/views/folders/_menu.js';
 
 const HOME = '/Users/u';
 const MAC = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Movies', 'Music'].map((name) => ({ id: name.toLowerCase(), name, path: `${HOME}/${name}` }));
@@ -80,4 +81,12 @@ test('icons: a whole external drive, and a folder on it', () => {
   assert.equal(rootIcon(root(1, '/E:/', { name: 'E:', removable: true, volumeName: 'Backup' }), MAC), 'drive');
   assert.equal(placeOf(root(1, `${HOME}/Movies`), MAC), 'movies');
   assert.equal(placeOf({ name: 'constructor', path: null }, null), null);
+});
+
+test('Copy path of a folder: written the way this computer writes paths', () => {
+  assert.equal(folderPath({ path: '/Users/u/Work' }, 'Letters/2026', false), '/Users/u/Work/Letters/2026');
+  assert.equal(folderPath({ path: '/Users/u/Work' }, '', false), '/Users/u/Work');
+  assert.equal(folderPath({ path: '/C:/Users/u/Work' }, 'Letters/2026', true), 'C:\\Users\\u\\Work\\Letters\\2026');
+  assert.equal(folderPath({ path: '/D:/' }, 'Letters', true), 'D:\\Letters');
+  assert.equal(folderPath({ path: '/UNC/server/share' }, 'x', true), '\\\\server\\share\\x');
 });

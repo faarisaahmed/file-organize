@@ -3,8 +3,11 @@ import { h } from '../../dom.js';
 import { menu, copyText } from '../preview/_common.js';
 import { controller } from '../preview/_search.js';
 import { errorText, popoverFrame, put, pushToast, quiet, showLayer } from '../toasts.js';
-import { FILE_MANAGER } from '../../words.js';
+import { FILE_MANAGER, WINDOWS_PROGRAM, shownPath } from '../../words.js';
 import { lastOf } from './_model.js';
+
+/** The path of a folder inside an added folder, as this computer writes it (Copy path). */
+export const folderPath = (root, rel, windows = WINDOWS_PROGRAM) => shownPath(rel ? `${root.path.replace(/\/$/, '')}/${rel}` : root.path, windows);
 
 /** Open a folder and say so when it cannot be shown. */
 export function openPlace(ctx, place, opts) {
@@ -51,7 +54,7 @@ export function folderMenu(ctx, place, anchor, { here = false, modes = false, al
     { label: 'Check for changes', icon: 'undo', hidden: !top || root.state === 'scanning' || root.kind === 'snapshot', run: () => Promise.resolve(engine.rescan(place.rootId)).catch((e) => { if (!quiet(e)) pushToast(store, errorText(e)); }) },
     { label: 'What is skipped…', icon: 'filter', hidden: !top || typeof engine.rootSkipSummary !== 'function', run: () => actions.openSheet('skips', { rootId: place.rootId }) },
     { label: 'Folder settings…', icon: 'gear', hidden: !top, run: () => actions.openSheet('settings', { section: 'sources' }) },
-    { label: 'Copy path', icon: 'copy', hidden: !caps.revealInFileManager || !root.path, run: async () => { if (await copyText(place.rel ? `${root.path}/${place.rel}` : root.path)) pushToast(store, 'Path copied'); } },
+    { label: 'Copy path', icon: 'copy', hidden: !caps.revealInFileManager || !root.path, run: async () => { if (await copyText(folderPath(root, place.rel))) pushToast(store, 'Path copied'); } },
     { label: 'Leave this folder out…', icon: 'x', hidden: top, run: () => skipFolder(ctx, place) },
     ...(side ? ['sep', side] : []),
   ], { label: `Folder ${place.name}`, alignRight });
