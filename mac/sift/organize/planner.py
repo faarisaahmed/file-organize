@@ -670,8 +670,8 @@ class Planner:
                 assigned[folder] = taken
             taken = set(assigned[folder])
             o.case_only = same_folder and keyf(src_name) == keyf(want)
-            if same_folder:
-                taken.discard(keyf(src_name))       # the file's own name (and its index row) is not a conflict
+            if o.case_only:
+                taken.discard(keyf(src_name))       # only then is the file's own name (and its index row) no conflict
             name = fsops.resolve_conflict(want, taken, keyf)
             if keyf(name) != keyf(want):
                 o.case_only = False

@@ -7,7 +7,7 @@ import unicodedata
 import pytest
 
 from engine_helper import WINDOWS
-from org_helpers import Env
+from org_helpers import Env, listing
 from sift.words import say
 from sift.errors import SiftError
 from sift.organize import fsops, planner
@@ -43,6 +43,16 @@ def test_conflicts_inside_one_plan_get_increasing_suffixes(env):
     names = [os.path.basename(i["dst"]) for i in p["items"]]
     assert names == ["report (2).pdf", "report (3).pdf", "report (4).pdf"]
     assert all(i["status"] == "renamed" for i in p["items"])
+
+
+def test_rename_onto_a_taken_name_previews_the_name_it_gets(env):
+    """The file's own name is not free: "report (2).pdf" -> "report.pdf" (taken) is "(3)", never its own old name."""
+    env.add("report.pdf", "A")
+    b = env.add("report (2).pdf", "B")
+    p, batch = env.run({"op": "rename", "items": [{"id": b, "newName": "report.pdf"}]})
+    assert (p["items"][0]["status"], os.path.basename(p["items"][0]["dst"])) == ("renamed", "report (3).pdf")
+    assert batch["state"] == "done" and listing(env.root) == ["report (3).pdf", "report.pdf"]
+    assert env.row(b)["name"] == "report (3).pdf"
 
 
 def test_index_names_count_as_taken(env):
