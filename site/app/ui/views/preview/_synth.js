@@ -24,16 +24,16 @@ const VOICES = [
   V('sine', 'sine', 4, 0.22, 0.002, 0.8, 0, 0.5, 12, 0.95),               // glockenspiel, vibraphone ...
   V('sine', 'sine', 2, 0.5, 0.012, 0.1, 0.9, 0.08, 12, 0.6),              // organ
   V('sawtooth', 'triangle', 1, 0.6, 0.004, 0.7, 0, 0.15, 4, 0.55),        // guitar
-  V('triangle', 'sawtooth', 1, 0.2, 0.006, 0.6, 0.35, 0.1, 5, 1.1),       // bass
+  V('triangle', 'sawtooth', 1, 0.2, 0.006, 0.6, 0.35, 0.1, 5, 0.95),      // bass
   V('sawtooth', 'sawtooth', 1.004, 0.8, 0.07, 0.3, 0.8, 0.25, 4, 0.34),   // solo strings
   V('sawtooth', 'triangle', 0.997, 0.9, 0.11, 0.4, 0.85, 0.4, 3, 0.36),   // ensemble, choir
   V('sawtooth', 'square', 1, 0.3, 0.03, 0.2, 0.75, 0.12, 5, 0.38),        // brass
   V('square', 'triangle', 1, 0.8, 0.03, 0.2, 0.8, 0.1, 4, 0.34),          // reed
-  V('sine', 'triangle', 1, 0.3, 0.05, 0.2, 0.9, 0.12, 6, 0.75),           // flute, pipe
+  V('sine', 'triangle', 1, 0.3, 0.05, 0.2, 0.9, 0.12, 6, 0.5),            // flute, pipe
   V('square', 'sawtooth', 1.003, 0.5, 0.01, 0.2, 0.7, 0.1, 5, 0.28),      // lead
   V('triangle', 'sawtooth', 1.005, 0.35, 0.25, 0.5, 0.85, 0.7, 3, 0.5),   // pad
   V('sine', 'triangle', 1.5, 0.3, 0.1, 0.8, 0.5, 0.6, 5, 0.5),            // effects
-  V('sawtooth', 'triangle', 2, 0.4, 0.003, 0.5, 0, 0.12, 5, 0.5),         // sitar, banjo, koto
+  V('sawtooth', 'triangle', 2, 0.4, 0.003, 0.5, 0, 0.12, 5, 0.95),        // sitar, banjo, koto
   V('sine', 'triangle', 1.5, 0.3, 0.002, 0.3, 0, 0.12, 8, 0.9),           // steel drums, woodblock
   V('sine', 'sine', 1.01, 0.5, 0.05, 0.6, 0.3, 0.3, 3, 0.35),             // sound effects
 ];
