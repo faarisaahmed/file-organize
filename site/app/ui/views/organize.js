@@ -10,7 +10,7 @@ import { put, bind, sheetFrame, showLayer, bindSheet, fx, plural, pushToast, err
 import { controller } from './preview/_search.js';
 import { folderPicker } from './folders/_pick.js';
 import { dirOf, matchWords, placeWords } from './folders/_model.js';
-import { kindTile } from '../kinds.js';
+import { fileOfName, kindTile } from '../kinds.js';
 import { BIN, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+Z', scope: 'global', label: 'Undo last organize' }];
@@ -205,7 +205,7 @@ function itemRow(h, icon, item, plan, caps, hit, ruleName) {
   const trashy = item.kind === 'trash' || plan.op === 'trash' || plan.op === 'dedupe';
   const to = trashy ? trashWord(caps) : item.displayDst && shownPath(item.displayDst);
   return h('li', { class: ['plan-row', item.status === 'skip' && 'is-skip', item.status === 'renamed' && 'is-renamed'], 'data-seq': String(item.seq) },
-    kindTile(hit, 28),
+    kindTile(hit || fileOfName(item.src), 28),
     h('div', { class: 'plan-text' },
       h('bdi', { class: 'plan-src', title: shownPath(item.src) }, shownPath(item.displaySrc || item.src)),
       to && item.status !== 'skip' ? h('span', { class: ['plan-dst', trashy && 'is-trash'] }, icon(trashy ? 'trash' : 'arrow-right'), h('span', { class: 'sr-only' }, 'to '), h('bdi', null, to)) : null,
@@ -413,7 +413,7 @@ export function mount(ctx) {
       e.input.addEventListener('blur', () => { e.name = e.input.value; if (edited(e)) dirty(); });
       e.input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); e.name = e.input.value; dirty(true); } });
       e.el = h('li', { class: 'plan-row is-edit', 'data-seq': String(e.item.seq) },
-        e.cb, kindTile(hits.get(e.item.id) || null, 28),
+        e.cb, kindTile(hits.get(e.item.id) || fileOfName(e.item.src), 28),
         h('div', { class: 'plan-names' },
           h('bdi', { class: 'plan-old', title: shownPath(e.item.src) }, old),
           h('span', { class: 'plan-new' }, dom.icon('arrow-right'), e.input), e.meta));

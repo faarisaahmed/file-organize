@@ -275,7 +275,7 @@ export function mount(ctx) {
       setText(heading, m === 'indexing' ? (paused ? 'Paused' : `Sift is reading ${name}`) : m === 'done' ? 'All set' : 'Try searching');
       setText(lede, m === 'indexing' ? (modelsMoving(store.get('models')) ? 'You can search already. Helpers are downloading in the background.' : 'You can search already. More turns up as it reads.')
         : m === 'done' ? (examples ? 'Everything here is searchable. Try one of these, from your own files.' : 'Everything here is searchable. Type a word you remember from a file.')
-          : 'Examples from your own files');
+          : engine.info && engine.info.demo ? 'Examples from the sample files' : 'Examples from your own files');
       stats.hidden = m === 'try';
       bars.hidden = hint.hidden = m !== 'indexing';
       close.hidden = m === 'indexing';

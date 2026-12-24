@@ -111,6 +111,9 @@ body[data-sidebar="hidden"] .tb-brand { display: inline-flex; }
 .tb .tb-more { display: none; }               /* the kit's .icon-btn comes later in the cascade */
 @media (max-width: 999px) {
   .tb-status { max-width: 180px; }
+  /* nothing to do: the lock alone says it (its label and title keep the words) */
+  .tb-status.private { width: var(--h-control); padding: 0; justify-content: center; }
+  .tb-status.private .tb-status-text { display: none; }
 }
 @media (max-width: 759px) {
   .tb { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); }

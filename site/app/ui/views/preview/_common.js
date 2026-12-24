@@ -17,7 +17,7 @@ export const KIND_ICON = Object.freeze({
 
 /** Reason.kind → glyph for the reason line. */
 export const REASON_ICON = Object.freeze({
-  filename: 'search', title: 'text', tag: 'tag', label: 'photo', folder: 'folder', code: 'code', page: 'pdf',
+  filename: 'search', title: 'title', tag: 'tag', label: 'photo', folder: 'folder', code: 'code', page: 'pdf',
   text: 'doc', meta: 'filter', photo_text: 'text', screenshot_text: 'text', scan_page: 'pdf', video_text: 'video',
   speech: 'waveform', meaning: 'sparkle', looks: 'eye',
 });

@@ -86,10 +86,16 @@ test('.mov: the video element is mounted whatever canPlayType says, and gives wa
   const video = page.locator('#view-preview video.pv-player');
   await expect(video).toHaveCount(1);
   await expect(page.locator('#view-preview .pv-cantplay')).toHaveCount(0);
-  // cued two seconds before the match (on screen at 0:12, or said at 0:02)
+  // a match on screen: the film stands at it, so the words are in the picture; one that is said: two seconds before
   await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThan(0);
-  const first = await page.evaluate(async () => (await __siftFake.matches(11, 'staging'))[0].t);
-  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeCloseTo(Math.max(0, first - 2), 0);
+  const cue = await page.evaluate(async () => {
+    const { cueTime } = await import(new URL('ui/views/preview/video.js', document.baseURI).href);
+    const t = (await __siftFake.matches(11, 'staging'))[0].t;
+    const seen = ((await __siftFake.getText(11, { col: 'ocr', q: 'staging' })).segments || []).some((s) => Math.abs(s.t - t) < 0.5);
+    return { t, seen, cue: cueTime(t, seen ? [{ kind: 'ocr', hit: true, t }] : []) };
+  });
+  expect(cue.cue).toBe(cue.seen ? cue.t : Math.max(0, cue.t - 2));
+  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeCloseTo(cue.cue, 0);
   // Sift's own player, not the browser's: ticks at the matches, sound, a click on the picture plays and pauses
   expect(await video.evaluate((v) => v.controls)).toBe(false);
   const bar = page.locator('#view-preview .pv-video .pv-ctl');

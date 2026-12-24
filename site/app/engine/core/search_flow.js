@@ -663,9 +663,9 @@ function fuseLists(db, cq, ex, lists, sh) {
 }
 
 /** A closest match holds only some of the words: for a photo that also looks like the whole query, that says more than
- * a stray word in its text. A word in its name, title, tags or labels stays the reason. */
+ * a stray word in its text or one of its labels. A word in its name, title or tags stays the reason. */
 function looksInstead(h, lists, fz) {
-  return fz.closest && lists.some(([kind]) => kind === 'looks') && (!h.reason || TEXT_COLS.includes(h.reason.col));
+  return fz.closest && lists.some(([kind]) => kind === 'looks') && (!h.reason || h.reason.kind === 'label' || TEXT_COLS.includes(h.reason.col));
 }
 
 function applyExtraReasons(db, hits, fz, cq, q, sh) {
@@ -839,11 +839,13 @@ export function runFacets(db, q, now, shared, opts = null) {
 
 // --------------------------------------------------------------------------- home
 function exampleWords(text) {
-  const words = pySplit(cps(text || '').slice(0, 2000).join(''));
-  for (let k = 0; k + 1 < words.length; k++) {
-    const a = words[k], b = words[k + 1];
-    if (ALPHA.test(a) && ALPHA.test(b) && cps(a).length >= 4 && cps(b).length >= 4 &&
-        !STOPWORDS.has(casefold(a)) && !STOPWORDS.has(casefold(b))) return `${a} ${b}`;
+  for (const line of cps(text || '').slice(0, 2000).join('').split('\n')) {      // two words of one line: across lines they make no phrase
+    const words = pySplit(line);
+    for (let k = 0; k + 1 < words.length; k++) {
+      const a = words[k], b = words[k + 1];
+      if (ALPHA.test(a) && ALPHA.test(b) && cps(a).length >= 4 && cps(b).length >= 4 &&
+          !STOPWORDS.has(casefold(a)) && !STOPWORDS.has(casefold(b))) return `${a} ${b}`;
+    }
   }
   return null;
 }

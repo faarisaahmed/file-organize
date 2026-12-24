@@ -639,9 +639,9 @@ def _fuse_lists(db: Any, cq: Any, ex: dict, lists: list, sh: dict) -> Optional[d
 
 def _looks_instead(h: dict, lists: list, fz: dict) -> bool:
     """A closest match holds only some of the words: for a photo that also looks like the whole query, that says more
-    than a stray word in its text. A word in its name, title, tags or labels stays the reason."""
+    than a stray word in its text or one of its labels. A word in its name, title or tags stays the reason."""
     return (fz["closest"] and any(kind == "looks" for kind, _ in lists)
-            and (not h["reason"] or h["reason"].get("col") in TEXT_COLS))
+            and (not h["reason"] or h["reason"]["kind"] == "label" or h["reason"].get("col") in TEXT_COLS))
 
 
 def _apply_extra_reasons(db: Any, hits: list[dict], fz: dict, cq: Any, q: str, sh: dict) -> None:
@@ -812,11 +812,12 @@ def run_facets(db: Any, q: str, now: float, shared: Optional[dict] = None, opts:
 
 
 def _example_words(text: str) -> Optional[str]:
-    words = (text or "")[:2000].split()
-    for a, b in zip(words, words[1:]):
-        if (_ALPHA.match(a) and _ALPHA.match(b) and len(a) >= 4 and len(b) >= 4
-                and a.casefold() not in STOPWORDS and b.casefold() not in STOPWORDS):
-            return f"{a} {b}"
+    for line in (text or "")[:2000].split("\n"):      # two words of one line: across lines they make no phrase
+        words = line.split()
+        for a, b in zip(words, words[1:]):
+            if (_ALPHA.match(a) and _ALPHA.match(b) and len(a) >= 4 and len(b) >= 4
+                    and a.casefold() not in STOPWORDS and b.casefold() not in STOPWORDS):
+                return f"{a} {b}"
     return None
 
 
