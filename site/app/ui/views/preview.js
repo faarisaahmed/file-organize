@@ -12,6 +12,7 @@
 import { controller } from './preview/_search.js';
 import { kindIcon, titleOf, menu, copyText, toast, act, openFile, isNarrow, constants } from './preview/_common.js';
 import { moduleFor, loadModule, wordRanges, hasAnyText, openLabel, queryOf, whyMatches, whyItem, factPairs } from './preview/_inspector.js';
+import { openWith, openWithKind, openWithMenu } from './preview/_openwith.js';
 import { kindTile } from '../kinds.js';
 import { applyCapabilities } from '../../engine/contract.js';
 import { hitNeeds } from '../waiting.js';
@@ -144,6 +145,12 @@ export function mount(ctx) {
   function header(f) {
     const o = openLabel(f, caps);
     const open = h('button', { type: 'button', class: 'btn sm primary pv-open', title: o.title, onclick: () => doOpen() }, o.label);
+    let split = open;
+    if (openWithKind(caps) === 'list') {
+      const arrow = h('button', { type: 'button', class: 'btn sm primary pv-openwith', 'aria-label': 'Open with another app', title: 'Open with…', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('chevron-down'));
+      arrow.addEventListener('click', () => openWithMenu(ctx, arrow, [f.id]));
+      split = h('span', { class: 'pv-split' }, open, arrow);
+    }
     const star = h('button', { type: 'button', class: 'icon-btn pv-star', title: 'Star (S)' }, icon('star'));
     star.addEventListener('click', () => mutate(() => engine.setFavorite([f.id], !file.favorite)));
     const more = h('button', { type: 'button', class: 'icon-btn pv-more', 'aria-label': 'More actions', title: 'More actions', 'aria-haspopup': 'menu' }, icon('more'));
@@ -153,7 +160,7 @@ export function mount(ctx) {
     return h('div', { class: 'pv-head' },
       h('span', { class: 'pv-kicon', 'aria-hidden': 'true' }, kindTile(f, 28)),
       h('h2', { class: 'pv-title', id: 'pv-title', title: f.name }, titleOf(f)),
-      h('div', { class: 'pv-headtools' }, open,
+      h('div', { class: 'pv-headtools' }, split,
         h('button', { type: 'button', class: 'icon-btn pv-reveal', 'data-cap': 'revealInFileManager', hidden: !caps.revealInFileManager, 'aria-label': `Reveal in ${FILE_MANAGER}`, title: `Reveal in ${FILE_MANAGER}`,
           onclick: () => Promise.resolve(engine.reveal(f.id)).catch((e) => toast(ctx, `Couldn't show it: ${fmt.errorLabel(e.code)}`)) }, icon('reveal')),
         star, more, close));
@@ -164,6 +171,7 @@ export function mount(ctx) {
     const hasQ = Boolean(String(store.get('q') || '').trim());
     return [
       { label: quickLookName(caps), icon: 'eye', key: 'Space', run: () => quickLook(f.id) },
+      { label: 'Open with…', icon: 'open', run: () => openWith(ctx, [f.id], 'other'), hidden: openWithKind(caps) !== 'dialog' },
       { label: 'Rename…', run: () => act(ctx, 'rename', [f.id], anchor), hidden: !caps.renameFiles },
       { label: 'Move…', icon: 'folder', run: () => act(ctx, 'move', [f.id]), hidden: !caps.moveFiles },
       { label: 'Show all text', icon: 'text', run: () => showAllText(), hidden: !hasAnyText(f) },

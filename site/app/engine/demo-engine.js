@@ -21,7 +21,8 @@ import { parsePeriod, bucket as dateBucket } from './core/dates.js';
 const DAY = 86400;
 const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
   'capabilities'];
-const DEMO_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook', 'emptySiftTrash'];
+const DEMO_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook', 'emptySiftTrash', 'openWithApps', 'appIcons', 'openWith', 'openWithRules',
+  'forgetOpenWith'];
 
 const GROUPS = {
   image: 'photos', video: 'videos', audio: 'audio', pdf: 'documents', document: 'documents', spreadsheet: 'documents',
@@ -966,7 +967,7 @@ export class DemoEngine {
     return {
       fileInput: true, directoryPicker: true, nativeFolderDialog: false, persistentFolderAccess: true, watchFolders: true,
       snapshotRoots: false, organize: true, renameFiles: true, moveFiles: true, systemTrash: false, siftTrash: true,
-      revealInFileManager: false, openWithDefaultApp: false, quickLook: false, ocrImages: true, imageLabels: true, videoText: true,
+      revealInFileManager: false, openWithDefaultApp: false, openWith: false, openWithList: false, quickLook: false, ocrImages: true, imageLabels: true, videoText: true,
       transcribeAudio: true, pdfPageRender: true, frameExtraction: true, threads: false, webgpu: false, offline: false,
       serviceWorker: false, jobsSurviveReload: true, privacyNetLog: false, exportIndex: false, autoBackupFile: false,
       semanticSearch: this.state.settings['search.meaning'] !== false, imageSearch: true,
@@ -1543,6 +1544,11 @@ export class DemoEngine {
   async open(id) { await this._enter('open'); this._get(id); this._previewOnly('Opening sample files'); return { opened: false, revealed: false }; }
   async reveal() { await this._enter('reveal'); }
   async quickLook() { await this._enter('quickLook'); }
+  async openWithApps() { await this._enter('openWithApps'); }
+  async appIcons() { await this._enter('appIcons'); }
+  async openWith() { await this._enter('openWith'); }
+  async openWithRules() { await this._enter('openWithRules'); }
+  async forgetOpenWith() { await this._enter('forgetOpenWith'); }
   async markOpened(id) { await this._enter('markOpened'); this._get(id).lastOpened = Math.floor(Date.now() / 1000); }
   async prioritize() { await this._enter('prioritize'); }
   async retry() { await this._enter('retry'); return { requeued: 0 }; }
