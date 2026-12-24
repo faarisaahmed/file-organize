@@ -9,7 +9,8 @@ export const ICON_NAMES = Object.freeze(['search', 'filter', 'sliders', 'home', 
   'waveform', 'wave', 'doc', 'pdf', 'code', 'archive', 'email', 'sheet', 'slides', 'star', 'star-fill', 'tag', 'folder',
   'folder-plus', 'stack', 'bookmark', 'sparkle', 'eye', 'text', 'title', 'pencil', 'volume', 'volume-off', 'fullscreen', 'trash', 'reveal', 'open', 'copy', 'undo', 'lock',
   'gear', 'sidebar', 'plus', 'x', 'check', 'chevron-left', 'chevron-right', 'chevron-down', 'chevron-up', 'more',
-  'list', 'grid', 'play', 'pause', 'warning', 'offline', 'info', 'download', 'arrow-right']);
+  'list', 'grid', 'play', 'pause', 'warning', 'offline', 'info', 'download', 'arrow-right',
+  'desktop', 'documents', 'downloads', 'pictures', 'movies', 'music', 'drive']);
 
 /**
  * h('button', {class:'btn', onclick: fn, 'aria-label': 'Close', dataset:{id:3}, style:{width:'20px'}}, 'text', child)

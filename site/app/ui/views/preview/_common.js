@@ -357,13 +357,14 @@ export function menu(anchor, items, opts = {}) {
   el.style.setProperty('--origin', opts.alignRight ? 'top right' : 'top left');
   document.body.appendChild(el);
   place(el, anchor.getBoundingClientRect(), opts);
-  anchor.setAttribute('aria-expanded', 'true');
+  const says = anchor.getAttribute('role') !== 'treeitem';          // a folder of a tree says there whether it is open
+  if (says) anchor.setAttribute('aria-expanded', 'true');
   const m = {
     el, anchor,
     close() {
       document.removeEventListener('mousedown', onDoc, true);
       el.remove();
-      anchor.setAttribute('aria-expanded', 'false');
+      if (says) anchor.setAttribute('aria-expanded', 'false');
     },
   };
   openMenu = m;

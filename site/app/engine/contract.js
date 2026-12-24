@@ -317,11 +317,15 @@ export const SETTINGS_KEYS = Object.freeze([
   'queue.paused', 'queue.pausedUntil', 'history.keepDays', 'backup.autoExport', 'log.level',
   // v2 (docs/V2-PLAN.md §7.1)
   'search.recent', 'search.rememberRecent', 'search.meaning', 'saved.seenAt', 'ui.sidebar', 'ui.sidebarCollapsed',
-  'organize.rules',
+  'ui.sidebarHidden', 'organize.rules',
 ]);
 
 /** Settings never written into exportUserData documents (local history; rules that name folders by this device's ids). */
-export const NEVER_EXPORT_SETTINGS = Object.freeze(['search.recent', 'saved.seenAt', 'organize.rules']);
+export const NEVER_EXPORT_SETTINGS = Object.freeze(['search.recent', 'saved.seenAt', 'ui.sidebarHidden', 'organize.rules']);
+
+/** engineInfo() on the Mac app and the Windows program also has `places`: [{id, name, path}], the user's standard folders (Desktop,
+ *  Documents, Downloads, Pictures, Movies or Videos, Music) in this order. The engine works the paths out without opening one; they
+ *  may not be added, and need not exist. reveal() takes a file id, or {rootId, rel} for an added folder or one inside it. */
 
 /** An empty QueueStatus (before the first status()). */
 export function emptyQueueStatus() {

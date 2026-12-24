@@ -1659,7 +1659,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 
 | Method | Kind | Args | Returns | Notes / capability |
 |---|---|---|---|---|
-| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}}` | cached as `engine.info`; `limits.maxFiles` is `null` on the Mac (no cap) |
+| `engineInfo()` | rpc | | `{engine:'mac'|'web', version, commit, capabilities, limits:{maxFiles, rankCap}, places?}` | cached as `engine.info`; `places` (Mac and Windows program): `[{id, name, path}]` of Desktop, Documents, Downloads, Pictures, Movies or Videos, Music, worked out without opening them; `limits.maxFiles` is `null` on the Mac (no cap) |
 | `status()` | rpc | | `{queue:QueueStatus, roots:Root[], models:ModelState[], notices:Notice[], settings:object, storage?:{persisted, usage, quota}}` | |
 | `pickFolders()` | rpc | | `RootSource[]` (`[]` if cancelled) | must be called inside a click (browser user activation; WebEngine runs the picker in the page). Mac: native multi-select dialog |
 | `droppedPaths()` | rpc | | `RootSource[]` | Mac only: after a drop on the window the page calls it with no args; the server reads pywebview's `_dnd_state` (§9.6) |
@@ -1686,7 +1686,7 @@ sets `engine.info = await engineInfo()` and `engine.capabilities = engine.info.c
 | `appIcons(appIds)` | rpc | ids of a list | `{[id]: string|null}` | `openWithList`; `data:` addresses. Apart from the list because the first icon of an app is slow |
 | `openWith(ids, appId, opts?)` | rpc | an id of a list made for these files, or `'other'` = the system's dialog; `{always?:boolean}` | `{opened, skipped, cancelled, app, remembered}` | `openWith`. Rules in §9.7. Windows: `'other'` and one file only |
 | `openWithRules()` / `forgetOpenWith(ext)` | rpc | | `{ext, app, missing, icon}[]` / `void` | the choices for a type (Settings › Opening) |
-| `reveal(id)` | rpc | | `void` | `revealInFileManager` |
+| `reveal(id)` | rpc | `id`: a file, or `{rootId, rel}` for a folder (an added folder or one inside it) | `void` | `revealInFileManager` |
 | `quickLook(id)` | rpc | | `void` | `quickLook` |
 | `markOpened(id)` | rpc | | `void` | sets `last_opened` |
 | `prioritize(ids, opts?)` | rpc | `{include?:string[]}` | `void` | P0 for all pending stages of these files; `include` (e.g. `['video']`) also enqueues those stages at P0 ignoring duration limits (§7.1); the task args this writes are Mac `{forced:true}`, browser `{force:true}` (stages accept both, §6.7) |
@@ -2180,7 +2180,7 @@ them for `marks` and segments. Vectors include astral characters (emoji, CJK ext
 #### 6.10.2 Settings keys (`DEFAULTS`; same keys both engines; unknown keys rejected)
 
 > **v2.** New keys: `search.recent` (at most 20, `[]`), `search.rememberRecent` (true), `search.meaning` (true), `saved.seenAt`
-> (`{}`), `ui.sidebar` (`auto`, `shown`, `hidden`), `ui.sidebarCollapsed` (`[]`). `ui.sort` takes the four `SORT_VALUES`.
+> (`{}`), `ui.sidebar` (`auto`, `shown`, `hidden`), `ui.sidebarCollapsed` (`[]`), `ui.sidebarHidden` (`[]`: folders taken out of the sidebar, never exported). `ui.sort` takes the four `SORT_VALUES`.
 > `search.recent` and `saved.seenAt` are never exported.
 
 | Key | Default | Engines |

@@ -62,7 +62,7 @@ test('sidebar: sections, counts from Home, and no counts when the engine has non
   for (const k of ['home', 'recents', 'type:photos', 'type:videos', 'type:audio', 'type:documents', 'type:code', 'is:favorite']) {
     await expect(row(page, k)).toBeVisible();
   }
-  await expect(nav.locator('.sb-label')).toHaveText(['Library', 'Folders', 'Collections', 'Tags', 'Saved searches']);
+  await expect(nav.locator('.sb-label')).toHaveText(['Folders', 'Library', 'Collections', 'Tags', 'Saved searches']);
   // v1 Home: no kinds → library rows without counts; automatic collection from the shelves; tags from listTags()
   await expect(row(page, 'type:photos').locator('.sb-count')).toHaveCount(0);
   await expect(row(page, 'is:screenshot')).toContainText('Screenshots');
@@ -361,7 +361,7 @@ test('sidebar material: translucent with backdrop blur where supported; app mark
   expect(alpha).toBeLessThan(1);
   await expect(page.locator('#view-sidebar .sb-mark')).toHaveJSProperty('complete', true);
   expect(await page.locator('#view-sidebar .sb-mark').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.querySelectorAll('.icon-sprite symbol').length)).toBe(57);
+  expect(await page.evaluate(() => document.querySelectorAll('.icon-sprite symbol').length)).toBe(64);
   expect(await page.evaluate(() => Boolean(document.querySelector('.icon-sprite #i-gear')) && Boolean(document.querySelector('.icon-sprite #i-sidebar')))).toBe(true);
   expect(app.requests.external()).toEqual([]);
   expect(app.errors).toEqual([]);

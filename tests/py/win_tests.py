@@ -22,6 +22,7 @@ APPLE = "Apple's text reader"
 TOOL = "a macOS command line tool"
 MAC_ONLY = {
     "test_api_privacy.py::test_export_index": MODE,
+    "test_api_privacy.py::test_places_are_told_without_opening_them": "the question macOS asks before a folder is opened; tests/win tests the Windows part",
     "test_api_userdata.py::test_export_save_writes_to_downloads": MODE,
     "test_api_userdata.py::test_snapshot_after_tag_change_is_debounced": MODE,
     "test_migrate.py::test_db_files_are_private": MODE,

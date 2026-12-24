@@ -478,6 +478,8 @@ clearing the text, Tab moves focus out.
   ↑/↓ in grid) move through results; Esc or Space closes.
 
 #### 3.5.10 Sidebar (W1-SHELL, `views/sidebar.js`)
+(Later: **Folders**, with the standard places, stands directly under Home and Recents, and Collections shows four rows and
+"Show all": `docs/progress/V2-PLACES.md`.)
 - Header 52 px: app mark 20 px + "Sift" 15/600 + `sidebar` icon button. Sections with `.side-label` headers
   (click to collapse; state in `ui.sidebarCollapsed`): (no label) Home, Recents · **Library** Photos, Videos,
   Audio, Documents, Code (disclosure: languages with counts) · **Collections** Starred + automatic collections that

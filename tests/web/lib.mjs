@@ -28,6 +28,8 @@
 //   fail: {method: code | {code, message, details}}   that method rejects
 //   openApps: {ext: {app, missing?}}   the app kept for a type; noDialogs / cancelDialog: true   the system's app dialog
 //   caps: {flag: bool}     capability overrides; queue/notices/models/settings: replace those parts of status()
+//   places: true|'windows' the standard folders are told as by the Mac app or the Windows program (engineInfo().places)
+//   added: ['Documents', …]  (mac) these folders of /Users/u are added instead of /Users/u itself; other files are left out
 //   downloadMs: n          duration of a simulated model download (default 600)
 // Instrumentation: engine.calls [{method, args}], engine.emit(type, data), engine.state (mutable data).
 
@@ -170,7 +172,7 @@ const DEFAULT_SETTINGS = {
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': false,
   'home.examplesDismissed': false, 'reading.ocrLanguages': ['en-US'], 'reading.pauseOnBattery': false,
   'reading.videoTextAuto': true, 'privacy.sensitiveDefaults': true, 'helpers.cardDismissed': false,
-  'organize.rules': [], 'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
+  'ui.sidebarCollapsed': [], 'ui.sidebarHidden': [], 'organize.rules': [], 'queue.paused': false, 'queue.pausedUntil': null, 'history.keepDays': 90, 'backup.autoExport': false, 'log.level': 'info',
 };
 const SETTING_CHECKS = {
   'ui.sort': (v) => ['relevance', 'newest', 'largest', 'name'].includes(v), 'history.keepDays': (v) => Number.isInteger(v) && v >= 1 && v <= 3650,
@@ -266,6 +268,15 @@ export class FakeEngine {
     const src = o.empty ? [] : clone(o.files || FAKE_FILES);
     const files = src.map((f) => this._file(f, rootPath, rootName, o.now));
     if (roots[0]) roots[0].fileCount = files.length;
+    if (roots[0] && o.added) {
+      const all = files.splice(0);
+      roots.splice(0, 1, ...o.added.map((rel, i) => ({ ...roots[0], id: i + 1, name: rel.split('/').pop(), path: `${rootPath}/${rel}` })));
+      for (const r of roots) {
+        const mine = all.filter((f) => f.path.startsWith(`${r.path}/`)).map((f) => ({ ...f, rootId: r.id, relPath: f.path.slice(r.path.length + 1) }));
+        r.fileCount = mine.length;
+        files.push(...mine);
+      }
+    }
     const tagNames = [...new Set(files.flatMap((f) => f.tags))];
     return {
       roots, files,
@@ -369,7 +380,10 @@ export class FakeEngine {
 
   async engineInfo() {
     await this._enter('engineInfo', []);
-    return { engine: this.kind, version: '0.1.0', commit: 'fake', capabilities: this._caps(),
+    const win = this.opts.places === 'windows';
+    const names = ['Desktop', 'Documents', 'Downloads', 'Pictures', win ? 'Videos' : 'Movies', 'Music'];
+    return { engine: this.kind, version: '0.1.0', commit: 'fake', capabilities: this._caps(), ...(win ? { platform: 'windows' } : {}),
+      ...(this.opts.places ? { places: names.map((name) => ({ id: name.toLowerCase(), name, path: `/Users/u/${name}` })) } : {}),
       limits: { maxFiles: this.kind === 'mac' ? null : 200000, rankCap: this.opts.rankCap } };
   }
 
@@ -876,7 +890,7 @@ export class FakeEngine {
     f.lastOpened = this.opts.now;
     return { opened: tab, revealed: false, downloaded: !tab };
   }
-  async reveal(id) { await this._enter('reveal', [id]); this._get(id); }
+  async reveal(id) { await this._enter('reveal', [id]); if (id && typeof id === 'object') this._root(id.rootId); else this._get(id); }
   async quickLook(id) { await this._enter('quickLook', [id]); this._get(id); }
   /** Open with (docs/SPEC.md §9.7): apps per kind of file; the ids are good for the files of the call only, as on the Mac. */
   async openWithApps(ids) {
