@@ -60,7 +60,7 @@
 .sb-tree .ft-row.is-off, .sb-tree .ft-row.is-off .ft-icon { color: var(--text-3); }
 .sb-tree .ft-row.is-group, .sb-tree .ft-row.is-group .ft-icon { color: var(--text-2); }
 .popover.add-place { width: min(300px, calc(100vw - 16px)); }
-.add-place .pop-note { color: var(--text-2); }
+.add-place .pop-note { color: var(--text-2); text-wrap: balance; }
 
 /* rows with a ⋯ button (tags, saved searches) and the Code disclosure */
 .sb-item { position: relative; }
