@@ -195,3 +195,13 @@ def test_recover_leave_and_errors(env):
     assert ei.value.code == "E_NOT_FOUND"
     plan = env.org.recover(b["id"], "undo")
     assert plan["op"] == "undo"
+
+
+def test_undo_restores_both_names_after_a_rename_onto_a_name_of_the_same_batch(env):
+    a, c = env.add("report.pdf", "A"), env.add("report (2).pdf", "B")
+    p, b = env.run({"op": "rename", "items": [{"id": a, "newName": "report old.pdf"}, {"id": c, "newName": "report.pdf"}]})
+    assert [os.path.basename(i["dst"]) for i in p["items"]] == ["report old.pdf", "report (3).pdf"]
+    assert listing(env.root) == ["report (3).pdf", "report old.pdf"]        # what the preview said
+    env.run({"op": "undo", "batchId": b["id"]})
+    assert open(env.path("report.pdf")).read() == "A" and open(env.path("report (2).pdf")).read() == "B"
+    assert listing(env.root) == ["report (2).pdf", "report.pdf"]

@@ -380,3 +380,18 @@ test('suggestNames: junk names get "YYYY-MM-DD title.ext"; good names none', asy
   await expect(org.suggestNames([999])).rejects.toMatchObject({ code: 'E_NOT_FOUND' });
   await expect(org.suggestNames('x')).rejects.toMatchObject({ code: 'E_BAD_REQUEST' });
 });
+
+test('a file that takes the name of a gone file keeps its own row; the gone file\'s tags wait for its content, not for the name', async () => {
+  W = await world({ files: { 'Docs/report.txt': { body: 'other content', tags: ['old'] }, 'In/report.txt': { body: 'mine', tags: ['mine'] } } });
+  const [gone, a] = [W.ids('Docs/report.txt'), W.ids('In/report.txt')];
+  await (await W.handle.getDirectoryHandle('Docs')).removeEntry('report.txt');
+  await W.writer.submit((d) => d.run("UPDATE files SET status = 'missing', missing_since = 5, quick_hash = 'q1' WHERE id = ?", [gone]));
+  const { plan, result } = await planApply(W.organizer(), { op: 'move', ids: [a], dest: { rootId: W.rootId, rel: 'Docs' } });
+  expect(plan.items.map((i) => [i.dst, i.status])).toEqual([['Docs/report.txt', 'ok']]);
+  expect(result.state).toBe('done');
+  expect(W.row(a)).toMatchObject({ rel_path: 'Docs/report.txt', status: 'ok' });
+  expect(W.tagsOf(a)).toEqual(['mine']);
+  expect(W.row(gone) ?? null).toBe(null);
+  expect(JSON.parse(W.db.value("SELECT value FROM settings WHERE key = 'import.pending'"))).toEqual([{ relPath: null, rootName: null, size: 13,
+    quickHash: 'q1', contentHash: null, tags: ['old'], favorite: false, dismissedLabels: [], origin: 'import', at: 5 }]);
+});

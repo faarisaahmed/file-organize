@@ -10,6 +10,8 @@ import pytest
 
 from engine_helper import WINDOWS
 from org_helpers import listing, sha, tree_hashes
+from sift.db import repo
+from sift.search import userdata
 from sift.words import say
 from sift.errors import SiftError
 from sift.organize import executor as ex_mod
@@ -203,3 +205,54 @@ def test_no_file_lost_over_a_mixed_batch(env):
     env.run({"op": "rename", "items": [{"id": ids[5], "newName": "f0.txt"}]})
     assert tree_hashes(env.root, str(env.trash_dir)) == before
     assert sorted(listing(env.root)) == ["f0.txt", "sub/f0.txt", "sub/f1.txt", "sub/f2.txt"]
+
+
+def _gone(env, rel, content, **data):
+    """A file the last scan did not find any more: its row waits as 'missing'."""
+    fid = env.add(rel, content, quick_hash=fsops.quick_hash_bytes(content.encode()))
+    if data.get("tags"):
+        env.tag([fid], data["tags"])
+    os.unlink(env.path(rel))
+    env.state.writer.run(lambda c: repo.mark_missing(c, [fid], time.time()))
+    return fid
+
+
+@pytest.mark.parametrize("op", ["rename", "move", "restore"])
+def test_a_file_that_takes_the_name_of_a_gone_file_keeps_its_own_row(env, op):
+    a = env.add("In/report.pdf" if op != "rename" else "Docs/draft.pdf", "mine")
+    env.tag([a], ["mine"])
+    env.state.writer.run(lambda c: repo.set_favorite(c, [a], True))
+    if op == "restore":
+        _, b = env.run({"op": "trash", "ids": [a]})
+        # the old name belongs to a file that came and went meanwhile
+        gone = _gone(env, "In/report.pdf", "other content", tags=["old"])
+        req, want = {"op": "undo", "batchId": b["id"]}, "In/report.pdf"
+    else:
+        gone = _gone(env, "Docs/report.pdf", "other content", tags=["old"])
+        want = "Docs/report.pdf"
+        req = {"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": "Docs"}} if op == "move" else \
+            {"op": "rename", "items": [{"id": a, "newName": "report.pdf"}]}
+    p, b = env.run(req)
+    assert p["items"][0]["status"] == "ok" and b["state"] == "done"
+    assert listing(env.root) == [want]
+    r = env.row(a)
+    assert (r["rel_path"], r["status"], r["favorite"], env.tags(a)) == (want, "ok", 1, ["mine"])
+    assert env.row(gone) is None
+    # what the user had said about the gone file waits for that file (by its content), never for this name
+    pend = env.setting("import.pending")
+    assert [(e["tags"], e["quickHash"], e.get("path"), e.get("relPath")) for e in pend] == \
+        [(["old"], fsops.quick_hash_bytes(b"other content"), None, None)]
+    assert env.state.writer.run(lambda c: userdata.retry_pending_in(c, time.time())) == (0, 1)
+    assert env.tags(a) == ["mine"]
+    back = env.add("Elsewhere/again.pdf", "other content", quick_hash=fsops.quick_hash_bytes(b"other content"))
+    assert env.state.writer.run(lambda c: userdata.retry_pending_in(c, time.time())) == (1, 0)
+    assert env.tags(back) == ["old"] and env.tags(a) == ["mine"]
+
+
+def test_undo_gives_the_name_back_after_another_file_came_and_went(env):
+    a = env.add("In/invoice.pdf", "1")
+    _, b = env.run({"op": "move", "ids": [a], "dest": {"rootId": 1, "rel": "Docs"}})
+    _gone(env, "In/invoice.pdf", "22")
+    u, ub = env.run({"op": "undo", "batchId": b["id"]})
+    assert ub["state"] == "done" and listing(env.root) == ["In/invoice.pdf"]
+    assert (env.row(a)["rel_path"], env.row(a)["status"]) == ("In/invoice.pdf", "ok")

@@ -131,7 +131,7 @@ async function runOps(env, plan, batchId, root, handle, run) {
       if (!row) { needRescan = true; union(d); return; }
       // a stale row at the destination path (the disk said the name was free) must not block the unique path
       const stale = d.all('SELECT id FROM files WHERE root_id = ? AND rel_path = ? AND id <> ?', [plan.rootId, resultRel, o.fileId]).map((r) => r.id);
-      if (stale.length) env.repo.deleteFiles(d, stale);
+      if (stale.length) { for (const id of stale) organizePending(env, d, id, null, null); env.repo.deleteFiles(d, stale); }
       if (o.kind === 'trash') {
         env.repo.moveFileRow(d, o.fileId, plan.rootId, resultRel, path, 'trashed');
       } else if (o.outsideRoot) {
@@ -436,15 +436,17 @@ export function applyUnion(env, d, keep) {
   if (u.favorite) env.repo.setFavorite(d, [k.id], true);
 }
 
-/** §5.6: a move out of the indexed part of the root keeps the file's user data in import.pending (never expires). */
+/** §5.6: a move out of the indexed part of the root keeps the file's user data in import.pending (never expires).
+ * relPath null: another file has its path now (a gone file's row that is dropped). The data waits 30 days, known by the
+ * content alone: never by the path, which is the other file's now. The Mac twin is executor.py retire_row. */
 export function organizePending(env, d, fileId, rootName, relPath) {
-  const f = d.get('SELECT size, quick_hash, content_hash, favorite FROM files WHERE id = ?', [fileId]);
-  if (!f) return;
+  const f = d.get('SELECT size, quick_hash, content_hash, favorite, missing_since FROM files WHERE id = ?', [fileId]);
+  if (!f || (relPath == null && !(f.size && (f.quick_hash || f.content_hash)))) return;
   const tags = d.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY t.name', [fileId]).map((r) => r.name);
   const dismissed = d.all('SELECT label FROM file_labels WHERE file_id = ? AND dismissed = 1 ORDER BY label', [fileId]).map((r) => r.label);
   if (!tags.length && !f.favorite && !dismissed.length) return;
   const pending = env.repo.getSetting(d, 'import.pending', []) || [];
   pending.push({ relPath, rootName, size: f.size, quickHash: f.quick_hash ?? null, contentHash: f.content_hash ?? null,
-    tags, favorite: Boolean(f.favorite), dismissedLabels: dismissed, origin: 'organize', at: env.now() });
+    tags, favorite: Boolean(f.favorite), dismissedLabels: dismissed, origin: relPath == null ? 'import' : 'organize', at: (relPath == null && f.missing_since) || env.now() });
   env.repo.setSetting(d, 'import.pending', pending);
 }
