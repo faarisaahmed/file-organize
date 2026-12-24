@@ -7,7 +7,7 @@
 import { RPC_METHODS } from '../../engine/contract.js';
 import { questionOf, questionBanner } from './skips.js';
 import { put, bind, fx, pushToast, errorText, quiet, isWebKitBrowser, downloadBlob, isoDay } from './toasts.js';
-import { isWindowsApp } from '../words.js';
+import { accessAction, isWindowsApp } from '../words.js';
 
 export const KEYS = [];
 
@@ -45,12 +45,12 @@ export function computeBanners(s, ctx, { now = Date.now() / 1000, prefs = uiPref
     } else if (r.state === 'needs_permission') {
       out.push(isWindowsApp(engine.info)
         ? { id: `access:${r.id}`, level: 'warn', order: 8, text: ['Sift can’t read ', { b: r.name }, '. Windows says that this folder belongs to someone else. Files already found stay searchable.'],
-          actions: [{ label: 'Check again', primary: true, run: call('reconnectRoot', r.id) }] }
+          actions: [{ label: accessAction(engine.info), primary: true, run: call('reconnectRoot', r.id) }] }
         : isMac
         ? { id: `tcc:${r.id}`, level: 'warn', order: 8, text: ['Sift can’t read ', { b: r.name }, ' because access was turned off. Open System Settings → Privacy & Security → Files and Folders → Sift, and turn on ', { b: r.name }, '. Files already found stay searchable.'],
-          actions: [{ label: 'Open Privacy Settings', primary: true, run: call('reconnectRoot', r.id) }] }
+          actions: [{ label: accessAction(engine.info), primary: true, run: call('reconnectRoot', r.id) }] }
         : { id: `reconnect:${r.id}`, level: 'warn', order: 8, text: ['Reconnect ', { b: r.name }, ' to see changes and open files.'],
-          actions: [{ label: 'Reconnect', primary: true, run: call('reconnectRoot', r.id) }] });
+          actions: [{ label: accessAction(engine.info), primary: true, run: call('reconnectRoot', r.id) }] });
     }
   }
 

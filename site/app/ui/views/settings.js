@@ -14,7 +14,7 @@ import { previewUndo } from './organize.js';
 import { sourcesFromInput, WINDOWS_TIP } from './welcome.js';
 import { isWindows } from '../keys.js';
 import * as install from '../install.js';
-import { isWindowsApp, shownPath } from '../words.js';
+import { accessAction, isWindowsApp, shownPath } from '../words.js';
 
 export const KEYS = [{ combo: 'Mod+,', scope: 'global', label: 'Settings' }];
 
@@ -166,7 +166,7 @@ export function mount(ctx) {
       if (r.lastScanAt && r.state !== 'scanning') facts.push(`checked ${F.relDate(r.lastScanAt, Date.now() / 1000)}`);
       if (r.volumeName && r.removable) facts.push(r.volumeName);
       const actions = h('div', { class: 'root-actions' });
-      if (r.state === 'needs_permission') put(actions, h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await engine.reconnectRoot(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, isMac ? 'Open Privacy Settings' : 'Reconnect'));
+      if (r.state === 'needs_permission') put(actions, h('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await engine.reconnectRoot(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, accessAction(engine.info)));
       const review = (cls) => h('button', { type: 'button', class: cls, 'aria-label': `Review ${r.name}`, onclick: () => store.set({ sheet: 'skips', sheetArgs: { rootId: r.id, back: { sheet: 'settings', args: { section: 'sources' } } } }) }, 'Review');
       if (questionOf(r)) put(actions, review('btn primary'));
       else if (r.state === 'needs_attention') put(actions, h('button', { type: 'button', class: 'btn', onclick: async () => { try { await engine.rescan(r.id); } catch (e) { if (!quiet(e)) flash(errorText(e), 'error'); } } }, 'Check again'));

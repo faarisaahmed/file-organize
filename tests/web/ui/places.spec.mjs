@@ -344,3 +344,17 @@ test('drawer: Open and Show all files inside in the menu of a folder close it, a
   }
   expect(app.errors).toEqual([]);
 });
+
+for (const [where, fake, name, words] of [['Mac', { added: ['Documents'] }, 'Documents', 'Open Privacy Settings'],
+  ['Windows program', { added: ['Documents'], places: 'windows' }, 'Documents', 'Check again'], ['browser', { kind: 'web', places: false }, 'My files', 'Reconnect']]) {
+  test(`a folder that may not be read, ${where}: the folder, the banner and Settings name the same button`, async ({ page }) => {
+    const app = await boot(page, fake);
+    await row(page, name).click();
+    await page.evaluate(() => { __siftFake.state.roots[0].state = 'needs_permission'; __siftFake.emit('roots', JSON.parse(JSON.stringify(__siftFake.state.roots))); });
+    await expect(page.locator('#view-folders .fb-note button')).toHaveText(words);
+    await expect(page.locator('#view-banners').getByRole('button', { name: words })).toBeVisible();
+    await page.evaluate(() => __sift.store.set({ sheet: 'settings', sheetArgs: { section: 'sources' } }));
+    await expect(page.locator('.settings-sheet .root-card .btn.primary')).toHaveText(words);
+    expect(app.errors).toEqual([]);
+  });
+}

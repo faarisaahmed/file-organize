@@ -105,7 +105,7 @@ export function mount(ctx) {
     dom.clear(note);
     const q = store.get('queue');
     const scan = root && ((q && q.scanning) || []).find((s) => s.rootId === root.id);
-    const n = rootNote(root, { found: (scan && scan.found) || 0, native: Boolean(caps().nativeFolderDialog) });
+    const n = rootNote(root, { found: (scan && scan.found) || 0, info: engine.info });
     note.hidden = !n;
     if (!n) return;
     note.className = `fb-note is-${n.tone}`;

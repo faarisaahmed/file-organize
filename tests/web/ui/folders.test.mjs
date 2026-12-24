@@ -7,6 +7,7 @@ import { controller, cleanFolder } from '../../../site/app/ui/views/preview/_sea
 import { ruleProblem } from '../../../site/app/engine/core/folders.js';
 import { crumbsOf, dropProblem, foldCrumbs, folderFromQuery, folderSub, isCleanMove, matchWords, newRuleId, placeWords, rootNote } from '../../../site/app/ui/views/folders/_model.js';
 import { skipRule } from '../../../site/app/ui/views/folders/_menu.js';
+import { accessAction } from '../../../site/app/ui/words.js';
 import { doneMessage, keptFolder, primaryLabel } from '../../../site/app/ui/views/organize.js';
 import { FakeEngine } from '../lib.mjs';
 
@@ -64,6 +65,11 @@ test('rules and folders in words', () => {
   assert.match(folderSub({ total: 1, project: 'git' }), /^Code project · 1 file$/);
   assert.equal(rootNote({ state: 'ok' }), null);
   assert.equal(rootNote({ state: 'needs_permission' }).action, 'Reconnect');
+  // the same words as in Settings and the banner (words.js accessAction)
+  const says = (info) => [rootNote({ state: 'needs_permission' }, { info }).action, accessAction(info)];
+  assert.deepEqual(says({ engine: 'mac' }), ['Open Privacy Settings', 'Open Privacy Settings']);
+  assert.deepEqual(says({ engine: 'mac', platform: 'windows' }), ['Check again', 'Check again']);
+  assert.deepEqual(says({ engine: 'web' }), ['Reconnect', 'Reconnect']);
   assert.equal(skipRule('Old'), 'Old/**');
   assert.equal(skipRule('a/Old'), 'a/Old');
 });
