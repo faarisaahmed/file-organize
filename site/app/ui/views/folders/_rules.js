@@ -32,14 +32,19 @@ export function bindRules(ctx, host) {
     const say = (text, kind) => { status.textContent = text || ''; status.className = ['sheet-status', kind && `is-${kind}`].filter(Boolean).join(' '); };
     const page = () => { for (const p of picks) p.destroy(); picks = []; clear(frame.body); clear(frame.foot); say(''); };
 
+    /** Resolves null, or what went wrong (then the rules are as before). */
     async function save(next) {
       const old = rules;
       rules = next;
-      try { await engine.setSettings({ 'organize.rules': next }); return true; } catch (e) {
-        rules = old;
-        if (alive && !quiet(e)) say(errorText(e), 'error');
-        return false;
-      }
+      try { await engine.setSettings({ 'organize.rules': next }); return null; } catch (e) { rules = old; return e || new Error('failed'); }
+    }
+    const tell = (e) => { if (e && alive && !quiet(e)) say(errorText(e), 'error'); };
+    /** Save from the list and draw it again; what went wrong is said below the new list. */
+    async function change(next, focus) {
+      const e = await save(next);
+      if (!alive) return;
+      showList(focus);
+      tell(e);
     }
 
     // -------------------------------------------------------------- the list
@@ -84,15 +89,15 @@ export function bindRules(ctx, host) {
       const from = r.from ? placeWords(r.from, roots()) : null;
       const cb = h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Use the rule ${r.name || matchWords(r.match)}` });
       cb.checked = r.enabled;
-      cb.addEventListener('change', async () => { await save(rules.map((x) => (x.id === r.id ? { ...x, enabled: cb.checked } : x))); if (alive) showList(`[data-rule="${r.id}"] .switch`); });
+      cb.addEventListener('change', () => change(rules.map((x) => (x.id === r.id ? { ...x, enabled: cb.checked } : x)), `[data-rule="${r.id}"] .switch`));
       const more = h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': `More for ${r.name || 'this rule'}`, title: 'More', 'aria-haspopup': 'menu' }, icon('more'));
-      const move = (d) => { const l = [...rules]; l.splice(i, 1); l.splice(i + d, 0, r); save(l).then(() => alive && showList(`[data-rule="${r.id}"] .rule-open`)); };
+      const move = (d) => { const l = [...rules]; l.splice(i, 1); l.splice(i + d, 0, r); change(l, `[data-rule="${r.id}"] .rule-open`); };
       more.addEventListener('click', () => menu(more, [
         { label: 'Edit…', icon: 'sliders', run: () => edit(r) },
         { label: 'Move up', icon: 'chevron-up', hidden: rules.length < 2, disabled: i === 0, run: () => move(-1) },
         { label: 'Move down', icon: 'chevron-down', hidden: rules.length < 2, disabled: i === rules.length - 1, run: () => move(1) },
         'sep',
-        { label: 'Delete', icon: 'trash', danger: true, run: () => save(rules.filter((x) => x.id !== r.id)).then(() => alive && showList('[data-act="new-rule"]')) },
+        { label: 'Delete', icon: 'trash', danger: true, run: () => change(rules.filter((x) => x.id !== r.id), '[data-act="new-rule"]') },
       ], { label: r.name || 'Rule', alignRight: true }));
       const dated = r.template === '{yyyy}' ? ', by year' : r.template ? ', by month' : '';
       return h('li', { class: ['rule', !r.enabled && 'is-off'], 'data-rule': r.id }, cb,
@@ -216,7 +221,8 @@ export function bindRules(ctx, host) {
         const r = draft();
         saveBtn.disabled = true;
         const next = isNew ? [...rules, r] : rules.map((x) => (x.id === r.id ? r : x));
-        if (await save(next)) { if (alive) showList(`[data-rule="${r.id}"] .rule-open`); } else saveBtn.disabled = false;
+        const e = await save(next);
+        if (!e) { if (alive) showList(`[data-rule="${r.id}"] .rule-open`); } else { tell(e); saveBtn.disabled = false; }
       });
 
       put(frame.body,

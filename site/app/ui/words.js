@@ -4,6 +4,9 @@
 /** The Windows program (its engine is the Mac app's engine, so `engine` says 'mac'), not the browser app on Windows. */
 export const isWindowsApp = (info) => Boolean(info && info.platform === 'windows');
 
+/** The button for a folder that may not be read (engine.reconnectRoot): what it does here. */
+export const accessAction = (info) => (isWindowsApp(info) ? 'Check again' : info && info.engine === 'mac' ? 'Open Privacy Settings' : 'Reconnect');
+
 const MAC = Object.freeze({
   THIS_COMPUTER: 'this Mac', FILE_MANAGER: 'Finder', BIN: 'Trash', THE_BIN: 'the Trash', BLOCKED: 'macOS blocked access',
   TOO_HOT: 'the Mac is too hot', SAVER: 'Low Power Mode', ONLINE_ONLY: 'in iCloud, not downloaded',

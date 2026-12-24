@@ -2,7 +2,7 @@
 // arrow beside the inspector's Open button. The engine makes the list and the ids in it; the page never sees the path of an app.
 // Mac: capability openWithList. Windows: only openWith, and the system's own dialog does the rest. The browser has neither.
 import { h, icon, clear } from '../../dom.js';
-import { place, toast } from './_common.js';
+import { pausePlaying, place, toast } from './_common.js';
 
 export const OPEN_WITH_MAX = 100;            // as in mac/sift/rpc/openwith.py
 const WAIT_MS = 120;                         // a list that comes this soon shows without a "Looking…" line before it
@@ -49,6 +49,7 @@ export async function openWith(ctx, ids, app, { ext = null, always = false } = {
   let r;
   try { r = await ctx.engine.openWith(ids, app, always ? { always: true } : undefined); } catch (e) { toast(ctx, why(e)); return; }
   if (!r || r.cancelled) return;
+  pausePlaying(ids);
   if (r.remembered) toast(ctx, `Sift now opens .${ext} files with ${r.app}.`, { label: 'Undo', run: () => forget(ctx, ext) });
   else if (r.skipped) toast(ctx, `Opened ${ctx.fmt.plural(r.opened, 'file')}. ${ctx.fmt.count(r.skipped)} could not be opened: moved, deleted or not on this computer.`);
 }

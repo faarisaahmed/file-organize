@@ -576,3 +576,61 @@ test('narrow window: the tree is in the drawer, the path bar keeps the last fold
   await expect(crumbs(page).last()).toHaveText('Code');
   expect(app.errors).toEqual([]);
 });
+
+test('the menu of an auto-sort rule by keyboard, over its sheet', async ({ page }) => {
+  const rule = (id, name) => ({ id, name, enabled: true, match: { kinds: ['photos'] }, from: null, dest: { rootId: 1, rel: 'Pictures' }, template: '{yyyy}' });
+  const app = await boot(page, { settings: { 'organize.rules': [rule('a', 'First'), rule('b', 'Second')] } });
+  await page.evaluate(async () => { (await import(new URL('ui/actions.js', document.baseURI).href)).openSheet('rules', {}); });
+  const sheet = page.locator('.rules-sheet');
+  const more = sheet.getByRole('button', { name: 'More for Second' });
+  const item = (name) => page.getByRole('menuitem', { name });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(item('Edit…')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(item('Edit…')).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(item('Move up')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sheet.locator('.rule-name')).toHaveText(['Second', 'First']);
+  // Tab leaves the menu and goes on in the sheet; the menu goes with the sheet
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(item('Edit…')).toHaveCount(0);
+  expect(await sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await more.click();
+  await expect(item('Edit…')).toBeVisible();
+  await page.evaluate(() => __sift.store.set({ sheet: null }));
+  await expect(item('Edit…')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+test('files of a folder that cannot be read: its folders stay, the message is below them and goes with the folder', async ({ page }) => {
+  await boot(page);
+  const fail = (on) => page.evaluate((x) => { __siftFake.opts.fail = x ? { folderFiles: 'E_INTERNAL' } : null; }, on);
+  const error = page.locator('.res-error');
+  await fail(true);
+  await treeRow(page, 'Documents').click();
+  await expect(error.locator('.empty-title')).toHaveText('Couldn’t read the files of this folder');
+  await expect(page.locator('.fv-tile')).toHaveCount(5);
+  await expect(page.locator('#results-lead .fv-wait')).toHaveCount(0);
+  const a = await tile(page, 'Work').boundingBox();
+  const b = await error.boundingBox();
+  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+  await fail(false);
+  await tile(page, 'Invoices').click();
+  await expect(error).toBeHidden();
+  await expect(page.locator('#results-list .tile')).toHaveCount(1);
+  // and it comes back by itself when the library changes
+  await fail(true);
+  await treeRow(page, 'Documents').click();
+  await expect(error).toBeVisible();
+  await fail(false);
+  await page.evaluate(() => __siftFake.emit('library', { added: 0, changed: 1, removed: 0 }));
+  await expect(page.locator('#results-list .tile')).toHaveCount(4);
+  await expect(error).toBeHidden();
+});

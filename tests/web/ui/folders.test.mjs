@@ -7,6 +7,7 @@ import { controller, cleanFolder } from '../../../site/app/ui/views/preview/_sea
 import { ruleProblem } from '../../../site/app/engine/core/folders.js';
 import { crumbsOf, dropProblem, foldCrumbs, folderFromQuery, folderSub, isCleanMove, matchWords, newRuleId, placeWords, rootNote } from '../../../site/app/ui/views/folders/_model.js';
 import { skipRule } from '../../../site/app/ui/views/folders/_menu.js';
+import { accessAction } from '../../../site/app/ui/words.js';
 import { doneMessage, keptFolder, primaryLabel } from '../../../site/app/ui/views/organize.js';
 import { FakeEngine } from '../lib.mjs';
 
@@ -64,6 +65,11 @@ test('rules and folders in words', () => {
   assert.match(folderSub({ total: 1, project: 'git' }), /^Code project · 1 file$/);
   assert.equal(rootNote({ state: 'ok' }), null);
   assert.equal(rootNote({ state: 'needs_permission' }).action, 'Reconnect');
+  // the same words as in Settings and the banner (words.js accessAction)
+  const says = (info) => [rootNote({ state: 'needs_permission' }, { info }).action, accessAction(info)];
+  assert.deepEqual(says({ engine: 'mac' }), ['Open Privacy Settings', 'Open Privacy Settings']);
+  assert.deepEqual(says({ engine: 'mac', platform: 'windows' }), ['Check again', 'Check again']);
+  assert.deepEqual(says({ engine: 'web' }), ['Reconnect', 'Reconnect']);
   assert.equal(skipRule('Old'), 'Old/**');
   assert.equal(skipRule('a/Old'), 'a/Old');
 });
@@ -239,6 +245,49 @@ test('the filter buttons count what is left when files leave the open folder', a
   assert.equal(store.get('facets').total, total - 1);
   assert.ok(seen.every(Boolean));
   off();
+  ctl.goHome();
+});
+
+test('a folder whose files cannot be read: the error is of that folder only, and a change in the library tries again', async () => {
+  const { store, ctl, names, engine, count } = setup();
+  const errors = [];
+  ctl.on((type, e) => { if (type === 'error') errors.push(e.code); });
+  await ctl.openFolder({ rootId: 1, rel: 'Desktop' });
+  engine.opts.fail = { folderFiles: 'E_INTERNAL' };
+  await ctl.openFolder({ rootId: 1, rel: 'Documents' });
+  assert.deepEqual(errors, ['E_INTERNAL']);
+  assert.equal(ctl.folderError.code, 'E_INTERNAL');
+  assert.equal(store.get('result'), null, 'not the rows of the folder before');
+  assert.deepEqual(store.get('folder').listing.folders.map((f) => f.name), ['Invoices', 'Receipts', 'Scans', 'Voice Memos', 'Work']);
+  // still broken: told again, and asked no more often than a folder is refreshed
+  const asked = count('folderFiles');
+  ctl.libraryChanged();
+  ctl.libraryChanged();
+  await until(() => errors.length === 2);
+  assert.equal(count('folderFiles'), asked + 1);
+  engine.opts.fail = null;
+  ctl.libraryChanged();
+  await until(() => store.get('result'));
+  assert.equal(names().length, 4);
+  assert.equal(ctl.folderError, null);
+  // another folder or a search has no part in it, not even before it has an answer
+  engine.opts.fail = { folderFiles: 'E_INTERNAL' };
+  await ctl.openFolder({ rootId: 1, rel: 'Pictures' });
+  assert.ok(ctl.folderError);
+  engine.opts.fail = null;
+  const next = ctl.openFolder({ rootId: 1, rel: 'Desktop' });
+  await until(() => store.get('folder').rel === 'Desktop');
+  assert.equal(ctl.folderError, null);
+  await next;
+  // an error that comes when another folder is open already is nobody's
+  const before = errors.length;
+  engine.folderFiles = async (r, rel) => { if (rel === 'Movies') { await nap(60); throw Object.assign(new Error('late'), { code: 'E_INTERNAL' }); } return { total: 0, hits: [] }; };
+  const late = ctl.openFolder({ rootId: 1, rel: 'Movies' });
+  await until(() => store.get('folder').rel === 'Movies');
+  await ctl.openFolder({ rootId: 1, rel: 'Desktop' });
+  await late;
+  assert.equal(errors.length, before);
+  assert.equal(ctl.folderError, null);
   ctl.goHome();
 });
 

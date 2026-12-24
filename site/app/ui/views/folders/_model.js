@@ -2,6 +2,7 @@
 // saved search means, the crumbs of a folder, whether a plan may run without its preview, rules in words.
 // Owner: W4-FOLDERS-UI.
 import { cleanRel, relOf } from '../../../engine/core/folders.js';
+import { accessAction } from '../../words.js';
 
 const local = (n) => Number(n).toLocaleString('en-US');
 const files = (n) => `${local(n)} ${n === 1 ? 'file' : 'files'}`;
@@ -106,12 +107,12 @@ export function folderSub(f) {
   return f.total ? files(f.total) : f.hasFolders ? 'No files yet' : 'Empty';
 }
 
-/** What stands in the way of a complete folder: {tone, text, action?} or null. */
-export function rootNote(root, { found = 0, native = false } = {}) {
+/** What stands in the way of a complete folder: {tone, text, action?} or null. info: engine.info (what reconnecting is called here). */
+export function rootNote(root, { found = 0, info = null } = {}) {
   if (!root) return null;
   switch (root.state) {
     case 'scanning': return { tone: 'busy', text: found > 0 ? `Finding files… ${local(found)} so far` : 'Finding files…' };
-    case 'needs_permission': return { tone: 'warn', text: native ? 'Sift can’t read this folder now.' : 'Sift needs your permission to see changes and open files here.', action: native ? 'Check again' : 'Reconnect' };
+    case 'needs_permission': return { tone: 'warn', text: info && info.engine === 'mac' ? 'Sift can’t read this folder now.' : 'Sift needs your permission to see changes and open files here.', action: accessAction(info) };
     case 'offline': return { tone: 'warn', text: 'This folder is on a drive that is not connected. You see it as it was.' };
     case 'needs_attention': return { tone: 'warn', text: 'Sift has a question about this folder.', action: 'Review' };
     default: return null;

@@ -6,6 +6,7 @@
 // handling, formatting with fallbacks, error wording and a few DOM helpers. Nothing here touches the DOM at import
 // time (the module is also imported by node --test).
 import { BLOCKED, ONLINE_ONLY } from '../words.js';
+import { closeMenu } from './preview/_common.js';
 
 export const KEYS = [];
 
@@ -247,17 +248,18 @@ export function showLayer(slot, frame, { anchor, popover = false } = {}) {
   layerStack.push(frame.box);
   focusInitial(frame.box);
   // A modal sheet keeps focus inside while it is the topmost layer (e.g. a view focusing the search field after
-  // boot); toasts stay clickable.
+  // boot); toasts stay clickable, and a menu of the sheet (preview/_common.js menu(), drawn over it) keeps its focus.
   const onFocusIn = (ev) => {
     if (popover || layerStack[layerStack.length - 1] !== frame.box) return;
     const t = ev.target;
-    if (!t || frame.box.contains(t) || (t.closest && t.closest('.p12-toasts'))) return;
+    if (!t || frame.box.contains(t) || (t.closest && t.closest('.p12-toasts, .cm-menu'))) return;
     focusInitial(frame.box);
   };
   document.addEventListener('focusin', onFocusIn);
   if (!popover && !frame.box.contains(document.activeElement)) setTimeout(() => { if (frame.box.isConnected && !frame.box.contains(document.activeElement)) onFocusIn({ target: document.activeElement || document.body }); }, 0);
   return () => {
     untrap();
+    if (!popover) closeMenu();                       // a menu of this sheet goes with it
     document.removeEventListener('focusin', onFocusIn);
     const i = layerStack.lastIndexOf(frame.box);
     if (i >= 0) layerStack.splice(i, 1);

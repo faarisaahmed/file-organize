@@ -272,3 +272,21 @@ test('reduced motion: Quick Look and the match outline do not move', async ({ pa
   expect(moved).toBe(false);
   expect(app.errors).toEqual([]);
 });
+
+test('opening the file that plays pauses it here; opening another one does not', async ({ page }) => {
+  const app = await openApp(page, srv, { fake: { kind: 'mac' } });
+  await playable(page, 30);
+  await search(page, 'lighthouse');
+  await row(page, 9).click();
+  const audio = page.locator('#view-preview audio');
+  await expect.poll(() => audio.evaluate((a) => a.readyState)).toBeGreaterThan(0);
+  const play = page.locator('#view-preview .pv-play');
+  await play.click();
+  await expect.poll(() => audio.evaluate((a) => a.paused)).toBe(false);
+  await page.evaluate(async () => { const m = await import(new URL('ui/views/preview/_common.js', document.baseURI).href); await m.openFile({ engine: __sift.engine, store: __sift.store, actions: { toast() {} } }, 10); });
+  expect(await audio.evaluate((a) => a.paused)).toBe(false);
+  await page.locator('#view-preview .pv-open').click();
+  await expect.poll(() => audio.evaluate((a) => a.paused)).toBe(true);
+  await expect(play).toHaveAttribute('aria-label', 'Play');
+  expect(app.errors).toEqual([]);
+});
