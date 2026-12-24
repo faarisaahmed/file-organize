@@ -66,6 +66,22 @@ const EXT_NAMES = Object.freeze({ htm: 'HTML', xhtml: 'HTML', markdown: 'MD', jp
 
 const ext = (hit) => String((hit && hit.ext) || '').replace(/^\./, '').toLowerCase();
 
+/** Kinds of the common extensions, for a file of which only the name is known. */
+const NAME_KINDS = Object.entries({
+  image: 'jpg jpeg png gif heic heif webp avif tif tiff bmp svg dng cr2 cr3 nef arw raf', design: 'psd ai sketch fig xd indd afdesign afphoto',
+  video: 'mov mp4 m4v mkv webm avi', audio: 'mp3 m4a wav aac flac ogg opus aif aiff', pdf: 'pdf', spreadsheet: 'xlsx xls numbers ods csv tsv',
+  presentation: 'pptx ppt key odp', document: 'docx doc pages odt rtf', text: 'txt md', email: 'eml msg', ebook: 'epub mobi',
+  archive: 'zip gz tar tgz 7z rar dmg', data: 'json yaml yml toml xml',
+}).flatMap(([kind, exts]) => exts.split(' ').map((e) => [e, kind]));
+const KIND_OF_EXT = new Map(NAME_KINDS);
+
+/** {kind, ext} from a file name or path, for kindTile when there is no Hit ('a/IMG_1.JPG' → image). */
+export function fileOfName(path) {
+  const m = /[^/\\]\.([^./\\]+)$/.exec(String(path || ''));
+  const e = m ? m[1].toLowerCase() : '';
+  return { kind: KIND_OF_EXT.get(e) || (EXT_LANG[e] ? 'code' : 'other'), ext: e };
+}
+
 /** Tint of a kind ('image' → 'photo'); `hitOrKind` may be a Hit/FileDetail or a kind string. */
 export function tintOf(hitOrKind) {
   if (!hitOrKind) return 'doc';

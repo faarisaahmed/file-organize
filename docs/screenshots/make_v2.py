@@ -73,7 +73,9 @@ def reduce(im: Image.Image, colours: int) -> Image.Image:
     flat = b"".join(bytes(c) * max(1, round(n ** 0.5)) for n, c in counts)
     n = len(flat) // 3
     side = max(1, int(n ** 0.5))
-    palette = Image.frombytes("RGB", (side, side), flat[:side * side * 3]).quantize(colours)
+    palette = Image.frombytes("RGB", (side, side), flat[:side * side * 3]).quantize(colours - 1, kmeans=4)
+    known = palette.getpalette()[:3 * (colours - 1)]
+    palette.putpalette(known + list(max(counts)[1]))   # the background keeps its exact colour
     return im.quantize(palette=palette, dither=Image.Dither.NONE)
 
 
