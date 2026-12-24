@@ -15,6 +15,7 @@ from typing import Any, Optional
 
 TWINS = {
     "sift.shell.native": "sift.win.native",
+    "sift.shell.openwith": "sift.win.openwith",
     "sift.shell.single_instance": "sift.win.single_instance",
     "sift.shell.window": "sift.win.window",
     "sift.media.vision": "sift.win.vision",

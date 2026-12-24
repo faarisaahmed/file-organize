@@ -7,6 +7,7 @@
 import { applyCapabilities } from '../../engine/contract.js';
 import { openFile, copyText } from './preview/_common.js';
 import { opensInTab } from './preview/_inspector.js';
+import { appMenu, askApps, itemsOf, moveInMenu, openWith, openWithKind } from './preview/_openwith.js';
 import { controller } from './preview/_search.js';
 import { dirOf } from './folders/_model.js';
 import { quickLookName } from '../keys.js';
@@ -21,6 +22,8 @@ const OWN_MENU = 'input, textarea, select, [contenteditable="true"], a[href], au
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 const OPEN_MAX = 5;
+const SUB_OPEN_MS = 120;           // resting on "Open with" opens its menu
+const SUB_CLOSE_MS = 280;          // time to cross other items on the way into it
 
 /** The ids a context menu acts on: the selection when it contains `id`, else just `id`. */
 export function targetIds(selection, id) {
@@ -72,6 +75,7 @@ export function pathOf(file) {
 export function menuItems(ids, caps = {}, file = null, mac = true) {
   const many = ids.length > 1;
   const native = Boolean(caps.openWithDefaultApp);
+  const apps = openWithKind(caps, ids.length);
   const folder = !many && file ? folderQuery(file.folder) : null;
   const open = native ? { label: many ? `Open ${Math.min(ids.length, OPEN_MAX)} files` : 'Open', icon: 'open' }
     : !file ? { label: 'Open', icon: 'open' }
@@ -79,6 +83,7 @@ export function menuItems(ids, caps = {}, file = null, mac = true) {
   return [
     // a browser lets one click open one tab
     many && !native ? null : { act: 'open', ...open, key: many ? '' : mac ? '↩' : 'Enter' },
+    apps ? { act: 'openwith', label: apps === 'list' ? 'Open with' : 'Open with…', icon: 'open', sub: apps === 'list' } : null,
     many ? null : { act: 'quicklook', label: quickLookName(caps), icon: 'eye', key: 'Space' },
     { act: 'reveal', label: `Show in ${FILE_MANAGER}`, icon: 'reveal', cap: 'revealInFileManager', key: many ? '' : mac ? '⌘↩' : 'Ctrl+Enter' },
     { sep: true },
@@ -104,11 +109,18 @@ export function mount(ctx) {
   let restore = null;
   let marked = [];
   let token = 0;
+  let sub = null;                    // the open "Open with" menu: {el, focus, close, btn}
+  let subTimer = null;
+  let apps = null;                   // its list, asked for when the file menu opens
+  let appIds = [];
+  let hovered = null;                // the item the pointer went to last
 
   // ---------------------------------------------------------------- open and close
   const close = () => {
     token += 1;
     if (!menu) return;
+    closeSub();
+    apps = null;
     menu.remove();
     menu = null;
     for (const el of marked) el.removeAttribute('data-context');
@@ -123,7 +135,7 @@ export function mount(ctx) {
   function dismiss() { const p = store.get('popover'); if (p && p.kind === 'context') store.set({ popover: null }); }
   /** A click beside the menu only closes it, as on the Mac: what is under the pointer does not get it. */
   function onDown(ev) {
-    if (!menu || menu.contains(ev.target)) return;
+    if (!menu || inside(ev.target)) return;
     dismiss();
     if (ev.button !== 0) return;
     ev.preventDefault();                                  // no focus for what is under the pointer either
@@ -134,7 +146,47 @@ export function mount(ctx) {
     document.addEventListener('click', stop, true);
     document.addEventListener('mouseup', up, true);
   }
-  function onWheel(ev) { if (menu && !menu.contains(ev.target)) dismiss(); }
+  function onWheel(ev) { if (menu && !inside(ev.target)) dismiss(); }
+
+  const inside = (node) => menu.contains(node) || Boolean(sub && sub.el.contains(node));
+
+  // ---------------------------------------------------------------- the "Open with" submenu
+  function closeSub(back = false) {
+    clearTimeout(subTimer);
+    if (!sub) return;
+    const s = sub;
+    sub = null;
+    s.close();
+    s.btn.setAttribute('aria-expanded', 'false');
+    s.btn.classList.remove('active');
+    if (back && s.btn.isConnected) s.btn.focus({ preventScroll: true });
+  }
+  function openSub(btn, focus) {
+    clearTimeout(subTimer);
+    if (sub) { if (focus) sub.focus(); return; }
+    const s = appMenu(ctx, appIds, (apps || (apps = askApps(engine, appIds))).list, { done: dismiss, moved: () => beside(s.el, btn) });
+    sub = { ...s, btn };
+    btn.setAttribute('aria-expanded', 'true');
+    btn.classList.add('active');
+    s.el.addEventListener('pointerenter', () => { clearTimeout(subTimer); hovered = null; });
+    s.el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); ev.stopPropagation(); closeSub(true); } else if (ev.key === 'Tab') { ev.preventDefault(); dismiss(); } else moveInMenu(ev, s.el, itemsOf(s.el));
+    });
+    root.appendChild(s.el);
+    beside(s.el, btn);
+    if (focus) s.focus();
+  }
+  /** Beside its item, at the side with room; the first lines are level. */
+  function beside(el, btn) {
+    const r = btn.getBoundingClientRect();
+    const box = menu.getBoundingClientRect();
+    const vw = globalThis.innerWidth, vh = globalThis.innerHeight;
+    const right = box.right - 3 + el.offsetWidth <= vw - 8;
+    const x = right ? box.right - 3 : Math.max(8, box.left + 3 - el.offsetWidth);
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(Math.max(8, Math.min(r.top - 5, vh - el.offsetHeight - 8)))}px`;
+    el.style.setProperty('--origin', right ? 'top left' : 'top right');
+  }
 
   /** What the page already knows about a file: a hit of the results or a card on Home. */
   function known(id) {
@@ -167,6 +219,7 @@ export function mount(ctx) {
     const first = ids[0];
     switch (act) {
       case 'open': for (const id of ids.slice(0, OPEN_MAX)) await openFile(ctx, id, id === first ? file : null); break;
+      case 'openwith': await openWith(ctx, ids, 'other'); break;       // Windows: the system's dialog
       case 'quicklook':
         if (caps.quickLook) { try { await engine.quickLook(first); } catch (e) { say(`Couldn't show the file: ${ctx.fmt.errorLabel(e && e.code)}`, e); } } else store.set({ previewId: first, quicklook: first });
         break;
@@ -194,13 +247,15 @@ export function mount(ctx) {
 
   function fill(ids, file, p) {
     const caps = engine.capabilities || {};
+    closeSub();
     dom.clear(menu);
     if (ids.length > 1) menu.appendChild(h('div', { class: 'menu-label', role: 'presentation' }, `${ctx.fmt.count(ids.length)} files`));
     for (const it of menuItems(ids, caps, file, keys.isMac)) {
       if (it.sep) { menu.appendChild(h('div', { class: 'menu-sep', role: 'separator' })); continue; }
       menu.appendChild(h('button', { type: 'button', role: 'menuitem', class: ['menu-item', it.danger && 'danger'], 'data-act': it.act,
-        'data-cap': it.cap || null, tabindex: '-1', title: it.act === 'folder' ? it.label : null, onclick: () => run(it.act, ids, file, p.anchor || pointRect(p.args.anchor)) },
-      dom.icon(it.icon), h('span', { class: 'menu-text' }, it.label), it.key ? h('span', { class: 'menu-key', 'aria-hidden': 'true' }, it.key) : null));
+        'data-cap': it.cap || null, tabindex: '-1', title: it.act === 'folder' ? it.label : null, 'aria-haspopup': it.sub ? 'menu' : null, 'aria-expanded': it.sub ? 'false' : null,
+        onclick: it.sub ? (ev) => openSub(ev.currentTarget, ev.detail === 0) : () => run(it.act, ids, file, p.anchor || pointRect(p.args.anchor)) },
+      dom.icon(it.icon), h('span', { class: 'menu-text' }, it.label), it.sub ? dom.icon('chevron-right', { class: 'menu-more' }) : it.key ? h('span', { class: 'menu-key', 'aria-hidden': 'true' }, it.key) : null));
     }
     applyCapabilities(menu, caps);
     // no separator at an end or next to another one once the hidden items are gone
@@ -222,6 +277,9 @@ export function mount(ctx) {
     restore = document.activeElement;
     const file = known(ids[0]);
     const at = { ...p, args };
+    appIds = ids;
+    hovered = null;
+    if (openWithKind(engine.capabilities, ids.length) === 'list') apps = askApps(engine, ids);
     menu = h('div', { class: 'menu ctx-menu', role: 'menu', 'aria-label': ids.length > 1 ? `${ids.length} files` : 'File', tabindex: '-1' });
     fill(ids, file, at);
     menu.addEventListener('keydown', onKey);
@@ -255,33 +313,24 @@ export function mount(ctx) {
   }
 
   // ---------------------------------------------------------------- inside the menu
-  function items() { return menu ? [...menu.querySelectorAll('.menu-item')].filter((b) => !b.hidden && !b.disabled) : []; }
+  function items() { return itemsOf(menu); }
   /** One highlight at a time: the pointer moves the focus, the arrow keys silence the pointer's hover until it moves. */
   function onHover(ev) {
     menu.classList.remove('by-keys');
     const b = ev.target.closest('.menu-item');
-    if (b && b !== document.activeElement && !b.disabled) b.focus({ preventScroll: true });
+    if (!b || b.disabled) return;
+    if (b !== document.activeElement && !(sub && sub.btn === b)) b.focus({ preventScroll: true });
+    if (sub ? sub.btn === b : !b.hasAttribute('aria-haspopup')) { clearTimeout(subTimer); hovered = b; return; }
+    if (hovered === b) return;                             // its timer runs
+    hovered = b;
+    clearTimeout(subTimer);
+    subTimer = sub ? setTimeout(closeSub, SUB_CLOSE_MS) : setTimeout(() => { if (menu && b.isConnected) openSub(b, false); }, SUB_OPEN_MS);
   }
   function onKey(ev) {
-    const list = items();
-    const n = list.length;
-    if (!n) return;
-    const i = list.indexOf(document.activeElement);
-    let to = -1;
-    if (ev.key === 'ArrowDown') to = (i + 1) % n;
-    else if (ev.key === 'ArrowUp') to = (Math.max(i, 0) - 1 + n) % n;
-    else if (ev.key === 'Home' || ev.key === 'PageUp') to = 0;
-    else if (ev.key === 'End' || ev.key === 'PageDown') to = n - 1;
-    else if (ev.key === 'Tab') { ev.preventDefault(); dismiss(); return; } else if (ev.key.length === 1 && ev.key !== ' ' && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
-      // first letter of an item, from the current one on
-      const c = ev.key.toLowerCase();
-      for (let k = 1; k <= n && to < 0; k++) if (list[(i + k + n) % n].querySelector('.menu-text').textContent.toLowerCase().startsWith(c)) to = (i + k + n) % n;
-      if (to < 0) return;
-    } else return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    menu.classList.add('by-keys');
-    list[to].focus({ preventScroll: true });
+    if (ev.key === 'Tab') { ev.preventDefault(); dismiss(); return; }
+    const b = document.activeElement;
+    if (ev.key === 'ArrowRight' && b && b.hasAttribute('aria-haspopup')) { ev.preventDefault(); ev.stopPropagation(); b.click(); return; }
+    if (moveInMenu(ev, menu, items())) closeSub();
   }
 
   /** At the pointer, or hanging from the button that opened it (right edges aligned); turned over near an edge. */

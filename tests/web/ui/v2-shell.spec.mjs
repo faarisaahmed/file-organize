@@ -306,7 +306,7 @@ test('context menu per capability: Mac has every item, a browser snapshot only O
   await first.click({ button: 'right' });
   const menu = page.locator('.ctx-menu');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.menu-item:visible')).toHaveText([/^Open/, /Quick Look/, /Show in Finder/, /Tag…/, /Rename…/, /Move…/, /Move to Trash/,
+  await expect(menu.locator('.menu-item:visible')).toHaveText([/^Open(?! with)/, /^Open with$/, /Quick Look/, /Show in Finder/, /Tag…/, /Rename…/, /Move…/, /Move to Trash/,
     /Copy path/, /Show everything in/, /Find similar names/]);
   await expect(menu.locator('.menu-item').first()).toBeFocused();
   await menu.getByRole('menuitem', { name: /Tag…/ }).click();
@@ -361,7 +361,7 @@ test('sidebar material: translucent with backdrop blur where supported; app mark
   expect(alpha).toBeLessThan(1);
   await expect(page.locator('#view-sidebar .sb-mark')).toHaveJSProperty('complete', true);
   expect(await page.locator('#view-sidebar .sb-mark').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.querySelectorAll('.icon-sprite symbol').length)).toBe(56);
+  expect(await page.evaluate(() => document.querySelectorAll('.icon-sprite symbol').length)).toBe(57);
   expect(await page.evaluate(() => Boolean(document.querySelector('.icon-sprite #i-gear')) && Boolean(document.querySelector('.icon-sprite #i-sidebar')))).toBe(true);
   expect(app.requests.external()).toEqual([]);
   expect(app.errors).toEqual([]);

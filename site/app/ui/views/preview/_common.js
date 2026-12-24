@@ -408,7 +408,7 @@ export function act(ctx, name, ...args) {
 // ------------------------------------------------------------------ Open / Open copy (§3.13, §6.2)
 /**
  * Open a file through engine.open(id) on both engines (§6.2). Mac: the default app; a risky type is revealed
- * instead and the toast says "Shown in Finder"; the UI then calls markOpened(id). Browser: the "Open copy" rules
+ * instead and the toast says "Shown in Finder"; an app chosen for this type that is gone is named (r.appGone); the UI then calls markOpened(id). Browser: the "Open copy" rules
  * live inside WebEngine.open (typed blob in a new tab for the allowlisted types, a download for everything else,
  * markOpened included), so the page never builds or leaks the blob URL itself. A failure (file moved, drive not
  * connected…) shows the engine's message as a toast; it never rejects.
@@ -428,6 +428,7 @@ export async function openFile(ctx, id, file) {
   if (caps.openWithDefaultApp) {
     Promise.resolve().then(() => engine.markOpened(id)).catch(() => {});
     if (r && r.revealed) { toast(ctx, `Shown in ${FILE_MANAGER}`); return 'revealed'; }
+    if (r && r.appGone) toast(ctx, `${r.appGone} is gone, so the default app opened this. Choose another one with “Open with”.`);
     return 'opened';
   }
   if (r && r.downloaded) return 'download';

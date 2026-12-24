@@ -26,6 +26,7 @@
 //   delayMs: n             every call waits n ms (supersession tests: a newer search on the same channel
 //                          rejects the older pending one with E_SUPERSEDED)
 //   fail: {method: code | {code, message, details}}   that method rejects
+//   openApps: {ext: {app, missing?}}   the app kept for a type; noDialogs / cancelDialog: true   the system's app dialog
 //   caps: {flag: bool}     capability overrides; queue/notices/models/settings: replace those parts of status()
 //   downloadMs: n          duration of a simulated model download (default 600)
 // Instrumentation: engine.calls [{method, args}], engine.emit(type, data), engine.state (mutable data).
@@ -40,7 +41,8 @@ const ERRS = {
 const EVENT_TYPES = ['queue', 'library', 'roots', 'models', 'batch', 'notice', 'settings', 'storage', 'update', 'bye',
   'capabilities'];
 const MAC_UNSUPPORTED = ['emptySiftTrash'];
-const WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook'];
+const WEB_UNSUPPORTED = ['pickDestination', 'droppedPaths', 'reveal', 'quickLook',
+  'openWithApps', 'appIcons', 'openWith', 'openWithRules', 'forgetOpenWith'];
 const GROUPS = {
   image: 'photos', video: 'videos', audio: 'audio', pdf: 'documents', document: 'documents', spreadsheet: 'documents',
   presentation: 'documents', text: 'documents', email: 'documents', ebook: 'documents', code: 'code',
@@ -160,6 +162,10 @@ const MODELS = {
       bytes: 45000000, downloadBytes: 45000000, host: 'this site', licence: 'Apple Sample Code', bundle: false, state: 'absent' },
   ],
 };
+const OPEN_APPS = { video: ['QuickTime Player', 'VLC', 'IINA', 'Google Chrome'], audio: ['Music', 'QuickTime Player', 'VLC'],
+  image: ['Preview', 'Photos', 'Pixelmator'], pdf: ['Preview', 'Google Chrome', 'Adobe Acrobat Reader'], text: ['TextEdit', 'Google Chrome', 'Xcode'] };
+/** A made-up app icon: a coloured tile (a picture of no real app). */
+const appIcon = (name) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="2" y="2" width="28" height="28" rx="7" fill="hsl(${[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)} 70% 50%)"/></svg>`)}`;
 const DEFAULT_SETTINGS = {
   'ui.sort': 'relevance', 'ui.window': null, 'ui.firstRunAt': null, 'ui.closeHintShown': false,
   'home.examplesDismissed': false, 'reading.ocrLanguages': ['en-US'], 'reading.pauseOnBattery': false,
@@ -268,7 +274,7 @@ export class FakeEngine {
       settings: { ...DEFAULT_SETTINGS, ...(o.settings || {}) },
       models: clone(o.models || MODELS[this.kind] || MODELS.mac),
       notices: clone(o.notices || []),
-      batches: [], plans: new Map(), paused: false, dismissed: {},
+      batches: [], plans: new Map(), paused: false, dismissed: {}, openApps: clone(o.openApps || {}), offers: new Map(),
       netLog: [{ at: o.now - 3600, host: mac ? 'huggingface.co' : 'this site', purpose: 'model:whisper', allowed: true }],
     };
   }
@@ -354,7 +360,7 @@ export class FakeEngine {
     const c = {
       fileInput: !mac, directoryPicker: !mac, nativeFolderDialog: mac, persistentFolderAccess: true, watchFolders: mac,
       snapshotRoots: !mac, organize: true, renameFiles: true, moveFiles: true, systemTrash: mac, siftTrash: !mac,
-      revealInFileManager: mac, openWithDefaultApp: mac, quickLook: mac, ocrImages: true, imageLabels: true, videoText: true,
+      revealInFileManager: mac, openWithDefaultApp: mac, openWith: mac, openWithList: mac, quickLook: mac, ocrImages: true, imageLabels: true, videoText: true,
       transcribeAudio: true, pdfPageRender: true, frameExtraction: true, threads: true, webgpu: false, offline: true,
       serviceWorker: !mac, jobsSurviveReload: true, privacyNetLog: true, exportIndex: true, autoBackupFile: !mac,
     };
@@ -852,7 +858,8 @@ export class FakeEngine {
     if (this.kind === 'mac') {
       // Mac: risky types are revealed instead (§9.7); the UI calls markOpened itself
       const risky = ['html', 'svg', 'command', 'app', 'sh'].includes(f.ext);
-      return { opened: !risky, revealed: risky };
+      const rule = this.state.openApps[f.ext];
+      return { opened: !risky, revealed: risky, ...(rule && rule.missing ? { appGone: rule.app } : {}) };
     }
     // browser "Open copy" (§3.13), done inside engine.open like WebEngine.open: a typed blob in a new tab for images
     // (not SVG/HEIC/TIFF), audio, video, PDF and plain text; everything else downloads and is never navigated to.
@@ -871,6 +878,37 @@ export class FakeEngine {
   }
   async reveal(id) { await this._enter('reveal', [id]); this._get(id); }
   async quickLook(id) { await this._enter('quickLook', [id]); this._get(id); }
+  /** Open with (docs/SPEC.md §9.7): apps per kind of file; the ids are good for the files of the call only, as on the Mac. */
+  async openWithApps(ids) {
+    await this._enter('openWithApps', [ids]);
+    const fs = ids.map((id) => this._get(id));
+    const of = (f) => OPEN_APPS[f.kind] || OPEN_APPS.text;
+    const names = of(fs[0]).filter((a) => fs.every((f) => of(f).includes(a)));
+    const ext = fs.every((f) => f.ext === fs[0].ext) && fs[0].kind !== 'code' ? fs[0].ext : null;
+    const rule = ext ? this.state.openApps[ext] : null;
+    const first = rule && !rule.missing ? rule.app : fs.every((f) => of(f)[0] === of(fs[0])[0]) ? names[0] : null;
+    const list = [...new Set([...(first ? [first] : []), ...[...names].sort()])];
+    const apps = list.map((name) => { const id = `app-${this.state.offers.size + 1}`; this.state.offers.set(id, { name, ids: [...ids] }); return { id, name, default: name === first }; });
+    return { apps, other: this.opts.noDialogs !== true, ext, always: rule ? rule.app : null };
+  }
+  async appIcons(appIds) {
+    await this._enter('appIcons', [appIds]);
+    return Object.fromEntries(appIds.filter((i) => this.state.offers.has(i)).map((i) => [i, appIcon(this.state.offers.get(i).name)]));
+  }
+  async openWith(ids, app, opts = {}) {
+    await this._enter('openWith', [ids, app, opts]);
+    if (this.opts.cancelDialog && app === 'other') return { opened: 0, skipped: 0, cancelled: true, app: null, remembered: false };
+    const offer = app === 'other' ? { name: 'IINA', ids } : this.state.offers.get(app);
+    if (!offer || !ids.every((i) => offer.ids.includes(i))) throw this._err(ERRS.NOT_FOUND, 'This list of apps is out of date. Open the menu again.');
+    const f = this._get(ids[0]);
+    if (opts.always) this.state.openApps[f.ext] = { app: offer.name };
+    return { opened: ids.length, skipped: 0, cancelled: false, app: offer.name, remembered: Boolean(opts.always) };
+  }
+  async openWithRules() {
+    await this._enter('openWithRules', []);
+    return Object.entries(this.state.openApps).sort().map(([ext, r]) => ({ ext, app: r.app, missing: Boolean(r.missing), icon: r.missing ? null : appIcon(r.app) }));
+  }
+  async forgetOpenWith(ext) { await this._enter('forgetOpenWith', [ext]); delete this.state.openApps[ext]; }
   async markOpened(id) { await this._enter('markOpened', [id]); this._get(id).lastOpened = this.opts.now; }
   async prioritize(ids, opts = {}) { await this._enter('prioritize', [ids, opts]); this.emit('queue', this._queue()); }
   async retry(ids) {

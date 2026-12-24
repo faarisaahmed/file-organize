@@ -128,4 +128,4 @@ def test_handlers_cover_rpc_methods_once_all_packages_land():
 
 def test_rpc_method_list_is_complete():
     names = contract_list("RPC_METHODS")
-    assert len(names) == len(set(names)) == 60
+    assert len(names) == len(set(names)) == 65

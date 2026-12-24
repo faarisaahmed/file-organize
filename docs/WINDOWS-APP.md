@@ -79,6 +79,8 @@ Words that differ from the Mac's are in one place for the page (`site/app/ui/wor
 ## 5. What Windows cannot do, or does differently
 
 - No Quick Look: Space opens Sift's own viewer (as in the browser).
+- "Open with…" in the file menu shows Windows' own dialog, for one file at a time. A list inside Sift would mean calling the shell's COM
+  objects by hand, so there is no submenu and no "Always use". The dialog does not change the default app.
 - No Apple Vision: labels and photo search come from TinyCLIP, a helper to download with one click. Without it photos are found by name,
   date, place and the text on them.
 - Spotlight's importers are gone: `.pages` files are found by name and preview; DjVu, HWP and WordPerfect files by name.
