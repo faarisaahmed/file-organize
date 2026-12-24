@@ -797,6 +797,25 @@ export function createFs(o) {
       }
       added.push(f);
     }
+    // a file moved onto a path that has a row already: a gone row of the same size, content and time (no inode here). When
+    // the file of that path was gone before, the moved file's row takes the path over; when it was there until now, the
+    // path keeps its row (a save by rename looks the same) and gets the tags of the file that came. As on the Mac
+    // (reconcile.py _moved_onto).
+    const adopted = [];
+    const gave = new Set();                  // rows whose path was taken over
+    for (const c of diff.changed) {
+      const { row: k, f } = c;
+      const cands = k.status === 'trashed' || f.bundle || f.sens ? [] : (goneBySize.get(f.size) || []).filter((g) => Math.abs(Number(g.mtime) - Number(f.mtime)) <= 0.0015);
+      if (!cands.length) continue;
+      let qh = null;
+      try { qh = await quickHash(f.file || (await fileForRel(row, f.rel))); } catch { continue; }
+      const g = qh === k.quick_hash && Number(k.size) === Number(f.size) ? null : cands.find((x) => x.quick_hash === qh);
+      if (!g) continue;
+      const all = goneBySize.get(f.size);
+      all.splice(all.indexOf(g), 1);
+      if (k.status === 'missing') { moves.push({ g, f, old: k.id }); gave.add(k.id); } else adopted.push({ g, k });
+    }
+    if (gave.size) for (const what of ['changed', 'sensChanged', 'reappeared']) diff[what] = diff[what].filter((c) => !gave.has(c.row.id));
     const movedIds = new Set(moves.map((m) => m.g.id));
     const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id) && !kept.has(g.id));
     // 2. mass-missing guard
@@ -816,9 +835,11 @@ export function createFs(o) {
       }
     };
     await inChunks(moves, (d, m) => {
+      if (m.old != null) { organizePending({ repo, now }, d, m.old, null, null); repo.deleteFiles(d, [m.old]); }
       repo.moveFileRow(d, m.g.id, row.id, m.f.rel, `/${row.name}/${m.f.rel}`);
       d.run('UPDATE files SET mtime = ? WHERE id = ?', [m.f.mtime, m.g.id]);
     });
+    await inChunks(adopted, (d, { g, k }) => repo.addUserData(d, g.id, k.id));
     // 3. new files: rows + meta (names-only: no content tasks); hash for size collisions
     const sizes = new Map();
     for (let i = 0; i < added.length; i += CHUNK) {

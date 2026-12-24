@@ -694,6 +694,14 @@ export function createRepo(env) {
     userData();
   }
 
+  /** Add the tags, the star and the dismissed suggestions of file `src` to those of file `dst`. */
+  function addUserData(db, src, dst) {
+    const names = db.all('SELECT t.name FROM file_tags ft JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = ? ORDER BY ft.added_at, t.name', [src]).map((r) => r.name);
+    if (names.length) tagFiles(db, [dst], names);
+    if (db.get('SELECT 1 AS x FROM files WHERE id = ? AND favorite = 1', [src])) setFavorite(db, [dst], true);
+    for (const r of db.all('SELECT label FROM file_labels WHERE file_id = ? AND dismissed = 1 ORDER BY label', [src])) dismissLabel(db, dst, r.label);
+  }
+
   function dismissLabel(db, fileId, label) {
     const l = String(label);
     const ch = db.run('UPDATE file_labels SET dismissed = 1 WHERE file_id = ? AND label = ?', [fileId, l]).changes;
@@ -766,7 +774,7 @@ export function createRepo(env) {
   return { upsertFile, setDoc, setSegments, setLabels, setFlags, setEmbeddings, enqueueEmbed, backfillEmbed, requeueVersions, blockFor, deriveInputs,
     enqueue, enqueueHashes, enqueueApplicable,
     sizeCollisions, markMissing, deleteFiles, moveFileRow, fileRow, applyResult, validateTag, tagFiles, untagFiles,
-    listTags, renameTag, deleteTag, setFavorite, dismissLabel, savedList, savedCreate, savedRename, savedDelete,
+    listTags, renameTag, deleteTag, setFavorite, addUserData, dismissLabel, savedList, savedCreate, savedRename, savedDelete,
     getSetting, setSetting, addActivity, pruneActivity, takeChanges, writeDoc, refreshDocTags, C };
 }
 
