@@ -113,7 +113,7 @@ def test_every_twin_has_the_functions_of_its_mac_module():
     def names(mod):
         tree = ast.parse((ROOT / "mac" / (mod.replace(".", "/") + ".py")).read_text("utf-8"))
         return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not n.name.startswith("_")}
-    not_needed = {"sift.shell.window": {"run_on_main", "vibrancy_supported", "apply_vibrancy"},
+    not_needed = {"sift.shell.window": {"run_on_main", "vibrancy_supported", "apply_vibrancy", "allow_fullscreen"},
                   "sift.stages.labels": {"map_labels"},                       # Apple's taxonomy
                   "sift.pipeline.sandbox_exec": names("sift.pipeline.sandbox_exec") - {"available"}}
     for mac, win in hook.TWINS.items():

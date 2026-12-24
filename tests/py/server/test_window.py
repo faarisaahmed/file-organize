@@ -55,12 +55,30 @@ def test_window_is_never_smaller_than_the_drawer_layout(monkeypatch, geo, size):
 
 def test_vibrancy_is_asked_for_only_where_it_is_supported(monkeypatch):
     monkeypatch.delenv("SIFT_DEV", raising=False)
+    done = []
+    monkeypatch.setattr(W, "allow_fullscreen", lambda w: done.append("fullscreen") or False)
+    monkeypatch.setattr(W, "apply_vibrancy", lambda w: done.append("vibrancy") or False)
     made, win = _run_window(monkeypatch, None, False)
-    assert made["vibrancy"] is False and win.events.before_show == []
+    assert made["vibrancy"] is False
+    assert [f() for f in win.events.before_show] == [None] and done == ["fullscreen"]
+    done.clear()
     made, win = _run_window(monkeypatch, None, True)
-    assert made["vibrancy"] is True and len(win.events.before_show) == 1
-    monkeypatch.setattr(W, "apply_vibrancy", lambda w: False)
-    assert win.events.before_show[0]() is None                   # a False can mean "cancel" to pywebview
+    assert made["vibrancy"] is True
+    assert [f() for f in win.events.before_show] == [None, None]      # a False can mean "cancel" to pywebview
+    assert done == ["fullscreen", "vibrancy"]
+
+
+def test_fullscreen_for_videos_is_switched_on_where_macos_has_it(monkeypatch):
+    for has in (True, False):
+        calls = []
+        prefs = SimpleNamespace(respondsToSelector_=lambda s: has and s == "setElementFullscreenEnabled:",
+                                setElementFullscreenEnabled_=calls.append)
+        view = SimpleNamespace(configuration=lambda: SimpleNamespace(preferences=lambda: prefs))
+        monkeypatch.setitem(sys.modules, "webview.platforms.cocoa",
+                            SimpleNamespace(BrowserView=SimpleNamespace(instances={"m": SimpleNamespace(webview=view)})))
+        W.allow_fullscreen(SimpleNamespace(uid="m"))
+        assert calls == ([True] if has else [])
+    W.allow_fullscreen(SimpleNamespace(uid="gone"))                    # never keeps the window from opening
 
 
 @pytest.mark.parametrize("version,ok", [("12.7.6", False), ("13.0", True), ("26.1", True), ("", False)])
