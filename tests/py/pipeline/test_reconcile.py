@@ -416,7 +416,11 @@ def test_a_file_moved_onto_another_one_loses_neither_ones_tags(pstate, lib):
     assert rows["Docs/report.pdf"]["id"] == old and rows["Docs/report.pdf"]["favorite"] == 1
     assert rows["Docs/report.pdf"]["size"] == len("the new report")
     assert tags_at(pstate, old) == ["new", "old"]
-    assert rows["In/report.pdf"]["status"] == "missing" and pending(pstate) == []
+    assert "In/report.pdf" not in rows and pending(pstate) == []        # it is not missing: it is Docs/report.pdf now
+    os.replace(lib / "Docs" / "report.pdf", lib / "keep.txt")           # and once more: nothing in the way of the next move
+    rescan(roots, rid)
+    rows = files(pstate)
+    assert set(rows) == {"keep.txt"} and tags_at(pstate, rows["keep.txt"]["id"]) == ["new", "old"]
 
 
 def test_save_by_rename_keeps_the_row_and_tags_of_the_path(pstate, lib):

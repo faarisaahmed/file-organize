@@ -799,7 +799,7 @@ export function createFs(o) {
     }
     // a file moved onto a path that has a row already: a gone row of the same size, content and time (no inode here). When
     // the file of that path was gone before, the moved file's row takes the path over; when it was there until now, the
-    // path keeps its row (a save by rename looks the same) and gets the tags of the file that came. As on the Mac
+    // path keeps its row (a save by rename looks the same) and gets the tags of the file that came, whose row goes. As on the Mac
     // (reconcile.py _moved_onto).
     const adopted = [];
     const gave = new Set();                  // rows whose path was taken over
@@ -816,7 +816,7 @@ export function createFs(o) {
       if (k.status === 'missing') { moves.push({ g, f, old: k.id }); gave.add(k.id); } else adopted.push({ g, k });
     }
     if (gave.size) for (const what of ['changed', 'sensChanged', 'reappeared']) diff[what] = diff[what].filter((c) => !gave.has(c.row.id));
-    const movedIds = new Set(moves.map((m) => m.g.id));
+    const movedIds = new Set([...moves, ...adopted].map((m) => m.g.id));
     const vanished = diff.gone.filter((g) => !movedIds.has(g.id) && !skippedIds.has(g.id) && !kept.has(g.id));
     // 2. mass-missing guard
     // a truncated walk may see other files than the one before it: the rows it did not see stay, so they count too
@@ -839,7 +839,7 @@ export function createFs(o) {
       repo.moveFileRow(d, m.g.id, row.id, m.f.rel, `/${row.name}/${m.f.rel}`);
       d.run('UPDATE files SET mtime = ? WHERE id = ?', [m.f.mtime, m.g.id]);
     });
-    await inChunks(adopted, (d, { g, k }) => repo.addUserData(d, g.id, k.id));
+    await inChunks(adopted, (d, { g, k }) => { repo.addUserData(d, g.id, k.id); repo.deleteFiles(d, [g.id]); });
     // 3. new files: rows + meta (names-only: no content tasks); hash for size collisions
     const sizes = new Map();
     for (let i = 0; i < added.length; i += CHUNK) {

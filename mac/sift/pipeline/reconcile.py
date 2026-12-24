@@ -16,7 +16,7 @@ Lifted from docs/spikes/shell/sift_shell/watcher.py `reconcile()` with the v1 ru
 - A file moved onto a path that has a row already (`_moved_onto`, proven by inode, size and time): when that row was
   'missing', the moved file's row takes the path over and the old one goes (its tags wait in import.pending for its
   content); when a file was there until now, the path keeps its row (a save by rename looks the same) and gets the tags
-  of the file that came.
+  of the file that came, whose own row goes.
 - Missing, guarded: rows under a directory that could not be listed keep their state; if the pass would mark more
   than `missing.massShare` (20%) AND more than `missing.massMin` (50) of the root's files missing, nothing is
   marked: the root goes to `needs_attention` ('many_vanished') until `rescan(rootId, {acceptMissing:true})`.
@@ -452,6 +452,7 @@ def reconcile_root(env: ReconcileEnv, root: dict, *, only_dirs: Optional[Iterabl
         if src is not None:
             # moved onto a file that was there until now, or an editor's save by rename: the path keeps its row, and
             # what the user said about the file that came is added to it
+            taken_over.add(src.id)
             ops.append(("adopt", k.id, e, src.id))
 
     # ---- phase 2: what is gone (never below a directory that could not be listed)
@@ -694,6 +695,7 @@ def _apply_op(c: Any, op: tuple, rid: int, rpath: str, aenv: A.Env, now: float, 
         stats.moved += 1
     elif kind == "adopt":
         repo.add_user_data(c, op[3], fid)
+        A.delete_files(c, [op[3]])                      # not missing: it is this file now
     elif kind == "private":
         A._make_private(c, fid)
         _upd_stat(c, fid, e, {"sensitivity": int(e.names_only)})

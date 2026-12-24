@@ -356,7 +356,7 @@ class Executor:
                 return "gone"
             if row["path"] == result and row["status"] == "ok":
                 return "same"
-            if row["path"] != src:
+            if not _same_path(row["path"], src):
                 return "elsewhere"
             if dest is None:
                 _copy_to_pending(conn, file_id, result)
@@ -399,7 +399,7 @@ class Executor:
                 return "gone"
             if row["status"] == "trashed" and row["path"] == result:
                 return "same"
-            if row["path"] != src:
+            if not _same_path(row["path"], src):
                 return "elsewhere"
             rel = f"_Sift Trash/{batch_id}/{row['rel_path']}"
             repo.move_file_row(conn, file_id, int(row["root_id"]), rel, result, status="trashed")
@@ -467,11 +467,21 @@ class Executor:
                 fsops.rmdir_if_empty(j["src"])
 
 
+def _same_path(a: str, b: str) -> bool:
+    """One place on the disk: a volume may take "docs" and "Docs" for the same folder, and the scan stores the disk's own
+    spelling while the journal has the one that was asked for."""
+    if a == b:
+        return True
+    keyf = fsops.key_func(fsops.is_case_sensitive(os.path.dirname(b)))
+    return keyf(a) == keyf(b)
+
+
 def retire_row(conn: sqlite3.Connection, file_id: int) -> None:
     """Another file now has the path of this 'missing' row: the row goes. Its user data waits in 'import.pending' for the
     rest of the row's 30 days, known by the content alone: never by the path, which is the other file's now."""
+    from sift.pipeline import apply
     _copy_to_pending(conn, file_id, None)
-    repo.delete_files(conn, [file_id])
+    apply.delete_files(conn, [file_id])
 
 
 def _copy_to_pending(conn: sqlite3.Connection, file_id: int, new_path: Optional[str]) -> None:

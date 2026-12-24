@@ -2542,7 +2542,8 @@ date and tags.
   that path (Mac: one name, no hard link, the root's volume; browser: same size, `quick_hash` and time). The path's own row
   is `missing` → the moved file's row takes the path over, the old row is deleted, and its tags wait in `import.pending` for
   the rest of its 30 days, matched by content only. The path's own file was there until now (Finder's Replace; an editor's
-  save by rename looks the same) → the path keeps its row and gets the tags, star and dismissed labels of the file that came.
+  save by rename looks the same) → the path keeps its row and gets the tags, star and dismissed labels of the file that came, whose
+  own row is deleted.
 - **Missing — guarded**: before any file is marked missing the root must pass its probe (folder exists, same
   `volume_uuid`, readable; browser: handle resolves and permission is granted). Rows under a directory that could
   not be listed (EPERM, EIO, NotFoundError mid-walk) **keep their state**. If the pass would mark more than

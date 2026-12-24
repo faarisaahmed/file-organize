@@ -229,7 +229,7 @@ test('a file moved onto the name of a gone file keeps its row and tags; onto a f
   dbs.close(); dbs = await memoryDbs();
   r = await movedOnto([move]);
   expect(r.rows['Docs/r.txt']).toMatchObject({ id: r.old, status: 'ok', favorite: 1 });
-  expect(r.rows['In/r.txt'].status).toBe('missing');
+  expect(r.rows['In/r.txt']).toBe(undefined);
   expect([r.tags(r.old), r.pending]).toEqual([['new', 'old'], []]);
 });
 
