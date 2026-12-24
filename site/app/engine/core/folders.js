@@ -94,9 +94,11 @@ export function relOf(folder, base) {
 
 /** The search text that keeps a search inside this folder. */
 export function folderQuery(base) {
-  const p = base.replace(/"/g, '');
-  return SAFE_QUERY.test(p) ? `in:${p}` : `in:"${p}"`;
+  return SAFE_QUERY.test(base) ? `in:${base}` : quotedIn(base);
 }
+
+/** `in:"…"` for a folder's name or path; a quote in it is doubled (§8.1). */
+export const quotedIn = (folder) => `in:"${String(folder).replace(/"/g, '""')}"`;
 
 // ------------------------------------------------------------------------------------------------- folder view
 

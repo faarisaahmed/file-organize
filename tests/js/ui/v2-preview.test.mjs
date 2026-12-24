@@ -157,6 +157,7 @@ test('a label that two models gave is said once; other snippets stay as they are
 test('recent searches read as words; what has no plain name stays as typed', () => {
   assert.equal(readableQuery('type:photo,video'), 'Photos or Videos');
   assert.equal(readableQuery('in:"/u/Taxes" type:pdf invoice'), 'In Taxes · PDFs · invoice');
+  assert.equal(readableQuery('in:"/u/5"" disks" invoice'), 'In 5" disks · invoice');
   assert.equal(readableQuery('wifi password'), 'wifi password');
   for (const q of ['a OR b', '-type:pdf x', 'size:>1gb']) assert.equal(readableQuery(q), q);
 });

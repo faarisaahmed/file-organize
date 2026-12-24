@@ -14,6 +14,7 @@ import { SiftError, ERR } from '../contract.js';
 import { CAT_ORDER, BITS } from './categories.js';
 import { bucketStarts, ymd } from './dates.js';
 import * as fuzzy from './fuzzy.js';
+import { quotedIn } from './folders.js';
 import { rrf } from './fuse.js';
 import { displayName } from './lang.js';
 import * as plan from './plan.js';
@@ -783,7 +784,7 @@ function folderRaw(folder) {
   if (!parts.length) return ['/', 'in:"/"'];
   const last = parts[parts.length - 1];
   const tail = parts.length >= 2 ? parts.slice(-2).join('/') : last;
-  return [last, 'in:"' + tail.replace(/"/g, '') + '"'];
+  return [last, quotedIn(tail)];
 }
 
 /** runFacets(db, q, now, shared, opts) -> Facets (§8.8). opts: {home}. */

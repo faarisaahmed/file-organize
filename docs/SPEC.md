@@ -2538,6 +2538,11 @@ date and tags.
   by `(volume_uuid, inode)` first (Mac; never `st_dev`, which changes between mounts), then by `(size,
   quick_hash)` among rows *already known to be gone* (avoids the quadratic match on identical small files). A
   pair keeps its `files.id` (tags, favorites, extracted text survive) via `repo.move_file_row`.
+- **Moved onto a path that has a row**: proven only when a gone row has the same inode, size and time as the file now at
+  that path (Mac: one name, no hard link, the root's volume; browser: same size, `quick_hash` and time). The path's own row
+  is `missing` → the moved file's row takes the path over, the old row is deleted, and its tags wait in `import.pending` for
+  the rest of its 30 days, matched by content only. The path's own file was there until now (Finder's Replace; an editor's
+  save by rename looks the same) → the path keeps its row and gets the tags, star and dismissed labels of the file that came.
 - **Missing — guarded**: before any file is marked missing the root must pass its probe (folder exists, same
   `volume_uuid`, readable; browser: handle resolves and permission is granted). Rows under a directory that could
   not be listed (EPERM, EIO, NotFoundError mid-walk) **keep their state**. If the pass would mark more than
@@ -2625,7 +2630,7 @@ parser (`docs/spikes/search/query_parser.py`, 43 tests) is extended by P00 with 
 | `lang:` | programming language (Linguist aliases) | `lang:py` |
 | `tag:a,b` | **always a filter**: has any of the tags (exact name, case-insensitive); repeat = all; quote names containing spaces, commas or punctuation | `tag:receipts tag:"tax 2023" tag:taxes-2024` |
 | `label:` | machine label ≥ `minIndexConfidence` (filter on `file_labels`) | `label:dog` |
-| `in:` | folder component anywhere, or absolute/`~` prefix (Mac) / `/<root>/…` (browser) | `in:Taxes`, `in:~/Documents` |
+| `in:` | folder component anywhere, or absolute/`~` prefix (Mac) / `/<root>/…` (browser). In `in:"…"` a quote that belongs to the folder's name is doubled (`""`); when no quote ends the value that way, the first one does | `in:Taxes`, `in:~/Documents`, `in:"5"" disks"` |
 | `date:` `on:` | `best_date` within period; ranges with `..` | `date:2023-05`, `date:last-week`, `date:2023..2024-06`, `date:7d` |
 | `modified:` | same, on `mtime` | `modified:today` |
 | `before:` `after:` | `best_date` before start / on-or-after start | `before:2024-01` |
@@ -3302,7 +3307,8 @@ Planning (pure, no writes to user files):
    `no_trash`.
 3. Conflicts: compare `name_key` (casefold+NFC; the browser always assumes a case-insensitive filesystem; Mac
    records `case_sensitive` per volume via `pathconf(_PC_CASE_SENSITIVE)`) against existing names in the destination
-   folder (from disk listing at plan time) and other ops in the plan → ` (2)`, ` (3)` … suffix (`status:'renamed'`).
+   folder (from disk listing at plan time; Mac: also the index, except rows already `missing`) and other ops in the plan →
+   ` (2)`, ` (3)` … suffix (`status:'renamed'`). The file's own name counts as taken, except in a case-only rename.
    Same source and destination → `skip`. Case-only rename → two ops (`temp_path`).
 4. Warnings (shown in the preview): `in_cloud` (iCloud Drive folder: may download), `outside_root` (Mac move
    destination not indexed or excluded: "These files will leave Sift's search until you add that folder; their
@@ -3330,7 +3336,8 @@ batch is applying (`E_CONFLICT`). Then:
       b with the next suffix (up to ` (99)`, then `failed`); browser probe-then-move likewise;
    d. capture `post_json` = `{size, mtime, inode, volumeUuid}` (browser `{size, lastModified}`) of the file at
       `result_path` (Mac trash: `result_path` = the URL `trashItemAtURL` returned), set `done` with both;
-   e. update the index row: rename/move → `repo.move_file_row(id, root, rel, path)`; **trash → the row is kept**
+   e. update the index row: rename/move → `repo.move_file_row(id, root, rel, path)` (a `missing` row at that path is deleted
+      first; its tags wait in `import.pending`, matched by content only); **trash → the row is kept**
       with `status='trashed'`, `path = result_path`, `rel_path = '_Sift Trash/<batchId>/<orig rel_path>'`
       (unique per batch on both engines); emit `batch`.
    Moves to an `outside_root` destination: the moved files' user data is copied to `import.pending`

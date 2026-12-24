@@ -246,6 +246,21 @@ def _lex_tag_value(q: str, i: int) -> tuple[list[str], int]:
     return items, i
 
 
+def _lex_folder_value(q: str, i: int) -> Optional[tuple[str, int]]:
+    """in:"…" from the character after the first quote: `""` is a quote in the folder's name. Returns (value, end index),
+    or None when no quote ends it (then the first quote does, as for every other field)."""
+    buf: list[str] = []
+    while True:
+        k = q.find('"', i)
+        if k == -1:
+            return None
+        buf.append(q[i:k])
+        if q[k + 1:k + 2] != '"':
+            return "".join(buf), k + 1
+        buf.append('"')
+        i = k + 2
+
+
 def _lex(q: str, typing: bool = False) -> list:
     toks: list = []
     i, n = 0, len(q)
@@ -289,10 +304,15 @@ def _lex(q: str, typing: bool = False) -> list:
             fld = None
             while j < n and q[j] not in _WORD_END and not _is_space(q[j]):
                 if q[j] == ":" and fld is None and j > i and j + 1 < n and q[j + 1] == '"':
+                    key = q[i:j]
+                    folder = _lex_folder_value(q, j + 2) if key.lower() == "in" else None
+                    if folder:
+                        fld, j = (key, folder[0]), folder[1]
+                        break
                     k = q.find('"', j + 2)
                     if k == -1:
                         k = n
-                    fld = (q[i:j], q[j + 2:k])
+                    fld = (key, q[j + 2:k])
                     j = min(k + 1, n)
                     break
                 j += 1

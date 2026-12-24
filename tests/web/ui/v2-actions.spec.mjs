@@ -55,7 +55,7 @@ test('what a menu acts on, and the searches behind its items', () => {
   expect(similarQuery('2026-03-01.txt')).toBe('name:2026');
   expect(similarQuery('.env')).toBe('name:env');
   expect(similarQuery('')).toBe('');
-  expect(folderQuery('/Users/u/Trip "Photos"')).toEqual({ name: 'Trip "Photos"', q: 'in:"Trip Photos"' });
+  expect(folderQuery('/Users/u/Trip "Photos"')).toEqual({ name: 'Trip "Photos"', q: 'in:"Trip ""Photos"""' });
   expect(folderQuery('/')).toBeNull();
   expect(pathOf({ folder: '/Users/u/Documents', name: 'a.pdf' })).toBe('/Users/u/Documents/a.pdf');
   expect(pathOf({ folder: 'Documents', name: 'a.pdf' })).toBe('');

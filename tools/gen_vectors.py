@@ -142,6 +142,9 @@ def query_cases() -> list[tuple[str, dict]]:
            "in:/Users/u/Documents", "in:/Volumes/Archive", "in:Taxes/2023", 'in:"My Files"', "-in:Downloads",
            "in:../etc", "in:C:\\Users\\u\\Documents", "in:d:/Work", 'in:"C:\\My Files\\"', "in:e:",
            'in:"\\\\server\\share\\Team files\\"', "in:\\\\NAS\\photos", "in:\\\\nas"]
+    # a quote in a folder's name is doubled, in in:"…" only; without an ending quote the first one ends it as ever
+    qs += ['in:"/L/5"" disks"', 'in:"5"" disks" invoice', 'in:"Monitors 27"""', 'IN:"a""b"', '-in:"5"" disks"', 'in:""', 'in:""""',
+           'in:"Taxes"" invoice', 'in:"Taxes""', 'in:"Taxes" "invoice"', 'name:"a""b"', 'path:"a""b c"', 'in:"5"" disks" OR in:Taxes']
     # dates
     qs += ["date:2023-05", "date:last-week", "date:2023..2024-06", "date:7d", "date:today", "date:yesterday",
            "date:this-week", "date:this-month", "date:this-year", "date:last-month", "date:last-year", "date:2024",

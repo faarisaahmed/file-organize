@@ -57,7 +57,7 @@ def cases() -> list:
         add("clean_rel", r)
     for a in [("/R", "/R"), ("/R/a/B", "/r"), ("/Rx/a", "/R"), ("/R/a", "/R/a/b"), ("/Û/x", "/û"), ("/😀/x y", "/😀")]:
         add("rel_of", *a)
-    for b in ["/Users/u/Documents", "/R/My Docs", "/R/a(b)", '/R/a"b', "/R/日本", "/R/a-b_c.d", "/R/e\u0301"]:
+    for b in ["/Users/u/Documents", "/R/My Docs", "/R/a(b)", '/R/a"b', '/R/5" disks', '/R/27"', "/R/日本", "/R/a-b_c.d", "/R/e\u0301"]:
         add("folder_query", b)
 
     add("plan_folder_counts", "/R/a")

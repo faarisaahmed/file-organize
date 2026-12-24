@@ -304,8 +304,8 @@ export function kindWordGroup(text, typeAliases) {
   return null;
 }
 
-/** Quote a value for query syntax when it holds spaces, commas, quotes or parentheses. */
+/** Quote a folder for `in:` when it holds spaces, commas, quotes (doubled) or parentheses. */
 export function quoteValue(v) {
   const s = String(v);
-  return /[\s,"()]/.test(s) || s === '' ? `"${s.replace(/"/g, '')}"` : s;
+  return /[\s,"()]/.test(s) || s === '' ? `"${s.replace(/"/g, '""')}"` : s;
 }
