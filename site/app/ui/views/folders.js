@@ -180,7 +180,8 @@ export function mount(ctx) {
     const had = lead.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.rel : null;
     if (io) io.disconnect();
     dom.clear(lead);
-    const res = store.get('result');
+    const failed = Boolean(f && ctl.folderError);           // the message below says it (views/results.js)
+    const res = failed ? null : store.get('result');
     if (!l || (res && !res.folder)) return;                 // the page before stays until there is something to show
     // only rows of this folder in this mode say how many files it has, or that it has none
     const page = res && sameView(res.folder, f) ? res : null;
@@ -202,6 +203,7 @@ export function mount(ctx) {
       if (wantFocus !== null && focusTile(wantFocus)) wantFocus = null;
       else if (had != null) at.focus({ preventScroll: true });
       const none = page ? !page.total : !res && !f.deep && l.files === 0;       // the listing knows that there is nothing to wait for
+      if (failed) return;
       if (!page && !none) { if (!res) lead.append(loading(f)); }
       else if (!none) lead.append(h('h2', { class: 'side-label fv-label is-files' }, fmt.plural(page.total, 'file')));
       else if (l.total) {
@@ -212,7 +214,8 @@ export function mount(ctx) {
         });
         lead.append(h('p', { class: 'fv-none' }, 'No files directly in this folder. ', all));
       }
-    } else if (!page) { if (!res) lead.append(loading(f)); }
+    } else if (failed) return;
+    else if (!page) { if (!res) lead.append(loading(f)); }
     else if (!page.total) lead.append(emptyFolder(f));
   }
 
@@ -322,6 +325,7 @@ export function mount(ctx) {
     store.on('folder', () => { renderBar(); renderLead(); }),
     store.on('q', () => { renderBar(); renderLead(); }),
     store.on('result', (v, old) => { if (!v || !old || v.folder !== old.folder || v.total !== old.total) { renderBar(); renderLead(); } }),
+    ctl.on((type) => { if (type === 'error' && ctl.folderError) renderLead(); }),
     store.on('layout', () => { if (lead.querySelector('.fv-wait')) renderLead(); }),
     store.on('roots', () => { renderBar(); if (lead.querySelector('.fv-empty')) renderLead(); }),
     store.on('queue', () => { const f = store.get('folder'); if (f) renderNote(rootOf(f)); }),

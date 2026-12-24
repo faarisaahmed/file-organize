@@ -117,6 +117,7 @@ function createController(ctx) {
   let opening = 0;                    // number of the newest openFolder: anything else the user asks for ends it
   let folderLayout = 'grid';          // list or grid for folders, as last chosen in one
   let folderTimer = null;
+  let folderFailed = null;            // {folder, error}: the files of this folder could not be read
   let folderMissed = false;           // files changed while the first rows of the open folder were on the way
 
   function emit(type, data) { for (const fn of listeners) { try { fn(type, data); } catch (e) { console.warn(e); } } }
@@ -162,12 +163,16 @@ function createController(ctx) {
     else if (folderOn()) api.goHome();
   }
 
+  /** Why the files of the open folder are not there, or null. */
+  const folderError = () => (folderFailed && sameView(folderFailed.folder, folderOn()) ? folderFailed.error : null);
+
   /** Files or folders changed while a folder is open: its rows and subfolders follow in place, as in a file manager. */
   async function refreshFolder() {
     const f = folderOn();
     const res = store.get('result');
     if (!f) return;
     readListing();
+    if (folderError()) return run('submit');                 // its files could not be read: try again
     if (!res || !sameView(res.folder, f)) { folderMissed = true; return; }      // its first rows are on the way: look again then
     const depth = Math.min(FOLDER_REFRESH, Math.max(FOLDER_PAGE, res.hits.length));
     let fresh = null;
@@ -482,9 +487,10 @@ function createController(ctx) {
     const t0 = performance.now();
     let peek = null;
     let waiting = null;
+    const folder = folderOn(q);
+    if (!folderError()) folderFailed = null;                 // another folder or a search
     onTheWay++;
     try {
-      const folder = folderOn(q);
       if (folder) {
         const mineStill = () => mine >= shownRun && sameView(folderOn(), folder);
         const shows = () => { const r = store.get('result'); return Boolean(r) && sameView(r.folder, folder); };
@@ -492,6 +498,7 @@ function createController(ctx) {
         const res = await askFolder(folder, q, { offset: 0, limit: FOLDER_PAGE });
         if (!mineStill()) return null;
         shownRun = mine;
+        folderFailed = null;
         applyResult(res, mode, opts.previewId);
         if (folderMissed) { folderMissed = false; refreshFolder(); }
         return res;
@@ -521,9 +528,15 @@ function createController(ctx) {
       return res;
     } catch (e) {
       if (isSuperseded(e)) return null;
-      if (mine < shownRun) return null;
+      if (mine < shownRun || (folder ? !sameView(folderOn(), folder) : folderOn())) return null;       // another folder or a search is open now
       lastError = e;
+      if (folder) {
+        folderFailed = { folder, error: e };
+        const r = store.get('result');
+        if (r && !sameView(r.folder, folder)) { store.set({ result: null }); applyLayout({ folder }); }      // not the rows of the page before
+      }
       emit('error', e);
+      if (folder && folderMissed) { folderMissed = false; api.libraryChanged(); }       // files changed meanwhile: that may help
       return null;
     } finally {
       onTheWay--;
@@ -608,6 +621,7 @@ function createController(ctx) {
   const api = {
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get lastError() { return lastError; },
+    get folderError() { return folderError(); },
     timing: T,
     setTypeAliases(m) { typeAliases = m; },
     setTiming(t) { Object.assign(T, t); },
@@ -878,8 +892,8 @@ function createController(ctx) {
     libraryChanged(ids) {
       kept.clear();
       const res = store.get('result');
-      if (!res) { if (folderOn()) folderMissed = true; return; }
-      if (res.folder) {
+      if (!res && !folderError()) { if (folderOn()) folderMissed = true; return; }
+      if (!res || res.folder) {
         if (!folderTimer) {
           const wait = Math.max(0, lastLiveAt + FOLDER_REFRESH_MS - Date.now());
           folderTimer = setTimeout(() => { folderTimer = null; lastLiveAt = Date.now(); refreshFolder(); }, wait);

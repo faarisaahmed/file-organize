@@ -165,7 +165,8 @@ export function mount(ctx) {
   const empty = h('div', { class: 'res-empty empty', hidden: true });
   const error = h('div', { class: 'res-error empty', hidden: true });
   const live = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
-  const wrap = h('div', { class: 'res' }, notice, closest, hint, pending, h('div', { class: 'res-body' }, newPill, scroller, skeleton, empty, error), live);
+  const body = h('div', { class: 'res-body' }, newPill, scroller, skeleton, empty, error);
+  const wrap = h('div', { class: 'res' }, notice, closest, hint, pending, body, live);
   if (root) { dom.clear(root); root.appendChild(wrap); }
 
   // results tools: right half of the filter bar. The wrapper also has the class `res`: specs find the layout buttons
@@ -197,6 +198,7 @@ export function mount(ctx) {
   let skelTimer = null;
   let moreFailed = false;
   let failed = null;                  // the last search failed: its message stands in for the list until a new result
+  let failedIn = false;               // … it was the files of an open folder: the message is below its subfolders
   let waitingKey = Object.keys(waitingOnModel(store.get('queue'))).sort().join(',');
 
   /** The result on screen: none while the error is shown (the store still holds the one from before it). */
@@ -549,7 +551,7 @@ export function mount(ctx) {
     dom.clear(empty);
     const none = Boolean(res && res.total === 0 && !res.folder);       // an empty folder says so itself (views/folders.js)
     empty.hidden = !none;
-    scroller.hidden = none || Boolean(failed);
+    scroller.hidden = none || (Boolean(failed) && !failedIn);
     const typing = none && (namesOnly(res) || res.typing === true);
     empty.classList.toggle('typing', typing);
     if (!none) return;
@@ -595,13 +597,24 @@ export function mount(ctx) {
     ]));
   }
 
-  /** The search itself failed: the message replaces the list and its tools (a new result puts them back). */
+  /**
+   * The search itself failed: the message replaces the list and its tools (a new result puts them back). In a folder it replaces
+   * only the files: the subfolders above them stay.
+   */
   function setFailed(e) {
+    const inside = Boolean(e) && e === ctl.folderError;
+    const said = failed && e && inside && failedIn && failed.code === e.code;       // tried again, and the same: "Try again" keeps the focus
     failed = e || null;
+    if (said) return;
+    if (inside !== failedIn) {
+      failedIn = inside;
+      list.hidden = inside;
+      if (inside) scroller.insertBefore(error, list); else body.appendChild(error);
+    }
     dom.clear(error);
     error.hidden = !failed;
     if (!failed) return;
-    error.append(...emptyState('warning', h('h2', { class: 'empty-title' }, "Search didn't work"), `The reason: ${fmt.errorLabel(failed.code)}.`,
+    error.append(...emptyState('warning', h('h2', { class: 'empty-title' }, inside ? 'Couldn’t read the files of this folder' : "Search didn't work"), `The reason: ${fmt.errorLabel(failed.code)}.`,
       [h('button', { type: 'button', class: 'btn primary', onclick: () => ctl.rerun() }, 'Try again')]));
   }
 
@@ -618,6 +631,8 @@ export function mount(ctx) {
     document.body.classList.toggle('mode-results', vis);
     document.body.classList.toggle('layout-grid', isGrid());
     if (!vis) { clearRows(); setFailed(null); renderSkeleton(false); shown = new Set(); if (toolsRoot) toolsRoot.hidden = true; lastResult = null; return; }
+    // what failed was another folder, or a search before this folder
+    if (failed && (failedIn || ctl.folderOpen()) && failed !== ctl.folderError) setFailed(null);
     let res = store.get('result');
     if (res !== lastResult) {
       // derived results (paging, live in-place updates, star changes) keep the scroll position
@@ -849,7 +864,7 @@ export function mount(ctx) {
     store.on('result', render), store.on('q', render), store.on('layout', () => { clearRows(); render(); if (active >= 0) { scrollIntoView(active); renderWindow(); } }),
     store.on('selection', () => renderWindow()), store.on('newMatches', renderNewPill), store.on('facets', () => { const r = current(); if (r && r.total === 0) renderEmpty(r); }),
     store.on('sort', () => renderHead(current())),
-    store.on('folder', () => { if (folderWaits()) renderSkeleton(false); }),
+    store.on('folder', () => { if (failed) render(); if (folderWaits()) renderSkeleton(false); }),
     store.on('queue', (q) => {
       // a model download finishing (or a stage starting again) changes which rows wait on a helper
       const key = Object.keys(waitingOnModel(q)).sort().join(',');
