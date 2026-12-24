@@ -37,6 +37,7 @@ LOOK = """(() => {
     sidebar: css(document.querySelector('#view-sidebar')), content: css(document.querySelector('.app-window')),
     welcome: Boolean(document.querySelector('.p12-scrim, .sheet-scrim')),
     sidebarBox: box(document.querySelector('#view-sidebar')), contentBox: box(document.querySelector('.app-window')),
+    fullscreen: Boolean(document.fullscreenEnabled && HTMLVideoElement.prototype.requestFullscreen),
     dark: matchMedia('(prefers-color-scheme: dark)').matches });
 })()"""
 CLEAR = "rgba(0, 0, 0, 0)"
@@ -185,6 +186,7 @@ def test_the_window_shows_material_behind_the_sidebar_only(tmp_path):
         assert v["dark"] is name.startswith("dark"), (name, v)
         assert v["width"] == w and v["active"] and not v["welcome"], (name, v)
         assert v["vibrancy"] is seen["supported"], (name, v)
+        assert v["fullscreen"], (name, v)                             # the video player's Full screen button
         assert v["content"].startswith("rgb("), (name, v)             # opaque: text never sits on the desktop
         if seen["supported"]:
             assert v["body"] == CLEAR, (name, v)

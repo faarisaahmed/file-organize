@@ -137,6 +137,17 @@ def apply_vibrancy(window: Any) -> bool:
         return False
 
 
+def allow_fullscreen(window: Any) -> None:
+    """`before_show` handler: lets the video player's Full screen button work (macOS 12.3+; off in a WKWebView by default)."""
+    try:
+        from webview.platforms.cocoa import BrowserView  # type: ignore
+        preferences = BrowserView.instances[window.uid].webview.configuration().preferences()      # shared with the view
+        if preferences.respondsToSelector_("setElementFullscreenEnabled:"):
+            preferences.setElementFullscreenEnabled_(True)
+    except Exception as e:  # noqa: BLE001
+        _LOG.info("full screen for videos unavailable: %s", type(e).__name__)
+
+
 def run_window(url: str, state: Any) -> None:
     import webview  # type: ignore
     from Foundation import NSBundle, NSUserDefaults  # type: ignore
@@ -159,8 +170,12 @@ def run_window(url: str, state: Any) -> None:
             kw.update(x=int(geo["x"]), y=int(geo["y"]))
     vibrancy = vibrancy_supported()
     window = webview.create_window("Sift", url, min_size=MIN_SIZE, text_select=True, vibrancy=vibrancy, **kw)
+
+    def fullscreen() -> None:                       # returns nothing: a False from a handler can mean "cancel"
+        allow_fullscreen(window)
+    window.events.before_show += fullscreen
     if vibrancy:
-        def material() -> None:                     # returns nothing: a False from a handler can mean "cancel"
+        def material() -> None:
             apply_vibrancy(window)
         window.events.before_show += material
     state.window = window
